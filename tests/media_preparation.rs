@@ -712,3 +712,32 @@ async fn a_media_cache_store_replaces_the_cache_hooks_without_the_cache_flag() {
             .any(|call| call.to_string().contains("cache"))
     );
 }
+#[tokio::test]
+async fn a_documents_preview_fields_reach_the_sent_message() {
+    // The JSON the connector's send_media builds (the fields of Baileys#2941).
+    let json = serde_json::json!({
+        "document": {"type": "Buffer", "data": "AQID"},
+        "mimetype": "application/pdf",
+        "fileName": "report.pdf",
+        "jpegThumbnail": "/9j/",
+        "pageCount": 2,
+    });
+    let (content, _) = baileys_rs::messages::generation::content_from_json(&json).unwrap();
+    let baileys_rs::messages::generation::Content::Media(request) = content else {
+        panic!("not media");
+    };
+    let message = prepare(
+        &request,
+        &PrepareOptions::default(),
+        &HttpClient::new().unwrap(),
+        &Uploader::default(),
+        &Hooks::new("ok"),
+    )
+    .await
+    .unwrap()
+    .document_message
+    .unwrap();
+    assert_eq!(message.jpeg_thumbnail, Some(vec![0xff, 0xd8, 0xff]));
+    assert_eq!(message.page_count, Some(2));
+    assert_eq!(message.file_name.as_deref(), Some("report.pdf"));
+}
