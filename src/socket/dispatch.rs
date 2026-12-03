@@ -9,6 +9,16 @@ pub(super) struct OnlineNode {
     pub scope: super::events::NodeScope,
 }
 
+/// The handler a stanza belongs to. WhatsApp delivers contacts' status updates as a
+/// `<status>` stanza shaped like a status@broadcast `<message>`. Until it is acked, the
+/// server holds the offline backlog and everything queued behind it (upstream #2958).
+pub fn kind(node: &BinaryNode) -> &str {
+    if node.tag == "status" {
+        "message"
+    } else {
+        &node.tag
+    }
+}
 // Receipt ownership follows jidDecode's user component even for malformed devices.
 // Filtering must precede address validation and cryptographic work.
 fn user(jid: Option<&str>) -> Option<&str> {
@@ -138,7 +148,7 @@ pub(super) fn spawn_worker(inner: &Arc<Inner>, mut receiver: mpsc::UnboundedRece
     let processor = offline::Processor::new(handlers, deps);
     tokio::spawn(async move {
         while let Some(node) = receiver.recv().await {
-            processor.enqueue(node.tag.clone(), node);
+            processor.enqueue(kind(&node).to_owned(), node);
         }
     });
 }

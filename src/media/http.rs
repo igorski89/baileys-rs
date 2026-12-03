@@ -80,6 +80,9 @@ impl MediaConnection {
             .with_content(NodeContent::Children(vec![BinaryNode::new("media_conn")]))
     }
 }
+/// Node's fetch gives up after 300 seconds without headers, or between body chunks.
+/// Without this, a silent server would hold app-state sync, and its lock, forever.
+const READ_TIMEOUT: Duration = Duration::from_secs(300);
 #[derive(Debug, Clone, Default, PartialEq, serde::Deserialize)]
 pub struct UploadResponse {
     pub url: Option<String>,
@@ -202,10 +205,15 @@ pub struct HttpClient {
 }
 impl HttpClient {
     pub fn new() -> Result<Self, Error> {
+        Self::with_read_timeout(READ_TIMEOUT)
+    }
+    /// Give up on a download when the server sends nothing for this long.
+    pub fn with_read_timeout(read_timeout: Duration) -> Result<Self, Error> {
         Ok(Self {
             // Node's fetch follows up to twenty redirects.
             download: reqwest::Client::builder()
                 .redirect(reqwest::redirect::Policy::limited(20))
+                .read_timeout(read_timeout)
                 .build()?,
             upload: reqwest::Client::builder()
                 .redirect(reqwest::redirect::Policy::none())

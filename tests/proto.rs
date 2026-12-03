@@ -26,3 +26,15 @@ fn encodes_conversation_and_key_with_upstream_field_numbers() {
         info
     );
 }
+
+#[test]
+fn polls_with_an_end_time_decode_as_version_six() {
+    // The payload of WhiskeySockets/Baileys#2915: only field 119, named "x".
+    let message = Message::decode(&[0xba, 0x07, 0x03, 0x12, 0x01, 0x78][..]).unwrap();
+    let poll = message.poll_creation_message_v6.as_ref().unwrap();
+    assert_eq!(poll.name.as_deref(), Some("x"));
+    assert_eq!(
+        baileys_rs::messages::generation::content_type(Some(&message)),
+        Some("pollCreationMessageV6")
+    );
+}

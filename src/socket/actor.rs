@@ -593,10 +593,9 @@ impl Actor<'_> {
         {
             self.response(pending.kind, node.clone()).await?;
         }
-        let admission = if matches!(
-            node.tag.as_str(),
-            "message" | "receipt" | "notification" | "call"
-        ) {
+        // The path a stanza is processed on: normally its own tag.
+        let kind = super::dispatch::kind(&node);
+        let admission = if matches!(kind, "message" | "receipt" | "notification" | "call") {
             super::dispatch::admission(
                 &node,
                 self.credentials.me.as_ref(),
@@ -609,7 +608,7 @@ impl Actor<'_> {
         if ignored {
             let ack = crate::receipts::acknowledgement(
                 &node,
-                (node.tag == "message").then_some(500),
+                (kind == "message").then_some(500),
                 self.credentials.me.as_ref().map(|m| m.id.as_str()),
             );
             if let Err(error) = self.send(&ack).await {
@@ -617,7 +616,7 @@ impl Actor<'_> {
             }
         }
         let queued = admission == super::dispatch::Admission::Offline
-            && match node.tag.as_str() {
+            && match kind {
                 "message" => self.messages.is_some(),
                 "receipt" => self.receipts.is_some(),
                 "call" => self.calls.is_some(),
@@ -643,7 +642,7 @@ impl Actor<'_> {
         }
         if !ignored
             && !queued
-            && node.tag == "message"
+            && kind == "message"
             && let Some(sender) = &self.messages
         {
             let _ = sender.send(super::dispatch::OnlineNode {

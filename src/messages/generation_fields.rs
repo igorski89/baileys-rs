@@ -95,6 +95,7 @@ message_fields! {
     PollCreationMessageV5, poll_creation_message_v5, "pollCreationMessageV5", true;
     NewsletterFollowerInviteMessageV2, newsletter_follower_invite_message_v2, "newsletterFollowerInviteMessageV2", true;
     PollResultSnapshotMessageV3, poll_result_snapshot_message_v3, "pollResultSnapshotMessageV3", true;
+    PollCreationMessageV6, poll_creation_message_v6, "pollCreationMessageV6", true;
 }
 context_fields! {
     ImageMessage, image_message;
@@ -135,4 +136,5 @@ context_fields! {
     PollCreationMessageV5, poll_creation_message_v5;
     NewsletterFollowerInviteMessageV2, newsletter_follower_invite_message_v2;
     PollResultSnapshotMessageV3, poll_result_snapshot_message_v3;
+    PollCreationMessageV6, poll_creation_message_v6;
 }

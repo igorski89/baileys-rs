@@ -113,6 +113,7 @@ async fn ignored_nodes_ack_before_processing_and_do_not_enter_buffers_or_offline
                 ),
                 ("notification", "blocked@s.whatsapp.net", None, None),
                 ("call", "blocked@s.whatsapp.net", None, None),
+                ("status", "blocked@s.whatsapp.net", None, None),
             ] {
                 let mut n = BinaryNode::new(tag)
                     .attr("from", from)
@@ -138,7 +139,7 @@ async fn ignored_nodes_ack_before_processing_and_do_not_enter_buffers_or_offline
                     ack,
                     receipts::acknowledgement(
                         &n,
-                        (tag == "message").then_some(500),
+                        matches!(tag, "message" | "status").then_some(500),
                         Some("100:2@s.whatsapp.net")
                     )
                 );
@@ -161,8 +162,8 @@ async fn ignored_nodes_ack_before_processing_and_do_not_enter_buffers_or_offline
             )
             .await
             .unwrap();
-        let raw=std::iter::from_fn(||events.try_recv().ok()).filter(|e|matches!(e,Event::Node(n) if ["message","receipt","notification","call"].contains(&n.tag.as_str()))).count();
-        assert_eq!(raw, 5);
+        let raw=std::iter::from_fn(||events.try_recv().ok()).filter(|e|matches!(e,Event::Node(n) if ["message","receipt","notification","call","status"].contains(&n.tag.as_str()))).count();
+        assert_eq!(raw, 6);
         assert!(!socket.is_buffering_events());
         socket.close().await.unwrap();
         server.await.unwrap();

@@ -100,5 +100,6 @@ fn merge_message(existing: &mut proto::Message, incoming: proto::Message) {
         poll_creation_message_v5,
         newsletter_follower_invite_message_v2,
         poll_result_snapshot_message_v3,
+        poll_creation_message_v6,
     }
 }

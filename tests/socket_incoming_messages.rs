@@ -512,3 +512,79 @@ async fn consumed_prekey_errors_send_parsing_nack_without_retry_or_upsert() {
     .await
     .unwrap();
 }
+
+#[tokio::test]
+async fn status_stanzas_are_received_receipted_and_acked() {
+    timeout(Duration::from_secs(12), async {
+        let temp = tempfile::tempdir().unwrap();
+        let auth = store(&temp);
+        let (listener, config) = listener().await;
+        let status = |id: &str, t: &str, text: Option<&str>| {
+            let children = text.map(|text| {
+                let content = proto::Message {
+                    conversation: Some(text.into()),
+                    ..Default::default()
+                };
+                BinaryNode::new("plaintext")
+                    .with_content(NodeContent::Bytes(content.encode_to_vec()))
+            });
+            BinaryNode::new("status")
+                .attr("id", id)
+                .attr("from", "status@broadcast")
+                .attr("participant", "100000000000000@lid")
+                .attr("type", "text")
+                .attr("t", t)
+                .with_content(NodeContent::Children(children.into_iter().collect()))
+        };
+        let live = status("LIVE", "1700000000", Some("live"));
+        let offline = status("OFFLINE", "1700000000", Some("offline")).attr("offline", "1");
+        let empty = status("EMPTY", "1700000000", None);
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert_eq!(peer.read().await.tag, "ib");
+            for (node, id) in [(live, "LIVE"), (offline, "OFFLINE")] {
+                peer.send(node).await;
+                let receipt = peer.read().await;
+                assert_eq!(receipt.tag, "receipt");
+                assert_eq!(receipt.attrs["id"], id);
+                assert_eq!(receipt.attrs["to"], "status@broadcast");
+                assert_eq!(receipt.attrs["participant"], "100000000000000@lid");
+            }
+            // An old status with nothing to decrypt is acked directly.
+            peer.send(empty).await;
+            let ack = peer.read().await;
+            assert_eq!(ack.tag, "ack");
+            assert_eq!(ack.attrs["id"], "EMPTY");
+            assert_eq!(ack.attrs["class"], "status");
+            assert_eq!(ack.attrs["to"], "status@broadcast");
+            assert_eq!(ack.attrs["participant"], "100000000000000@lid");
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, auth).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        for (id, kind) in [
+            ("LIVE", messages::own::UpsertKind::Notify),
+            ("OFFLINE", messages::own::UpsertKind::Append),
+        ] {
+            let update = upsert(&mut events).await;
+            assert_eq!(update.kind, kind);
+            let key = update.messages[0].key.as_ref().unwrap();
+            assert_eq!(key.id.as_deref(), Some(id));
+            assert_eq!(key.remote_jid.as_deref(), Some("status@broadcast"));
+            assert_eq!(key.participant.as_deref(), Some("100000000000000@lid"));
+            assert_ne!(key.from_me, Some(true));
+            let content = update.messages[0].message.as_ref().unwrap();
+            assert_eq!(
+                content.conversation.as_deref(),
+                Some(id.to_lowercase().as_str())
+            );
+        }
+        // Let the server read the last ack before closing.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

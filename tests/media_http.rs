@@ -425,3 +425,37 @@ fn media_connection_ttl_number_parsing_and_redacted_debug() {
     assert!(!format!("{connection:?}").contains("secret-auth"));
     assert!(MediaConnection::parse(&BinaryNode::new("iq"), SystemTime::now()).is_err());
 }
+
+#[tokio::test]
+async fn a_silent_server_fails_the_download() {
+    tokio::time::timeout(Duration::from_secs(8), async {
+        for head in [
+            &b""[..],
+            b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\npart",
+        ] {
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let url = format!("http://{}", listener.local_addr().unwrap());
+            // Sends part of an answer (or nothing), then keeps the connection open.
+            let server = tokio::spawn(async move {
+                let mut stream = listener.accept().await.unwrap().0;
+                stream.write_all(head).await.unwrap();
+                std::future::pending::<()>().await;
+            });
+            let client = HttpClient::with_read_timeout(Duration::from_millis(200)).unwrap();
+            let keys = Keys::derive(&[7; 32], MediaType::AppState).unwrap();
+            let result = client
+                .download_to(
+                    &url,
+                    keys,
+                    Range::default(),
+                    HeaderMap::new(),
+                    tokio::io::sink(),
+                )
+                .await;
+            assert!(result.is_err());
+            server.abort();
+        }
+    })
+    .await
+    .unwrap();
+}

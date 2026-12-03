@@ -43,7 +43,8 @@ fn creation(message: &proto::Message) -> Option<(Vec<String>, Vec<u8>, u32)> {
         .as_deref()
         .or(content.poll_creation_message_v2.as_deref())
         .or(content.poll_creation_message_v3.as_deref())
-        .or(content.poll_creation_message_v5.as_deref())?;
+        .or(content.poll_creation_message_v5.as_deref())
+        .or(content.poll_creation_message_v6.as_deref())?;
     let secret = [content, message]
         .into_iter()
         .find_map(|m| m.message_context_info.as_ref()?.message_secret.clone())?;
@@ -294,6 +295,22 @@ mod tests {
             })
         );
         assert_eq!(cache.get("T1"), None);
+    }
+
+    #[test]
+    fn polls_with_an_end_time_are_recognised() {
+        let message = proto::Message {
+            poll_creation_message_v6: Some(Box::new(proto::message::PollCreationMessage {
+                selectable_options_count: Some(1),
+                ..Default::default()
+            })),
+            message_context_info: Some(proto::MessageContextInfo {
+                message_secret: Some(vec![9; 32]),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        assert_eq!(creation(&message), Some((vec![], vec![9; 32], 1)));
     }
 
     #[test]
