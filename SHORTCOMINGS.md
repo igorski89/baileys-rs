@@ -103,6 +103,7 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 - The caches a caller can supply are typed (`cache::Cache<u64>` for retry counters, `Cache<Option<Envelope>>` for placeholder resends, `Cache<Vec<u8>>` for prepared media, `devices::Store`, `calls::Cache`) where upstream has one untyped `CacheStore`. Their calls cannot fail, except the call-offer cache's.
 - `Config::transaction` (upstream's `transactionOpts`) retries only the commits that end an app-state synchronization or patch upload; every other storage write is one SQLite transaction without retries.
 - Cached group metadata is passed per send as a value; upstream takes one lookup callback in the configuration.
+- Notifications of a type nothing processes (`status`, `contacts` and others) are acked as soon as they arrive, also while offline ones are still queued; upstream acks every notification after its handler, in queue order. With `process_notifications` off, the caller acks every notification itself, as with `process_app_state_notifications` or `process_media_notifications` off for theirs. Before 2026-12-04 these types were never acked: the server redelivered the same one after each reconnect and ended the stream with `<stream:error><ack class='notification' .../></stream:error>`, about once an hour on chalet's two backup devices.
 
 ### Exported helpers
 - `aggregate_event_responses` reads the decrypted responses the socket publishes. Upstream reads a runtime `eventResponse` property that its own events never set.

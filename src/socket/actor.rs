@@ -896,6 +896,21 @@ impl Actor<'_> {
                     self.send(&ack).await?;
                 }
             }
+            // Upstream's handleNotification acks every notification, whatever
+            // processNotification made of it (status, contacts, ...). Unacked,
+            // the server redelivers it and ends the stream with an <ack> error.
+            // App-state and media-retry ones follow their own options: with
+            // those off, the caller acks them.
+            "notification"
+                if self.config.process_notifications
+                    && !node
+                        .attrs
+                        .get("type")
+                        .is_some_and(|t| t == "server_sync" || t == "mediaretry") =>
+            {
+                self.send(&crate::receipts::acknowledgement(&node, None, None))
+                    .await?;
+            }
             "ib" => {
                 if node.child("downgrade_webclient").is_some() {
                     return Err(self.close(411, "Multi-device beta not joined"));

@@ -639,3 +639,42 @@ async fn errored_message_acks_mark_messages_failed_and_recover_missing_tokens() 
     .await
     .unwrap();
 }
+#[tokio::test]
+async fn notifications_of_unhandled_types_are_still_acknowledged() {
+    // Upstream's handleNotification acks every notification in its finally,
+    // whatever processNotification made of it. Unacked ones are redelivered.
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let (listener, config, store) = setup(&temp).await;
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            for node in [
+                notification(
+                    "STATUS",
+                    "200@s.whatsapp.net",
+                    "status",
+                    vec![BinaryNode::new("set").with_content(NodeContent::Bytes(b"hi".to_vec()))],
+                ),
+                notification(
+                    "CONTACTS",
+                    "100@s.whatsapp.net",
+                    "contacts",
+                    vec![BinaryNode::new("update").attr("jid", "200@s.whatsapp.net")],
+                ),
+            ] {
+                peer.send(node.clone()).await;
+                let ack = timeout(Duration::from_secs(2), peer.read())
+                    .await
+                    .expect("no ack");
+                assert_eq!(ack, receipts::acknowledgement(&node, None, None));
+            }
+        });
+        let (socket, _events) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
