@@ -2,8 +2,19 @@
 
 Known gaps and deliberate deviations from upstream Baileys, kept here so they can be addressed later. `PORT_STATUS.md` is the chronological log; this file is the current list. Add an entry whenever an increment introduces a deviation, and remove it when it is resolved.
 
+## What parity means (since 2026-12-07)
+
+baileys-rs matches upstream's behaviour, not its code layout:
+- **The wire:** the stanzas sent, their attributes, and the encrypted payloads.
+- **Callers:** events and their JSON, errors, and close codes.
+- **The stored auth state:** existing sessions keep working across upgrades.
+
+Internal structure follows upstream by default, so that each upstream change maps to a file here. A module may be organised differently when there is a reason, for example when Rust's transactions or the single connection actor already prevent a race that upstream fixes with locks. Each such module is listed under "Deviations" with its reason. Parity is checked by the fixtures that `scripts/generate-*-fixtures.mjs` produce by running upstream's TypeScript, and by tests that pin stanzas on the wire. Of upstream 7.1.0, only a few changes that the server or callers can see are ported so far (listed under "Not yet ported").
+
 ## Not yet ported
 
+- **Upstream 7.1.0** (2026-12-05) is not ported; baileys-rs follows 7.0.2. Ported from it so far, because the server or callers can see them:
+  - `deleteSession` resolves a PN to its LID before deleting, so the delete-and-rebuild step of retries reaches a session stored under the LID (`7c556f0`).
 - **Live validation** is partial. Through the baileys-sqs connector (2026-10-20), on two real accounts beside the TypeScript connector: pairing, reconnects, history sync, text, media (including a 16 MB video), reactions, edits, deletes, polls, groups, disappearing messages and offline delivery work, and the event JSON matches upstream's apart from the deviations below. A view-once photo from a phone arrived live (2026-10-29) as upstream's empty upsert with `is_view_once`, and with its content (downloadable) in the initial history sync of a device linked an hour later, while it was still unopened (once opened, history carries it without its media keys); the fanout variant, which upstream drops without an event, has not been confirmed in a trace. Not yet exercised live: calls, stickers, group administration, newsletters, business and community features, and anything run for longer than an afternoon.
 - **Type-level audit.** `scripts/audit-socket-api.mjs` (150 socket methods) and `scripts/audit-utils-api.mjs` (157 utility exports covered, 38 without a counterpart on purpose, none missing) match by identifier only. Upstream's exported types (`src/Types`) were compared by hand for the socket configuration and the event map only.
 - **Message schema behind WhatsApp Web.** `proto/WAProto.proto` is upstream's (last refreshed 2025-11-06 from WhatsApp Web 2.3000.1029496320) plus the additions listed under "Schema additions". Upstream's extractor run against 2.3000.1053070940 (2026-11-04) has about 155 more types, 250 more fields and 190 more enum values, and the library drops those fields on decode. Among them are the `Message` types `pollAddOptionMessage`, `spoilerMessage`, `conditionalRevealMessage`, `eventInviteMessage`, `musicMessage`, `instantImageMessage` and `audioStickerMessage`. None of the new `Message` types occurred in one account's 11,653 history messages (2019 to 2026-10); live delivery has not been measured. The extractor's output cannot replace our file: it has `required` labels in a proto3 file, renames fields that upstream's JSON uses, and lacks `LIDMigrationMappingSyncPayload`, which upstream's code still decodes.

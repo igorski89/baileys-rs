@@ -821,14 +821,16 @@ impl Repository {
     pub fn validate_session(&self, jid: &str) -> Result<bool, Error> {
         Ok(self.session_info(jid)?.is_some())
     }
-    /// Matches upstream's explicit deletion addresses, without PN/LID resolution.
+    /// Deletes the sessions stored for `jids`. A PN resolves to its LID first
+    /// when a mapping exists, so the row the session operations use is the one
+    /// deleted (upstream 7.1.0's `deleteSession` through `wireAddress`).
     pub fn delete_sessions(&self, jids: &[String]) -> Result<(), Error> {
         let mutations = jids
             .iter()
             .map(|jid| {
                 Ok(KeyMutation::delete(
                     KeyCategory::Session,
-                    Address::from_jid(jid)?.to_string(),
+                    self.address(jid)?,
                 ))
             })
             .collect::<Result<Vec<_>, Error>>()?;

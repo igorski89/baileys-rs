@@ -318,8 +318,10 @@ fn persistent_repository_commits_prekey_consumption_and_rolls_back_failures() {
         .unwrap();
     assert_eq!(info.1, 11);
     let repo = Repository::new(a);
-    repo.delete_sessions(&["900:1@lid".into()]).unwrap();
-    assert!(!repo.validate_session("200:1@s.whatsapp.net").unwrap());
+    // The session lives under the LID; deleting by the mapped PN must reach it.
+    repo.delete_sessions(&["200:1@s.whatsapp.net".into()])
+        .unwrap();
+    assert!(!repo.validate_session("900:1@lid").unwrap());
 }
 #[test]
 fn matches_upstream_three_dh_exchange_without_one_time_prekey() {
