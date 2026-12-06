@@ -459,3 +459,35 @@ fn failed_envelope_migration_reports_warning_and_preserves_source_mapping_order(
             .is_empty()
     );
 }
+
+/// Upstream 7.0.2 (GHSA-6v5f-rv4q-qmqr): a sender key distribution names its
+/// group, which becomes part of a key store id; only group and broadcast
+/// JIDs are accepted.
+#[test]
+fn sender_key_group_ids_must_be_group_or_broadcast_jids() {
+    use baileys_rs::messages::is_sender_key_group_id;
+    for id in [
+        "123-456@g.us",
+        "120363012345678901@g.us",
+        "status@broadcast",
+        "123@broadcast",
+    ] {
+        assert!(is_sender_key_group_id(id), "{id}");
+    }
+    for id in [
+        "../../creds@g.us",
+        "..\\creds@g.us",
+        "123-@g.us",
+        "-456@g.us",
+        "1-2-3@g.us",
+        "abc@g.us",
+        "@g.us",
+        "123@s.whatsapp.net",
+        "123@lid",
+        "status@g.us",
+        "status@broadcast/x",
+        "",
+    ] {
+        assert!(!is_sender_key_group_id(id), "{id}");
+    }
+}

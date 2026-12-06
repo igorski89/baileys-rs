@@ -461,6 +461,14 @@ impl Decryptor for SignalDecryptor {
             .group_id
             .as_deref()
             .ok_or(Error::Envelope("missing distribution group"))?;
+        // Upstream 7.0.2 (GHSA-6v5f-rv4q-qmqr): the group id comes from the
+        // sender and becomes part of a key store id, so only well-formed group
+        // and broadcast JIDs are accepted.
+        if !is_sender_key_group_id(group) {
+            return Err(Error::Envelope(
+                "Invalid group ID in sender key distribution message",
+            ));
+        }
         let bytes = distribution
             .axolotl_sender_key_distribution_message
             .as_deref()
@@ -471,6 +479,21 @@ impl Decryptor for SignalDecryptor {
     }
 }
 
+/// Upstream's SENDER_KEY_GROUP_ID: a group (`123-456@g.us`, `120363...@g.us`)
+/// or broadcast (`status@broadcast`, `123@broadcast`) JID.
+pub fn is_sender_key_group_id(id: &str) -> bool {
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    if let Some(user) = id.strip_suffix("@g.us") {
+        match user.split_once('-') {
+            Some((a, b)) => digits(a) && digits(b),
+            None => digits(user),
+        }
+    } else if let Some(user) = id.strip_suffix("@broadcast") {
+        user == "status" || digits(user)
+    } else {
+        false
+    }
+}
 /// Distribution failures are reported separately; source behavior keeps the decoded content.
 #[derive(Debug)]
 pub struct Decrypted {
