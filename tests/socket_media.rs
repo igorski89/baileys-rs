@@ -201,8 +201,11 @@ async fn media_connection_queries_coalesce_refresh_expire_and_update_host() {
     .await
     .unwrap();
 }
+/// Upstream 7.1.0's `safeAwaitMediaConn`: the caller whose query failed gets
+/// the error, and the next call asks again (7.0.2 kept the failure cached
+/// until the connection ended, failing every upload).
 #[tokio::test]
-async fn media_connection_rejected_query_is_cached_until_connection_ends() {
+async fn media_connection_rejected_query_is_retried_by_the_next_call() {
     timeout(Duration::from_secs(5), async {
         let (listener, config) = setup().await;
         let (done, finish) = tokio::sync::oneshot::channel();
@@ -221,6 +224,10 @@ async fn media_connection_rejected_query_is_cached_until_connection_ends() {
                     ])),
             )
             .await;
+            let request = peer.read().await;
+            check_query(request.clone());
+            peer.send(reply(&request, "60", "recovered", &["second.example"]))
+                .await;
             finish.await.unwrap();
         });
         let (socket, _events) = Socket::connect(config, SqliteAuthStore::in_memory().unwrap())
@@ -234,28 +241,12 @@ async fn media_connection_rejected_query_is_cached_until_connection_ends() {
                 .status_code(),
             Some(503)
         );
-        assert_eq!(
-            socket
-                .refresh_media_connection(true)
-                .await
-                .unwrap_err()
-                .status_code(),
-            Some(503)
-        );
         assert_eq!(socket.media_host().await, "mmg.whatsapp.net");
         assert_eq!(
-            socket
-                .upload_media(
-                    std::path::Path::new("/synthetic/missing"),
-                    baileys_rs::media::MediaType::Image,
-                    "hash",
-                    &Default::default()
-                )
-                .await
-                .unwrap_err()
-                .status_code(),
-            Some(503)
+            socket.refresh_media_connection(false).await.unwrap().auth,
+            "recovered"
         );
+        assert_eq!(socket.media_host().await, "second.example");
         socket.close().await.unwrap();
         done.send(()).unwrap();
         server.await.unwrap();
@@ -769,6 +760,125 @@ async fn configured_upload_hosts_are_tried_before_the_listed_ones() {
         assert_eq!(order.await.unwrap(), ["custom", "listed"]);
         socket.close().await.unwrap();
         done.send(()).unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+/// The socket's history and app-state downloaders read the media host when a
+/// download starts, so a `media_conn` answer after they were built still
+/// counts (upstream 7.1.0's `getMediaHost`, #2588); an explicit host wins.
+#[tokio::test]
+async fn history_and_app_state_downloads_use_the_host_current_at_download_time() {
+    timeout(Duration::from_secs(8), async {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio_rustls::{
+            TlsAcceptor,
+            rustls::{
+                self,
+                pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer},
+            },
+        };
+        let cert = include_bytes!("fixtures/media-test-tls-cert.der");
+        let key = include_bytes!("fixtures/media-test-tls-key.der");
+        let tls = rustls::ServerConfig::builder_with_provider(std::sync::Arc::new(
+            rustls::crypto::ring::default_provider(),
+        ))
+        .with_safe_default_protocol_versions()
+        .unwrap()
+        .with_no_client_auth()
+        .with_single_cert(
+            vec![CertificateDer::from(cert.to_vec())],
+            PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.to_vec())),
+        )
+        .unwrap();
+        let acceptor = TlsAcceptor::from(std::sync::Arc::new(tls));
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let addr = listener.local_addr().unwrap();
+        // Answers each request with 404 and reports its Host header.
+        let (hosts_tx, mut hosts) = tokio::sync::mpsc::unbounded_channel();
+        let server = tokio::spawn(async move {
+            for _ in 0..3 {
+                let (socket, _) = listener.accept().await.unwrap();
+                let mut socket = acceptor.accept(socket).await.unwrap();
+                let mut header = Vec::new();
+                while !header.ends_with(b"\r\n\r\n") {
+                    header.push(socket.read_u8().await.unwrap());
+                }
+                let header = String::from_utf8(header).unwrap().to_ascii_lowercase();
+                let host = header
+                    .lines()
+                    .find_map(|line| line.strip_prefix("host: "))
+                    .unwrap()
+                    .to_owned();
+                hosts_tx.send(host).unwrap();
+                socket
+                    .write_all(
+                        b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n",
+                    )
+                    .await
+                    .unwrap();
+            }
+        });
+        let client = || {
+            reqwest::Client::builder()
+                .no_proxy()
+                .redirect(reqwest::redirect::Policy::none())
+                .resolve("media-assigned.whatsapp.net", addr)
+                .resolve("media-explicit.whatsapp.net", addr)
+                // The default host stays local too, should it be chosen.
+                .resolve("mmg.whatsapp.net", addr)
+                .danger_accept_invalid_certs(true)
+                .build()
+                .unwrap()
+        };
+        let http = baileys_rs::media::HttpClient::with_clients(client(), client());
+        let current = std::sync::Arc::new(std::sync::RwLock::new(None::<String>));
+        let source: baileys_rs::media::HostSource = {
+            let current = current.clone();
+            std::sync::Arc::new(move || current.read().unwrap().clone())
+        };
+        let history = baileys_rs::history::Downloader::from_http_with_host(
+            http.clone(),
+            Default::default(),
+            source.clone(),
+        );
+        let blobs = baileys_rs::app_state::BlobDownloader::from_http_with_host(
+            http.clone(),
+            Default::default(),
+            source.clone(),
+        );
+        let explicit = baileys_rs::app_state::BlobDownloader::from_http_with_host(
+            http,
+            baileys_rs::media::DownloadOptions {
+                host: Some("media-explicit.whatsapp.net".into()),
+                ..Default::default()
+            },
+            source,
+        );
+        // The host arrives after the downloaders were built.
+        *current.write().unwrap() = Some("media-assigned.whatsapp.net".into());
+        let key = Some(vec![7; 32]);
+        assert!(
+            history
+                .download(baileys_rs::proto::message::HistorySyncNotification {
+                    direct_path: Some("/history".into()),
+                    media_key: key.clone(),
+                    ..Default::default()
+                })
+                .await
+                .is_err()
+        );
+        assert_eq!(hosts.recv().await.unwrap(), "media-assigned.whatsapp.net");
+        let reference = baileys_rs::proto::ExternalBlobReference {
+            direct_path: Some("/blob".into()),
+            media_key: key,
+            ..Default::default()
+        };
+        assert!(blobs.download(reference.clone()).await.is_err());
+        assert_eq!(hosts.recv().await.unwrap(), "media-assigned.whatsapp.net");
+        assert!(explicit.download(reference).await.is_err());
+        assert_eq!(hosts.recv().await.unwrap(), "media-explicit.whatsapp.net");
         server.await.unwrap();
     })
     .await

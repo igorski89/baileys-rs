@@ -22,6 +22,7 @@ enum PendingKind {
     },
     InitActive,
     InitDigest,
+    InitMediaConn,
     CodeFinish,
 }
 /// What follows a completed pre-key upload.
@@ -1166,8 +1167,33 @@ impl Actor<'_> {
                 if valid && node.child("digest").is_none() {
                     self.upload(5, 0, After::Open).await?;
                 } else {
-                    self.open().await?;
+                    self.fetch_media_connection().await?;
                 }
+            }
+            PendingKind::InitMediaConn => {
+                let connection = node
+                    .assert_error_free()
+                    .map_err(Error::from)
+                    .and_then(|()| {
+                        crate::media::MediaConnection::parse(&node, std::time::SystemTime::now())
+                            .map_err(Error::from)
+                    });
+                match connection {
+                    Ok(connection) => {
+                        tracing::debug!("fetched media conn");
+                        // A caller fetching meanwhile holds the cache and stores
+                        // its own answer, so this one is dropped.
+                        if let Some(inner) = self.socket_inner.upgrade()
+                            && let Ok(mut cache) = inner.media_cache.try_lock()
+                        {
+                            cache.store(connection, &inner.media_host);
+                        }
+                    }
+                    Err(error) => {
+                        tracing::warn!(?error, "failed to pre-fetch media_conn on socket open")
+                    }
+                }
+                self.open().await?;
             }
         }
         Ok(())
@@ -1284,7 +1310,7 @@ impl Actor<'_> {
             });
         }
         match after {
-            After::Open => self.open().await,
+            After::Open => self.fetch_media_connection().await,
             After::Active => self.active().await,
             After::Waiters | After::Detached => Ok(()),
         }
@@ -1322,6 +1348,16 @@ impl Actor<'_> {
                 .attr("xmlns", "passive")
                 .with_content(NodeContent::Children(vec![BinaryNode::new("active")])),
             PendingKind::InitActive,
+        )
+        .await
+    }
+    /// After the digest check, upstream 7.1.0 fetches `media_conn` before
+    /// announcing the connection open, so history and app-state downloads go to
+    /// the media host WhatsApp assigned (#2588). A failure is only logged.
+    async fn fetch_media_connection(&mut self) -> Result<(), Error> {
+        self.internal_query(
+            crate::media::MediaConnection::query(),
+            PendingKind::InitMediaConn,
         )
         .await
     }
@@ -1476,7 +1512,7 @@ impl Actor<'_> {
                         error = ?Error::PreKeyUploadTimeout,
                         "failed to run digest after login"
                     );
-                    self.open().await?
+                    self.fetch_media_connection().await?
                 }
                 After::Active => {
                     tracing::error!(
@@ -1539,6 +1575,13 @@ impl Actor<'_> {
                     }
                     PendingKind::InitDigest => {
                         tracing::warn!(error = ?Error::Timeout, "failed to run digest after login");
+                        self.fetch_media_connection().await?
+                    }
+                    PendingKind::InitMediaConn => {
+                        tracing::warn!(
+                            error = ?Error::Timeout,
+                            "failed to pre-fetch media_conn on socket open"
+                        );
                         self.open().await?
                     }
                     PendingKind::CodeFinish => tracing::error!(

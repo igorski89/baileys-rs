@@ -668,11 +668,31 @@ async fn prekeys_are_uploaded_and_acknowledged_before_open() {
                     .with_content(NodeContent::Children(vec![BinaryNode::new("digest")])),
             )
             .await;
+            let media = peer.read().await;
+            assert_media_conn(&media);
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("type", "result")
+                    .attr("id", &media.attrs["id"])
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("media_conn")
+                            .attr("auth", "token")
+                            .attr("ttl", "300")
+                            .with_content(NodeContent::Children(vec![
+                                BinaryNode::new("host")
+                                    .attr("hostname", "media-assigned.whatsapp.net"),
+                                BinaryNode::new("host").attr("hostname", "mmg.whatsapp.net"),
+                            ])),
+                    ])),
+            )
+            .await;
             assert!(peer.read().await.child("unified_session").is_some());
             peer.closed().await;
         });
         let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
         socket.wait_for_open(Duration::from_secs(3)).await.unwrap();
+        // The first host becomes the media host before the connection opens.
+        assert_eq!(socket.media_host().await, "media-assigned.whatsapp.net");
         let creds = store.load_credentials().unwrap();
         assert_eq!(creds.next_pre_key_id, 6);
         assert_eq!(creds.first_unuploaded_pre_key_id, 6);
@@ -1073,6 +1093,10 @@ async fn prekey_retry_reuses_keys_and_missing_digest_uploads_again() {
                 Some([0, 0, 6].as_slice())
             );
             peer.result(&fallback).await;
+            // A failed media_conn pre-fetch is only logged; the connection opens.
+            let media = peer.read().await;
+            assert_media_conn(&media);
+            peer.send(error_reply(&media)).await;
             let unified = peer.read().await;
             let id: i128 = unified.child("unified_session").unwrap().attrs["id"]
                 .parse()
@@ -1094,6 +1118,15 @@ async fn prekey_retry_reuses_keys_and_missing_digest_uploads_again() {
     .unwrap();
 }
 
+/// Upstream 7.1.0's media_conn query, sent after the digest check and before
+/// the connection opens (#2588).
+fn assert_media_conn(node: &BinaryNode) {
+    assert_eq!(node.tag, "iq");
+    assert_eq!(node.attrs["type"], "set");
+    assert_eq!(node.attrs["xmlns"], "w:m");
+    assert_eq!(node.attrs["to"], "@s.whatsapp.net");
+    assert!(node.child("media_conn").is_some(), "{node:?}");
+}
 fn count_reply(count: &BinaryNode, value: &str) -> BinaryNode {
     BinaryNode::new("iq")
         .attr("id", &count.attrs["id"])
@@ -1148,6 +1181,9 @@ async fn prekey_generation_failure_at_startup_still_opens() {
                     .with_content(NodeContent::Children(vec![BinaryNode::new("digest")])),
             )
             .await;
+            let media = peer.read().await;
+            assert_media_conn(&media);
+            peer.result(&media).await;
             assert!(peer.read().await.child("unified_session").is_some());
             peer.closed().await;
         });
@@ -1189,6 +1225,9 @@ async fn prekey_store_failure_at_startup_still_opens() {
                     .with_content(NodeContent::Children(vec![BinaryNode::new("digest")])),
             )
             .await;
+            let media = peer.read().await;
+            assert_media_conn(&media);
+            peer.result(&media).await;
             assert!(peer.read().await.child("unified_session").is_some());
             peer.closed().await;
             temp

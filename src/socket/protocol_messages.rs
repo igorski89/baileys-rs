@@ -108,9 +108,10 @@ impl Socket {
                             .get_or_try_init(|| async { crate::media::HttpClient::new() })
                             .await?
                             .clone();
-                        Ok::<_, Error>(crate::history::Downloader::from_http(
+                        Ok::<_, Error>(crate::history::Downloader::from_http_with_host(
                             client,
                             Default::default(),
+                            self.media_host_source(),
                         ))
                     })
                     .await?;

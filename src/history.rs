@@ -376,9 +376,21 @@ impl Downloader {
         )
     }
     pub fn from_http(client: media::HttpClient, options: media::DownloadOptions) -> Self {
+        Self::from_http_with_host(client, options, Arc::new(|| None))
+    }
+    /// As [`from_http`](Self::from_http), with the host read at each download
+    /// when `options.host` is not set.
+    pub fn from_http_with_host(
+        client: media::HttpClient,
+        options: media::DownloadOptions,
+        host: media::HostSource,
+    ) -> Self {
         Self::new_raw(move |notification| {
             let client = client.clone();
-            let options = options.clone();
+            let mut options = options.clone();
+            if options.host.is_none() {
+                options.host = host();
+            }
             async move {
                 let url = media::download_url(
                     notification.direct_path.as_deref(),

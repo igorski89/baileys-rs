@@ -44,7 +44,11 @@ impl Socket {
                     .get_or_try_init(|| async { media::HttpClient::new() })
                     .await?
                     .clone();
-                let downloader = app_state::BlobDownloader::from_http(client, Default::default());
+                let downloader = app_state::BlobDownloader::from_http_with_host(
+                    client,
+                    Default::default(),
+                    self.media_host_source(),
+                );
                 let weak = std::sync::Arc::downgrade(&self.inner);
                 let transport = app_state::CollectionTransport::new(move |collections| {
                     let weak = weak.clone();
@@ -497,7 +501,11 @@ impl Socket {
             .get_or_try_init(|| async { media::HttpClient::new() })
             .await?
             .clone();
-        let downloader = app_state::BlobDownloader::from_http(client, options);
+        let downloader = app_state::BlobDownloader::from_http_with_host(
+            client,
+            options,
+            self.media_host_source(),
+        );
         Ok(app_state::extract_collections(&response, &downloader).await?)
     }
 }

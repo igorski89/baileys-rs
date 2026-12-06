@@ -14,9 +14,33 @@ impl Default for MediaCache {
         }
     }
 }
+impl MediaCache {
+    /// Keep a fetched connection; its first host becomes the download host.
+    pub(super) fn store(
+        &mut self,
+        connection: MediaConnection,
+        shared: &std::sync::RwLock<Option<String>>,
+    ) {
+        if let Some(host) = connection.hosts.first() {
+            self.host.clone_from(&host.hostname);
+            if let Ok(mut shared) = shared.write() {
+                *shared = Some(host.hostname.clone());
+            }
+        }
+        self.connection = Some(Ok(connection));
+    }
+}
 impl Socket {
-    /// Coalesce initial/expired queries. A rejected media-connection query remains
-    /// cached until the connection ends, matching the upstream stored Promise.
+    /// The media host for the socket's own downloads, read when each starts.
+    pub(super) fn media_host_source(&self) -> media::HostSource {
+        let host = self.inner.media_host.clone();
+        Arc::new(move || host.read().ok().and_then(|host| host.clone()))
+    }
+}
+impl Socket {
+    /// Coalesce initial/expired queries. A rejected query is returned to the
+    /// caller that made it; the next call fetches again (upstream 7.1.0's
+    /// `safeAwaitMediaConn`; 7.0.2 kept the rejection until the connection ended).
     pub async fn refresh_media_connection(&self, force: bool) -> Result<MediaConnection, Error> {
         let mut cache = self.inner.media_cache.lock().await;
         if matches!(self.state(), super::ConnectionState::Closed { .. }) {
@@ -24,7 +48,10 @@ impl Socket {
             return Err(self.closed_error());
         }
         match &cache.connection {
-            Some(Err(error)) => return Err(Error::MediaConnection(error.clone())),
+            Some(Err(error)) => {
+                tracing::warn!(?error, "previous media_conn fetch failed, will retry");
+                cache.connection = None;
+            }
             Some(Ok(connection)) if !force && !connection.expired_at(SystemTime::now()) => {
                 return Ok(connection.clone());
             }
@@ -36,10 +63,7 @@ impl Socket {
         };
         match result {
             Ok(connection) => {
-                if let Some(host) = connection.hosts.first() {
-                    cache.host.clone_from(&host.hostname);
-                }
-                cache.connection = Some(Ok(connection.clone()));
+                cache.store(connection.clone(), &self.inner.media_host);
                 Ok(connection)
             }
             Err(error) => {

@@ -12,6 +12,9 @@ pub struct DownloadOptions {
     /// and 410 only; used by `Socket::download_media_message_to`.
     pub reupload_on_forbidden: bool,
 }
+/// Supplies the media host at download time, for downloaders built once and
+/// used across `media_conn` refreshes (upstream 7.1.0's `getMediaHost`).
+pub type HostSource = std::sync::Arc<dyn Fn() -> Option<String> + Send + Sync>;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Downloadable {
     pub kind: MediaType,

@@ -31,9 +31,21 @@ impl BlobDownloader {
         Self(Arc::new(move |reference| Box::pin(fetch(reference))))
     }
     pub fn from_http(client: media::HttpClient, options: media::DownloadOptions) -> Self {
+        Self::from_http_with_host(client, options, std::sync::Arc::new(|| None))
+    }
+    /// As [`from_http`](Self::from_http), with the host read at each download
+    /// when `options.host` is not set.
+    pub fn from_http_with_host(
+        client: media::HttpClient,
+        options: media::DownloadOptions,
+        host: media::HostSource,
+    ) -> Self {
         Self::new(move |reference| {
             let client = client.clone();
-            let options = options.clone();
+            let mut options = options.clone();
+            if options.host.is_none() {
+                options.host = host();
+            }
             async move {
                 let url = media::download_url(
                     reference.direct_path.as_deref(),

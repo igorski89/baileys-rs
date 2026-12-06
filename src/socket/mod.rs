@@ -649,6 +649,9 @@ struct Inner {
     retry_request_delay: Duration,
     report_view_once_fanout: bool,
     media_cache: tokio::sync::Mutex<media::MediaCache>,
+    /// The first host of the last `media_conn` answer, for the socket's own
+    /// history and app-state downloads; `None` until one arrives.
+    media_host: std::sync::Arc<std::sync::RwLock<Option<String>>>,
     media_store: Option<crate::cache::Cache<Vec<u8>>>,
     media_http: tokio::sync::OnceCell<crate::media::HttpClient>,
     app_state_sync: tokio::sync::OnceCell<crate::app_state::Synchronizer>,
@@ -956,6 +959,7 @@ impl Socket {
             retry_request_delay: config.retry_request_delay,
             report_view_once_fanout: config.report_view_once_fanout,
             media_cache: tokio::sync::Mutex::new(Default::default()),
+            media_host: Default::default(),
             media_store: config.media_cache.clone(),
             media_http: tokio::sync::OnceCell::new_with(config.media_http.clone()),
             app_state_sync: tokio::sync::OnceCell::new(),
