@@ -251,7 +251,7 @@ impl NoiseHandler {
                 .as_deref()
                 .ok_or(Error::Handshake("missing certificate payload"))?,
         )?;
-        self.verify_certificate(&certificate)?;
+        self.verify_certificate(&certificate, &static_key)?;
         let encrypted = self.encrypt(&noise_key.public)?;
         let shared = Zeroizing::new(noise_key.shared_key(ephemeral)?);
         self.mix_into_key(shared.as_slice())?;
@@ -260,36 +260,42 @@ impl NoiseHandler {
         }
         Ok(encrypted)
     }
-    fn verify_certificate(&self, bytes: &[u8]) -> Result<(), Error> {
-        let chain = proto::CertChain::decode(bytes)?;
-        let leaf = chain.leaf.ok_or(Error::Certificate("missing leaf"))?;
-        let intermediate = chain
-            .intermediate
-            .ok_or(Error::Certificate("missing intermediate"))?;
-        let details = intermediate
-            .details
-            .ok_or(Error::Certificate("missing intermediate details"))?;
-        let signature = intermediate
-            .signature
-            .ok_or(Error::Certificate("missing intermediate signature"))?;
-        let decoded = proto::cert_chain::noise_certificate::Details::decode(details.as_slice())?;
-        let leaf_details = leaf
-            .details
-            .ok_or(Error::Certificate("missing leaf details"))?;
-        let leaf_signature = leaf
-            .signature
-            .ok_or(Error::Certificate("missing leaf signature"))?;
-        let key = decoded
-            .key
-            .ok_or(Error::Certificate("missing intermediate key"))?;
-        if !crypto::verify_signature(&key, &leaf_details, &leaf_signature) {
-            return Err(Error::Certificate("leaf signature"));
+    /// Upstream's verifyNoiseCertificateChain (7.0.2, as WhatsApp Web's
+    /// WAVerifyChainCertificateWA6): the intermediate is issued and signed by the
+    /// pinned root, the leaf by the intermediate, and the leaf key is this
+    /// handshake's server static key, so a valid chain can't be replayed beside
+    /// another key.
+    fn verify_certificate(&self, bytes: &[u8], server_static: &[u8]) -> Result<(), Error> {
+        let chain = proto::CertChain::decode(bytes)
+            .map_err(|_| Error::Certificate("invalid noise certificate chain"))?;
+        let intermediate = parse_certificate(chain.intermediate, "intermediate")?;
+        if intermediate.issuer_serial != self.config.certificate_issuer_serial {
+            return Err(Error::Certificate(
+                "noise intermediate certificate was not issued by the root",
+            ));
         }
-        if !crypto::verify_signature(&self.config.certificate_public_key, &details, &signature) {
-            return Err(Error::Certificate("intermediate signature"));
+        if !crypto::verify_signature(
+            &self.config.certificate_public_key,
+            &intermediate.details,
+            &intermediate.signature,
+        ) {
+            return Err(Error::Certificate(
+                "noise intermediate certificate signature invalid",
+            ));
         }
-        if decoded.issuer_serial != Some(self.config.certificate_issuer_serial) {
-            return Err(Error::Certificate("issuer serial"));
+        let leaf = parse_certificate(chain.leaf, "leaf")?;
+        if leaf.issuer_serial != intermediate.serial {
+            return Err(Error::Certificate(
+                "noise leaf certificate was not issued by the intermediate",
+            ));
+        }
+        if !crypto::verify_signature(&intermediate.key, &leaf.details, &leaf.signature) {
+            return Err(Error::Certificate("noise certificate signature invalid"));
+        }
+        if leaf.key != server_static {
+            return Err(Error::Certificate(
+                "noise leaf certificate key does not match the server static key",
+            ));
         }
         Ok(())
     }
@@ -402,6 +408,65 @@ fn nonce(counter: &mut u64) -> Result<[u8; 12], Error> {
     let mut iv = [0; 12];
     iv[8..].copy_from_slice(&current.to_be_bytes());
     Ok(iv)
+}
+
+struct Certificate {
+    serial: u32,
+    issuer_serial: u32,
+    key: Vec<u8>,
+    details: Vec<u8>,
+    signature: Vec<u8>,
+}
+/// Upstream's parseNoiseCertificate; every failure is an invalid certificate (400).
+fn parse_certificate(
+    certificate: Option<proto::cert_chain::NoiseCertificate>,
+    name: &'static str,
+) -> Result<Certificate, Error> {
+    let leaf = name == "leaf";
+    let pick = |intermediate: &'static str, leaf_message: &'static str| {
+        Error::Certificate(if leaf { leaf_message } else { intermediate })
+    };
+    let (Some(details), Some(signature)) = certificate
+        .map(|c| (c.details, c.signature))
+        .unwrap_or_default()
+    else {
+        return Err(pick(
+            "invalid noise intermediate certificate",
+            "invalid noise leaf certificate",
+        ));
+    };
+    if details.is_empty() || signature.is_empty() {
+        return Err(pick(
+            "invalid noise intermediate certificate",
+            "invalid noise leaf certificate",
+        ));
+    }
+    let decoded = proto::cert_chain::noise_certificate::Details::decode(details.as_slice())
+        .map_err(|_| {
+            pick(
+                "invalid noise intermediate certificate details",
+                "invalid noise leaf certificate details",
+            )
+        })?;
+    let serial = decoded.serial.ok_or(pick(
+        "noise intermediate certificate is missing its serial",
+        "noise leaf certificate is missing its serial",
+    ))?;
+    let issuer_serial = decoded.issuer_serial.ok_or(pick(
+        "noise intermediate certificate is missing its issuer serial",
+        "noise leaf certificate is missing its issuer serial",
+    ))?;
+    let key = decoded.key.filter(|k| !k.is_empty()).ok_or(pick(
+        "noise intermediate certificate is missing its key",
+        "noise leaf certificate is missing its key",
+    ))?;
+    Ok(Certificate {
+        serial,
+        issuer_serial,
+        key,
+        details,
+        signature,
+    })
 }
 
 #[cfg(test)]

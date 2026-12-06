@@ -102,12 +102,20 @@ impl Peer {
         let root = KeyPair::from_private(ROOT_PRIVATE);
         let intermediate = KeyPair::from_private([21; 32]);
         let details = proto::cert_chain::noise_certificate::Details {
+            serial: Some(1),
             issuer_serial: Some(defaults::WA_CERT_SERIAL),
             key: Some(intermediate.public.to_vec()),
             ..Default::default()
         }
         .encode_to_vec();
-        let leaf = b"synthetic local websocket certificate".to_vec();
+        // The leaf names this handshake's static key, as the client checks.
+        let leaf = proto::cert_chain::noise_certificate::Details {
+            serial: Some(2),
+            issuer_serial: Some(1),
+            key: Some(static_key.public.to_vec()),
+            ..Default::default()
+        }
+        .encode_to_vec();
         let certificate = proto::CertChain {
             intermediate: Some(proto::cert_chain::NoiseCertificate {
                 signature: Some(root.sign(&details).to_vec()),

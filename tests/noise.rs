@@ -133,7 +133,9 @@ fn rejects_invalid_certificate_chain_and_untrusted_authorities() {
     let hello = HandshakeMessage::decode(bytes(&f, "hello").as_slice()).unwrap();
     assert!(matches!(
         h.process_handshake(&hello, &key),
-        Err(Error::Certificate("intermediate signature"))
+        Err(Error::Certificate(
+            "noise intermediate certificate signature invalid"
+        ))
     ));
 }
 

@@ -61,8 +61,10 @@ try {
       this.auth(serverEphemeral.public);this.mix(crypto.Curve.sharedKey(serverEphemeral.private,clientEphemeral.public))
       const staticCipher=this.encrypt(serverStatic.public)
       this.mix(crypto.Curve.sharedKey(serverStatic.private,clientEphemeral.public))
-      const intermediateDetails=details({serial:1,issuerSerial:kind==='issuer'?9:0,key:intermediateKey.public})
-      const leafDetails=details({serial:2,issuerSerial:1,key:serverStatic.public})
+      // 7.0.2 (GHSA-xq6x-f65q-gm4j) also checks the leaf's issuer, the required fields,
+      // and that the leaf key is this handshake's server static key.
+      const intermediateDetails=details({serial:1,issuerSerial:kind==='issuer'?9:0,...(kind==='key'?{}:{key:intermediateKey.public})})
+      const leafDetails=details({...(kind==='serial'?{}:{serial:2}),issuerSerial:kind==='leafIssuer'?9:1,key:kind==='static'?intermediateKey.public:serverStatic.public})
       const intermediateSignature=crypto.Curve.sign(rootKey.private,intermediateDetails)
       const leafSignature=crypto.Curve.sign(intermediateKey.private,leafDetails)
       if(kind==='leaf')leafSignature[0]^=1
@@ -72,7 +74,14 @@ try {
     }
   }
   const fixtures={root:hex(rootKey.public),ephemeralPrivate:hex(clientEphemeral.private),staticPrivate:hex(clientStatic.private),invalid:[]}
-  for(const kind of ['leaf','intermediate','issuer','missing'])fixtures.invalid.push({kind,hello:hex(encode('HandshakeMessage',new Server().hello(kind)))})
+  for(const kind of ['leaf','intermediate','issuer','missing','leafIssuer','static','serial','key']){
+    const hello=new Server().hello(kind)
+    // upstream itself has to refuse every invalid chain
+    let refused=false
+    try{makeNoiseHandler({keyPair:clientEphemeral,NOISE_HEADER:header,logger,certificateRoot:{publicKey:rootKey.public,serial:0}}).processHandshake(hello,clientStatic)}catch{refused=true}
+    if(!refused)throw Error(`upstream accepted the ${kind} chain`)
+    fixtures.invalid.push({kind,hello:hex(encode('HandshakeMessage',hello))})
+  }
   const server=new Server(),hello=server.hello('valid')
   fixtures.hello=hex(encode('HandshakeMessage',hello))
   const handler=makeNoiseHandler({keyPair:clientEphemeral,NOISE_HEADER:header,logger})
