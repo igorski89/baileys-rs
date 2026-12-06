@@ -35,7 +35,12 @@ impl<T: Clone + Send> CacheStore<T> for Recording<T> {
     fn get<'a>(&'a self, key: &'a str) -> BoxFuture<'a, Option<T>> {
         Box::pin(async move {
             tokio::task::yield_now().await;
-            self.entries.lock().unwrap().get(key).cloned()
+            let value = self.entries.lock().unwrap().get(key).cloned();
+            // A slow answer, so concurrent requests for this id overlap.
+            if key == "TWICE" {
+                tokio::time::sleep(Duration::from_millis(100)).await;
+            }
+            value
         })
     }
     fn set<'a>(&'a self, key: &'a str, value: T) -> BoxFuture<'a, ()> {
@@ -161,6 +166,41 @@ async fn caller_supplied_retry_and_placeholder_stores_are_used_and_never_flushed
         assert_eq!(
             *placeholders.log.lock().unwrap(),
             ["set RETRIED", "set PLACEHOLDER", "del PLACEHOLDER"]
+        );
+        // Two requests for one id at once: only one is recorded and waits
+        // (upstream 7.1.0's per-id critical section, #2579).
+        let twice = proto::MessageKey {
+            id: Some("TWICE".into()),
+            ..key.clone()
+        };
+        let requests: Vec<_> = (0..2)
+            .map(|_| {
+                let worker = socket.clone();
+                let key = twice.clone();
+                tokio::spawn(async move { worker.request_placeholder_resend(&key, None).await })
+            })
+            .collect();
+        while !placeholders.entries.lock().unwrap().contains_key("TWICE") {
+            tokio::task::yield_now().await;
+        }
+        // Both have checked by now; each waits two seconds before asking.
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        socket.resolve_placeholder_resend("TWICE").await.unwrap();
+        let mut results = vec![];
+        for request in requests {
+            results.push(request.await.unwrap().unwrap());
+        }
+        results.sort();
+        assert_eq!(results, [None, Some("RESOLVED".to_string())]);
+        assert_eq!(
+            placeholders
+                .log
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|entry| *entry == "set TWICE")
+                .count(),
+            1
         );
         done.send(()).unwrap();
         server.await.unwrap();

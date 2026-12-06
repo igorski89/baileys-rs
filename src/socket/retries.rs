@@ -10,6 +10,9 @@ pub(super) struct RetryRequests {
     own_counts: Option<Arc<crate::cache::MemoryStore<u64>>>,
     own_placeholders: Option<Arc<crate::cache::MemoryStore<Option<messages::Envelope>>>>,
     pub serial: tokio::sync::Mutex<()>,
+    /// Makes a placeholder request's check and record one step, so two
+    /// requests for one id can't both find nothing and both ask the phone.
+    placeholder_claim: tokio::sync::Mutex<()>,
 }
 impl RetryRequests {
     pub(super) fn new(
@@ -32,6 +35,7 @@ impl RetryRequests {
             own_counts,
             own_placeholders,
             serial: Default::default(),
+            placeholder_claim: Default::default(),
         }
     }
     pub(super) fn clear(&self) {
@@ -164,12 +168,15 @@ impl Socket {
             .filter(|id| !id.is_empty())
             .ok_or(messages::Error::Envelope("missing id"))?
             .to_owned();
-        let placeholders = &self.inner.retry_requests.placeholders;
-        if placeholders.get(&id).await.is_some() {
-            tracing::debug!(?key, "already requested resend");
-            return Ok(None);
+        let requests = &self.inner.retry_requests;
+        {
+            let _claim = requests.placeholder_claim.lock().await;
+            if requests.placeholders.get(&id).await.is_some() {
+                tracing::debug!(?key, "already requested resend");
+                return Ok(None);
+            }
+            requests.placeholders.set(&id, data).await;
         }
-        placeholders.set(&id, data).await;
         tokio::time::sleep(Duration::from_secs(2)).await;
         if !self.has_pending_placeholder_resend(&id).await? {
             tracing::debug!(?key, "message received while resend requested");
