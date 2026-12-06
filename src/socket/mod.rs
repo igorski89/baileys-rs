@@ -123,8 +123,15 @@ pub enum Error {
     Closed(u16),
     #[error("invalid socket configuration")]
     Config,
-    #[error("duplicate or excessive pending queries")]
+    #[error("too many pending queries")]
     PendingLimit,
+    /// A query's answer didn't arrive in time (408), as upstream 7.1.0's
+    /// `{ msgId, timeoutMs }` data. Other timeouts are `Timeout`.
+    #[error("Timed out waiting for response to query {msg_id}")]
+    QueryTimeout { msg_id: String, timeout_ms: u64 },
+    /// A query was sent with a tag already waiting for its answer (409).
+    #[error("duplicate in-flight query tag {msg_id}")]
+    DuplicateQuery { msg_id: String },
     #[error("event receiver lagged by {0} events")]
     EventLagged(u64),
     #[error("blocking auth task failed")]
@@ -158,7 +165,8 @@ impl Error {
     }
     pub fn status_code(&self) -> Option<u16> {
         match self {
-            Self::Timeout | Self::PreKeyUploadTimeout => Some(408),
+            Self::Timeout | Self::QueryTimeout { .. } | Self::PreKeyUploadTimeout => Some(408),
+            Self::DuplicateQuery { .. } => Some(409),
             Self::History(crate::history::Error::Media(error)) => error.status_code(),
             Self::AppState(crate::app_state::Error::Media(error)) => error.status_code(),
             Self::AppState(crate::app_state::Error::Transport { status_code, .. }) => *status_code,

@@ -393,14 +393,11 @@ impl Socket {
                     )?;
                     content.push(nodes.encrypted);
                     include_identity |= nodes.participants.should_include_device_identity;
+                    log_encrypt_failures(
+                        nodes.participants.nodes.len(),
+                        &nodes.participants.failures,
+                    );
                     participants.extend(nodes.participants.nodes);
-                    for failure in nodes.participants.failures {
-                        tracing::error!(
-                            jid = %failure.jid,
-                            error = ?failure.error,
-                            "Failed to encrypt for recipient"
-                        );
-                    }
                 } else {
                     for (targets, payload, override_dsm) in [
                         (&recipients.own, &dsm, None),
@@ -419,14 +416,8 @@ impl Socket {
                             |message, recipients| patch.apply(message, Some(recipients)),
                         )?;
                         include_identity |= nodes.should_include_device_identity;
+                        log_encrypt_failures(nodes.nodes.len(), &nodes.failures);
                         participants.extend(nodes.nodes);
-                        for failure in nodes.failures {
-                            tracing::error!(
-                                jid = %failure.jid,
-                                error = ?failure.error,
-                                "Failed to encrypt for recipient"
-                            );
-                        }
                     }
                 }
                 if let Some(participant) = &options.stanza.retry {
@@ -563,5 +554,29 @@ impl Socket {
             manager.add_recent_message(destination, &id, message)?;
         }
         Ok(id)
+    }
+}
+
+/// Logs each recipient the message couldn't be encrypted for, then, as
+/// upstream 7.1.0 (`6f85c74`), one warning summing up a partial failure.
+fn log_encrypt_failures(succeeded: usize, failures: &[relay::RecipientFailure]) {
+    for failure in failures {
+        tracing::error!(
+            jid = %failure.jid,
+            error = ?failure.error,
+            "Failed to encrypt for recipient"
+        );
+    }
+    if !failures.is_empty() {
+        let failed: Vec<_> = failures
+            .iter()
+            .map(|failure| format!("{}: {}", failure.jid, failure.error))
+            .collect();
+        tracing::warn!(
+            succeeded_count = succeeded,
+            failed_count = failures.len(),
+            ?failed,
+            "createParticipantNodes: partial encryption failure"
+        );
     }
 }

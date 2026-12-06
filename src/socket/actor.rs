@@ -10,6 +10,7 @@ enum PendingKind {
     Query {
         token: u64,
         reply: oneshot::Sender<Result<BinaryNode, Error>>,
+        timeout: Duration,
     },
     Heartbeat,
     InitCount,
@@ -500,20 +501,32 @@ impl Actor<'_> {
                     return Ok(());
                 }
                 let id = node.attrs.get("id").ok_or(Error::Config)?.clone();
-                if self.pending.contains_key(&id)
-                    || self.pending.len() >= self.config.max_pending_queries
-                {
+                // Upstream 7.1.0 rejects a tag already waiting for its answer
+                // with a 409 rather than letting the two waiters race.
+                if self.pending.contains_key(&id) {
+                    let _ = reply.send(Err(Error::DuplicateQuery { msg_id: id }));
+                    return Ok(());
+                }
+                if self.pending.len() >= self.config.max_pending_queries {
                     let _ = reply.send(Err(Error::PendingLimit));
                     return Ok(());
                 }
                 if limit.is_zero() {
-                    let _ = reply.send(Err(Error::Timeout));
+                    tracing::warn!(msg_id = %id, "timed out waiting for message");
+                    let _ = reply.send(Err(Error::QueryTimeout {
+                        msg_id: id,
+                        timeout_ms: 0,
+                    }));
                     return Ok(());
                 }
                 self.pending.insert(
                     id,
                     Pending {
-                        kind: PendingKind::Query { token, reply },
+                        kind: PendingKind::Query {
+                            token,
+                            reply,
+                            timeout: limit,
+                        },
                         deadline: Instant::now() + limit,
                     },
                 );
@@ -1490,11 +1503,15 @@ impl Actor<'_> {
         for id in expired {
             if let Some(p) = self.pending.remove(&id) {
                 match p.kind {
-                    PendingKind::Query { reply, .. } => {
+                    PendingKind::Query { reply, timeout, .. } => {
                         if !reply.is_closed() {
                             crate::metrics::count("baileys_query_timeouts_total", &[]);
+                            tracing::warn!(msg_id = %id, "timed out waiting for message");
                         }
-                        let _ = reply.send(Err(Error::Timeout));
+                        let _ = reply.send(Err(Error::QueryTimeout {
+                            msg_id: id,
+                            timeout_ms: timeout.as_millis().try_into().unwrap_or(u64::MAX),
+                        }));
                     }
                     PendingKind::InitCount => {
                         tracing::error!(

@@ -710,19 +710,26 @@ async fn query_timeout_cancellation_duplicate_and_capacity_cleanup() {
             peer.closed().await;
         });
         let (socket, _) = Socket::connect(config, store).await.unwrap();
+        // As upstream 7.1.0: a timeout says which query and how long (408).
+        let timed_out = socket
+            .query(query("timeout"), Some(Duration::from_millis(35)))
+            .await
+            .unwrap_err();
+        assert_eq!(timed_out.status_code(), Some(408));
         assert!(matches!(
-            socket
-                .query(query("timeout"), Some(Duration::from_millis(35)))
-                .await,
-            Err(Error::Timeout)
+            &timed_out,
+            Error::QueryTimeout { msg_id, timeout_ms: 35 } if msg_id == "timeout"
         ));
         assert_eq!(seen.recv().await.unwrap(), "timeout");
         let clone = socket.clone();
         let cancelled = tokio::spawn(async move { clone.query(query("cancel"), None).await });
         assert_eq!(seen.recv().await.unwrap(), "cancel");
+        // A tag that is already waiting is refused with a 409.
+        let duplicate = socket.query(query("cancel"), None).await.unwrap_err();
+        assert_eq!(duplicate.status_code(), Some(409));
         assert!(matches!(
-            socket.query(query("cancel"), None).await,
-            Err(Error::PendingLimit)
+            &duplicate,
+            Error::DuplicateQuery { msg_id } if msg_id == "cancel"
         ));
         assert!(matches!(
             socket.query(query("full"), None).await,
