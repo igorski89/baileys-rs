@@ -68,11 +68,24 @@ pub enum Error {
     Node(&'static str),
     #[error("No valid media URL or directPath present in message")]
     Url,
+    /// A media URL or directPath that may not be fetched (upstream 7.0.2's 400s:
+    /// "Invalid media directPath", "Invalid media URL", "Media URL is not on a
+    /// WhatsApp media host", "Media redirect is not allowed").
+    #[error("{0}")]
+    InvalidUrl(&'static str),
+    /// A full download whose MAC is wrong or missing ("Media MAC mismatch",
+    /// "Media file is truncated or malformed", "Media file is empty").
+    #[error("{0}")]
+    Integrity(&'static str),
 }
 impl Error {
     pub fn status_code(&self) -> Option<u16> {
         match self {
-            Self::Url | Self::NotMedia | Self::MissingMessage => Some(400),
+            Self::Url
+            | Self::InvalidUrl(_)
+            | Self::Integrity(_)
+            | Self::NotMedia
+            | Self::MissingMessage => Some(400),
             Self::DownloadNotMedia | Self::MissingMediaKey => Some(500),
             Self::RetryFailure(e) => Some(e.status),
             Self::RetryResult { status, .. } => Some(*status),
@@ -186,35 +199,72 @@ const PLACEHOLDER_MEDIA_HOST: &str = "a.whatsapp.net";
 pub fn direct_path_url(path: &str, host: Option<&str>) -> String {
     format!("https://{}{}", host.unwrap_or(DEFAULT_MEDIA_HOST), path)
 }
-/// Prefer a direct path with explicit/original host, then the original URL.
+const MEDIA_HOST_DOMAIN: &str = "whatsapp.net";
+/// Whether a host may serve WhatsApp media: only WhatsApp's own domain, as upstream.
+pub fn is_whatsapp_media_host(host: &str) -> bool {
+    let host = host.to_ascii_lowercase();
+    host != PLACEHOLDER_MEDIA_HOST && host.ends_with(&format!(".{MEDIA_HOST_DOMAIN}"))
+}
+/// A URL's host with its port, as `URL.host`.
+fn host_with_port(url: &url::Url) -> String {
+    let host = url.host_str().unwrap_or("");
+    match url.port() {
+        Some(port) => format!("{host}:{port}"),
+        None => host.to_owned(),
+    }
+}
+/// Upstream's getUrlFromDirectPath (7.0.2): the direct path comes from the
+/// sender, so it must be a path and may not change the host the request goes to.
+pub(crate) fn checked_direct_path_url(path: &str, host: Option<&str>) -> Result<String, Error> {
+    if !path.starts_with('/') || path.starts_with("//") {
+        return Err(Error::InvalidUrl("Invalid media directPath"));
+    }
+    let url = direct_path_url(path, host);
+    let host = host.unwrap_or(DEFAULT_MEDIA_HOST);
+    let (Ok(parsed), Ok(expected)) = (
+        url::Url::parse(&url),
+        url::Url::parse(&format!("https://{host}")),
+    ) else {
+        return Err(Error::InvalidUrl("Invalid media URL"));
+    };
+    if parsed.scheme() != "https" || host_with_port(&parsed) != host_with_port(&expected) {
+        return Err(Error::InvalidUrl("Invalid media URL"));
+    }
+    Ok(url)
+}
+/// Upstream's parseTrustedMediaUrl (7.0.2): a message's URL counts only on an
+/// https URL without a port or credentials, on a WhatsApp media host or on
+/// the host the caller passed explicitly.
+fn trusted_media_url(url: Option<&str>, trusted_host: Option<&str>) -> Option<url::Url> {
+    let parsed = url::Url::parse(url.filter(|u| !u.is_empty())?).ok()?;
+    let host = host_with_port(&parsed);
+    (parsed.scheme() == "https"
+        && parsed.port().is_none()
+        && parsed.username().is_empty()
+        && parsed.password().is_none()
+        && (is_whatsapp_media_host(parsed.host_str().unwrap_or(""))
+            || Some(host.as_str()) == trusted_host))
+        .then_some(parsed)
+}
+/// The URL to download a message's media from, as upstream's
+/// downloadContentFromMessage (7.0.2): host is the explicit one, then a trusted
+/// URL's, then the default; the message's own `url` is used only when trusted.
 pub fn download_url(
     direct_path: Option<&str>,
     original_url: Option<&str>,
     host: Option<&str>,
 ) -> Result<String, Error> {
+    let trusted = trusted_media_url(original_url, host);
     if let Some(path) = direct_path.filter(|s| !s.is_empty()) {
-        let parsed = original_url
-            .filter(|u| !u.is_empty())
-            .and_then(|u| url::Url::parse(u).ok());
-        let original_host = parsed
-            .as_ref()
-            .map(|url| {
-                let h = url.host_str().unwrap_or("");
-                match url.port() {
-                    Some(port) => format!("{h}:{port}"),
-                    None => h.to_owned(),
-                }
-            })
-            // Upstream #2900: some media carry a `url` on this placeholder
-            // host, which does not resolve; their direct path goes to the
-            // default host.
-            .filter(|h| h != PLACEHOLDER_MEDIA_HOST);
-        return Ok(direct_path_url(path, host.or(original_host.as_deref())));
+        let trusted_host = trusted.as_ref().map(host_with_port);
+        return checked_direct_path_url(path, host.or(trusted_host.as_deref()));
     }
-    original_url
-        .filter(|s| !s.is_empty())
-        .map(str::to_owned)
-        .ok_or(Error::Url)
+    if original_url.is_some_and(|u| !u.is_empty()) {
+        return trusted.map(|url| url.to_string()).ok_or(Error::InvalidUrl(
+            "Media URL is not on a WhatsApp media host",
+        ));
+    }
+    Err(Error::Url)
 }
 
 pub(crate) fn decode_base64(value: &str) -> Result<Vec<u8>, Error> {

@@ -555,9 +555,14 @@ async fn reupload_after(status: &'static [u8], options: baileys_rs::media::Downl
         )
         .unwrap();
         let refreshed = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let media_host = format!("localhost:{}", refreshed.local_addr().unwrap().port());
+        // Upstream 7.0.2 downloads only from https WhatsApp media hosts without a
+        // port; the test client resolves these two names to the local servers.
+        let media_host = "media-new.whatsapp.net".to_owned();
         let old = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let old_url = format!("http://{}/old", old.local_addr().unwrap());
+        let old_url = "https://media-old.whatsapp.net/old".to_owned();
+        let (old_addr, new_addr) = (old.local_addr().unwrap(), refreshed.local_addr().unwrap());
+        let tls = std::sync::Arc::new(tls);
+        let old_tls = tls.clone();
         let f: serde_json::Value =
             serde_json::from_str(include_str!("fixtures/media.json")).unwrap();
         let sample = f["encrypted"]
@@ -569,7 +574,8 @@ async fn reupload_after(status: &'static [u8], options: baileys_rs::media::Downl
         let encrypted = bytes(&sample["encrypted"]);
         let expected = bytes(&sample["plain"]);
         let old_http = tokio::spawn(async move {
-            let (mut socket, _) = old.accept().await.unwrap();
+            let (socket, _) = old.accept().await.unwrap();
+            let mut socket = TlsAcceptor::from(old_tls).accept(socket).await.unwrap();
             let mut header = Vec::new();
             while !header.ends_with(b"\r\n\r\n") {
                 header.push(socket.read_u8().await.unwrap());
@@ -589,10 +595,7 @@ async fn reupload_after(status: &'static [u8], options: baileys_rs::media::Downl
         });
         let new_https = tokio::spawn(async move {
             let (socket, _) = refreshed.accept().await.unwrap();
-            let mut socket = TlsAcceptor::from(std::sync::Arc::new(tls))
-                .accept(socket)
-                .await
-                .unwrap();
+            let mut socket = TlsAcceptor::from(tls).accept(socket).await.unwrap();
             let mut header = Vec::new();
             while !header.ends_with(b"\r\n\r\n") {
                 header.push(socket.read_u8().await.unwrap());
@@ -618,17 +621,21 @@ async fn reupload_after(status: &'static [u8], options: baileys_rs::media::Downl
             socket.shutdown().await.unwrap();
         });
         let (listener, mut config) = setup().await;
-        let download = reqwest::Client::builder()
-            .no_proxy()
-            .add_root_certificate(reqwest::Certificate::from_der(cert).unwrap())
-            .build()
-            .unwrap();
-        config.media_http = Some(baileys_rs::media::HttpClient::with_clients(
-            download,
+        // Media downloads use the client without redirects. The synthetic
+        // certificate names localhost, so these names skip verification.
+        let client = || {
             reqwest::Client::builder()
+                .no_proxy()
                 .redirect(reqwest::redirect::Policy::none())
+                .resolve("media-old.whatsapp.net", old_addr)
+                .resolve("media-new.whatsapp.net", new_addr)
+                .danger_accept_invalid_certs(true)
                 .build()
-                .unwrap(),
+                .unwrap()
+        };
+        config.media_http = Some(baileys_rs::media::HttpClient::with_clients(
+            client(),
+            client(),
         ));
         let store = paired_store();
         let me = store

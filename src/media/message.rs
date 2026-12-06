@@ -182,11 +182,15 @@ pub fn apply_retry(
         });
     }
     let path = data.direct_path;
-    // Upstream interpolates the protobuf null default when a successful notification omits directPath.
-    let url = super::direct_path_url(path.as_deref().unwrap_or("null"), Some(host));
+    // As upstream: the direct path is stored first, then the URL is built through
+    // getUrlFromDirectPath, which (7.0.2) refuses a missing or non-path direct path
+    // and leaves the old URL in place.
+    let url = super::checked_direct_path_url(path.as_deref().unwrap_or(""), Some(host));
     with_media!(media, p, {
         p.direct_path = path;
-        p.url = Some(url);
+        if let Ok(url) = &url {
+            p.url = Some(url.clone());
+        }
     });
-    Ok(())
+    url.map(|_| ())
 }

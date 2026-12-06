@@ -89,6 +89,8 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 - `DownloadOptions::reupload_on_forbidden` (off by default) makes `download_media_message_to` also request a phone reupload on HTTP 403; upstream does so on 404 and 410 only. Live (2026-10-29), a stored URL with a damaged path got 403 from the CDN, and with the option on, the library's reupload then downloaded it with a matching SHA-256. A genuinely expired URL has not been tried.
 - Downloads fail after 300 seconds without data, the default of Node's fetch, unless the caller supplies its own `media_http` client. Uploads are not affected.
 - The remote download limit counts received bytes exactly; upstream counts each chunk twice, so its effective limit is lower and depends on chunk sizes.
+- Media downloads follow redirects in the library (upstream 7.0.2's rules), so they use a client that does not follow redirects itself: with `HttpClient::with_clients`, that is the `upload_without_redirects` client, whose own timeouts then apply to downloads too. Upstream uses its one dispatcher for both.
+- The 7.0.2 media rules (redirects, trusted hosts, the MAC check) are tested against local servers only; no WhatsApp CDN redirect has been seen yet.
 
 ### USync and device cache
 - Backported from upstream's unreleased `develop` (#2751): a hosted device's domain applies to that device only. On master (`0af2386`) it carries over to every later device of the same user, which is then addressed on the hosted server. The usync and devices fixtures are corrected to the fixed result after generation (`scripts/generate-usync-fixtures.mjs`, `scripts/generate-device-fixtures.mjs`).

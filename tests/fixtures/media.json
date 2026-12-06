@@ -2114,7 +2114,7 @@
         "directPath": "/path",
         "url": "https://custom.example:8443/file"
       },
-      "url": "https://custom.example:8443/path"
+      "url": "https://mmg.whatsapp.net/path"
     },
     {
       "input": {
@@ -2129,14 +2129,14 @@
         "directPath": "/path",
         "url": "https://[::1]:8443/file"
       },
-      "url": "https://[::1]:8443/path"
+      "url": "https://mmg.whatsapp.net/path"
     },
     {
       "input": {
         "directPath": "/path",
         "url": "mailto:a@example.com"
       },
-      "url": "https:///path"
+      "url": "https://mmg.whatsapp.net/path"
     },
     {
       "input": {
@@ -2150,20 +2150,23 @@
         "directPath": "/path",
         "host": ""
       },
-      "url": "https:///path"
+      "error": "Invalid media URL",
+      "status": 400
     },
     {
       "input": {
         "url": "https://custom.example/file"
       },
-      "url": "https://custom.example/file"
+      "error": "Media URL is not on a WhatsApp media host",
+      "status": 400
     },
     {
       "input": {
         "directPath": "",
         "url": "https://custom.example/file"
       },
-      "url": "https://custom.example/file"
+      "error": "Media URL is not on a WhatsApp media host",
+      "status": 400
     },
     {
       "input": {},

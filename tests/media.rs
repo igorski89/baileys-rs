@@ -317,17 +317,37 @@ fn authenticated_files_reject_tampering_and_temporary_files_are_owned() {
         assert!(decrypt_verified(&bytes[..length], &keys).is_err());
     }
     assert!(decrypt_verified(&bytes, &Keys::derive(&[99; 32], MediaType::Image).unwrap()).is_err());
+    // Upstream 7.0.2 (GHSA-j837-5w38-8ccf): a full download checks the MAC.
+    let full = DownloadPlan::new(Range::default()).unwrap();
+    let mut out = Vec::new();
+    decrypt_download(&bytes[..], &mut out, &keys, &full).unwrap();
+    assert_eq!(out, b"sensitive synthetic plaintext");
     let mut changed = bytes.clone();
     *changed.last_mut().unwrap() ^= 1;
+    let error = decrypt_download(&changed[..], &mut Vec::new(), &keys, &full).unwrap_err();
+    assert_eq!(error.to_string(), "Media MAC mismatch");
+    assert_eq!(error.status_code(), Some(400));
+    for (body, message) in [
+        (
+            &bytes[..bytes.len() - 1],
+            "Media file is truncated or malformed",
+        ),
+        (
+            &bytes[..bytes.len() - 10],
+            "Media file is truncated or malformed",
+        ),
+        (&bytes[bytes.len() - 10..], "Media MAC mismatch"),
+        (&[][..], "Media file is truncated or malformed"),
+    ] {
+        let error = decrypt_download(body, &mut Vec::new(), &keys, &full).unwrap_err();
+        assert_eq!(error.to_string(), message, "{} bytes", body.len());
+    }
+    // A response to a caller's Range header (206) can't be checked, like a range.
+    let mut partial = full.clone();
+    partial.verify_mac = false;
     let mut out = Vec::new();
-    decrypt_download(
-        &changed[..],
-        &mut out,
-        &keys,
-        &DownloadPlan::new(Range::default()).unwrap(),
-    )
-    .unwrap();
-    assert_eq!(out, b"sensitive synthetic plaintext"); // Legacy download does not check the MAC.
+    decrypt_download(&changed[..], &mut out, &keys, &partial).unwrap();
+    assert_eq!(out, b"sensitive synthetic plaintext");
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;

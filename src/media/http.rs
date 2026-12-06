@@ -6,7 +6,10 @@ use crate::{
     defaults,
 };
 use futures_util::{StreamExt, future::BoxFuture};
-use reqwest::header::{CONTENT_LENGTH, CONTENT_TYPE, HeaderMap, LOCATION, ORIGIN, RANGE};
+use reqwest::header::{
+    AUTHORIZATION, CONTENT_LENGTH, CONTENT_TYPE, COOKIE, HeaderMap, LOCATION, ORIGIN,
+    PROXY_AUTHORIZATION, RANGE,
+};
 use std::{
     path::{Path, PathBuf},
     time::{Duration, SystemTime},
@@ -83,6 +86,21 @@ impl MediaConnection {
 /// Node's fetch gives up after 300 seconds without headers, or between body chunks.
 /// Without this, a silent server would hold app-state sync, and its lock, forever.
 const READ_TIMEOUT: Duration = Duration::from_secs(300);
+const MAX_MEDIA_REDIRECTS: usize = 5;
+/// Upstream 7.0.2: a media redirect stays on https, without credentials, on the
+/// same host or on another WhatsApp media host (without a port).
+fn allowed_media_redirect(first: &url::Url, next: &url::Url) -> bool {
+    let host = |url: &url::Url| match url.port() {
+        Some(port) => format!("{}:{port}", url.host_str().unwrap_or("")),
+        None => url.host_str().unwrap_or("").to_owned(),
+    };
+    next.scheme() == "https"
+        && next.username().is_empty()
+        && next.password().is_none()
+        && (host(next) == host(first)
+            || (next.port().is_none()
+                && super::is_whatsapp_media_host(next.host_str().unwrap_or(""))))
+}
 #[derive(Debug, Clone, Default, PartialEq, serde::Deserialize)]
 pub struct UploadResponse {
     pub url: Option<String>,
@@ -198,10 +216,13 @@ fn upload_error_message(
 
 /// Reusable native HTTP clients; the upload client must disable automatic redirects
 /// so every redirect reopens and replays the file as a POST, including 301/302/303.
+/// Media downloads use a client without automatic redirects too: each hop is checked
+/// against upstream 7.0.2's rules (`download_response`).
 #[derive(Debug, Clone)]
 pub struct HttpClient {
     download: reqwest::Client,
     upload: reqwest::Client,
+    media: reqwest::Client,
 }
 impl HttpClient {
     pub fn new() -> Result<Self, Error> {
@@ -218,15 +239,22 @@ impl HttpClient {
             upload: reqwest::Client::builder()
                 .redirect(reqwest::redirect::Policy::none())
                 .build()?,
+            media: reqwest::Client::builder()
+                .redirect(reqwest::redirect::Policy::none())
+                .read_timeout(read_timeout)
+                .build()?,
         })
     }
     /// Supply clients to configure proxy, TLS roots, DNS overrides and connection limits.
+    /// Media downloads also use `upload_without_redirects`, which must not follow
+    /// redirects itself, so each hop can be checked.
     pub fn with_clients(
         download: reqwest::Client,
         upload_without_redirects: reqwest::Client,
     ) -> Self {
         Self {
             download,
+            media: upload_without_redirects.clone(),
             upload: upload_without_redirects,
         }
     }
@@ -261,7 +289,8 @@ impl HttpClient {
         Ok(response)
     }
     /// Decrypt into an owned async writer with bounded buffers on a blocking worker.
-    /// As in upstream, the legacy CBC downloader does not authenticate the MAC.
+    /// A full download's MAC is checked, as upstream 7.0.2; the writer may hold
+    /// unverified plaintext when this fails.
     pub async fn download_to<W>(
         &self,
         url: &str,
@@ -288,7 +317,40 @@ impl HttpClient {
         if let Some(range) = plan.range_header() {
             headers.insert(RANGE, range.parse().unwrap());
         }
-        self.get(url, headers).await
+        let first = url::Url::parse(url).map_err(|_| Error::InvalidUrl("Invalid media URL"))?;
+        let mut current = first.clone();
+        for redirects in 0.. {
+            let mut hop = headers.clone();
+            if current.origin() != first.origin() {
+                // credentials are for the original host only
+                for name in [AUTHORIZATION, COOKIE, PROXY_AUTHORIZATION] {
+                    hop.remove(name);
+                }
+            }
+            let response = self.media.get(current.clone()).headers(hop).send().await?;
+            let location = response
+                .headers()
+                .get(LOCATION)
+                .and_then(|value| value.to_str().ok());
+            // only fetch's redirect statuses; a 304 with a Location is not a redirect
+            let (true, Some(location)) = (
+                matches!(response.status().as_u16(), 301 | 302 | 303 | 307 | 308),
+                location,
+            ) else {
+                if !response.status().is_success() {
+                    return Err(Error::HttpStatus(response.status().as_u16()));
+                }
+                return Ok(response);
+            };
+            let next = current
+                .join(location)
+                .map_err(|_| Error::InvalidUrl("Media redirect is not allowed"))?;
+            if redirects >= MAX_MEDIA_REDIRECTS || !allowed_media_redirect(&first, &next) {
+                return Err(Error::InvalidUrl("Media redirect is not allowed"));
+            }
+            current = next;
+        }
+        unreachable!("the redirect loop returns")
     }
     pub async fn decrypt_response_to<W>(
         &self,
@@ -300,7 +362,11 @@ impl HttpClient {
     where
         W: AsyncWrite + Unpin + Send + 'static,
     {
-        let plan = DownloadPlan::new(range)?;
+        let mut plan = DownloadPlan::new(range)?;
+        // a Range header the caller set makes the download partial
+        if response.status() == reqwest::StatusCode::PARTIAL_CONTENT {
+            plan.verify_mac = false;
+        }
         let input = StreamReader::new(
             response
                 .bytes_stream()

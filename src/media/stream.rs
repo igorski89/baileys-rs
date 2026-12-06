@@ -168,6 +168,10 @@ pub struct DownloadPlan {
     pub previous_block_iv: bool,
     pub plaintext_offset: u64,
     pub auto_padding: bool,
+    /// Check the trailing 10-byte MAC (upstream 7.0.2, GHSA-j837-5w38-8ccf).
+    /// Only a full download can be checked: a range, or a response to a Range
+    /// header the caller set (206), turns it off.
+    pub verify_mac: bool,
 }
 impl DownloadPlan {
     pub fn new(range: Range) -> Result<Self, Error> {
@@ -184,6 +188,7 @@ impl DownloadPlan {
             previous_block_iv: chunk != 0,
             plaintext_offset: chunk,
             auto_padding: end.is_none(),
+            verify_mac: range.start_byte.unwrap_or(0) == 0 && range.end_byte.unwrap_or(0) == 0,
         })
     }
     pub fn range_header(&self) -> Option<String> {
@@ -196,9 +201,14 @@ impl DownloadPlan {
         })
     }
 }
-/// Decrypt the body returned for a DownloadPlan. Matches legacy CBC download behavior:
-/// trailing partial blocks (including the MAC) are ignored; start-only ranges emit no bytes.
-/// Full authenticated decryption is available through decrypt_verified.
+/// Decrypt the body returned for a DownloadPlan, as upstream's
+/// downloadEncryptedContent. With `verify_mac` the trailing partial block must be
+/// the 10-byte MAC over iv || ciphertext, checked before the last block is
+/// written; plaintext before it is written as it arrives, so it is untrusted
+/// until this returns Ok. Without it, trailing partial blocks are ignored, and
+/// start-only ranges emit no bytes.
+/// WhatsApp media ends with the first 10 bytes of HMAC-SHA256(macKey, iv || ciphertext).
+const MEDIA_MAC_LENGTH: usize = 10;
 pub fn decrypt_download(
     mut input: impl Read,
     mut output: impl Write,
@@ -240,6 +250,11 @@ pub fn decrypt_download(
         offset = offset.checked_add(data.len() as u64).ok_or(Error::Range)?;
         Ok(())
     };
+    let mut mac = plan.verify_mac.then(|| {
+        let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(keys.mac_key()).expect("HMAC key");
+        mac.update(&keys.iv);
+        mac
+    });
     let mut buffer = Zeroizing::new(vec![0u8; 64 * 1024]);
     loop {
         let n = match input.read(&mut buffer) {
@@ -256,6 +271,9 @@ pub fn decrypt_download(
                 continue;
             }
             used = 0;
+            if let Some(mac) = &mut mac {
+                mac.update(&block);
+            }
             if need_iv {
                 cipher =
                     cbc::Decryptor::<aes::Aes256>::new(keys.cipher_key().into(), (&block).into());
@@ -274,6 +292,16 @@ pub fn decrypt_download(
     }
     if need_iv {
         return Err(crypto::Error::Padding.into());
+    }
+    if let Some(mac) = mac {
+        if used != MEDIA_MAC_LENGTH {
+            return Err(Error::Integrity("Media file is truncated or malformed"));
+        }
+        mac.verify_truncated_left(&block[..MEDIA_MAC_LENGTH])
+            .map_err(|_| Error::Integrity("Media MAC mismatch"))?;
+        if pending.is_none() && plan.auto_padding {
+            return Err(Error::Integrity("Media file is empty"));
+        }
     }
     if plan.auto_padding {
         let final_block = pending.ok_or(crypto::Error::Padding)?;

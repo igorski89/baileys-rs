@@ -102,7 +102,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a02494412453a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c3a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944123f3a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -142,31 +144,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "documentMessage": {
-                  "url": "https://custom.example:8443null",
-                  "mediaKey": {
-                    "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                  },
-                  "directPath": null
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -584,7 +562,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a02494412451a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944123f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -624,34 +604,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "imageMessage": {
-                  "interactiveAnnotations": [],
-                  "scanLengths": [],
-                  "annotations": [],
-                  "url": "https://custom.example:8443null",
-                  "mediaKey": {
-                    "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                  },
-                  "directPath": null
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -1069,7 +1022,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a02494412454a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c3220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944123f4a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -1109,34 +1064,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "videoMessage": {
-                  "interactiveAnnotations": [],
-                  "annotations": [],
-                  "processedVideos": [],
-                  "url": "https://custom.example:8443null",
-                  "mediaKey": {
-                    "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                  },
-                  "directPath": null
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -1551,7 +1479,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124542430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c3a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944123f423d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -1591,31 +1521,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "audioMessage": {
-                  "url": "https://custom.example:8443null",
-                  "mediaKey": {
-                    "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                  },
-                  "directPath": null
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -2030,7 +1936,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441246d201430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c2220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441240d2013d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469612220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -2070,31 +1978,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "stickerMessage": {
-                  "url": "https://custom.example:8443null",
-                  "mediaKey": {
-                    "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                  },
-                  "directPath": null
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -2515,7 +2399,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441248d202451a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441242d2023f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -2555,37 +2441,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "buttonsMessage": {
-                  "buttons": [],
-                  "imageMessage": {
-                    "interactiveAnnotations": [],
-                    "scanLengths": [],
-                    "annotations": [],
-                    "url": "https://custom.example:8443null",
-                    "mediaKey": {
-                      "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                    },
-                    "directPath": null
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -3005,7 +2861,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aca014712450a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c3a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244ca0141123f0a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -3045,36 +2903,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "templateMessage": {
-                  "hydratedFourRowTemplate": {
-                    "hydratedButtons": [],
-                    "documentMessage": {
-                      "url": "https://custom.example:8443null",
-                      "mediaKey": {
-                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                      },
-                      "directPath": null
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -3497,7 +3326,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aca0147224522430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c3220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244ca0141223f223d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -3537,39 +3368,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "templateMessage": {
-                  "hydratedTemplate": {
-                    "hydratedButtons": [],
-                    "videoMessage": {
-                      "interactiveAnnotations": [],
-                      "annotations": [],
-                      "processedVideos": [],
-                      "url": "https://custom.example:8443null",
-                      "mediaKey": {
-                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                      },
-                      "directPath": null
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -3992,7 +3791,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aca01470a451a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244ca01410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -4032,39 +3833,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "templateMessage": {
-                  "fourRowTemplate": {
-                    "buttons": [],
-                    "imageMessage": {
-                      "interactiveAnnotations": [],
-                      "scanLengths": [],
-                      "annotations": [],
-                      "url": "https://custom.example:8443null",
-                      "mediaKey": {
-                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                      },
-                      "directPath": null
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -4486,7 +4255,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124ac202470a451a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244c202410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -4526,38 +4297,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "ephemeralMessage": {
-                  "message": {
-                    "imageMessage": {
-                      "interactiveAnnotations": [],
-                      "scanLengths": [],
-                      "annotations": [],
-                      "url": "https://custom.example:8443null",
-                      "mediaKey": {
-                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                      },
-                      "directPath": null
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -4979,7 +4719,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aaa02470a451a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244aa02410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -5019,38 +4761,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "viewOnceMessage": {
-                  "message": {
-                    "imageMessage": {
-                      "interactiveAnnotations": [],
-                      "scanLengths": [],
-                      "annotations": [],
-                      "url": "https://custom.example:8443null",
-                      "mediaKey": {
-                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                      },
-                      "directPath": null
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -5472,7 +5183,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aaa03470a451a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244aa03410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -5512,38 +5225,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "documentWithCaptionMessage": {
-                  "message": {
-                    "imageMessage": {
-                      "interactiveAnnotations": [],
-                      "scanLengths": [],
-                      "annotations": [],
-                      "url": "https://custom.example:8443null",
-                      "mediaKey": {
-                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                      },
-                      "directPath": null
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -5965,7 +5647,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aba03470a451a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244ba03410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -6005,38 +5689,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "viewOnceMessageV2": {
-                  "message": {
-                    "imageMessage": {
-                      "interactiveAnnotations": [],
-                      "scanLengths": [],
-                      "annotations": [],
-                      "url": "https://custom.example:8443null",
-                      "mediaKey": {
-                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                      },
-                      "directPath": null
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -6458,7 +6111,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124ada03470a451a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244da03410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -6498,38 +6153,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "viewOnceMessageV2Extension": {
-                  "message": {
-                    "imageMessage": {
-                      "interactiveAnnotations": [],
-                      "scanLengths": [],
-                      "annotations": [],
-                      "url": "https://custom.example:8443null",
-                      "mediaKey": {
-                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                      },
-                      "directPath": null
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -6951,7 +6575,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124ad203470a451a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244d203410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -6991,38 +6617,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "editedMessage": {
-                  "message": {
-                    "imageMessage": {
-                      "interactiveAnnotations": [],
-                      "scanLengths": [],
-                      "annotations": [],
-                      "url": "https://custom.example:8443null",
-                      "mediaKey": {
-                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                      },
-                      "directPath": null
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -7444,7 +7039,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124ada05470a451a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244da05410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -7484,38 +7081,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "associatedChildMessage": {
-                  "message": {
-                    "imageMessage": {
-                      "interactiveAnnotations": [],
-                      "scanLengths": [],
-                      "annotations": [],
-                      "url": "https://custom.example:8443null",
-                      "mediaKey": {
-                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                      },
-                      "directPath": null
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -7937,7 +7503,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124a8206470a451a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a02494412448206410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -7977,38 +7545,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "groupStatusMessage": {
-                  "message": {
-                    "imageMessage": {
-                      "interactiveAnnotations": [],
-                      "scanLengths": [],
-                      "annotations": [],
-                      "url": "https://custom.example:8443null",
-                      "mediaKey": {
-                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                      },
-                      "directPath": null
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -8430,7 +7967,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aba06470a451a430a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244ba06410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -8470,38 +8009,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "groupStatusMessageV2": {
-                  "message": {
-                    "imageMessage": {
-                      "interactiveAnnotations": [],
-                      "scanLengths": [],
-                      "annotations": [],
-                      "url": "https://custom.example:8443null",
-                      "mediaKey": {
-                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                      },
-                      "directPath": null
-                    }
-                  }
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
@@ -9777,7 +9285,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441295011a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c643a4e0a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434336e756c6c3a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1fa201087072696f72697479",
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944128f011a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c643a480a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1fa201087072696f72697479",
+    "error": "Invalid media directPath",
+    "status": 400,
     "sent": [
       {
         "tag": "receipt",
@@ -9817,42 +9327,7 @@
         ]
       }
     ],
-    "emitted": [
-      {
-        "name": "messages.update",
-        "value": [
-          {
-            "key": {
-              "remoteJid": "200@s.whatsapp.net",
-              "fromMe": false,
-              "id": "ID"
-            },
-            "update": {
-              "message": {
-                "imageMessage": {
-                  "interactiveAnnotations": [],
-                  "scanLengths": [],
-                  "annotations": [],
-                  "url": "https://old.example/media",
-                  "mediaKey": {
-                    "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                  },
-                  "directPath": "/old"
-                },
-                "documentMessage": {
-                  "url": "https://custom.example:8443null",
-                  "mediaKey": {
-                    "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
-                  },
-                  "directPath": null,
-                  "caption": "priority"
-                }
-              }
-            }
-          }
-        ]
-      }
-    ],
+    "emitted": [],
     "downloads": []
   },
   {
