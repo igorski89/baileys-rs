@@ -2,9 +2,11 @@
 //! following upstream's getUrlInfo and the link-preview-js parser it delegates to.
 use crate::proto;
 use futures_util::future::BoxFuture;
-use regex::Regex;
 use scraper::{Html, Selector};
-use std::sync::OnceLock;
+
+mod fetch;
+pub(crate) use fetch::{MAX_PREVIEW_HTML_BYTES, Policy as PreviewPolicy, preview_client};
+pub use fetch::{assert_public_http_url, is_public_address};
 
 pub const THUMBNAIL_WIDTH_PX: u32 = 192;
 
@@ -35,11 +37,14 @@ pub struct UrlInfo {
 }
 /// Network and media access used while building a preview.
 pub trait Source: Send + Sync {
-    /// Fetch a page, following redirects.
+    /// Fetch a page, following redirects. Each hop must pass the address
+    /// check (`assert_public_http_url`).
     fn page<'a>(&'a self, url: &'a str) -> BoxFuture<'a, Result<Page, Error>>;
-    /// Fetch an image and reduce it to a JPEG thumbnail of the given width.
+    /// Fetch an image (with the same checks as a page) and reduce it to a
+    /// JPEG thumbnail of the given width.
     fn thumbnail<'a>(&'a self, url: &'a str, width: u32) -> BoxFuture<'a, Result<Vec<u8>, Error>>;
-    /// Upload an image as a link thumbnail; no image message means no thumbnail.
+    /// Fetch an image (with the same checks as a page) and upload it as a link
+    /// thumbnail; no image message means no thumbnail.
     fn upload<'a>(
         &'a self,
         url: &'a str,
@@ -51,57 +56,29 @@ pub enum Error {
     Fetch(String),
     #[error("link preview image failed: {0}")]
     Image(String),
-    /// A high-quality preview was requested for a page without an image.
-    #[error("link preview page has no image")]
-    MissingImage,
+    /// Upstream 7.0.2's 403 (GHSA-cwvh-p3gm-x27q).
+    #[error("Link preview URL does not resolve to a public address")]
+    NotPublic,
+    #[error("Invalid link preview URL")]
+    InvalidUrl,
+    #[error("Link preview URL must use http or https")]
+    Scheme,
+    #[error("Too many redirects for link preview")]
+    Redirects,
+    #[error("Failed to fetch link preview resource ({0})")]
+    Status(u16),
 }
-
-// link-preview-js REGEX_VALID_URL without its address exclusions, which
-// `public_address` applies to the dotted-quad alternative.
-fn url_patterns() -> &'static (Regex, Regex) {
-    static PATTERNS: OnceLock<(Regex, Regex)> = OnceLock::new();
-    PATTERNS.get_or_init(|| {
-        let pattern = |host: &str| {
-            Regex::new(&format!(
-                r"(?i)^(?:(?:https?|ftp)://)(?:\S+(?::\S*)?@)?(?:{host})(?::[0-9]{{2,5}})?(?:[/?#]\S*)?$"
-            ))
-            .expect("URL pattern")
-        };
-        (
-            pattern(
-                r"(?P<a>[1-9][0-9]?|1[0-9][0-9]|2[01][0-9]|22[0-3])(?P<rest>(?:\.(?:1?[0-9]{1,2}|2[0-4][0-9]|25[0-5])){2}(?:\.(?:[1-9][0-9]?|1[0-9][0-9]|2[0-4][0-9]|25[0-4])))",
-            ),
-            pattern(
-                r"(?:(?:[a-z\x{00a1}-\x{ffff}0-9]-*)*[a-z\x{00a1}-\x{ffff}0-9]+)(?:\.(?:[a-z\x{00a1}-\x{ffff}0-9]-*)*[a-z\x{00a1}-\x{ffff}0-9]+)*(?:\.(?:[a-z\x{00a1}-\x{ffff}]{2,}))\.?",
-            ),
-        )
-    })
-}
-// Private, loopback and link-local networks are not previewed.
-fn public_address(first: &str, rest: &str) -> bool {
-    let second: u32 = rest[1..]
-        .split('.')
-        .next()
-        .and_then(|octet| octet.parse().ok())
-        .unwrap_or(0);
-    !match first {
-        "10" | "127" => true,
-        "169" => second == 254,
-        "192" => second == 168,
-        "172" => (16..=31).contains(&second),
-        _ => false,
+impl Error {
+    /// Upstream's Boom status code, where it has one.
+    pub fn status_code(&self) -> Option<u16> {
+        match self {
+            Self::NotPublic => Some(403),
+            Self::InvalidUrl | Self::Scheme | Self::Redirects => Some(400),
+            Self::Status(status) if *status >= 400 => Some(*status),
+            Self::Status(_) => Some(502),
+            Self::Fetch(_) | Self::Image(_) => None,
+        }
     }
-}
-fn valid_url(token: &str) -> bool {
-    let (address, name) = url_patterns();
-    address
-        .captures(token)
-        .is_some_and(|found| public_address(&found["a"], &found["rest"]))
-        || name.is_match(token)
-}
-/// The first space-separated token that is a previewable URL.
-pub fn detect_url(text: &str) -> Option<&str> {
-    text.split([' ', '\n']).find(|token| valid_url(token))
 }
 
 fn select<'a>(document: &'a Html, selector: &str) -> Vec<scraper::ElementRef<'a>> {
@@ -204,10 +181,10 @@ pub fn page_info(page: &Page) -> Option<PageInfo> {
         images,
     })
 }
-/// Build the preview for the first URL in `text`. No URL, no title or an
-/// unsupported page yields no preview; fetch failures are errors, as is a
-/// missing image when a high-quality thumbnail is requested. A failed plain
-/// thumbnail is only logged.
+/// Build the preview for `text`, a URL (`https://` is added when it has no
+/// scheme), as upstream 7.0.2's getUrlInfo. A text that is not a URL, no
+/// title or an unsupported page yields no preview; fetch failures are
+/// errors. A missing or failed image only loses the thumbnail.
 pub async fn url_info(
     text: &str,
     thumbnail_width: u32,
@@ -219,10 +196,12 @@ pub async fn url_info(
     } else {
         format!("https://{text}")
     };
-    let Some(url) = detect_url(&link) else {
+    // Upstream 7.0.2 only requires a URL that parses; the fetch checks the
+    // scheme and addresses of every hop.
+    let Ok(url) = url::Url::parse(&link) else {
         return Ok(None);
     };
-    let page = source.page(url).await?;
+    let page = source.page(url.as_str()).await?;
     let Some(info) = page_info(&page).filter(|info| !info.title.is_empty()) else {
         return Ok(None);
     };
@@ -235,17 +214,23 @@ pub async fn url_info(
         original_thumbnail_url: image.clone(),
         ..Default::default()
     };
-    if high_quality {
-        let image = image.ok_or(Error::MissingImage)?;
-        let uploaded = source.upload(&image).await?;
-        preview.jpeg_thumbnail = uploaded
-            .as_ref()
-            .and_then(|message| message.jpeg_thumbnail.clone());
-        preview.high_quality_thumbnail = uploaded;
-    } else if let Some(image) = image {
-        match source.thumbnail(&image, thumbnail_width).await {
-            Ok(thumbnail) => preview.jpeg_thumbnail = Some(thumbnail),
-            Err(error) => tracing::debug!(?error, url, "error in generating thumbnail"),
+    // As upstream 7.0.2: a missing or failed image keeps the text preview.
+    if let Some(image) = image {
+        if high_quality {
+            match source.upload(&image).await {
+                Ok(uploaded) => {
+                    preview.jpeg_thumbnail = uploaded
+                        .as_ref()
+                        .and_then(|message| message.jpeg_thumbnail.clone());
+                    preview.high_quality_thumbnail = uploaded;
+                }
+                Err(error) => tracing::debug!(?error, %url, "error in generating thumbnail"),
+            }
+        } else {
+            match source.thumbnail(&image, thumbnail_width).await {
+                Ok(thumbnail) => preview.jpeg_thumbnail = Some(thumbnail),
+                Err(error) => tracing::debug!(?error, %url, "error in generating thumbnail"),
+            }
         }
     }
     Ok(Some(preview))

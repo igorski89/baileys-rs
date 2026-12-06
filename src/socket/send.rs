@@ -316,15 +316,27 @@ impl crate::link_preview::Source for SocketContentHooks<'_> {
         use crate::link_preview::{Error, Page};
         Box::pin(async move {
             let http = self.socket.link_preview_http().await?;
-            let (url, content_type, body) = http
-                .get_page(url, self.socket.inner.link_previews.timeout)
-                .await
-                .map_err(|error| Error::Fetch(error.to_string()))?;
-            Ok(Page {
-                url,
-                content_type,
-                body,
+            let limit = self.socket.inner.link_previews.timeout;
+            // As upstream's AbortSignal, the time limit also covers the body.
+            tokio::time::timeout(limit, async {
+                let response = http.fetch_preview(url, limit).await?;
+                let url = response.url().to_string();
+                let content_type = response
+                    .headers()
+                    .get(reqwest::header::CONTENT_TYPE)
+                    .and_then(|value| value.to_str().ok())
+                    .map(str::to_owned);
+                let body = read_limited(response, crate::link_preview::MAX_PREVIEW_HTML_BYTES)
+                    .await
+                    .map_err(|error| Error::Fetch(error.to_string()))?;
+                Ok(Page {
+                    url,
+                    content_type,
+                    body: String::from_utf8_lossy(&body).into_owned(),
+                })
             })
+            .await
+            .map_err(|_| Error::Fetch("link preview request timed out".into()))?
         })
     }
     fn thumbnail<'a>(
@@ -334,16 +346,9 @@ impl crate::link_preview::Source for SocketContentHooks<'_> {
     ) -> futures_util::future::BoxFuture<'a, Result<Vec<u8>, crate::link_preview::Error>> {
         use crate::link_preview::Error;
         Box::pin(async move {
-            let http = self.socket.link_preview_http().await?;
             // The image request has the same time allowance as the page request.
             let limit = self.socket.inner.link_previews.timeout;
-            let image = tokio::time::timeout(limit, http.get(url, Default::default()))
-                .await
-                .map_err(|_| Error::Image("request timed out".into()))?
-                .map_err(|error| Error::Image(error.to_string()))?
-                .bytes()
-                .await
-                .map_err(|error| Error::Image(error.to_string()))?;
+            let image = self.socket.link_preview_image(url, limit).await?;
             tokio::task::spawn_blocking(move || {
                 crate::media::extract_image_thumb(std::io::Cursor::new(image), width)
             })
@@ -361,8 +366,11 @@ impl crate::link_preview::Source for SocketContentHooks<'_> {
         Result<Option<crate::proto::message::ImageMessage>, crate::link_preview::Error>,
     > {
         Box::pin(async move {
+            // Fetched here, so the image goes through the address checks.
+            let limit = self.socket.inner.link_previews.timeout;
+            let image = self.socket.link_preview_image(url, limit).await?;
             let request = crate::media::Request {
-                input: crate::media::Input::Url(url.into()),
+                input: crate::media::Input::Bytes(image.into()),
                 payload: crate::media::Payload::Image(Default::default()),
                 video_note: false,
             };
@@ -379,7 +387,40 @@ impl crate::link_preview::Source for SocketContentHooks<'_> {
         })
     }
 }
+/// A response body, cut off after `limit` bytes.
+async fn read_limited(response: reqwest::Response, limit: usize) -> reqwest::Result<Vec<u8>> {
+    use futures_util::StreamExt;
+    let mut body = Vec::new();
+    let mut stream = response.bytes_stream();
+    while let Some(chunk) = stream.next().await {
+        body.extend_from_slice(&chunk?);
+        if body.len() >= limit {
+            body.truncate(limit);
+            break;
+        }
+    }
+    Ok(body)
+}
 impl Socket {
+    /// A preview image, fetched with the page's checks and time limit.
+    async fn link_preview_image(
+        &self,
+        url: &str,
+        limit: std::time::Duration,
+    ) -> Result<Vec<u8>, crate::link_preview::Error> {
+        use crate::link_preview::Error;
+        let http = self.link_preview_http().await?;
+        tokio::time::timeout(limit, async {
+            let response = http.fetch_preview(url, limit).await?;
+            response
+                .bytes()
+                .await
+                .map(|bytes| bytes.to_vec())
+                .map_err(|error| Error::Image(error.to_string()))
+        })
+        .await
+        .map_err(|_| Error::Image("request timed out".into()))?
+    }
     async fn link_preview_http(
         &self,
     ) -> Result<&crate::media::HttpClient, crate::link_preview::Error> {

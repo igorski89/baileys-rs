@@ -27,9 +27,10 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 
 ### Link previews
 - Opt-in through `Config::link_previews.enabled`. Upstream generates previews whenever its optional `link-preview-js` dependency is installed.
-- Page parsing is a reimplementation of `link-preview-js` on the `scraper` crate (html5ever), pinned by 126 upstream cases. A new upstream release of that package would need the fixtures regenerated; the generator needs `link-preview-js` installed in `.cache/fixture-tools`.
+- Page parsing is a reimplementation of `link-preview-js` on the `scraper` crate (html5ever), pinned by 126 upstream cases. A new upstream release of that package would need the fixtures regenerated; the generator needs `link-preview-js` installed in `.cache/fixture-tools`. Since 7.0.2 the generator stubs upstream's `fetchPreviewResource` (its address check runs, with DNS answering loopback for `localhost` and a public address for other names), so it only runs against 7.0.2 or later.
 - Relative image URLs are resolved with WHATWG rules, not Node's legacy `url.resolve`.
-- Request headers and proxy settings come from the caller-supplied `Config::media_http` client, not from per-request fetch options.
+- Request headers and proxy settings come from the caller-supplied `Config::media_http` client, not from per-request fetch options. There are no caller headers, so upstream 7.0.2's rule of sending them only to the requested origin has nothing to do here.
+- Fetching follows upstream 7.0.2 (GHSA-cwvh-p3gm-x27q): http(s) only, public addresses only (checked before every hop and, with the library's own client, again by the resolver at connect time), at most five redirects, pages read up to 2 MB, and a missing or failed image keeps the text preview. With a caller-supplied `media_http`, previews use its `upload_without_redirects` client and only the pre-check applies, as upstream with a dispatcher. Not ported: decoding stacked or compressed bodies ourselves (reqwest decodes them only when its compression features are enabled; this crate enables none), decoding the page's declared charset (bodies are read as UTF-8), and `maxContentLength` for images (there is no such option). `HttpClient::with_preview_address_check` and `with_preview_host` (both hidden) replace the address rule and pin names to addresses, for tests against local servers. The connect-time check is not covered by a test: a test can't make one name resolve differently twice.
 - No test fetches a real page over TLS.
 
 ### Newsletters and MEX

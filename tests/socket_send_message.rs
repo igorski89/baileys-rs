@@ -911,17 +911,21 @@ async fn built_in_link_preview_is_attempted_when_enabled_and_never_blocks_sendin
         let store = store(&temp);
         let (listener, mut config) = listener().await;
         // The preview host resolves to a local port that drops every connection.
+        // Previews refuse loopback addresses, so this test allows them.
         let pages = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let client = || {
-            reqwest::Client::builder()
-                .resolve("preview.example.com", pages.local_addr().unwrap())
-                .build()
+        let page_url: &'static str = format!(
+            "https://preview.example.com:{}/page",
+            pages.local_addr().unwrap().port()
+        )
+        .leak();
+        config.media_http = Some(
+            baileys_rs::media::HttpClient::new()
                 .unwrap()
-        };
-        config.media_http = Some(baileys_rs::media::HttpClient::with_clients(
-            client(),
-            client(),
-        ));
+                .with_preview_address_check(|address| address.is_loopback())
+                .unwrap()
+                .with_preview_host("preview.example.com", [127, 0, 0, 1].into())
+                .unwrap(),
+        );
         config.link_previews.enabled = true;
         let attempts = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let counted = attempts.clone();
@@ -946,7 +950,7 @@ async fn built_in_link_preview_is_attempted_when_enabled_and_never_blocks_sendin
         });
         let (socket, _events) = Socket::connect(config, store).await.unwrap();
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
-        let text = "See https://preview.example.com/page for details";
+        let text: &'static str = format!("See {page_url} for details").leak();
         let send = |text: &'static str, hooks: Option<GenerationHooks>| {
             let socket = socket.clone();
             async move {
@@ -977,10 +981,7 @@ async fn built_in_link_preview_is_attempted_when_enabled_and_never_blocks_sendin
         send(text, Some(GenerationHooks::new(PreviewHooks))).await;
         let sent = rx.recv().await.unwrap().extended_text_message.unwrap();
         assert_eq!(sent.title.as_deref(), Some("Hook title"));
-        assert_eq!(
-            sent.matched_text.as_deref(),
-            Some("https://preview.example.com/page")
-        );
+        assert_eq!(sent.matched_text.as_deref(), Some(page_url));
         assert_eq!(attempts.load(std::sync::atomic::Ordering::SeqCst), before);
         // Text without a URL fetches nothing.
         send("no link here", None).await;

@@ -223,6 +223,11 @@ pub struct HttpClient {
     download: reqwest::Client,
     upload: reqwest::Client,
     media: reqwest::Client,
+    /// Link previews (upstream 7.0.2): no automatic redirects, and our own
+    /// clients resolve through `PublicOnlyResolver`.
+    preview: reqwest::Client,
+    preview_policy: std::sync::Arc<crate::link_preview::PreviewPolicy>,
+    read_timeout: Option<Duration>,
 }
 impl HttpClient {
     pub fn new() -> Result<Self, Error> {
@@ -243,11 +248,48 @@ impl HttpClient {
                 .redirect(reqwest::redirect::Policy::none())
                 .read_timeout(read_timeout)
                 .build()?,
+            preview: crate::link_preview::preview_client(read_timeout, Default::default())?,
+            preview_policy: Default::default(),
+            read_timeout: Some(read_timeout),
         })
     }
+    /// Replace the address check for link previews. Only for tests against
+    /// local servers; previews must not reach non-public addresses.
+    #[doc(hidden)]
+    pub fn with_preview_address_check(
+        self,
+        check: fn(std::net::IpAddr) -> bool,
+    ) -> Result<Self, Error> {
+        let mut policy = (*self.preview_policy).clone();
+        policy.check = check;
+        self.with_preview_policy(policy)
+    }
+    /// Resolve a name to a fixed address for link previews. Only for tests.
+    #[doc(hidden)]
+    pub fn with_preview_host(self, name: &str, address: std::net::IpAddr) -> Result<Self, Error> {
+        let mut policy = (*self.preview_policy).clone();
+        policy.hosts.push((name.to_owned(), address));
+        self.with_preview_policy(policy)
+    }
+    fn with_preview_policy(
+        mut self,
+        policy: crate::link_preview::PreviewPolicy,
+    ) -> Result<Self, Error> {
+        self.preview_policy = std::sync::Arc::new(policy);
+        if let Some(read_timeout) = self.read_timeout {
+            self.preview =
+                crate::link_preview::preview_client(read_timeout, self.preview_policy.clone())?;
+        }
+        Ok(self)
+    }
+    pub(crate) fn preview(&self) -> (&reqwest::Client, &crate::link_preview::PreviewPolicy) {
+        (&self.preview, &self.preview_policy)
+    }
     /// Supply clients to configure proxy, TLS roots, DNS overrides and connection limits.
-    /// Media downloads also use `upload_without_redirects`, which must not follow
-    /// redirects itself, so each hop can be checked.
+    /// Media downloads and link previews also use `upload_without_redirects`,
+    /// which must not follow redirects itself, so each hop can be checked. Its
+    /// DNS is the caller's, so a preview's addresses are checked before each
+    /// request but not again at connect time, as upstream with a dispatcher.
     pub fn with_clients(
         download: reqwest::Client,
         upload_without_redirects: reqwest::Client,
@@ -255,31 +297,11 @@ impl HttpClient {
         Self {
             download,
             media: upload_without_redirects.clone(),
+            preview: upload_without_redirects.clone(),
+            preview_policy: Default::default(),
+            read_timeout: None,
             upload: upload_without_redirects,
         }
-    }
-    /// Fetch a page for a link preview: its final URL, content type and body as UTF-8.
-    /// The timeout covers the request up to the response headers, as upstream's does.
-    pub async fn get_page(
-        &self,
-        url: &str,
-        timeout: Duration,
-    ) -> Result<(String, Option<String>, String), Error> {
-        let response = tokio::time::timeout(timeout, self.download.get(url).send())
-            .await
-            .map_err(|_| Error::Input("link preview request timed out"))??;
-        let content_type = response
-            .headers()
-            .get(CONTENT_TYPE)
-            .and_then(|value| value.to_str().ok())
-            .map(str::to_owned);
-        let url = response.url().to_string();
-        let body = response.bytes().await?;
-        Ok((
-            url,
-            content_type,
-            String::from_utf8_lossy(&body).into_owned(),
-        ))
     }
     pub async fn get(&self, url: &str, headers: HeaderMap) -> Result<reqwest::Response, Error> {
         let response = self.download.get(url).headers(headers).send().await?;

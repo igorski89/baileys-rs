@@ -132,8 +132,10 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/og",
-     "redirect": "follow"
+     "url": "https://example.com/og"
+    },
+    {
+     "url": "https://example.com/images/cover.jpg"
     }
    ],
    "expected": {
@@ -154,8 +156,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/title-only",
-     "redirect": "follow"
+     "url": "https://example.com/title-only"
     }
    ],
    "expected": {
@@ -170,8 +171,10 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/name-title",
-     "redirect": "follow"
+     "url": "https://example.com/name-title"
+    },
+    {
+     "url": "https://example.com/named.jpg"
     }
    ],
    "expected": {
@@ -192,8 +195,10 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/empty-og",
-     "redirect": "follow"
+     "url": "https://example.com/empty-og"
+    },
+    {
+     "url": "https://example.com/rel.png"
     }
    ],
    "expected": {
@@ -214,8 +219,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/first-meta-wins",
-     "redirect": "follow"
+     "url": "https://example.com/first-meta-wins"
     }
    ],
    "expected": {
@@ -230,8 +234,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/no-title",
-     "redirect": "follow"
+     "url": "https://example.com/no-title"
     }
    ],
    "expected": null,
@@ -242,8 +245,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/body-title",
-     "redirect": "follow"
+     "url": "https://example.com/body-title"
     }
    ],
    "expected": null,
@@ -254,8 +256,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/two-titles",
-     "redirect": "follow"
+     "url": "https://example.com/two-titles"
     }
    ],
    "expected": {
@@ -270,8 +271,10 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/a/b/imgs",
-     "redirect": "follow"
+     "url": "https://example.com/a/b/imgs"
+    },
+    {
+     "url": "https://example.com/a/b/one.png"
     }
    ],
    "expected": {
@@ -291,8 +294,10 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/rel-case",
-     "redirect": "follow"
+     "url": "https://example.com/rel-case"
+    },
+    {
+     "url": "https://example.com/upper.png"
     }
    ],
    "expected": {
@@ -312,8 +317,10 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/attr-case",
-     "redirect": "follow"
+     "url": "https://example.com/attr-case"
+    },
+    {
+     "url": "https://example.com/upper-meta.png"
     }
    ],
    "expected": {
@@ -333,8 +340,10 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/no-description",
-     "redirect": "follow"
+     "url": "https://example.com/no-description"
+    },
+    {
+     "url": "https://cdn.example.com/unreachable.jpg"
     }
    ],
    "expected": {
@@ -350,8 +359,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/empty-description",
-     "redirect": "follow"
+     "url": "https://example.com/empty-description"
     }
    ],
    "expected": {
@@ -367,8 +375,10 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/plain-hq",
-     "redirect": "follow"
+     "url": "https://example.com/plain-hq"
+    },
+    {
+     "url": "https://cdn.example.com/plain.jpg"
     }
    ],
    "expected": {
@@ -388,8 +398,10 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/nothumb-hq",
-     "redirect": "follow"
+     "url": "https://example.com/nothumb-hq"
+    },
+    {
+     "url": "https://cdn.example.com/nothumb.jpg"
     }
    ],
    "expected": {
@@ -409,8 +421,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/script",
-     "redirect": "follow"
+     "url": "https://example.com/script"
     }
    ],
    "expected": {
@@ -425,8 +436,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/text",
-     "redirect": "follow"
+     "url": "https://example.com/text"
     }
    ],
    "expected": null,
@@ -437,8 +447,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/unknown-type",
-     "redirect": "follow"
+     "url": "https://example.com/unknown-type"
     }
    ],
    "expected": {
@@ -453,8 +462,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/no-type",
-     "redirect": "follow"
+     "url": "https://example.com/no-type"
     }
    ],
    "expected": {
@@ -469,8 +477,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/image.png",
-     "redirect": "follow"
+     "url": "https://example.com/image.png"
     }
    ],
    "expected": null,
@@ -481,8 +488,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/video",
-     "redirect": "follow"
+     "url": "https://example.com/video"
     }
    ],
    "expected": null,
@@ -493,8 +499,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/audio",
-     "redirect": "follow"
+     "url": "https://example.com/audio"
     }
    ],
    "expected": null,
@@ -505,8 +510,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/json",
-     "redirect": "follow"
+     "url": "https://example.com/json"
     }
    ],
    "expected": null,
@@ -517,8 +521,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/xhtml",
-     "redirect": "follow"
+     "url": "https://example.com/xhtml"
     }
    ],
    "expected": null,
@@ -529,8 +532,10 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/redirect",
-     "redirect": "follow"
+     "url": "https://example.com/redirect"
+    },
+    {
+     "url": "https://www.example.com/final/img.png"
     }
    ],
    "expected": {
@@ -550,8 +555,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/",
-     "redirect": "follow"
+     "url": "https://example.com/"
     }
    ],
    "expected": {
@@ -566,8 +570,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/fragment#section",
-     "redirect": "follow"
+     "url": "https://example.com/fragment#section"
     }
    ],
    "expected": {
@@ -582,8 +585,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://sub.example.co.uk:8443/path?q=1",
-     "redirect": "follow"
+     "url": "https://sub.example.co.uk:8443/path?q=1"
     }
    ],
    "expected": {
@@ -598,8 +600,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "http://example.com/insecure",
-     "redirect": "follow"
+     "url": "http://example.com/insecure"
     }
    ],
    "expected": {
@@ -614,8 +615,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://xn--bcher-kva.example/",
-     "redirect": "follow"
+     "url": "https://xn--bcher-kva.example/"
     }
    ],
    "expected": {
@@ -630,8 +630,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://8.8.8.8/dns",
-     "redirect": "follow"
+     "url": "https://8.8.8.8/dns"
     }
    ],
    "expected": {
@@ -646,8 +645,10 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/og",
-     "redirect": "follow"
+     "url": "https://example.com/og"
+    },
+    {
+     "url": "https://example.com/images/cover.jpg"
     }
    ],
    "expected": {
@@ -668,8 +669,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://www.example.com",
-     "redirect": "follow"
+     "url": "https://www.example.com/"
     }
    ],
    "expected": null,
@@ -680,8 +680,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://missing.example/page",
-     "redirect": "follow"
+     "url": "https://missing.example/page"
     }
    ],
    "expected": null,
@@ -692,56 +691,60 @@
    "upload": false,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://127.0.0.1/",
    "upload": false,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://192.168.1.1/x",
    "upload": false,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://172.16.0.1/",
    "upload": false,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://169.254.1.1/",
    "upload": false,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://224.0.0.1/",
    "upload": false,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://0.0.0.0/",
    "upload": false,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://1.2.3.255/",
    "upload": false,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://1.2.3.255/"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://300.1.2.3/",
@@ -755,36 +758,43 @@
    "upload": false,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://localhost:8080",
    "upload": false,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://example/x",
    "upload": false,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://example/x"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://example.c/x",
    "upload": false,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://example.c/x"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://user:pass@example.com/og",
    "upload": false,
    "fetched": [
     {
-     "url": "https://user:pass@example.com/og",
-     "redirect": "follow"
+     "url": "https://user:pass@example.com/og"
     }
    ],
    "expected": null,
@@ -793,53 +803,41 @@
   {
    "text": "ftp://example.com/og",
    "upload": false,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://ftp//example.com/og"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "HTTPS://EXAMPLE.COM/og",
    "upload": false,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://https//EXAMPLE.COM/og"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://example.com/og extra words",
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/og",
-     "redirect": "follow"
+     "url": "https://example.com/og%20extra%20words"
     }
    ],
-   "expected": {
-    "canonical-url": "https://example.com/og",
-    "matched-text": "https://example.com/og extra words",
-    "title": "Open Graph & title 💚",
-    "description": "Plain description",
-    "originalThumbnailUrl": "https://example.com/images/cover.jpg",
-    "jpegThumbnail": {
-     "type": "Buffer",
-     "data": "dGh1bWJuYWlsOmh0dHBzOi8vZXhhbXBsZS5jb20vaW1hZ2VzL2NvdmVyLmpwZzoxOTI="
-    }
-   },
-   "error": null
+   "expected": null,
+   "error": "fetch failed"
   },
   {
    "text": "first https://example.com/title-only second",
    "upload": false,
-   "fetched": [
-    {
-     "url": "https://example.com/title-only",
-     "redirect": "follow"
-    }
-   ],
-   "expected": {
-    "canonical-url": "https://example.com/title-only",
-    "matched-text": "first https://example.com/title-only second",
-    "title": " Title <only> "
-   },
+   "fetched": [],
+   "expected": null,
    "error": null
   },
   {
@@ -847,30 +845,33 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/title-only",
-     "redirect": "follow"
+     "url": "https://linehttps//example.com/title-only"
     }
    ],
-   "expected": {
-    "canonical-url": "https://example.com/title-only",
-    "matched-text": "line\nhttps://example.com/title-only",
-    "title": " Title <only> "
-   },
-   "error": null
+   "expected": null,
+   "error": "fetch failed"
   },
   {
    "text": "https://exa_mple.com/",
    "upload": false,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://exa_mple.com/"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://example.com:1/",
    "upload": false,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://example.com:1/"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://example.com:123456/",
@@ -882,17 +883,20 @@
   {
    "text": "https://-bad-.example.com/",
    "upload": false,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://-bad-.example.com/"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://example.com/pa th",
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com/pa",
-     "redirect": "follow"
+     "url": "https://example.com/pa%20th"
     }
    ],
    "expected": null,
@@ -903,8 +907,7 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://example.com./",
-     "redirect": "follow"
+     "url": "https://example.com./"
     }
    ],
    "expected": null,
@@ -915,12 +918,15 @@
    "upload": false,
    "fetched": [
     {
-     "url": "https://bücher.example/",
-     "redirect": "follow"
+     "url": "https://xn--bcher-kva.example/"
     }
    ],
-   "expected": null,
-   "error": "fetch failed"
+   "expected": {
+    "canonical-url": "https://xn--bcher-kva.example/",
+    "matched-text": "https://bücher.example/",
+    "title": "Punycode"
+   },
+   "error": null
   },
   {
    "text": "",
@@ -948,8 +954,10 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/og",
-     "redirect": "follow"
+     "url": "https://example.com/og"
+    },
+    {
+     "url": "https://example.com/images/cover.jpg"
     }
    ],
    "expected": {
@@ -980,20 +988,25 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/title-only",
-     "redirect": "follow"
+     "url": "https://example.com/title-only"
     }
    ],
-   "expected": null,
-   "error": "missing image"
+   "expected": {
+    "canonical-url": "https://example.com/title-only",
+    "matched-text": "https://example.com/title-only",
+    "title": " Title <only> "
+   },
+   "error": null
   },
   {
    "text": "https://example.com/name-title",
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/name-title",
-     "redirect": "follow"
+     "url": "https://example.com/name-title"
+    },
+    {
+     "url": "https://example.com/named.jpg"
     }
    ],
    "expected": {
@@ -1024,8 +1037,10 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/empty-og",
-     "redirect": "follow"
+     "url": "https://example.com/empty-og"
+    },
+    {
+     "url": "https://example.com/rel.png"
     }
    ],
    "expected": {
@@ -1056,20 +1071,22 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/first-meta-wins",
-     "redirect": "follow"
+     "url": "https://example.com/first-meta-wins"
     }
    ],
-   "expected": null,
-   "error": "missing image"
+   "expected": {
+    "canonical-url": "https://example.com/first-meta-wins",
+    "matched-text": "https://example.com/first-meta-wins",
+    "title": "Fallback"
+   },
+   "error": null
   },
   {
    "text": "https://example.com/no-title",
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/no-title",
-     "redirect": "follow"
+     "url": "https://example.com/no-title"
     }
    ],
    "expected": null,
@@ -1080,8 +1097,7 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/body-title",
-     "redirect": "follow"
+     "url": "https://example.com/body-title"
     }
    ],
    "expected": null,
@@ -1092,20 +1108,25 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/two-titles",
-     "redirect": "follow"
+     "url": "https://example.com/two-titles"
     }
    ],
-   "expected": null,
-   "error": "missing image"
+   "expected": {
+    "canonical-url": "https://example.com/two-titles",
+    "matched-text": "https://example.com/two-titles",
+    "title": "OneTwo"
+   },
+   "error": null
   },
   {
    "text": "https://example.com/a/b/imgs",
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/a/b/imgs",
-     "redirect": "follow"
+     "url": "https://example.com/a/b/imgs"
+    },
+    {
+     "url": "https://example.com/a/b/one.png"
     }
    ],
    "expected": {
@@ -1135,8 +1156,10 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/rel-case",
-     "redirect": "follow"
+     "url": "https://example.com/rel-case"
+    },
+    {
+     "url": "https://example.com/upper.png"
     }
    ],
    "expected": {
@@ -1166,8 +1189,10 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/attr-case",
-     "redirect": "follow"
+     "url": "https://example.com/attr-case"
+    },
+    {
+     "url": "https://example.com/upper-meta.png"
     }
    ],
    "expected": {
@@ -1197,29 +1222,17 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/no-description",
-     "redirect": "follow"
+     "url": "https://example.com/no-description"
+    },
+    {
+     "url": "https://cdn.example.com/unreachable.jpg"
     }
    ],
    "expected": {
     "canonical-url": "https://example.com/no-description",
     "matched-text": "https://example.com/no-description",
     "title": "No description",
-    "originalThumbnailUrl": "https://cdn.example.com/unreachable.jpg",
-    "jpegThumbnail": {
-     "type": "Buffer",
-     "data": "aHE6aHR0cHM6Ly9jZG4uZXhhbXBsZS5jb20vdW5yZWFjaGFibGUuanBn"
-    },
-    "highQualityThumbnail": {
-     "url": "https://mmg.whatsapp.net/hq",
-     "directPath": "/hq",
-     "jpegThumbnail": {
-      "type": "Buffer",
-      "data": "aHE6aHR0cHM6Ly9jZG4uZXhhbXBsZS5jb20vdW5yZWFjaGFibGUuanBn"
-     },
-     "width": 640,
-     "height": 480
-    }
+    "originalThumbnailUrl": "https://cdn.example.com/unreachable.jpg"
    },
    "error": null
   },
@@ -1228,20 +1241,26 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/empty-description",
-     "redirect": "follow"
+     "url": "https://example.com/empty-description"
     }
    ],
-   "expected": null,
-   "error": "missing image"
+   "expected": {
+    "canonical-url": "https://example.com/empty-description",
+    "matched-text": "https://example.com/empty-description",
+    "title": "Empty description",
+    "description": ""
+   },
+   "error": null
   },
   {
    "text": "https://example.com/plain-hq",
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/plain-hq",
-     "redirect": "follow"
+     "url": "https://example.com/plain-hq"
+    },
+    {
+     "url": "https://cdn.example.com/plain.jpg"
     }
    ],
    "expected": {
@@ -1257,8 +1276,10 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/nothumb-hq",
-     "redirect": "follow"
+     "url": "https://example.com/nothumb-hq"
+    },
+    {
+     "url": "https://cdn.example.com/nothumb.jpg"
     }
    ],
    "expected": {
@@ -1280,20 +1301,22 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/script",
-     "redirect": "follow"
+     "url": "https://example.com/script"
     }
    ],
-   "expected": null,
-   "error": "missing image"
+   "expected": {
+    "canonical-url": "https://example.com/script",
+    "matched-text": "https://example.com/script",
+    "title": "Real title"
+   },
+   "error": null
   },
   {
    "text": "https://example.com/text",
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/text",
-     "redirect": "follow"
+     "url": "https://example.com/text"
     }
    ],
    "expected": null,
@@ -1304,32 +1327,37 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/unknown-type",
-     "redirect": "follow"
+     "url": "https://example.com/unknown-type"
     }
    ],
-   "expected": null,
-   "error": "missing image"
+   "expected": {
+    "canonical-url": "https://example.com/unknown-type",
+    "matched-text": "https://example.com/unknown-type",
+    "title": "Unknown type"
+   },
+   "error": null
   },
   {
    "text": "https://example.com/no-type",
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/no-type",
-     "redirect": "follow"
+     "url": "https://example.com/no-type"
     }
    ],
-   "expected": null,
-   "error": "missing image"
+   "expected": {
+    "canonical-url": "https://example.com/no-type",
+    "matched-text": "https://example.com/no-type",
+    "title": "No content type"
+   },
+   "error": null
   },
   {
    "text": "https://example.com/image.png",
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/image.png",
-     "redirect": "follow"
+     "url": "https://example.com/image.png"
     }
    ],
    "expected": null,
@@ -1340,8 +1368,7 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/video",
-     "redirect": "follow"
+     "url": "https://example.com/video"
     }
    ],
    "expected": null,
@@ -1352,8 +1379,7 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/audio",
-     "redirect": "follow"
+     "url": "https://example.com/audio"
     }
    ],
    "expected": null,
@@ -1364,8 +1390,7 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/json",
-     "redirect": "follow"
+     "url": "https://example.com/json"
     }
    ],
    "expected": null,
@@ -1376,8 +1401,7 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/xhtml",
-     "redirect": "follow"
+     "url": "https://example.com/xhtml"
     }
    ],
    "expected": null,
@@ -1388,8 +1412,10 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/redirect",
-     "redirect": "follow"
+     "url": "https://example.com/redirect"
+    },
+    {
+     "url": "https://www.example.com/final/img.png"
     }
    ],
    "expected": {
@@ -1419,80 +1445,100 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/",
-     "redirect": "follow"
+     "url": "https://example.com/"
     }
    ],
-   "expected": null,
-   "error": "missing image"
+   "expected": {
+    "canonical-url": "https://example.com/",
+    "matched-text": "https://example.com/",
+    "title": "Root"
+   },
+   "error": null
   },
   {
    "text": "https://example.com/fragment#section",
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/fragment#section",
-     "redirect": "follow"
+     "url": "https://example.com/fragment#section"
     }
    ],
-   "expected": null,
-   "error": "missing image"
+   "expected": {
+    "canonical-url": "https://example.com/fragment#section",
+    "matched-text": "https://example.com/fragment#section",
+    "title": "Fragment"
+   },
+   "error": null
   },
   {
    "text": "https://sub.example.co.uk:8443/path?q=1",
    "upload": true,
    "fetched": [
     {
-     "url": "https://sub.example.co.uk:8443/path?q=1",
-     "redirect": "follow"
+     "url": "https://sub.example.co.uk:8443/path?q=1"
     }
    ],
-   "expected": null,
-   "error": "missing image"
+   "expected": {
+    "canonical-url": "https://sub.example.co.uk:8443/path?q=1",
+    "matched-text": "https://sub.example.co.uk:8443/path?q=1",
+    "title": "Port and query"
+   },
+   "error": null
   },
   {
    "text": "http://example.com/insecure",
    "upload": true,
    "fetched": [
     {
-     "url": "http://example.com/insecure",
-     "redirect": "follow"
+     "url": "http://example.com/insecure"
     }
    ],
-   "expected": null,
-   "error": "missing image"
+   "expected": {
+    "canonical-url": "http://example.com/insecure",
+    "matched-text": "http://example.com/insecure",
+    "title": "Insecure"
+   },
+   "error": null
   },
   {
    "text": "https://xn--bcher-kva.example/",
    "upload": true,
    "fetched": [
     {
-     "url": "https://xn--bcher-kva.example/",
-     "redirect": "follow"
+     "url": "https://xn--bcher-kva.example/"
     }
    ],
-   "expected": null,
-   "error": "missing image"
+   "expected": {
+    "canonical-url": "https://xn--bcher-kva.example/",
+    "matched-text": "https://xn--bcher-kva.example/",
+    "title": "Punycode"
+   },
+   "error": null
   },
   {
    "text": "https://8.8.8.8/dns",
    "upload": true,
    "fetched": [
     {
-     "url": "https://8.8.8.8/dns",
-     "redirect": "follow"
+     "url": "https://8.8.8.8/dns"
     }
    ],
-   "expected": null,
-   "error": "missing image"
+   "expected": {
+    "canonical-url": "https://8.8.8.8/dns",
+    "matched-text": "https://8.8.8.8/dns",
+    "title": "Public address"
+   },
+   "error": null
   },
   {
    "text": "example.com/og",
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/og",
-     "redirect": "follow"
+     "url": "https://example.com/og"
+    },
+    {
+     "url": "https://example.com/images/cover.jpg"
     }
    ],
    "expected": {
@@ -1523,8 +1569,7 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://www.example.com",
-     "redirect": "follow"
+     "url": "https://www.example.com/"
     }
    ],
    "expected": null,
@@ -1535,8 +1580,7 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://missing.example/page",
-     "redirect": "follow"
+     "url": "https://missing.example/page"
     }
    ],
    "expected": null,
@@ -1547,56 +1591,60 @@
    "upload": true,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://127.0.0.1/",
    "upload": true,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://192.168.1.1/x",
    "upload": true,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://172.16.0.1/",
    "upload": true,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://169.254.1.1/",
    "upload": true,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://224.0.0.1/",
    "upload": true,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://0.0.0.0/",
    "upload": true,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://1.2.3.255/",
    "upload": true,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://1.2.3.255/"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://300.1.2.3/",
@@ -1610,36 +1658,43 @@
    "upload": true,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://localhost:8080",
    "upload": true,
    "fetched": [],
    "expected": null,
-   "error": null
+   "error": "Link preview URL does not resolve to a public address"
   },
   {
    "text": "https://example/x",
    "upload": true,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://example/x"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://example.c/x",
    "upload": true,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://example.c/x"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://user:pass@example.com/og",
    "upload": true,
    "fetched": [
     {
-     "url": "https://user:pass@example.com/og",
-     "redirect": "follow"
+     "url": "https://user:pass@example.com/og"
     }
    ],
    "expected": null,
@@ -1648,86 +1703,75 @@
   {
    "text": "ftp://example.com/og",
    "upload": true,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://ftp//example.com/og"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "HTTPS://EXAMPLE.COM/og",
    "upload": true,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://https//EXAMPLE.COM/og"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://example.com/og extra words",
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/og",
-     "redirect": "follow"
+     "url": "https://example.com/og%20extra%20words"
     }
    ],
-   "expected": {
-    "canonical-url": "https://example.com/og",
-    "matched-text": "https://example.com/og extra words",
-    "title": "Open Graph & title 💚",
-    "description": "Plain description",
-    "originalThumbnailUrl": "https://example.com/images/cover.jpg",
-    "jpegThumbnail": {
-     "type": "Buffer",
-     "data": "aHE6aHR0cHM6Ly9leGFtcGxlLmNvbS9pbWFnZXMvY292ZXIuanBn"
-    },
-    "highQualityThumbnail": {
-     "url": "https://mmg.whatsapp.net/hq",
-     "directPath": "/hq",
-     "jpegThumbnail": {
-      "type": "Buffer",
-      "data": "aHE6aHR0cHM6Ly9leGFtcGxlLmNvbS9pbWFnZXMvY292ZXIuanBn"
-     },
-     "width": 640,
-     "height": 480
-    }
-   },
-   "error": null
+   "expected": null,
+   "error": "fetch failed"
   },
   {
    "text": "first https://example.com/title-only second",
    "upload": true,
-   "fetched": [
-    {
-     "url": "https://example.com/title-only",
-     "redirect": "follow"
-    }
-   ],
+   "fetched": [],
    "expected": null,
-   "error": "missing image"
+   "error": null
   },
   {
    "text": "line\nhttps://example.com/title-only",
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/title-only",
-     "redirect": "follow"
+     "url": "https://linehttps//example.com/title-only"
     }
    ],
    "expected": null,
-   "error": "missing image"
+   "error": "fetch failed"
   },
   {
    "text": "https://exa_mple.com/",
    "upload": true,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://exa_mple.com/"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://example.com:1/",
    "upload": true,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://example.com:1/"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://example.com:123456/",
@@ -1739,17 +1783,20 @@
   {
    "text": "https://-bad-.example.com/",
    "upload": true,
-   "fetched": [],
+   "fetched": [
+    {
+     "url": "https://-bad-.example.com/"
+    }
+   ],
    "expected": null,
-   "error": null
+   "error": "fetch failed"
   },
   {
    "text": "https://example.com/pa th",
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com/pa",
-     "redirect": "follow"
+     "url": "https://example.com/pa%20th"
     }
    ],
    "expected": null,
@@ -1760,8 +1807,7 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://example.com./",
-     "redirect": "follow"
+     "url": "https://example.com./"
     }
    ],
    "expected": null,
@@ -1772,12 +1818,15 @@
    "upload": true,
    "fetched": [
     {
-     "url": "https://bücher.example/",
-     "redirect": "follow"
+     "url": "https://xn--bcher-kva.example/"
     }
    ],
-   "expected": null,
-   "error": "fetch failed"
+   "expected": {
+    "canonical-url": "https://xn--bcher-kva.example/",
+    "matched-text": "https://bücher.example/",
+    "title": "Punycode"
+   },
+   "error": null
   },
   {
    "text": "",
