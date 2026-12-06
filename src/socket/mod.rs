@@ -233,6 +233,10 @@ pub struct Config {
     /// Automatically process group, picture, account-sync and device-list notifications,
     /// including offline ones. Disable to dispatch raw Node events with handle_notification.
     pub process_notifications: bool,
+    /// Looks up a message by key, as upstream's `getMessage`. Retry receipts are
+    /// answered from it when the retry cache misses, by re-sending the message from
+    /// this account, so it must only return messages this account sent
+    /// (`key.from_me`), as upstream 7.0.2 asks.
     pub get_message: crate::relay::MessageLookup,
     pub generation_hooks: crate::messages::generation::GenerationHooks,
     pub link_previews: LinkPreviewConfig,

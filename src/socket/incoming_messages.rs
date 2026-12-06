@@ -144,11 +144,10 @@ impl Socket {
             .id
             .as_deref()
             .ok_or(messages::Error::Envelope("missing received id"))?;
-        if let Some(manager) = &self.inner.retry_manager
-            && let Some(content) = &envelope.message.message
-        {
-            manager.add_recent_message(remote, id, content.clone())?;
-        }
+        // Received messages must not go into the retry cache (upstream 7.0.2,
+        // GHSA-mchp-4q3r-rw7m): it answers retry receipts by re-sending the cached
+        // message from this account, so a forged retry receipt could get a received
+        // message re-sent under our identity. Sent ones are cached in relay.
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .map_err(|_| Error::Config)?

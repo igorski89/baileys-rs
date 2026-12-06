@@ -228,21 +228,15 @@ async fn automatic_signal_decryption_orders_receipts_keys_upserts_and_chat_effec
         let key = values[0].key.as_ref().unwrap();
         assert_eq!(key.from_me, Some(true));
         assert_eq!(key.remote_jid.as_deref(), Some("200@s.whatsapp.net"));
-        let recent = socket
-            .message_retry_manager()
-            .unwrap()
-            .get_recent_message("200:1@s.whatsapp.net", "SECOND")
-            .unwrap()
-            .unwrap();
-        assert_eq!(
-            recent
-                .message
-                .reaction_message
+        // 7.0.2 (GHSA-mchp-4q3r-rw7m): received messages stay out of the retry
+        // cache, or a forged retry receipt could get them re-sent as our own.
+        assert!(
+            socket
+                .message_retry_manager()
                 .unwrap()
-                .key
+                .get_recent_message("200:1@s.whatsapp.net", "SECOND")
                 .unwrap()
-                .from_me,
-            Some(true)
+                .is_none()
         );
         socket.close().await.unwrap();
         server.await.unwrap();
