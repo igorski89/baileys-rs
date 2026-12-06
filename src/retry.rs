@@ -11,6 +11,8 @@ use std::{
 const RECENT_TTL: u64 = 300_000;
 const RETRY_TTL: u64 = 900_000;
 const RECREATE_TIMEOUT: u64 = 3_600_000;
+/// Upstream 7.1.0 caps the retry counters and the session-recreation history (M12).
+const MAX_TRACKED: usize = 10_000;
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
@@ -231,8 +233,10 @@ impl Manager {
             state: Mutex::new(State {
                 recent: Cache::new(RECENT_TTL, Some(512), false),
                 index: HashMap::new(),
-                history: Cache::new(RECREATE_TIMEOUT * 2, None, false),
-                counts: Cache::new(RETRY_TTL, None, true),
+                // Bounded as upstream 7.1.0 (M12), so a stream of unique ids
+                // can't grow them without limit.
+                history: Cache::new(RECREATE_TIMEOUT * 2, Some(MAX_TRACKED), false),
+                counts: Cache::new(RETRY_TTL, Some(MAX_TRACKED), true),
                 base: Cache::new(RETRY_TTL, Some(1024), false),
                 pending: HashMap::new(),
                 generation: 0,
@@ -333,6 +337,22 @@ impl Manager {
             s.counts.set(id.into(), count, now);
             s.statistics.total_retries += 1;
             count
+        })
+    }
+    /// Checks the limit and increments in one step (upstream 7.1.0's
+    /// `tryIncrement`): `(true, count)` when the attempt may go ahead and was
+    /// counted, `(false, count)` when the message is at or past the limit.
+    pub fn try_increment(&self, id: &str) -> Result<(bool, u64), Error> {
+        let max = self.0.max_retries;
+        self.work(|s, now| {
+            let current = s.counts.get(id, now).unwrap_or(0);
+            if current >= max {
+                return (false, current);
+            }
+            let next = current.saturating_add(1);
+            s.counts.set(id.into(), next, now);
+            s.statistics.total_retries += 1;
+            (true, next)
         })
     }
     pub fn get_retry_count(&self, id: &str) -> Result<u64, Error> {

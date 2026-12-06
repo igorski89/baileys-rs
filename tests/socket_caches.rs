@@ -116,12 +116,22 @@ async fn caller_supplied_retry_and_placeholder_stores_are_used_and_never_flushed
         // Without the recent-message cache the phone is asked for the message, which
         // fails here for want of a session; the count has been stored by then.
         assert!(socket.send_retry_request(&incoming, false).await.is_err());
-        assert_eq!(counts.entries.lock().unwrap()["RETRIED:undefined"], 1);
-        // Over the limit the counter is dropped and nothing is sent.
+        // Without a participant the counter is keyed by the chat (7.1.0), not
+        // by "undefined".
+        assert_eq!(
+            counts.entries.lock().unwrap()["RETRIED:200@s.whatsapp.net"],
+            1
+        );
+        // Over the limit the counter is dropped and nothing is sent; as upstream
+        // 7.1.0 increments first, the over-limit count is stored and deleted.
         socket.send_retry_request(&incoming, false).await.unwrap();
         assert_eq!(
             *counts.log.lock().unwrap(),
-            ["set RETRIED:undefined", "del RETRIED:undefined"]
+            [
+                "set RETRIED:200@s.whatsapp.net",
+                "set RETRIED:200@s.whatsapp.net",
+                "del RETRIED:200@s.whatsapp.net"
+            ]
         );
         // A placeholder resolved while the request waits is not sent to the phone.
         let key = proto::MessageKey {

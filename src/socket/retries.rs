@@ -13,6 +13,9 @@ pub(super) struct RetryRequests {
     /// Makes a placeholder request's check and record one step, so two
     /// requests for one id can't both find nothing and both ask the phone.
     placeholder_claim: tokio::sync::Mutex<()>,
+    /// Makes each counter update a read and write no other update interleaves
+    /// with (upstream 7.1.0's retry locks, H9).
+    count_lock: tokio::sync::Mutex<()>,
 }
 impl RetryRequests {
     pub(super) fn new(
@@ -36,6 +39,7 @@ impl RetryRequests {
             own_placeholders,
             serial: Default::default(),
             placeholder_claim: Default::default(),
+            count_lock: Default::default(),
         }
     }
     pub(super) fn clear(&self) {
@@ -49,8 +53,16 @@ impl RetryRequests {
     pub(super) async fn count(&self, key: &str) -> u64 {
         self.counts.get(key).await.unwrap_or(0)
     }
-    pub(super) async fn increment(&self, key: &str) {
+    /// Increments the counter and returns the new count.
+    pub(super) async fn increment(&self, key: &str) -> u64 {
+        let _lock = self.count_lock.lock().await;
         let count = self.count(key).await.saturating_add(1);
+        self.counts.set(key, count).await;
+        count
+    }
+    /// Stores `count`, ordered with the increments.
+    pub(super) async fn set_count(&self, key: &str, count: u64) {
+        let _lock = self.count_lock.lock().await;
         self.counts.set(key, count).await;
     }
 }
@@ -253,31 +265,38 @@ impl Socket {
             .id
             .as_deref()
             .ok_or(messages::Error::Envelope("missing id"))?;
-        let composite = format!(
-            "{}:{}",
-            id,
-            key.participant.as_deref().unwrap_or("undefined")
-        );
+        // Upstream 7.1.0 keys a message without a participant by its chat, then
+        // by the stanza's sender, rather than by the text "undefined".
+        let participant = key
+            .participant
+            .as_deref()
+            .or(key.remote_jid.as_deref())
+            .or(node.attrs.get("from").map(String::as_str))
+            .unwrap_or_default();
+        let composite = format!("{id}:{participant}");
+        let requests = &self.inner.retry_requests;
         let count = if let Some(manager) = &self.inner.retry_manager {
-            if manager.has_exceeded_max_retries(id)? {
+            let (proceed, count) = manager.try_increment(id)?;
+            if !proceed {
+                tracing::debug!(
+                    id,
+                    count,
+                    "reached retry limit with new retry manager, clearing"
+                );
                 manager.mark_retry_failed(id)?;
                 return Ok(());
             }
-            manager.increment_retry_count(id)?
+            requests.set_count(&composite, count).await;
+            count
         } else {
-            let counts = &self.inner.retry_requests.counts;
-            let count = counts.get(&composite).await.unwrap_or(0);
-            if count >= self.inner.max_msg_retry_count {
-                counts.del(&composite).await;
+            let count = requests.increment(&composite).await;
+            if count > self.inner.max_msg_retry_count {
+                tracing::debug!(retry_count = count, id, "reached retry limit, clearing");
+                requests.counts.del(&composite).await;
                 return Ok(());
             }
-            count.saturating_add(1)
+            count
         };
-        self.inner
-            .retry_requests
-            .counts
-            .set(&composite, count)
-            .await;
         if self.inner.enable_auto_session_recreation
             && count > 1
             && let Some(manager) = &self.inner.retry_manager

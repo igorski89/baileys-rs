@@ -155,3 +155,45 @@ fn phone_request_requires_runtime_and_shared_clones_serialize_counters() {
     assert_eq!(manager.get_retry_count("shared").unwrap(), 400);
     assert_eq!(manager.statistics().unwrap().total_retries, 400);
 }
+#[test]
+fn try_increment_checks_and_counts_in_one_step() {
+    let manager = Manager::new(5);
+    let proceeded = AtomicU64::new(0);
+    std::thread::scope(|scope| {
+        for _ in 0..8 {
+            scope.spawn(|| {
+                for _ in 0..4 {
+                    if manager.try_increment("ID").unwrap().0 {
+                        proceeded.fetch_add(1, Ordering::SeqCst);
+                    }
+                }
+            });
+        }
+    });
+    assert_eq!(proceeded.load(Ordering::SeqCst), 5);
+    assert_eq!(manager.try_increment("ID").unwrap(), (false, 5));
+    assert_eq!(manager.get_retry_count("ID").unwrap(), 5);
+}
+#[test]
+fn retry_counters_and_recreation_history_are_capped_at_ten_thousand() {
+    let manager = Manager::with_clock(5, || 1_000);
+    for i in 0..=10_000 {
+        manager.increment_retry_count(&format!("ID{i}")).unwrap();
+        manager
+            .should_recreate_session(&format!("{i}@s.whatsapp.net"), false, None)
+            .unwrap();
+    }
+    // The oldest entries were evicted; the newest are kept.
+    assert_eq!(manager.get_retry_count("ID0").unwrap(), 0);
+    assert_eq!(manager.get_retry_count("ID10000").unwrap(), 1);
+    // A JID still in the history is not recreated again within the hour, but
+    // the evicted first one is.
+    let evicted = manager
+        .should_recreate_session("0@s.whatsapp.net", true, None)
+        .unwrap();
+    let kept = manager
+        .should_recreate_session("10000@s.whatsapp.net", true, None)
+        .unwrap();
+    assert!(evicted.recreate, "{evicted:?}");
+    assert!(!kept.recreate, "{kept:?}");
+}
