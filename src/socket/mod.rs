@@ -142,6 +142,19 @@ pub enum Error {
     TagExhausted,
 }
 impl Error {
+    /// Errors that end the connection wherever they occur: a deliberate close,
+    /// a broken transport or encryption, or a timeout of the connection itself.
+    pub(crate) fn ends_connection(&self) -> bool {
+        matches!(
+            self,
+            Self::Closed(_)
+                | Self::WebSocket(_)
+                | Self::Noise(_)
+                | Self::Proxy(_)
+                | Self::Timeout
+                | Self::TagExhausted
+        )
+    }
     pub fn status_code(&self) -> Option<u16> {
         match self {
             Self::Timeout | Self::PreKeyUploadTimeout => Some(408),

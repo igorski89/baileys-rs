@@ -133,7 +133,16 @@ pub(super) async fn run(
                 match frame {
                     noise::Frame::Node(node) => {
                         actor.last_recv = Instant::now();
-                        actor.node(node).await?;
+                        let fatal = actor.node_errors_end_connection(&node);
+                        if let Err(error) = actor.node(node).await {
+                            // As upstream 7.0.2 (GHSA-mpch-h3qj-2v56): a failing stanza
+                            // handler is logged and the connection stays up, except where
+                            // upstream ends it (opening, pairing, QR codes, closes).
+                            if fatal || error.ends_connection() {
+                                return Err(error);
+                            }
+                            tracing::error!(?error, "error in handling received frame");
+                        }
                     }
                     _ => return Err(Error::Closed(500)),
                 }
@@ -1379,6 +1388,20 @@ impl Actor<'_> {
         .await
     }
     /// End the connection with upstream's Boom message for this close.
+    /// Stanzas whose handler errors end the connection, as upstream's: the
+    /// success handler and pairing end it on any error, an exhausted QR code
+    /// list does, and answers to our own queries carry the opening flow.
+    fn node_errors_end_connection(&self, node: &BinaryNode) -> bool {
+        matches!(
+            node.tag.as_str(),
+            "success" | "stream:error" | "failure" | "xmlstreamend"
+        ) || (node.tag == "iq"
+            && (node.child("pair-device").is_some() || node.child("pair-success").is_some()))
+            || node
+                .attrs
+                .get("id")
+                .is_some_and(|id| self.pending.contains_key(id))
+    }
     fn close(&mut self, code: u16, message: impl Into<String>) -> Error {
         self.close_message = Some(message.into());
         Error::Closed(code)
