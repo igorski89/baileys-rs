@@ -372,37 +372,44 @@ impl Repository {
         if candidates.is_empty() {
             return Ok(vec![]);
         }
-        let ids: Vec<_> = candidates.iter().map(|c| c.0.clone()).collect();
-        let existing = self.store.get(KeyCategory::Tctoken, &ids)?;
-        let mut entries = indexmap::IndexMap::new();
-        for (jid, token, ts, sender) in candidates {
-            let mut entry = match existing.get(&jid) {
-                Some(KeyValue::Tctoken(entry)) => entry.clone(),
-                _ => Default::default(),
+        // One transaction, so that a token or index entry written meanwhile by
+        // the notification worker, a send or the actor is neither lost nor
+        // overwritten by an older history token. As upstream, a failure to read
+        // the stored tokens is returned; a failure from the index read on is
+        // logged and swallowed (the outer `Ok(Err(..))` carries the former).
+        let write = self.store.transaction_with_error(|tx| {
+            let ids: Vec<_> = candidates.iter().map(|c| c.0.clone()).collect();
+            let existing = match tx.get(KeyCategory::Tctoken, &ids) {
+                Ok(existing) => existing,
+                Err(error) => return Ok(Err(error)),
             };
-            let old = entry
-                .timestamp
-                .as_ref()
-                .map(|t| timestamp_value(t, false))
-                .unwrap_or(0.0);
-            if old > 0.0 && old >= ts {
-                continue;
+            let mut entries = indexmap::IndexMap::new();
+            for (jid, token, ts, sender) in candidates {
+                let mut entry = match existing.get(&jid) {
+                    Some(KeyValue::Tctoken(entry)) => entry.clone(),
+                    _ => Default::default(),
+                };
+                let old = entry
+                    .timestamp
+                    .as_ref()
+                    .map(|t| timestamp_value(t, false))
+                    .unwrap_or(0.0);
+                if old > 0.0 && old >= ts {
+                    continue;
+                }
+                entry.token = token;
+                entry.timestamp = Some(ts.to_string().into());
+                if let Some(sender) = sender {
+                    entry.sender_timestamp = Some(sender);
+                }
+                entries.insert(jid, entry);
             }
-            entry.token = token;
-            entry.timestamp = Some(ts.to_string().into());
-            if let Some(sender) = sender {
-                entry.sender_timestamp = Some(sender);
+            if entries.is_empty() {
+                return Ok(Ok(vec![]));
             }
-            entries.insert(jid, entry);
-        }
-        if entries.is_empty() {
-            return Ok(vec![]);
-        }
-        let ids: Vec<_> = entries.keys().cloned().collect();
-        let write = (|| {
+            let ids: Vec<_> = entries.keys().cloned().collect();
             let old_index = read_index(
-                self.store
-                    .get(KeyCategory::Tctoken, &[INDEX_KEY.into()])?
+                tx.get(KeyCategory::Tctoken, &[INDEX_KEY.into()])?
                     .get(INDEX_KEY),
             );
             let mut writes: Vec<_> = entries
@@ -412,11 +419,11 @@ impl Repository {
             writes.push(index_write(
                 old_index.into_iter().chain(ids.iter().cloned()),
             )?);
-            self.store.set(&writes)?;
-            Ok::<_, Error>(())
-        })();
+            tx.set(&writes)?;
+            Ok::<_, Error>(Ok(ids))
+        });
         match write {
-            Ok(()) => Ok(ids),
+            Ok(result) => Ok(result?),
             Err(error) => {
                 tracing::warn!(?error, "failed to store history privacy tokens");
                 Ok(vec![])

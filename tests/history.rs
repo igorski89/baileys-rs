@@ -479,3 +479,43 @@ async fn raw_history_bytes_are_kept_when_asked() {
         data
     );
 }
+#[test]
+fn history_privacy_tokens_and_concurrent_index_writes_are_not_lost() {
+    use baileys_rs::{auth::SqliteAuthStore, privacy};
+    let dir = tempfile::tempdir().unwrap();
+    let store = SqliteAuthStore::open(dir.path()).unwrap();
+    let rounds = 300;
+    let history = {
+        let privacy = privacy::Repository::new(store.clone());
+        std::thread::spawn(move || {
+            for i in 0..rounds {
+                let chats = [Chat {
+                    conversation: proto::Conversation {
+                        id: format!("1{i:03}@s.whatsapp.net"),
+                        tc_token: Some(vec![1]),
+                        tc_token_timestamp: Some(100),
+                        ..Default::default()
+                    },
+                    last_message_recv_timestamp: None,
+                    runtime_fields: Default::default(),
+                }];
+                privacy.store_from_history(&chats).unwrap();
+            }
+        })
+    };
+    let issued = {
+        let privacy = privacy::Repository::new(store.clone());
+        std::thread::spawn(move || {
+            for i in 0..rounds {
+                privacy
+                    .mark_issued(&format!("2{i:03}@s.whatsapp.net"), 100)
+                    .unwrap();
+            }
+        })
+    };
+    history.join().unwrap();
+    issued.join().unwrap();
+    let index = privacy::Repository::new(store).read_index().unwrap();
+    let index: std::collections::BTreeSet<_> = index.into_iter().collect();
+    assert_eq!(index.len(), 2 * rounds, "index entries were lost");
+}
