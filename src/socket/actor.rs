@@ -563,6 +563,12 @@ impl Actor<'_> {
                     }
                 }
             }
+            Command::WorkerPanicked { worker } => {
+                return Err(self.close(
+                    super::supervisor::STATUS,
+                    super::supervisor::close_message(worker),
+                ));
+            }
             Command::Close {
                 logout,
                 remove,

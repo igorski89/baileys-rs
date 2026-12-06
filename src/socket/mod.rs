@@ -26,6 +26,7 @@ mod relay;
 mod retries;
 mod send;
 pub mod startup;
+mod supervisor;
 use crate::{
     auth::{self, Credentials, SqliteAuthStore},
     binary::{self, BinaryNode},
@@ -35,7 +36,7 @@ use crate::{
     proto,
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
-use futures_util::{SinkExt, StreamExt};
+use futures_util::{FutureExt as _, SinkExt, StreamExt};
 pub use notifications::IdentityChange;
 use prost::Message;
 pub use relay::{RelayOptions, ServerProps};
@@ -681,6 +682,8 @@ pub struct Socket {
     inner: Arc<Inner>,
 }
 enum Command {
+    /// Rust-only: a stanza worker panicked; close with status 500.
+    WorkerPanicked { worker: &'static str },
     AppStateKeys {
         keys: Vec<proto::message::AppStateSyncKey>,
         reply: oneshot::Sender<Result<(), Error>>,
@@ -993,7 +996,7 @@ impl Socket {
         incoming_messages::spawn_worker(&inner, message_receiver);
         notifications::spawn_worker(&inner, notification_receiver);
         let receipt_inner = Arc::downgrade(&inner);
-        tokio::spawn(async move {
+        supervisor::spawn(supervisor::commands(&inner), "receipt", async move {
             while let Some(online) = receipt_receiver.recv().await {
                 let dispatch::OnlineNode { node, scope } = online;
                 let _scope = scope;
@@ -1006,8 +1009,11 @@ impl Socket {
             }
         });
         let actor_inner = Arc::downgrade(&inner);
+        let panic_inner = actor_inner.clone();
+        let panic_events = events.clone();
+        let panic_state = state.clone();
         tokio::spawn(async move {
-            actor::run(
+            let run = actor::run(
                 &mut ws,
                 &mut noise,
                 config,
@@ -1026,8 +1032,25 @@ impl Socket {
                 offline_sender,
                 call_sender,
                 actor_inner,
-            )
-            .await;
+            );
+            // Rust-only: if the connection actor itself panics, nothing is
+            // left to report the close, so report it here (see supervisor.rs).
+            if let Err(panic) = std::panic::AssertUnwindSafe(run).catch_unwind().await {
+                tracing::error!(
+                    panic = supervisor::panic_message(panic.as_ref()),
+                    "connection actor panicked; closing the connection"
+                );
+                crate::metrics::count("baileys_worker_panics_total", &[("worker", "connection")]);
+                if let Some(inner) = panic_inner.upgrade() {
+                    inner.active_receipts.store(false, Ordering::Relaxed);
+                }
+                let closed = ConnectionState::Closed {
+                    code: supervisor::STATUS,
+                    message: supervisor::close_message("connection"),
+                };
+                panic_state.send_replace(closed.clone());
+                let _ = panic_events.send(Event::Connection(closed));
+            }
         });
         Ok((Self { inner }, receiver))
     }

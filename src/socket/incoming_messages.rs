@@ -280,7 +280,7 @@ pub(super) fn spawn_worker(
     mut receiver: mpsc::UnboundedReceiver<super::dispatch::OnlineNode>,
 ) {
     let weak = Arc::downgrade(inner);
-    tokio::spawn(async move {
+    super::supervisor::spawn(super::supervisor::commands(inner), "message", async move {
         while let Some(online) = receiver.recv().await {
             let super::dispatch::OnlineNode { node, scope } = online;
             let _scope = scope;

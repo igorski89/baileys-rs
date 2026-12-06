@@ -96,35 +96,42 @@ pub(super) fn spawn_worker(inner: &Arc<Inner>, mut receiver: mpsc::UnboundedRece
     let mut handlers: HashMap<String, offline::Handler<Error>> = HashMap::new();
     for kind in ["message", "call", "receipt", "notification"] {
         let weak = Arc::downgrade(inner);
+        let commands = super::supervisor::commands(inner);
         handlers.insert(
             kind.into(),
             Arc::new(move |node| {
                 let weak = weak.clone();
+                let commands = commands.clone();
                 Box::pin(async move {
                     let Some(inner) = weak.upgrade() else {
                         return Err(Error::Closed(428));
                     };
                     let socket = Socket { inner };
-                    match kind {
-                        "message" => socket.handle_message(&node).await,
-                        "call" => socket.handle_call(&node).await,
-                        "receipt" => socket.handle_receipt(&node).await,
-                        _ if node.attrs.get("type").is_some_and(|t| t == "mediaretry") => {
-                            match crate::media::decode_retry(&node) {
-                                Ok(event) => {
-                                    socket
-                                        .inner
-                                        .events
-                                        .send(super::Event::MediaUpdated(vec![event]))?;
+                    let handled = super::supervisor::guard(&commands, kind, async move {
+                        match kind {
+                            "message" => socket.handle_message(&node).await,
+                            "call" => socket.handle_call(&node).await,
+                            "receipt" => socket.handle_receipt(&node).await,
+                            _ if node.attrs.get("type").is_some_and(|t| t == "mediaretry") => {
+                                match crate::media::decode_retry(&node) {
+                                    Ok(event) => {
+                                        socket
+                                            .inner
+                                            .events
+                                            .send(super::Event::MediaUpdated(vec![event]))?;
+                                    }
+                                    Err(error) => {
+                                        tracing::debug!(?error, "media notification decode failed")
+                                    }
                                 }
-                                Err(error) => {
-                                    tracing::debug!(?error, "media notification decode failed")
-                                }
+                                socket.send_message_ack(&node, None).await
                             }
-                            socket.send_message_ack(&node, None).await
+                            _ => socket.handle_notification(&node).await.map(|_| ()),
                         }
-                        _ => socket.handle_notification(&node).await.map(|_| ()),
-                    }
+                    })
+                    .await;
+                    // The supervisor is already closing the connection.
+                    handled.unwrap_or(Err(Error::Closed(super::supervisor::STATUS)))
                 })
             }),
         );
@@ -146,9 +153,13 @@ pub(super) fn spawn_worker(inner: &Arc<Inner>, mut receiver: mpsc::UnboundedRece
         },
     );
     let processor = offline::Processor::new(handlers, deps);
-    tokio::spawn(async move {
-        while let Some(node) = receiver.recv().await {
-            processor.enqueue(kind(&node).to_owned(), node);
-        }
-    });
+    super::supervisor::spawn(
+        super::supervisor::commands(inner),
+        "offline dispatch",
+        async move {
+            while let Some(node) = receiver.recv().await {
+                processor.enqueue(kind(&node).to_owned(), node);
+            }
+        },
+    );
 }

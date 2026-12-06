@@ -523,14 +523,15 @@ pub(super) fn spawn_worker(
     mut receiver: mpsc::UnboundedReceiver<super::dispatch::OnlineNode>,
 ) {
     let weak = Arc::downgrade(inner);
-    tokio::spawn(async move {
+    let commands = super::supervisor::commands(inner);
+    super::supervisor::spawn(commands.clone(), "notification", async move {
         while let Some(online) = receiver.recv().await {
             let super::dispatch::OnlineNode { node, scope } = online;
             let Some(inner) = weak.upgrade() else { break };
             // Acquire in arrival order, but release before ACK completion so
             // queued processing can continue as in upstream's finally block.
             let guard = inner.notification_lock.clone().lock_owned().await;
-            tokio::spawn(async move {
+            super::supervisor::spawn(commands.clone(), "notification", async move {
                 let _scope = scope;
                 let socket = Socket { inner };
                 let result = socket.process_notification(&node).await;

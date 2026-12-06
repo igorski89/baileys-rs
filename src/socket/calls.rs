@@ -55,11 +55,12 @@ pub(super) fn spawn_worker(
     mut receiver: mpsc::UnboundedReceiver<super::dispatch::OnlineNode>,
 ) {
     let weak = Arc::downgrade(inner);
-    tokio::spawn(async move {
+    let commands = super::supervisor::commands(inner);
+    super::supervisor::spawn(commands.clone(), "call", async move {
         while let Some(online) = receiver.recv().await {
             let super::dispatch::OnlineNode { node, scope } = online;
             let Some(inner) = weak.upgrade() else { break };
-            tokio::spawn(async move {
+            super::supervisor::spawn(commands.clone(), "call", async move {
                 let _scope = scope;
                 if let Err(error) = (Socket { inner }).handle_call(&node).await {
                     tracing::warn!(?error, "call handling failed");

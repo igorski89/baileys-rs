@@ -52,7 +52,7 @@ pub async fn run(settings: config::Settings) -> Result<(), Box<dyn std::error::E
         None => None,
     };
     let version = app::whatsapp_version(&settings, &http).await;
-    tokio::spawn(
+    let mut whatsapp = tokio::spawn(
         app::WhatsAppLoop {
             settings: settings.clone(),
             store,
@@ -79,6 +79,14 @@ pub async fn run(settings: config::Settings) -> Result<(), Box<dyn std::error::E
             tracing::info!("PORT not set - HTTP input endpoint disabled (SQS input queue only)")
         }
     }
-    poll::poll_loop(sqs, input_queue, commands).await;
-    Ok(())
+    // Rust-only: if the WhatsApp loop panics, end the process (non-zero) so
+    // the container restarts, instead of polling SQS with WhatsApp gone. A
+    // loop that returns (logged out, 401) keeps the process up, as upstream.
+    tokio::select! {
+        () = poll::poll_loop(sqs, input_queue, commands) => Ok(()),
+        Err(error) = &mut whatsapp => {
+            tracing::error!(%error, "WhatsApp loop panicked; exiting");
+            Err(format!("WhatsApp loop panicked: {error}").into())
+        }
+    }
 }

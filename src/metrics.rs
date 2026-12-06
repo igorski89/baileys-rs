@@ -39,6 +39,10 @@ pub const COUNTERS: &[(&str, &str)] = &[
         "baileys_query_timeouts_total",
         "Queries to the server that got no answer in time",
     ),
+    (
+        "baileys_worker_panics_total",
+        "Socket workers that panicked, by worker; each closes the connection with 500",
+    ),
 ];
 
 /// Describe the library's counters to the installed recorder, and export

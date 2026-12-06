@@ -124,14 +124,15 @@ pub(super) fn spawn_worker(inner: &Arc<Inner>, enabled: bool) {
     }
     let weak = Arc::downgrade(inner);
     let mut state = inner.state.clone();
-    tokio::spawn(async move {
+    let commands = super::supervisor::commands(inner);
+    super::supervisor::spawn(commands.clone(), "init queries", async move {
         loop {
             let current = state.borrow().clone();
             match current {
                 ConnectionState::Closed { .. } => break,
                 ConnectionState::Open => {
                     if let Some(inner) = weak.upgrade() {
-                        tokio::spawn(async move {
+                        super::supervisor::spawn(commands, "init queries", async move {
                             if let Err(error) = (Socket { inner }).execute_init_queries().await {
                                 tracing::error!(?error, "unexpected error in 'init queries'");
                             }

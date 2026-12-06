@@ -137,8 +137,9 @@ These come from inside the library (its `metrics` feature, which the connector t
 | `baileys_lid_lookups_total` | counter | `direction`: pn_to_lid, lid_to_pn; `result`: hit, miss | JIDs looked up in the PN-LID mapping (after asking the server when needed) |
 | `baileys_keepalive_timeouts_total` | counter | | Connections closed because the server stopped answering (408) |
 | `baileys_query_timeouts_total` | counter | | Queries to the server that got no answer in time |
+| `baileys_worker_panics_total` | counter | `worker`: connection, message, receipt, call, notification, … | Library workers that panicked (a bug); each closes the connection with 500 and the connector reconnects. If the connector's own WhatsApp loop panics, the process exits non-zero (a restart policy brings it back) |
 
-Some alerts that would have caught past incidents: `baileys_pairing_code_requests_total > 0` or `baileys_qr_codes_total > 0` on a paired device (lost session); `baileys_connection_state{state="open"} == 0` for a few minutes; `time() - baileys_last_message_received_timestamp_seconds` above what the account normally sees; `increase(baileys_messages_without_content_total[1h]) > 0`; `increase(baileys_prekey_uploads_total{result="failed"}[1h]) > 0`; `baileys_app_state_syncs_total{result="blocked"}` rising; `baileys_signal_sessions` not growing while contacts write.
+Some alerts that would have caught past incidents: `baileys_pairing_code_requests_total > 0` or `baileys_qr_codes_total > 0` on a paired device (lost session); `baileys_connection_state{state="open"} == 0` for a few minutes; `time() - baileys_last_message_received_timestamp_seconds` above what the account normally sees; `increase(baileys_messages_without_content_total[1h]) > 0`; `increase(baileys_prekey_uploads_total{result="failed"}[1h]) > 0`; `increase(baileys_worker_panics_total[1h]) > 0`; `baileys_app_state_syncs_total{result="blocked"}` rising; `baileys_signal_sessions` not growing while contacts write.
 
 ## Local development
 

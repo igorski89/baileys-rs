@@ -1,0 +1,76 @@
+//! Rust-only: a panic in a stanza worker ends the connection.
+//!
+//! Upstream's handlers run on Node's event loop, where an uncaught exception is
+//! logged and the next event still runs. A panicking tokio task instead stops
+//! for good: without this, the socket would stay open while, for example, every
+//! later message or receipt went unhandled. A worker that panics therefore asks
+//! the connection actor to close with status 500, so callers see a `Closed`
+//! connection event and reconnect with fresh state. The panicking work is not
+//! retried: state it held may be half updated.
+use super::{Command, Inner};
+use futures_util::FutureExt as _;
+use std::{any::Any, future::Future, panic::AssertUnwindSafe};
+use tokio::sync::mpsc;
+
+/// The close status for a panicked worker (upstream's `badSession` code).
+pub(super) const STATUS: u16 = 500;
+
+pub(super) fn close_message(worker: &str) -> String {
+    format!("Internal error: the {worker} worker panicked")
+}
+
+pub(super) fn panic_message(panic: &(dyn Any + Send)) -> &str {
+    panic
+        .downcast_ref::<&str>()
+        .copied()
+        .or_else(|| panic.downcast_ref::<String>().map(String::as_str))
+        .unwrap_or("non-string panic payload")
+}
+
+/// Run `future`; if it panics, log the panic, ask the actor to close the
+/// connection and return `None`.
+pub(super) async fn guard<F: Future>(
+    commands: &mpsc::WeakSender<Command>,
+    worker: &'static str,
+    future: F,
+) -> Option<F::Output> {
+    match AssertUnwindSafe(future).catch_unwind().await {
+        Ok(output) => Some(output),
+        Err(panic) => {
+            report(commands, worker, panic_message(panic.as_ref()).to_owned()).await;
+            None
+        }
+    }
+}
+
+/// `tokio::spawn` for socket workers, with [`guard`] around the task.
+pub(super) fn spawn(
+    commands: mpsc::WeakSender<Command>,
+    worker: &'static str,
+    future: impl Future<Output = ()> + Send + 'static,
+) {
+    tokio::spawn(async move {
+        guard(&commands, worker, future).await;
+    });
+}
+
+pub(super) fn commands(inner: &Inner) -> mpsc::WeakSender<Command> {
+    inner.commands.downgrade()
+}
+
+pub(super) async fn report(
+    commands: &mpsc::WeakSender<Command>,
+    worker: &'static str,
+    panic: String,
+) {
+    tracing::error!(
+        worker,
+        panic,
+        "socket worker panicked; closing the connection"
+    );
+    crate::metrics::count("baileys_worker_panics_total", &[("worker", worker)]);
+    // A weak sender: a supervisor must not keep a dropped socket's actor alive.
+    if let Some(commands) = commands.upgrade() {
+        let _ = commands.send(Command::WorkerPanicked { worker }).await;
+    }
+}

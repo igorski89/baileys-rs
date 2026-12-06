@@ -121,8 +121,9 @@ impl Emitter {
             changed: Arc::new(Notify::new()),
         });
         let weak = Arc::downgrade(&shared);
+        let supervisor = weak.clone();
         let changed = shared.changed.clone();
-        tokio::spawn(async move {
+        let flusher = async move {
             loop {
                 let notified = changed.notified();
                 tokio::pin!(notified);
@@ -137,6 +138,22 @@ impl Emitter {
                     tokio::select! {_ = tokio::time::sleep_until(deadline)=>(),_ = &mut notified=>()}
                 } else {
                     notified.await;
+                }
+            }
+        };
+        tokio::spawn(async move {
+            use futures_util::FutureExt as _;
+            // Rust-only, as the stanza workers (see supervisor.rs): a panicked
+            // flusher would leave buffered events unsent for good.
+            if let Err(panic) = std::panic::AssertUnwindSafe(flusher).catch_unwind().await {
+                let panic = super::supervisor::panic_message(panic.as_ref()).to_owned();
+                let commands = supervisor
+                    .upgrade()
+                    .and_then(|shared| shared.counter_command.lock().ok()?.clone());
+                if let Some(commands) = commands {
+                    super::supervisor::report(&commands, "event buffer", panic).await;
+                } else {
+                    tracing::error!(panic, "event buffer worker panicked");
                 }
             }
         });

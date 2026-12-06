@@ -220,17 +220,21 @@ pub(super) fn spawn_own_worker(
     mut receiver: mpsc::UnboundedReceiver<proto::WebMessageInfo>,
 ) {
     let weak = Arc::downgrade(inner);
-    tokio::spawn(async move {
-        while let Some(message) = receiver.recv().await {
-            let Some(inner) = weak.upgrade() else { break };
-            let result = (Socket { inner })
-                .publish_message(&message, None, own::UpsertKind::Append)
-                .await;
-            if let Err(error) = result {
-                tracing::debug!(?error, "own message processing failed");
+    super::supervisor::spawn(
+        super::supervisor::commands(inner),
+        "own message",
+        async move {
+            while let Some(message) = receiver.recv().await {
+                let Some(inner) = weak.upgrade() else { break };
+                let result = (Socket { inner })
+                    .publish_message(&message, None, own::UpsertKind::Append)
+                    .await;
+                if let Err(error) = result {
+                    tracing::debug!(?error, "own message processing failed");
+                }
             }
-        }
-    });
+        },
+    );
 }
 
 struct SocketContentHooks<'a> {
