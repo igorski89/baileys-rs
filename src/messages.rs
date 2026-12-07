@@ -681,7 +681,13 @@ pub fn decrypt_node(
                 is_session_record_error,
                 "failed to decrypt message"
             );
-            let reason = if matches!(error, Error::Signal(signal::Error::MissingPreKey)) {
+            // libsignal's MessageCounterError for a used direct message key has
+            // this text, so a redelivered stanza is nacked and dropped rather than
+            // answered with a retry receipt (a group's old counter is retried).
+            let used_key = matches!(kind, "pkmsg" | "msg")
+                && matches!(error, Error::Signal(signal::Error::Replay));
+            let reason = if used_key || matches!(error, Error::Signal(signal::Error::MissingPreKey))
+            {
                 incoming::MISSING_KEYS.into()
             } else {
                 error.to_string()

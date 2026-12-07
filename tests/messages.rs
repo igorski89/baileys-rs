@@ -239,6 +239,21 @@ fn native_signal_decrypts_direct_distributions_groups_and_rejects_replay() {
         replay.envelope.message.message_stub_type,
         Some(proto::web_message_info::StubType::Ciphertext as i32)
     );
+    // libsignal's text for a used message key: Baileys nacks the stanza (487)
+    // and drops it, without a retry receipt.
+    assert_eq!(
+        replay
+            .envelope
+            .message
+            .message_stub_parameters
+            .first()
+            .map(String::as_str),
+        Some(messages::incoming::MISSING_KEYS)
+    );
+    assert!(matches!(
+        messages::incoming::plan(&replay.envelope, &node, true, 0),
+        messages::incoming::Plan::Drop { nack: Some(487) }
+    ));
 
     let name = SenderKeyName::new("123@g.us", "100:1@s.whatsapp.net").unwrap();
     let group = signal::group::Repository::new(a);
