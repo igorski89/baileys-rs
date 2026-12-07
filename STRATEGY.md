@@ -87,7 +87,6 @@ Ranked.
 
 1. **Messages that can vanish.** Today there's no observed loss from this, but the path exists.
    - The library sends the delivery receipt for an incoming message in its worker. The connector publishes to SQS later, from an in-memory queue. A kill between the two would lose the message: the server won't resend it, and the ratchet has moved on.
-   - (Original note:) The library acknowledges an incoming message to WhatsApp in its worker. The connector publishes to SQS later, from an in-memory queue. A kill between the two would lose the message: the server won't resend it, and the ratchet has moved on. **[located by grep, not traced end to end]**
    - The recent disk-full incident, which killed Docker and mimi's prod container, was exactly that kind of kill. Whether it lost a message isn't known.
    - chalet-chat writes its own inbox later still, so the same gap exists at its boundary.
    - Whether upstream Baileys and the TS connector have the same gap has not been checked.
