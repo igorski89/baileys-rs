@@ -2,9 +2,9 @@
 
 ## Objective and source
 
-Port the complete local `~/Work/Baileys` library to Rust, preserving WhatsApp wire behavior and offering idiomatic Rust equivalents of its public functionality. Passing foundation tests does not establish that the full port is complete.
+Since 2026-12-07 (see `STRATEGY.md`): follow upstream Baileys' behaviour on the wire, toward callers and in stored state, release by release, while the runtime layer becomes idiomatic Rust. The baseline is 7.0.2 plus the 7.1.0 and later changes listed in `UPSTREAM_7.1.0_TRIAGE.md`.
 
-Source: upstream `0af2386292907f7d9742d8d41f830d8c48208fa1`, package 7.0.0-rc14. Source checkout was clean at initialization. No upstream files were modified.
+Originally: port the complete local `~/Work/Baileys` library to Rust, preserving WhatsApp wire behavior and offering idiomatic Rust equivalents of its public functionality. The initial source was upstream `0af2386292907f7d9742d8d41f830d8c48208fa1` (package 7.0.0-rc14); everything up to v7.0.2 has since been ported. The list below is the history of that port.
 
 ## Implemented increment
 

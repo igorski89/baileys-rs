@@ -1,0 +1,133 @@
+# baileys-rs strategy after the 1:1 port (2026-12-07)
+
+Status: approved by the user on 2026-12-07 (answers in §7). Claims are marked:
+- **[measured]**: run or counted today;
+- **[read]**: read from code, not run;
+- **[judgement]**: opinion.
+
+## 1. Where we are
+
+- **Size.** **[measured]**
+  - Library: 36k lines. 11.8k are in `src/socket/` (connection actor, workers, glue) and 24.2k elsewhere (protocol, crypto, Signal, storage). 17 of the 75 files outside `socket/` use tokio, files, HTTP or SQLite directly.
+  - Tests: 28.8k lines, 414 tests, and 58 fixture generators that run upstream's TypeScript to produce expected outputs.
+  - No fuzzing and no property tests. 175 `unwrap`/`expect` calls in `src/`, not yet sorted into safe invariants and real risks.
+- **Baseline.** 7.0.2 plus 10 changes taken from 7.1.0 and later master. "Parity with 7.0.2" no longer describes master exactly. **[measured]**
+- **Callers.** **[measured: chalet-chat-1b's answer]**
+  - The baileys-sqs connector, used by mimi.
+  - chalet-chat, which links the library directly. It uses about 25 socket methods and 19 typed events, and matches some errors by their text.
+  - chalet-chat stores every event's upstream-shaped JSON (`Event::upstream`, `proto_json`) in customer archives and replays them later. A change to that shape is costly; breaking Rust API changes are fine with a migration note.
+- **Upstream pace.** **[measured]**
+  - v7.0.2→v7.1.0: 207 commits. Behaviour code is about 11k lines: Signal 5.0k, Utils 4.6k, Socket 1.8k, WABinary 1.3k. Much more is generated protobuf, packaging and the new Rust bridge (about 20k).
+  - v7.1.0→v7.1.1: 107 commits, two days later. Behaviour is mostly in Socket (1.4k) and Utils (0.4k). The in-tree `WAProto.proto` was removed; the schema now comes from upstream's `protococktail` workspace package, still at the same WhatsApp Web build our schema came from (2.3000.1029496320).
+  - Upstream's jest test files went from 36 (v7.0.2) to 88 (v7.1.1).
+  - Of the 43 rows in the 7.1.0 triage: 12 js-only (nothing to port), about 14 caller-visible, about 9 server-visible, about 8 races, and the rest perf or memory. 10 are ported.
+- **Upstream as our test oracle.** **[measured]**
+  - Against v7.0.2 (control), 57 of 58 generators run. The one failure is a scratch-setup artefact.
+  - Three generators aren't deterministic (`direct`, `media_processors`, `migration`: random keys), so for them a fixture diff is noise.
+  - Against v7.1.1, 39 of 58 run once `protococktail` (the schema package upstream split out) resolves. The 19 failures are real upstream code moves: renamed functions, moved files, new types. Each needs its generator updated.
+  - That 39 overstates the oracle: 42 generators load libsignal and the old bridge from our own pinned tool folder (`.cache/fixture-tools`), not from the tag. So `direct`, `group` and other Signal-related ones still describe the old engine even when they "run" at 7.1.1.
+  - Unexplained: at v7.0.2 itself, `message_generation`, `presence` and `utilities` came out different from our committed fixtures in both runs. That has to be understood first.
+  - The crypto generator needs upstream's native `baileys-core` built locally. In 7.1 that core computes Signal, noise and app-state values, so without a local build the oracle covers only the TypeScript layers. Building it has not been tried.
+  - At least 8 stable fixtures change between v7.0.2 and v7.1.1 (a floor, since 19 generators didn't run): `encrypted_messages`, `group_effects`, `media_preparation`, `messages`, `newsletters`, `notifications`, `phone_protocol` and `relay`. Those diffs are a concrete to-do list for checking the triage.
+- **Upstream's JSON for 64-bit numbers** is still decimal strings in 7.1.1 (its new `proto-tojson-long` test), matching ours. **[measured, one test read]**
+
+## 2. Backporting upstream: a standing routine
+
+Make the 7.1.0 triage the routine for every release; v7.1.1 is the pilot. **[judgement]**
+
+1. **Unit:** one behaviour change on one surface (wire, callers, stored state), not a commit or a file.
+2. **Classify:**
+   - server;
+   - caller;
+   - stored;
+   - race (needs a file:line here before it can be closed);
+   - js-only (skipped).
+3. **Three lanes**, because changes arrive three ways:
+   - **TypeScript behaviour**: socket, utils, message handling. The fixture oracle and upstream's jest tests cover it.
+   - **Engine pin bumps**: Signal, noise and app-state now change when upstream bumps its wacore pin, not through TypeScript diffs. Every bump needs reading on its own. This ties the wacore decision (§3) to backporting.
+   - **Schema and version data**: the protobuf schema, the WA Web version, tokens. Upstream now ships the schema as its `protococktail` package, with CI that can update it from new WhatsApp Web builds; in 7.1.1 it was held at the build we already have. We keep our own schema file (upstream's extractor output can't replace it), so merging schema updates is a separate, periodic job.
+4. **Settle rule:** port a change once it has stood unchanged on upstream master for **two weeks**, or sooner if it fixes a problem we see live.
+   - `793d884` was revised on master within a day (`cf1b1ed`).
+   - 4.5 turned out to be an upstream bug (#3009).
+5. **Evidence per change:**
+   - a test with a negative check;
+   - a regenerated fixture where a generator runs;
+   - otherwise upstream's own jest test, ported;
+   - a live check on the wa-lab rig where upstream's claim is about the server or phone.
+6. **Baseline:** it moves to a tag once that tag's triage has no open "port" rows. PORT_STATUS then says "7.1.x".
+7. **Upstream bugs** we find are reported, with your OK each time.
+
+The one-time cost is fixing the 19 generators for the 7.1 layout and deciding about the native core. That size is not yet known. **[judgement]**
+
+## 3. Architecture: three layers
+
+Idiomatic Rust and easy backporting pull against each other, so split by layer. **[judgement]**
+
+| Layer | What | Rule |
+|---|---|---|
+| **Protocol core** | binary codec, noise, Signal, app-state codec, message building and parsing, stanza builders | Stays mapped to upstream's behaviour and fixtures, module by module, so each upstream change has an obvious home. Becomes pure over time: no tokio or I/O, inputs in, outputs and effects out. |
+| **Runtime shell** | connection actor, workers, queues, storage, retries (`src/socket/`) | Designed freely: upstream's counterpart is the Node event loop. Goals: typed errors, bounded queues, supervised tasks, no lost work. |
+| **Compatibility edge** | `Event::upstream`, `proto_json`, connector JSON, the stored auth format | Pinned to a named upstream tag. Additive changes are allowed; today's poll fix added fields, for example. Anything else (renames, removals, type changes) is versioned and flagged to both callers. |
+
+- **Inventory first:** how much protocol logic sits inside `src/socket/` hasn't been measured file by file. **[not measured]**
+- **Typed errors** for callers, additive, with a migration note. chalet-chat asked for these.
+- **wacore** (the `whatsapp-rust` crates) is the one structural fork. Since 7.1, upstream's Signal, noise and app-state run on them.
+  - **For:** we'd share upstream's engine, the core would shrink, and engine pin bumps would become version bumps for us too.
+  - **Against:**
+    - it's a 0.x crate, with breaking releases about every 3 months;
+    - it has one main author;
+    - session import is slightly lossy (only the newest 5 receiving chains are kept);
+    - it brings a second generation of crypto crates.
+  - **Decide by experiment, not by reading:** run the out-of-tree test in `WACORE_EVALUATION.md` (our stored sessions → wacore → back). Because of lane 2 above, it belongs early, not "whenever convenient".
+- **No rewrite.** Moves are incremental, behind the existing tests, and never share a commit with a behaviour change.
+
+## 4. Resilience
+
+Ranked.
+
+1. **Messages that can vanish.** Today there's no observed loss from this, but the path exists.
+   - The library acknowledges an incoming message to WhatsApp in its worker. The connector publishes to SQS later, from an in-memory queue. A kill between the two would lose the message: the server won't resend it, and the ratchet has moved on. **[located by grep, not traced end to end]**
+   - The recent disk-full incident, which killed Docker and mimi's prod container, was exactly that kind of kill. Whether it lost a message isn't known.
+   - chalet-chat writes its own inbox later still, so the same gap exists at its boundary.
+   - Whether upstream Baileys and the TS connector have the same gap has not been checked.
+   - Fix direction: a delivery contract in the library. Events go into a durable outbox in the session database, in the same transaction as the decrypt, and the caller deletes them once they're stored safely. Both callers benefit. **[judgement]**
+   - The one past loss on record ("lost inbound messages on OLD") had a different cause: WhatsApp-side, a contact's stale device list.
+2. **Unreadable stored rows.** 7.1.0 treats a stored session it can't parse as absent ("stored session is unreadable, treating it as absent"), which resets that contact's encryption. **[read]**
+   - It deliberately does not do this for a valid row over its key limit: that row is rejected and kept (its "rejects 4001 imported keys" test).
+   - So the rule with upstream backing is: unparseable rows reset the contact; valid-but-oversized rows are a separate decision. We trim those since `f642936`.
+   - The pre-v1 row we still reject is a different case: libsignal 6 and 7.1.0 both accept it (a record-level `registrationId`), so the fix there is to accept it too, not to reset.
+   - How 7.0.2 handles a row it can't parse has not been read.
+3. **Gaps SHORTCOMINGS already lists:**
+   - side tasks outside the panic supervisor;
+   - a panic inside the store poisons it until restart;
+   - 7 unbounded channels;
+   - a 256-slot event broadcast that drops events for slow subscribers (counted by the connector, never recovered).
+   No signal of trouble so far: on mimi's test, dev and prod containers, events dropped = 0 by metric and log, and no worker-panic log lines (prod: two weeks of logs). The panic counter isn't exported in the connector build at all. **[measured by mimi-app-01]**
+4. **Panics on server input:** sort the 175 `unwrap`/`expect` calls, then fuzz (§5).
+
+## 5. Testing
+
+- **Oracle per tag:** update the 19 generators, decide about building the native core, and make the 3 random generators deterministic (seeded).
+- **Stored-row corpus:**
+  - load every session row upstream ships, from 6.7.24 to 7.0.0-rc.4 (`__tests__/fixtures/migration/` at v7.1.0);
+  - add synthesised rows shaped like production ones (big chains, many archived sessions, pre-v1). Real rows are key material and stay out of the repo.
+- **Fuzzing** the decoders that take server input: binary codec, noise frames, protobuf-to-event paths, stored-row loading. Any panic is a bug.
+- **Scripted live smoke test** on the wa-lab rig before each image: text, a poll from the phone, a vote through the bridge, a photo download through the assigned host, a reconnect. Today's checks were by hand.
+- **Canary:** each new image runs on the test container for 24 hours before prod. Today it was minutes, not 24 hours.
+
+## 6. Order
+
+1. **Tests:** the 7.1 generator updates, the stored-row corpus, the scripted smoke test, the canary rule.
+2. **The wacore experiment** (out of tree), because it decides how the engine lane works.
+3. **Message loss:** the outbox delivery contract; then unparseable rows reset the contact.
+4. **v7.1.1 triage** as the routine's pilot, using the 8 fixture diffs; then the remaining 7.1.0 rows.
+5. **Restructuring:** the socket inventory, typed errors, bounded queues and supervision, then moving pure logic out of `socket/`, one area at a time.
+
+## 7. Decisions (answered 2026-12-07)
+
+1. **Upstream-shaped JSON** (events, `proto_json`, connector output, chalet-chat's archives): only gains fields. Any other change ships opt-in or versioned, after a heads-up to mimi and chalet-chat. *Approved.*
+2. **Switching mimi back to the TypeScript connector:** not wanted. mimi depends on the SQS JSON contract, not on the session files, so the stored format may evolve (existing session files still load).
+3. **Rust API changes** with migration notes, for typed errors and cleaner types: *approved*; chalet-chat agrees.
+4. **Rust-only features** stay opt-in or documented: *approved*. Where useful, offer them upstream as PRs, each with the user's OK.
+5. **wacore:** test it out of tree first: *approved*.
+6. **Order** as in §6: *approved*.

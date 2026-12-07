@@ -35,8 +35,8 @@ struct State {
     #[serde(default, deserialize_with = "message_keys")]
     sender_message_keys: Vec<Chain>,
 }
-/// Baileys 6.17 serialized each skipped key as `{}`, losing it. Upstream keeps
-/// such entries, which can never match an iteration; they are dropped here.
+/// Baileys 6.17 serialized each skipped key as `{}`, losing it. Such an entry
+/// can never match an iteration, so it is dropped.
 fn message_keys<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Chain>, D::Error> {
     Vec::<serde_json::Value>::deserialize(d)?
         .into_iter()
