@@ -11,7 +11,7 @@ The user approved porting the "port early" list in our own structure (contract: 
 - 3.11 (`68539f6`): the top-level `skippedMessageKeyLimit` that 7.1.0 writes is accepted and kept. A row with more than 2000 keys in one chain (possible from 7.0.2 too, since libsignal 6 has no per-chain cap) is trimmed to 2000 on load (`f642936`); 7.1.0 keeps up to 4000 instead.
 - SHORTCOMINGS lines for 3.4, 3.11, 3.3 and 3.8: in `68539f6`.
 - 4.5 reported upstream with a reproducing test: WhiskeySockets/Baileys#3009. Still present on master `4d982a96cb` and in v7.1.1.
-- 1.6 checked live (2026-12-07): a poll created on the test phone reached the companion with no `messageContextInfo` on the inner message, so its secret was dropped. Ported from master's `cf1b1ed`; master has not changed the unwrap since. A vote on such a poll through the connector is not yet verified live.
+- 1.6 checked live (2026-12-07): a poll created on the test phone reached the companion with no `messageContextInfo` on the inner message, so its secret was dropped. Ported from master's `cf1b1ed`; master has not changed the unwrap since. Verified live after the port (image `78393ee`): a phone poll arrived with its `messageSecret`, and the connector's vote on it showed on both phones.
 - v7.1.1 has been released since; not triaged.
 
 Not started: 1.3+3.12 and the "bigger" tier.
