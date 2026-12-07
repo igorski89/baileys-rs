@@ -501,3 +501,74 @@ fn trims_a_stored_chain_with_more_than_2000_skipped_keys_on_load() {
         before
     );
 }
+#[test]
+fn keeps_chains_in_creation_order() {
+    // Upstream 7.1's importer keeps the newest receiving chains by position, so
+    // rows must list chains in creation order, as libsignal writes them.
+    let f = fixture();
+    let ai = key(&f["alice"], "identity");
+    let bi = key(&f["bob"], "identity");
+    let bsigned = key(&f["bob"], "signed");
+    let bp = key(&f["bob"], "pre");
+    let order = |record: &Record| -> Vec<String> {
+        let json = record.to_json().unwrap();
+        let session = json["_sessions"]
+            .as_object()
+            .unwrap()
+            .values()
+            .next()
+            .unwrap()
+            .clone();
+        session["_chains"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .cloned()
+            .collect()
+    };
+    let mut alice = Record::default();
+    alice.initialize(&ai, &bundle(&f)).unwrap();
+    let mut bob = Record::default();
+    let mut before = Vec::new();
+    for round in 0..6 {
+        let m = alice
+            .encrypt(&ai, 1, format!("a{round}").as_bytes())
+            .unwrap();
+        bob.decrypt(&bi, &bsigned, Some(&bp), m.kind, &m.ciphertext)
+            .unwrap();
+        let m = bob
+            .encrypt(&bi, 11, format!("b{round}").as_bytes())
+            .unwrap();
+        alice
+            .decrypt(&ai, &ai, None, m.kind, &m.ciphertext)
+            .unwrap();
+        let after = order(&bob);
+        // Surviving chains keep their relative order; new ones come last.
+        let kept: Vec<_> = before
+            .iter()
+            .filter(|k| after.contains(k))
+            .cloned()
+            .collect();
+        assert_eq!(after[..kept.len()], kept[..], "round {round}");
+        before = after;
+    }
+    assert!(before.len() >= 6);
+    // A stored order, sorted or not, is kept through load and save.
+    let mut row = bob.to_json().unwrap();
+    let session = row["_sessions"]
+        .as_object_mut()
+        .unwrap()
+        .values_mut()
+        .next()
+        .unwrap();
+    let chains = session["_chains"].as_object().unwrap().clone();
+    let mut reversed = serde_json::Map::new();
+    for (k, v) in chains.into_iter().rev() {
+        reversed.insert(k, v);
+    }
+    session["_chains"] = Value::Object(reversed);
+    assert_eq!(
+        Record::from_json(row.clone()).unwrap().to_json().unwrap(),
+        row
+    );
+}

@@ -7,6 +7,7 @@ use crate::{
     proto,
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
+use indexmap::IndexMap;
 use prost::Message;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -153,9 +154,11 @@ struct Session {
     registration_id: u32,
     current_ratchet: Ratchet,
     index_info: Index,
+    /// In creation order, as libsignal writes them: upstream 7.1's importer
+    /// keeps the newest receiving chains by position.
     #[serde(rename = "_chains")]
     #[zeroize(skip)]
-    chains: BTreeMap<String, Chain>,
+    chains: IndexMap<String, Chain>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pending_pre_key: Option<Pending>,
 }
@@ -393,7 +396,7 @@ impl Record {
                 created: time,
                 remote_identity_key: remote_identity,
             },
-            chains: BTreeMap::from([(STANDARD.encode(public(&ratchet.public)?), chain)]),
+            chains: IndexMap::from([(STANDARD.encode(public(&ratchet.public)?), chain)]),
             pending_pre_key: Some(Pending {
                 signed_key_id: bundle.signed.id,
                 base_key: base_public,
@@ -529,7 +532,7 @@ impl Record {
                         created: time,
                         remote_identity_key: remote_identity,
                     },
-                    chains: BTreeMap::new(),
+                    chains: IndexMap::new(),
                     pending_pre_key: None,
                 });
             }
@@ -631,7 +634,7 @@ fn decrypt_session(
             chain.chain_key.key = None;
         }
         let old_local = STANDARD.encode(&session.current_ratchet.ephemeral_key_pair.pub_key);
-        if let Some(chain) = session.chains.remove(&old_local) {
+        if let Some(chain) = session.chains.shift_remove(&old_local) {
             session.current_ratchet.previous_counter =
                 u32::try_from(chain.chain_key.counter.max(0)).map_err(|_| Error::Counter)?;
         }

@@ -35,6 +35,28 @@ Per crate:
 
 This proves both directions without touching production stores.
 
+## Experiment (2026-12-07)
+
+Run with `experiments/wacore-interop` (a standalone crate, not in the workspace). It parses stored v1 session JSON into `LegacySessionRecordV1`, imports it with `into_session_record`, drives `message_decrypt_signal` and `message_encrypt` with minimal in-memory stores, projects back with `into_legacy_session_v1_operational`, and reloads the projection with baileys-rs `Record::from_json`. The JSON↔typed adapter is about 150 lines (`to_legacy`, `from_legacy`); the whole harness with the stores and the cases is about 480.
+
+| Case | Result |
+|---|---|
+| **Control:** upstream's auth folders from 19 releases (6.7.24 to 7.0.2), bob's row for alice | All 19: both pending messages decrypt in wacore; the projection loads in baileys-rs and both sides carry on there for three rounds. |
+| B1 baileys-rs row of an initiator with a pending pre-key | Imports, decrypts the peer's reply, rolls back. |
+| B2 skipped keys, a late message | Decrypts, wacore's reply reads in baileys-rs, rolls back. |
+| B3 a skipped key on a receiving chain 10 chains back | **Lost.** wacore fails ("authentication failed for Whisper"); baileys-rs decrypts the same message. |
+| B4 an archived session, a late message on it | Decrypts on the archived session; the projection loads. |
+| B5 a chain at the 2000-key cap | Imports, decrypts a skipped key, the projection loads. |
+| B6 the same with `skippedMessageKeyLimit` 4000 | Same as B5. |
+
+Findings:
+- **Confirmed:** our stored sessions import without re-pairing; the projection round-trips into baileys-rs (the rollback property); the initiator, archived-session, 2000-key and `skippedMessageKeyLimit` shapes pass the import checks.
+- **Confirmed loss:** wacore keeps only the newest 5 receiving chains. A message that arrives after more than 5 ratchet turns, on an older chain, no longer decrypts and would fall back to a retry receipt. Upstream 7.1 has the same loss; 7.0.2 and baileys-rs don't.
+- **New finding, fixed for new rows:** wacore picks "the newest 5" by position in `_chains`. baileys-rs kept chains in a sorted map, so on our rows it dropped arbitrary chains. On the first run, before the fix, B3 passed by chance of key order. `Record` now keeps chains in creation order (`IndexMap`), as libsignal writes them. Rows written before that fix stay in sorted order until rewritten, so an import keeps the current chain plus 4 arbitrary ones.
+- **Timestamps become ranks:** harmless for baileys-rs, which only compares `closed` and `used` between sessions (archive pruning, decrypt order). Fresh timestamps are always larger than ranks.
+- **Cost:** 27 crates are duplicated in the experiment's tree, mostly a second RustCrypto generation (aes, cbc, ctr, cipher, digest, aead and others); build time was not measured. The pre-key paths (`message_decrypt_prekey`) and sender keys were not exercised.
+- **Not tested:** noise, app-state, sender keys, pre-key messages, and the async store adapter over `AuthTransaction` that adoption would need.
+
 ## 1. Licences
 
 | Item | Evidence | Licence |
