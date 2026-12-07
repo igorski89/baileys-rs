@@ -312,7 +312,7 @@ impl Socket {
                 let has_session = repository.validate_session(&from)?;
                 let recreate = manager.should_recreate_session(&from, has_session, None)?;
                 if recreate.recreate {
-                    // Source deletes the literal PN address, without alias resolution.
+                    // Resolves a PN to its LID first, as upstream 7.1.0.
                     repository.delete_sessions(&[from])?;
                 }
                 Ok::<_, Error>(recreate.recreate)

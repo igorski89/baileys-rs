@@ -9,7 +9,7 @@ baileys-rs matches upstream's behaviour, not its code layout:
 - **Callers:** events and their JSON, errors, and close codes.
 - **The stored auth state:** existing sessions keep working across upgrades.
 
-Internal structure follows upstream by default, so that each upstream change maps to a file here. A module may be organised differently when there is a reason, for example when Rust's transactions or the single connection actor already prevent a race that upstream fixes with locks. Each such module is listed under "Deviations" with its reason. Parity is checked by the fixtures that `scripts/generate-*-fixtures.mjs` produce by running upstream's TypeScript, and by tests that pin stanzas on the wire. Of upstream 7.1.0, only a few changes that the server or callers can see are ported so far (listed under "Not yet ported").
+Internal structure follows upstream by default, so that each upstream change maps to a file here. A module may be organised differently when there is a reason, for example when Rust's transactions or the single connection actor already prevent a race that upstream fixes with locks. Each such difference is recorded here with its reason: under "Deviations", or for the 7.1.0 changes ported so far, in their list under "Not yet ported". Parity is checked by the fixtures that `scripts/generate-*-fixtures.mjs` produce by running upstream's TypeScript, and by tests that pin stanzas on the wire. Of upstream 7.1.0, only a few changes that the server or callers can see are ported so far (listed under "Not yet ported").
 
 ## Not yet ported
 
