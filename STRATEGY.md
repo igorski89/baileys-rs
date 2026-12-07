@@ -100,7 +100,9 @@ Ranked.
      - Rows are capped by age, with a warning and a metric. They hold decrypted content until confirmed, so this goes in the docs.
      - Scope: decrypted incoming messages only. History, receipts, notifications and stubs are excluded.
      - The blocker: decrypts open their own store transaction, and the store's lock isn't re-entrant. A shared commit needs transaction-scoped decrypt functions and a `Decryptor` trait change on the hottest path. That's a refactor, so it waits for review rather than going in overnight.
-     - **Open questions:** asked mimi-app-01 whether mimi's consumer is idempotent by message key (replays can fall outside SQS's 5-minute dedup), and asked chalet-chat-1b where it would confirm and whether it wants a distinct replay event.
+     - **Callers' answers (2026-12-08):**
+       - **mimi is not idempotent by message key.** A second `messages.upsert` for the same message creates a second row and job: a second bot reply for text, and possibly a second analysis and credit charge for video. That is already a risk today when SQS redelivers after a Rails crash. mimi-app-01 suggests an `exists?(message_id:)` check in `SqsBaileysListener.run` before `create_from_baileys!`. **Replays must not be turned on for mimi until that guard exists.**
+       - **chalet-chat** would confirm in batches after its archive transaction commits, from another task on a Socket clone, a few hundred keys at a time. Its projections are idempotent; its raw inbox log is not, on purpose. It wants replays as a distinct event (for example `Event::MessagesReplayed`), not `messages.upsert`: its archive keeps the upstream shape unchanged, and its bot can ignore replays. Nice to have: replays delivered before new live messages, keeping the original key, timestamp and upsert type.
 2. **Unreadable stored rows.** 7.1.0 treats a stored session it can't parse as absent ("stored session is unreadable, treating it as absent"), which resets that contact's encryption. **[read]**
    - It deliberately does not do this for a valid row over its key limit: that row is rejected and kept (its "rejects 4001 imported keys" test).
    - So the rule with upstream backing is: unparseable rows reset the contact; valid-but-oversized rows are a separate decision. We trim those since `f642936`.
@@ -112,7 +114,7 @@ Ranked.
    - 7 unbounded channels;
    - a 256-slot event broadcast that drops events for slow subscribers (counted by the connector, never recovered).
    No signal of trouble so far: on mimi's test, dev and prod containers, events dropped = 0 by metric and log, and no worker-panic log lines (prod: two weeks of logs). The panic counter isn't exported in the connector build at all. **[measured by mimi-app-01]**
-4. **Panics on server input:** sort the 175 `unwrap`/`expect` calls, then fuzz (§5).
+4. **Panics on server input.** Reviewed 2026-12-08: 94 of the 175 `unwrap`/`expect` calls are in tests. The rest are fixed-length slices of hashes, mutex locks, static regexes and headers, or checked just before. None was found that server input can reach unchecked. `tests/fuzz_smoke.rs` now feeds about 100,000 deterministic mutations of real fixtures through the binary decoder and envelope parser, message protobuf to upstream JSON, and stored session rows: no panics. It isn't coverage-guided fuzzing; that (cargo-fuzz, nightly) is still to do.
 
 ## 5. Testing
 
