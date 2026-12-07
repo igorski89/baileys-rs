@@ -609,20 +609,38 @@ fn long_conversations_keep_loading() {
     let next = alice.encrypt(&ai, 1, b"next").unwrap();
     bob.decrypt(&bi, &bsigned, None, next.kind, &next.ciphertext)
         .unwrap();
+    let mut previous: Option<baileys_rs::signal::direct::Encrypted> = None;
+    let mut pruned = 0;
     for round in 0..600 {
         let m = bob.encrypt(&bi, 11, b"b").unwrap();
         alice
             .decrypt(&ai, &ai, None, m.kind, &m.ciphertext)
             .unwrap();
         let m = alice.encrypt(&ai, 1, b"a").unwrap();
+        let count = chains(&bob);
         bob.decrypt(&bi, &bsigned, None, m.kind, &m.ciphertext)
             .unwrap();
         assert!(chains(&bob) <= 512, "round {round}");
+        // Right after a prune, a redelivered message from the previous turn
+        // is still a used key, not a new ratchet step.
+        if chains(&bob) < count
+            && let Some(previous) = &previous
+        {
+            pruned += 1;
+            let state = bob.to_json().unwrap();
+            assert!(matches!(
+                bob.decrypt(&bi, &bsigned, None, previous.kind, &previous.ciphertext),
+                Err(Error::Replay)
+            ));
+            assert_eq!(bob.to_json().unwrap(), state);
+        }
+        previous = Some(m);
         if round % 50 == 0 || round > 505 && round < 515 {
             bob = Record::from_json(bob.to_json().unwrap())
                 .unwrap_or_else(|e| panic!("round {round}: reload failed: {e:?}"));
         }
     }
+    assert!(pruned > 0, "the conversation never reached a prune");
     // Pruning dropped only chains that could not decrypt anything.
     assert_eq!(
         bob.decrypt(&bi, &bsigned, None, late.kind, &late.ciphertext)

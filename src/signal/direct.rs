@@ -627,6 +627,8 @@ fn migrate_pre_v1(mut value: serde_json::Value) -> serde_json::Value {
 /// Most chains a session keeps. libsignal 6 never removes a receiving chain,
 /// so a session gains one per turn of the conversation.
 const MAX_CHAINS: usize = 512;
+/// Closed receiving chains kept when pruning, newest first (wacore keeps 5).
+const KEEP_CLOSED_CHAINS: usize = 5;
 /// Above [`MAX_CHAINS`], drops the closed receiving chains that hold no skipped
 /// keys: they can never decrypt anything, so this loses nothing. Only if that is
 /// not enough, the oldest closed receiving chains go, skipped keys and all.
@@ -636,14 +638,25 @@ fn prune_chains(session: &mut Session) {
         return;
     }
     let spent = |c: &Chain| c.chain_type == 2 && c.chain_key.key.is_none();
-    session
+    // The newest closed chains stay, so a redelivered message on them is still
+    // recognised as a used key (nacked and dropped) rather than retried.
+    let mut recent: Vec<String> = session
         .chains
-        .retain(|_, chain| !(spent(chain) && chain.message_keys.is_empty()));
+        .iter()
+        .rev()
+        .filter(|(_, chain)| spent(chain))
+        .take(KEEP_CLOSED_CHAINS)
+        .map(|(name, _)| name.clone())
+        .collect();
+    recent.sort_unstable();
+    session.chains.retain(|name, chain| {
+        !(spent(chain) && chain.message_keys.is_empty()) || recent.binary_search(name).is_ok()
+    });
     while session.chains.len() > MAX_CHAINS {
         let Some(name) = session
             .chains
             .iter()
-            .find(|(_, chain)| spent(chain))
+            .find(|(name, chain)| spent(chain) && recent.binary_search(name).is_err())
             .map(|(name, _)| name.clone())
         else {
             break;
