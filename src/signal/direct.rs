@@ -166,12 +166,29 @@ pub struct Record {
     #[zeroize(skip)]
     sessions: BTreeMap<String, Session>,
     version: String,
+    /// Written by upstream 7.1.0 (`session-format.ts`) after it imported a
+    /// chain holding more than 2000 skipped keys. Kept so the row round-trips;
+    /// our own per-chain cap stays 2000. A value upstream would ignore (not an
+    /// integer in u32 range) is dropped, as `legacySkippedKeyLimit` does.
+    #[serde(
+        rename = "skippedMessageKeyLimit",
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "skipped_key_limit"
+    )]
+    skipped_message_key_limit: Option<u32>,
+}
+fn skipped_key_limit<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<u32>, D::Error> {
+    Ok(Option::<serde_json::Value>::deserialize(d)?
+        .and_then(|value| value.as_u64())
+        .and_then(|value| u32::try_from(value).ok()))
 }
 impl Default for Record {
     fn default() -> Self {
         Self {
             sessions: BTreeMap::new(),
             version: "v1".into(),
+            skipped_message_key_limit: None,
         }
     }
 }

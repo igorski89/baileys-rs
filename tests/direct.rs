@@ -409,3 +409,28 @@ fn concurrent_repository_encryption_never_reuses_message_counters() {
     counters.sort();
     assert_eq!(counters, (0..8).collect::<Vec<_>>());
 }
+#[test]
+fn accepts_and_keeps_the_skipped_key_limit_upstream_7_1_0_writes() {
+    // 7.1.0's `toStoredSession` adds a top-level `skippedMessageKeyLimit`
+    // after importing a chain with more than 2000 skipped keys.
+    let f = fixture();
+    let mut row = f["initial"]["alice"].clone();
+    row["skippedMessageKeyLimit"] = 4000.into();
+    let record = Record::from_json(row.clone()).unwrap();
+    assert!(record.has_open_session());
+    assert_eq!(record.to_json().unwrap(), row);
+    // A value upstream's `legacySkippedKeyLimit` ignores is dropped, not fatal.
+    for ignored in [
+        Value::from("4000"),
+        Value::from(-1),
+        Value::from(1u64 << 33),
+    ] {
+        row["skippedMessageKeyLimit"] = ignored;
+        let json = Record::from_json(row.clone()).unwrap().to_json().unwrap();
+        assert!(json.get("skippedMessageKeyLimit").is_none());
+    }
+    // Other unknown fields are still rejected.
+    let mut unknown = f["initial"]["alice"].clone();
+    unknown["somethingElse"] = 1.into();
+    assert!(Record::from_json(unknown).is_err());
+}

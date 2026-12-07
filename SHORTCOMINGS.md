@@ -80,6 +80,12 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 - Signed-prekey rotation and the key-bundle digest check have mock-server tests only (upstream never calls rotation itself).
 - Concurrent external credential writers during an active connection are not supported.
 - Rotating the signed pre-key discards the previous one, as upstream does; there is no signed-prekey history.
+- A pre-key message's identity key is stored in the same transaction as its decrypt, so a failed decrypt leaves the old identity and session in place. Upstream 7.0.2 saves the identity before decrypting, and keeps it when the decrypt fails. Upstream 7.1.0 makes the same change as here (#2573).
+- A chain keeps at most 2000 skipped message keys; past that, the oldest are dropped. Upstream 7.0.2 (libsignal 6) only refuses a jump of more than 2000 messages and lets a chain gather any number of keys. Upstream 7.1.0 also keeps 2000, or up to 4000 for a chain it imported with more.
+  - A stored row with a chain holding more than 2000 keys is rejected as invalid, so sending to and receiving from that address fail until the session is rebuilt. Such rows can come from 7.0.2 (several large jumps in one chain) or from 7.1.0's import.
+  - The top-level `skippedMessageKeyLimit` that 7.1.0 adds to such rows is accepted and kept.
+- A JID is resolved to its LID address before the store's transaction starts. A send can therefore pick a PN session that a receive-side migration deletes a moment later; that device then fails with no session. Upstream 7.1.0 has the same window (`wireAddress` runs before `transactWith`). Not seen live.
+- A retry receipt sent while a pre-key upload is in flight hands out the first key of that upload, so the same one-time pre-key goes to the peer and to the server. 7.0.2 didn't have this overlap; it comes from splitting allocation from the upload commit, which 7.1.0 also does (M2, `76a99d0`). The 7.1.0 side was read by a helper, not checked here.
 
 ### Relay
 - A member label cut inside an astral character drops that character; upstream keeps half of it and sends it as invalid UTF-8, which a Rust string cannot hold.
