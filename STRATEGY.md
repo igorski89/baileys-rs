@@ -5,6 +5,24 @@ Status: approved by the user on 2026-12-07 (answers in §7). Claims are marked:
 - **[read]**: read from code, not run;
 - **[judgement]**: opinion.
 
+## Status (2026-12-08, overnight run)
+
+On master, **in no image yet** (the last image is `78393ee`):
+- `1506160` + `97101e6`: sessions with more than 512 chains (about 511 turns of one conversation) failed to load for good; now pruned losslessly, keeping the newest 5 closed chains.
+- `84ab988`: a redelivered direct message is nacked and dropped as upstream does, instead of triggering a retry and a duplicate.
+- `dbf875c`: pre-v1 session rows are migrated as libsignal does, instead of rejected.
+- `950357a`: 6.17-era sender keys import (found by upstream's migration matrix).
+- `200aaab`: an empty `chatstate` is handled as 7.0.2 does.
+- `3209fdd`: session chains keep creation order.
+- `9b0574c`: the connector publishes queued events on SIGTERM.
+
+Step by step (§6):
+1. **Tests:** done. Oracle check script (`scripts/oracle-check.sh`), upstream's migration matrix over 19 releases (`tests/upstream_migration.rs`), mutation smoke test (`tests/fuzz_smoke.rs`), connector smoke tool (`smoke`, not yet run live), release steps with a 24-hour canary (`RELEASING.md`). Updating the 19 generators for 7.1 is left for when a 7.1 row is ported.
+2. **wacore experiment:** done; see `WACORE_EVALUATION.md` ("Experiment").
+3. **Message loss:** SIGTERM drain done. Durable inbox designed (§4), not built: it needs the decrypt to run inside a caller's transaction, and mimi's consumer first needs a duplicate guard.
+4. **v7.1.1 triage:** done (`UPSTREAM_7.1.1_TRIAGE.md`); nothing ported, by the two-week rule.
+5. **Restructuring:** not started.
+
 ## 1. Where we are
 
 - **Size.** **[measured]**
