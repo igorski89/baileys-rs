@@ -52,7 +52,7 @@ Run with `experiments/wacore-interop` (a standalone crate, not in the workspace)
 Findings:
 - **Confirmed:** our stored sessions import without re-pairing; the projection round-trips into baileys-rs (the rollback property); the initiator, archived-session, 2000-key and `skippedMessageKeyLimit` shapes pass the import checks.
 - **Confirmed loss:** wacore keeps only the newest 5 receiving chains. A message that arrives after more than 5 ratchet turns, on an older chain, no longer decrypts and would fall back to a retry receipt. Upstream 7.1 has the same loss; 7.0.2 and baileys-rs don't.
-- **New finding, fixed for new rows:** wacore picks "the newest 5" by position in `_chains`. baileys-rs kept chains in a sorted map, so on our rows it dropped arbitrary chains. On the first run, before the fix, B3 passed by chance of key order. `Record` now keeps chains in creation order (`IndexMap`), as libsignal writes them. Rows written before that fix stay in sorted order until rewritten, so an import keeps the current chain plus 4 arbitrary ones.
+- **New finding, fixed for new rows:** wacore picks "the newest 5" by position in `_chains`. baileys-rs kept chains in a sorted map, so on our rows it dropped arbitrary chains. On the first run, before the fix, B3 passed by chance of key order. `Record` now keeps chains in creation order (`IndexMap`), as libsignal writes them. In rows written before that fix the existing chains keep their sorted order (new chains are appended after them), so an import of such a row keeps the current chain, the newest appended ones, and otherwise arbitrary older ones.
 - **Timestamps become ranks:** harmless for baileys-rs, which only compares `closed` and `used` between sessions (archive pruning, decrypt order). Fresh timestamps are always larger than ranks.
 - **Cost:** 27 crates are duplicated in the experiment's tree, mostly a second RustCrypto generation (aes, cbc, ctr, cipher, digest, aead and others); build time was not measured. The pre-key paths (`message_decrypt_prekey`) and sender keys were not exercised.
 - **Not tested:** noise, app-state, sender keys, pre-key messages, and the async store adapter over `AuthTransaction` that adoption would need.
@@ -105,7 +105,7 @@ Findings:
 
 **What baileys-rs stores.** SQLite via `SqliteAuthStore`, with JSON blobs per key (`src/auth/store.rs:466-471`), in the Baileys/BufferJSON shapes:
 - **Session**: the opaque libsignal-node v1 JSON object (`src/auth/store.rs:108-110`). Its typed form is `direct::Record { _sessions: {b64(baseKey): Session}, version: "v1" }` (`src/signal/direct.rs:149-172`), with `currentRatchet`, `indexInfo{baseKey, baseKeyType, closed, used, created, remoteIdentityKey}`, `_chains{b64(ratchetKey): {chainKey{counter, key}, chainType, messageKeys{n: b64 seed}}}` and `pendingPreKey`.
-  - Validation is in `direct.rs:252-288`: ≤40 sessions, ≤512 chains, ≤2000 keys per chain.
+  - Validation is in `direct.rs:252-288`: ≤40 sessions, ≤512 chains, ≤2000 keys per chain. (Since 2026-12-08 rows over 512 chains or 2000 keys are pruned on load instead of rejected; see SHORTCOMINGS.)
   - `Session` and `Record` are `#[serde(deny_unknown_fields)]` (`direct.rs:151,163`).
   - Retention: archived sessions > 40 are dropped (`:311`); keys > 2000 per chain are evicted oldest-first (`:568-572`).
 - **Sender key**: a JSON array of `{senderKeyId, senderChainKey{iteration, seed}, senderSigningKey{public, private}, senderMessageKeys[]}` (`src/signal/group.rs:15-43`, `from_bytes` at `:52-57`, at most 5 states).

@@ -284,7 +284,6 @@ impl Record {
             let pair = session.current_ratchet.ephemeral_key_pair.key()?;
             if public(&pair.public)? != session.current_ratchet.ephemeral_key_pair.pub_key
                 || session.current_ratchet.root_key.len() != 32
-                || session.chains.len() > 512
             {
                 return Err(Error::Invalid);
             }
@@ -310,6 +309,7 @@ impl Record {
             for chain in session.chains.values_mut() {
                 cap_message_keys(chain);
             }
+            prune_chains(session);
         }
         Ok(record)
     }
@@ -597,6 +597,34 @@ fn fill(chain: &mut Chain, counter: u32) -> Result<(), Error> {
     }
     Ok(())
 }
+/// Most chains a session keeps. libsignal 6 never removes a receiving chain,
+/// so a session gains one per turn of the conversation.
+const MAX_CHAINS: usize = 512;
+/// Above [`MAX_CHAINS`], drops the closed receiving chains that hold no skipped
+/// keys: they can never decrypt anything, so this loses nothing. Only if that is
+/// not enough, the oldest closed receiving chains go, skipped keys and all.
+/// Below the limit the session is left as libsignal would write it.
+fn prune_chains(session: &mut Session) {
+    if session.chains.len() <= MAX_CHAINS {
+        return;
+    }
+    let spent = |c: &Chain| c.chain_type == 2 && c.chain_key.key.is_none();
+    session
+        .chains
+        .retain(|_, chain| !(spent(chain) && chain.message_keys.is_empty()));
+    while session.chains.len() > MAX_CHAINS {
+        let Some(name) = session
+            .chains
+            .iter()
+            .find(|(_, chain)| spent(chain))
+            .map(|(name, _)| name.clone())
+        else {
+            break;
+        };
+        tracing::warn!("dropping a closed session chain that still holds skipped keys");
+        session.chains.shift_remove(&name);
+    }
+}
 /// Keeps the 2000 highest-counter skipped keys of a chain, dropping the oldest.
 fn cap_message_keys(chain: &mut Chain) {
     while chain.message_keys.len() > 2000 {
@@ -647,6 +675,7 @@ fn decrypt_session(
         session
             .chains
             .insert(STANDARD.encode(public(&fresh.public)?), send);
+        prune_chains(session);
         session.current_ratchet.root_key.zeroize();
         session.current_ratchet.root_key = root;
         session.current_ratchet.ephemeral_key_pair = Pair::from(&fresh);

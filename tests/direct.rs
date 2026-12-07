@@ -572,3 +572,90 @@ fn keeps_chains_in_creation_order() {
         row
     );
 }
+#[test]
+fn long_conversations_keep_loading() {
+    // libsignal 6 adds a receiving chain per turn and never removes one. Rows
+    // with more than 512 chains used to be rejected on load, which broke a chat
+    // for good after about 511 turns.
+    let f = fixture();
+    let ai = key(&f["alice"], "identity");
+    let bi = key(&f["bob"], "identity");
+    let bsigned = key(&f["bob"], "signed");
+    let bp = key(&f["bob"], "pre");
+    let chains = |record: &Record| {
+        let json = record.to_json().unwrap();
+        json["_sessions"]
+            .as_object()
+            .unwrap()
+            .values()
+            .next()
+            .unwrap()["_chains"]
+            .as_object()
+            .unwrap()
+            .len()
+    };
+    let mut alice = Record::default();
+    alice.initialize(&ai, &bundle(&f)).unwrap();
+    let mut bob = Record::default();
+    let first = alice.encrypt(&ai, 1, b"first").unwrap();
+    bob.decrypt(&bi, &bsigned, Some(&bp), first.kind, &first.ciphertext)
+        .unwrap();
+    // A message bob never got leaves a skipped key on an early chain.
+    let reply = bob.encrypt(&bi, 11, b"reply").unwrap();
+    alice
+        .decrypt(&ai, &ai, None, reply.kind, &reply.ciphertext)
+        .unwrap();
+    let late = alice.encrypt(&ai, 1, b"late").unwrap();
+    let next = alice.encrypt(&ai, 1, b"next").unwrap();
+    bob.decrypt(&bi, &bsigned, None, next.kind, &next.ciphertext)
+        .unwrap();
+    for round in 0..600 {
+        let m = bob.encrypt(&bi, 11, b"b").unwrap();
+        alice
+            .decrypt(&ai, &ai, None, m.kind, &m.ciphertext)
+            .unwrap();
+        let m = alice.encrypt(&ai, 1, b"a").unwrap();
+        bob.decrypt(&bi, &bsigned, None, m.kind, &m.ciphertext)
+            .unwrap();
+        assert!(chains(&bob) <= 512, "round {round}");
+        if round % 50 == 0 || round > 505 && round < 515 {
+            bob = Record::from_json(bob.to_json().unwrap())
+                .unwrap_or_else(|e| panic!("round {round}: reload failed: {e:?}"));
+        }
+    }
+    // Pruning dropped only chains that could not decrypt anything.
+    assert_eq!(
+        bob.decrypt(&bi, &bsigned, None, late.kind, &late.ciphertext)
+            .unwrap(),
+        b"late"
+    );
+
+    // A row stored with more than 512 chains loads, pruned, and still works.
+    let mut row = bob.to_json().unwrap();
+    let session = row["_sessions"]
+        .as_object_mut()
+        .unwrap()
+        .values_mut()
+        .next()
+        .unwrap();
+    let stored = session["_chains"].as_object().unwrap().clone();
+    let mut grown = serde_json::Map::new();
+    for _ in 0..600 {
+        let public = baileys_rs::crypto::signal_public_key(&KeyPair::generate().unwrap().public);
+        grown.insert(
+            base64::Engine::encode(&base64::engine::general_purpose::STANDARD, public.unwrap()),
+            serde_json::json!({"chainKey":{"counter":0},"chainType":2,"messageKeys":{}}),
+        );
+    }
+    grown.extend(stored);
+    session["_chains"] = Value::Object(grown);
+    let mut loaded = Record::from_json(row).unwrap();
+    assert!(chains(&loaded) <= 512);
+    let m = alice.encrypt(&ai, 1, b"after load").unwrap();
+    assert_eq!(
+        loaded
+            .decrypt(&bi, &bsigned, None, m.kind, &m.ciphertext)
+            .unwrap(),
+        b"after load"
+    );
+}
