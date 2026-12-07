@@ -434,3 +434,70 @@ fn accepts_and_keeps_the_skipped_key_limit_upstream_7_1_0_writes() {
     unknown["somethingElse"] = 1.into();
     assert!(Record::from_json(unknown).is_err());
 }
+#[test]
+fn trims_a_stored_chain_with_more_than_2000_skipped_keys_on_load() {
+    // libsignal 6 never caps a chain's skipped keys, so a 7.0.2 row can hold
+    // more than our running cap. Such a row loads with the oldest keys dropped.
+    let f = fixture();
+    let ai = key(&f["alice"], "identity");
+    let bi = key(&f["bob"], "identity");
+    let bsigned = key(&f["bob"], "signed");
+    let bp = key(&f["bob"], "pre");
+    let registration = 1;
+    let mut alice = Record::default();
+    alice.initialize(&ai, &bundle(&f)).unwrap();
+    let sent: Vec<_> = (0..=2600u32)
+        .map(|i| {
+            alice
+                .encrypt(&ai, registration, format!("m{i}").as_bytes())
+                .unwrap()
+        })
+        .collect();
+    let mut bob = Record::default();
+    let open = |record: &mut Record, i: usize| {
+        record.decrypt(&bi, &bsigned, Some(&bp), sent[i].kind, &sent[i].ciphertext)
+    };
+    assert_eq!(open(&mut bob, 0).unwrap(), b"m0");
+    open(&mut bob, 2000).unwrap();
+    let before = bob.to_json().unwrap();
+    open(&mut bob, 2600).unwrap();
+    // Rebuild the uncapped row libsignal 6 would have stored: 1..=1999 and
+    // 2001..=2599, 2598 keys in one chain.
+    let mut row = bob.to_json().unwrap();
+    let mut grown = 0;
+    for (base, session) in row["_sessions"].as_object_mut().unwrap() {
+        for (name, chain) in session["_chains"].as_object_mut().unwrap() {
+            let old = &before["_sessions"][base]["_chains"][name]["messageKeys"];
+            let keys = chain["messageKeys"].as_object_mut().unwrap();
+            for (counter, value) in old.as_object().into_iter().flatten() {
+                keys.entry(counter.clone()).or_insert(value.clone());
+            }
+            grown = grown.max(keys.len());
+        }
+    }
+    assert_eq!(grown, 2598);
+    let mut loaded = Record::from_json(row).unwrap();
+    let json = loaded.to_json().unwrap();
+    let largest = json["_sessions"]
+        .as_object()
+        .unwrap()
+        .values()
+        .flat_map(|s| s["_chains"].as_object().unwrap().values())
+        .map(|c| c["messageKeys"].as_object().unwrap().len())
+        .max()
+        .unwrap();
+    assert_eq!(largest, 2000);
+    // The 598 oldest keys are gone; the rest still decrypt.
+    assert!(matches!(open(&mut loaded, 598), Err(Error::Replay)));
+    assert_eq!(open(&mut loaded, 599).unwrap(), b"m599");
+    assert_eq!(open(&mut loaded, 1999).unwrap(), b"m1999");
+    assert_eq!(open(&mut loaded, 2599).unwrap(), b"m2599");
+    // Rows under the cap load unchanged.
+    assert_eq!(
+        Record::from_json(before.clone())
+            .unwrap()
+            .to_json()
+            .unwrap(),
+        before
+    );
+}

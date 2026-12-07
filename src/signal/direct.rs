@@ -267,7 +267,7 @@ fn root_chain(root: &[u8], pair: &KeyPair, remote: &[u8]) -> Result<(Vec<u8>, Ch
 }
 impl Record {
     pub fn from_json(value: serde_json::Value) -> Result<Self, Error> {
-        let record: Self = serde_json::from_value(value)?;
+        let mut record: Self = serde_json::from_value(value)?;
         if record.version != "v1" || record.sessions.len() > 40 {
             return Err(Error::Invalid);
         }
@@ -294,11 +294,18 @@ impl Record {
                         .key
                         .as_ref()
                         .is_some_and(|key| key.len() != 32)
-                    || chain.message_keys.len() > 2000
                     || chain.message_keys.values().any(|key| key.len() != 32)
                 {
                     return Err(Error::Invalid);
                 }
+            }
+        }
+        // libsignal 6 lets a chain gather any number of skipped keys, so a
+        // stored row can hold more than our running cap. Trim it the same way
+        // `fill` does instead of rejecting the row, which nothing repairs.
+        for session in record.sessions.values_mut() {
+            for chain in session.chains.values_mut() {
+                cap_message_keys(chain);
             }
         }
         Ok(record)
@@ -583,13 +590,17 @@ fn fill(chain: &mut Chain, counter: u32) -> Result<(), Error> {
         chain
             .message_keys
             .insert(chain.chain_key.counter as u32, seed.to_vec());
-        while chain.message_keys.len() > 2000 {
-            if let Some((_, mut key)) = chain.message_keys.pop_first() {
-                key.zeroize();
-            }
-        }
+        cap_message_keys(chain);
     }
     Ok(())
+}
+/// Keeps the 2000 highest-counter skipped keys of a chain, dropping the oldest.
+fn cap_message_keys(chain: &mut Chain) {
+    while chain.message_keys.len() > 2000 {
+        if let Some((_, mut key)) = chain.message_keys.pop_first() {
+            key.zeroize();
+        }
+    }
 }
 fn take_message_key(chain: &mut Chain, counter: u32) -> Result<Zeroizing<Vec<u8>>, Error> {
     fill(chain, counter)?;
