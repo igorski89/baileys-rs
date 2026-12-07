@@ -16,7 +16,9 @@ try {
   }
   const slice=(s,from,to)=>s.slice(s.indexOf(from),s.indexOf(to))
   const messages=await readFile(join(upstream,'src/Utils/messages.ts'),'utf8'),generics=await readFile(join(upstream,'src/Utils/generics.ts'),'utf8'),media=await readFile(join(upstream,'src/Utils/messages-media.ts'),'utf8')
-  await writeFile(join(temp,'helpers.mjs'),`import {createHash} from 'crypto';import {Boom} from ${boom};const sha256=b=>createHash('sha256').update(b).digest(),baileysVersion=[2,3000,1043857760];`
+  // The version upstream's generics.ts was built with (7.0.0 moved it to 1056491763).
+  const baileysVersion=JSON.parse(generics.match(/const baileysVersion = (\[[^\]]+\])/)[1])
+  await writeFile(join(temp,'helpers.mjs'),`import {createHash} from 'crypto';import {Boom} from ${boom};const sha256=b=>createHash('sha256').update(b).digest(),baileysVersion=${JSON.stringify(baileysVersion)};`
     +stripTypeScriptTypes(slice(generics,'export const getKeyAuthor','export const isStringNullOrEmpty')+slice(generics,'export const fetchLatestBaileysVersion','/** unique message tag prefix')+slice(generics,'export const isWABusinessPlatform','// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport function trimUndefined')
     +slice(messages,'export const getDevice','/** Given a list of message keys')+slice(media,'export function extensionForMediaMessage','const isNodeRuntime')))
   const h=await import(pathToFileURL(join(temp,'helpers.mjs'))),{proto}=await import(pathToFileURL(join(temp,'proto.mjs'))),{encodeBinaryNode}=await import(pathToFileURL(join(temp,'encode.mjs'))),g=await import(pathToFileURL(join(temp,'generic-utils.mjs')))

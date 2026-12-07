@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Regenerate every upstream fixture against an upstream Baileys checkout, in a
+# scratch copy, and report which generators fail and which fixtures change.
+# Nothing in this repository is modified.
+#
+#   scripts/oracle-check.sh <upstream-src-root> [work-dir]
+#
+# <upstream-src-root> is the directory holding upstream's `src/` and `WAProto/`:
+# the checkout itself up to 7.0.x, `packages/baileys` from 7.1.0 on. Install its
+# dependencies first (`pnpm install --ignore-scripts`) when it has a
+# `node_modules`; generators otherwise use `.cache/fixture-tools`.
+#
+# Known differences that are not upstream changes are listed in known() below
+# and reported separately.
+set -euo pipefail
+
+upstream=$(cd "${1:?usage: $0 <upstream-src-root> [work-dir]}" && pwd)
+repo=$(cd "$(dirname "$0")/.." && pwd)
+work=${2:-$(mktemp -d "${TMPDIR:-/tmp}/oracle-check.XXXXXX")}
+mkdir -p "$work/tmp" "$work/tests" "$work/src/wam"
+
+# Why a fixture differs from a clean regeneration without an upstream change.
+known() {
+  case "$1" in
+    direct.json | media_processors.json | migration.json) echo "random keys on every run" ;;
+    message_generation.json) echo "generated from our schema, which has pollResultSnapshotMessageV3 at 115 (071a05a); upstream 7.0.x has 114" ;;
+    *) return 1 ;;
+  esac
+}
+
+cp -R "$repo/tests/fixtures" "$work/tests/"
+cp -R "$repo/proto" "$repo/scripts" "$work/"
+cp "$repo/src/wam/constants.rs" "$work/src/wam/" 2>/dev/null || true
+ln -sfn "$repo/.cache" "$work/.cache"
+ln -sfn "$repo/target" "$work/target"
+# Packages upstream imports by name (protococktail from 7.1.0) resolve from the
+# generators' temporary files, which live under $work/tmp.
+if [ -d "$upstream/node_modules" ]; then ln -sfn "$upstream/node_modules" "$work/node_modules"; fi
+
+cd "$work"
+ok=0 failed=0
+for script in scripts/generate-*.mjs; do
+  name=$(basename "$script" .mjs)
+  if TMPDIR="$work/tmp" node "$script" "$upstream" >"$work/$name.log" 2>&1; then
+    ok=$((ok + 1))
+  else
+    failed=$((failed + 1))
+    reason=$(grep -v '^ *at \|new Error' "$work/$name.log" | grep -m1 -iE 'error' | sed 's/imported from.*//' | cut -c1-140 || true)
+    echo "FAIL  $name: $reason"
+  fi
+done
+
+echo
+echo "generators: $ok ran, $failed failed"
+echo
+for fixture in tests/fixtures/*.json; do
+  base=$(basename "$fixture")
+  if ! cmp -s "$fixture" "$repo/$fixture"; then
+    if why=$(known "$base"); then
+      echo "known    $base ($why)"
+    else
+      echo "CHANGED  $base"
+    fi
+  fi
+done
+echo
+echo "work dir: $work (logs and regenerated fixtures; delete when done)"

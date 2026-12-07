@@ -129,11 +129,15 @@ pub fn decode(node: &BinaryNode, ignore: &IgnoreJid) -> Result<Option<Update>, E
                 .map(|s| crate::privacy::number(s)),
         },
         "chatstate" => {
+            // 7.0.2 (`34494bf`): a chatstate without children is invalid, not an error.
             let Some(NodeContent::Children(children)) = &node.content else {
                 tracing::error!(tag = %node.tag, attrs = ?node.attrs, "recv invalid presence node");
                 return Ok(None);
             };
-            let child = children.first().ok_or(Error::Config)?;
+            let Some(child) = children.first() else {
+                tracing::error!(tag = %node.tag, attrs = ?node.attrs, "recv invalid presence node");
+                return Ok(None);
+            };
             let kind = if child.attrs.get("media").is_some_and(|s| s == "audio") {
                 "recording"
             } else if child.tag == "paused" {

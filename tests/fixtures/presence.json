@@ -6392,7 +6392,8 @@
       },
       "ignored": false,
       "expected": {
-        "error": true
+        "nodes": [],
+        "events": []
       }
     },
     {
@@ -6552,7 +6553,8 @@
       },
       "ignored": false,
       "expected": {
-        "error": true
+        "nodes": [],
+        "events": []
       }
     },
     {
@@ -6716,7 +6718,8 @@
       },
       "ignored": false,
       "expected": {
-        "error": true
+        "nodes": [],
+        "events": []
       }
     },
     {
@@ -7223,7 +7226,8 @@
       },
       "ignored": false,
       "expected": {
-        "error": true
+        "nodes": [],
+        "events": []
       }
     },
     {
@@ -7383,7 +7387,8 @@
       },
       "ignored": false,
       "expected": {
-        "error": true
+        "nodes": [],
+        "events": []
       }
     },
     {
@@ -7547,7 +7552,8 @@
       },
       "ignored": false,
       "expected": {
-        "error": true
+        "nodes": [],
+        "events": []
       }
     },
     {
@@ -8054,7 +8060,8 @@
       },
       "ignored": false,
       "expected": {
-        "error": true
+        "nodes": [],
+        "events": []
       }
     },
     {
@@ -8214,7 +8221,8 @@
       },
       "ignored": false,
       "expected": {
-        "error": true
+        "nodes": [],
+        "events": []
       }
     },
     {
@@ -8378,7 +8386,8 @@
       },
       "ignored": false,
       "expected": {
-        "error": true
+        "nodes": [],
+        "events": []
       }
     },
     {
@@ -8540,7 +8549,8 @@
       },
       "ignored": true,
       "expected": {
-        "error": true
+        "nodes": [],
+        "events": []
       }
     },
     {
@@ -8700,7 +8710,8 @@
       },
       "ignored": true,
       "expected": {
-        "error": true
+        "nodes": [],
+        "events": []
       }
     },
     {
@@ -8864,7 +8875,8 @@
       },
       "ignored": true,
       "expected": {
-        "error": true
+        "nodes": [],
+        "events": []
       }
     },
     {
