@@ -52,6 +52,7 @@ pub async fn run(settings: config::Settings) -> Result<(), Box<dyn std::error::E
         None => None,
     };
     let version = app::whatsapp_version(&settings, &http).await;
+    let (shutdown, shutdown_receiver) = tokio::sync::watch::channel(false);
     let mut whatsapp = tokio::spawn(
         app::WhatsAppLoop {
             settings: settings.clone(),
@@ -60,6 +61,7 @@ pub async fn run(settings: config::Settings) -> Result<(), Box<dyn std::error::E
             commands: commands.clone(),
             storage,
             missing: Default::default(),
+            shutdown: shutdown_receiver,
         }
         .run(),
     );
@@ -88,5 +90,42 @@ pub async fn run(settings: config::Settings) -> Result<(), Box<dyn std::error::E
             tracing::error!(%error, "WhatsApp loop panicked; exiting");
             Err(format!("WhatsApp loop panicked: {error}").into())
         }
+        // Rust-only: on SIGTERM (`docker stop`) or Ctrl-C, publish the events
+        // already received before exiting, within Docker's 10-second grace.
+        () = terminate() => {
+            let _ = shutdown.send(true);
+            match tokio::time::timeout(SHUTDOWN_GRACE, &mut whatsapp).await {
+                Ok(_) => tracing::info!("Shutdown complete"),
+                Err(_) => tracing::warn!("Shutdown timed out; queued events may be lost"),
+            }
+            Ok(())
+        }
+    }
+}
+
+/// How long a shutdown waits for queued events to be published.
+const SHUTDOWN_GRACE: std::time::Duration = std::time::Duration::from_secs(8);
+
+/// Resolves on SIGTERM or Ctrl-C.
+async fn terminate() {
+    #[cfg(unix)]
+    {
+        let mut term =
+            match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate()) {
+                Ok(term) => term,
+                Err(error) => {
+                    tracing::warn!(%error, "cannot listen for SIGTERM");
+                    let _ = tokio::signal::ctrl_c().await;
+                    return;
+                }
+            };
+        tokio::select! {
+            _ = term.recv() => {}
+            _ = tokio::signal::ctrl_c() => {}
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        let _ = tokio::signal::ctrl_c().await;
     }
 }

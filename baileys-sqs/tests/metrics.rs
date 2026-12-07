@@ -63,6 +63,7 @@ async fn the_connector_counts_what_it_does_and_serves_it() {
         commands: commands.clone(),
         storage: None,
         missing: MissingContent::with_wait(Duration::from_millis(20)),
+        shutdown: tokio::sync::watch::channel(false).1,
     };
 
     // Commands: one sent, one unknown, one resend for two keys of which one

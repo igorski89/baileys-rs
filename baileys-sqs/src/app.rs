@@ -152,6 +152,10 @@ pub struct WhatsAppLoop {
     pub commands: Commands,
     pub storage: Option<S3Storage>,
     pub missing: crate::missing::MissingContent,
+    /// Rust-only: becomes `true` on SIGTERM or Ctrl-C. The loop then closes the
+    /// connection, publishes the events already queued, and returns instead of
+    /// reconnecting.
+    pub shutdown: tokio::sync::watch::Receiver<bool>,
 }
 
 impl WhatsAppLoop {
@@ -217,6 +221,10 @@ impl WhatsAppLoop {
                 .output
                 .send(&json!({"type":"connection","payload":payload}))
                 .await;
+            if *self.shutdown.borrow() {
+                tracing::info!("Shut down after publishing the queued events");
+                return;
+            }
             if !should_reconnect {
                 tracing::error!("Connection closed. You are logged out.");
                 return;
@@ -233,6 +241,31 @@ impl WhatsAppLoop {
         live: Arc<Live>,
         events: broadcast::Receiver<Event>,
     ) -> Option<(u16, String)> {
+        let closer = live.clone();
+        let close = move || -> futures_util::future::BoxFuture<'static, ()> {
+            let live = closer.clone();
+            Box::pin(async move {
+                if let Err(error) = live.socket.close().await {
+                    tracing::warn!(%error, "closing the connection failed");
+                }
+            })
+        };
+        self.handle_events(live.as_ref(), Some(live.as_ref()), events, &close)
+            .await
+    }
+
+    /// Forward one connection's events until it closes. `close` ends the
+    /// connection when a shutdown is requested; the events already queued are
+    /// still published, because the Closed event comes after every event
+    /// emitted before it. Returns the close code and message, or `None` if the
+    /// event stream ended without one. Public for tests.
+    pub async fn handle_events(
+        &self,
+        whatsapp: &dyn WhatsApp,
+        live: Option<&Live>,
+        events: broadcast::Receiver<Event>,
+        close: &(dyn Fn() -> futures_util::future::BoxFuture<'static, ()> + Send + Sync),
+    ) -> Option<(u16, String)> {
         // Events still queued when the previous connection closed were dropped.
         metrics::gauge!("baileys_event_queue_depth").set(0.0);
         let mut queue = queue(events);
@@ -240,7 +273,24 @@ impl WhatsAppLoop {
         // attempt, which replaces the previous code, and WhatsApp limits how
         // many a number may make. QR refreshes come every 20 seconds.
         let mut pairing_requested = false;
-        while let Some(event) = queue.recv().await {
+        let mut shutdown = self.shutdown.clone();
+        let mut closing = *shutdown.borrow();
+        if closing {
+            close().await;
+        }
+        loop {
+            let event = tokio::select! {
+                event = queue.recv() => match event {
+                    Some(event) => event,
+                    None => break,
+                },
+                Ok(()) = shutdown.changed(), if !closing => {
+                    closing = true;
+                    tracing::info!("Shutting down: closing the connection and publishing queued events");
+                    close().await;
+                    continue;
+                }
+            };
             metrics::gauge!("baileys_event_queue_depth").decrement(1.0);
             match &event {
                 Event::Qr(qr) => {
@@ -249,8 +299,8 @@ impl WhatsAppLoop {
                         .output
                         .send(&json!({"type":"qr","payload":{"qr":qr}}))
                         .await;
-                    if !pairing_requested {
-                        pairing_requested = self.pairing_code(&live).await;
+                    if !pairing_requested && let Some(live) = live {
+                        pairing_requested = self.pairing_code(live).await;
                     }
                 }
                 Event::Connection(ConnectionState::Closed { code, message }) => {
@@ -267,7 +317,7 @@ impl WhatsAppLoop {
                 Event::CredentialsUpdated => tracing::debug!("creds saved"),
                 _ => {}
             }
-            self.forward(live.as_ref(), &event).await;
+            self.forward(whatsapp, &event).await;
         }
         None
     }

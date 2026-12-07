@@ -289,6 +289,7 @@ async fn key_material_is_not_published() {
         commands,
         storage: None,
         missing: Default::default(),
+        shutdown: tokio::sync::watch::channel(false).1,
     };
     let sender_key = || proto::message::SenderKeyDistributionMessage {
         group_id: Some("1@g.us".into()),
@@ -395,6 +396,7 @@ async fn events_are_forwarded_with_metadata_media_and_ephemeral_learning() {
         commands: commands.clone(),
         storage: None,
         missing: Default::default(),
+        shutdown: tokio::sync::watch::channel(false).1,
     };
     let key = proto::MessageKey {
         remote_jid: Some("1@s.whatsapp.net".into()),
@@ -748,4 +750,84 @@ fn a_failed_session_import_leaves_no_database_behind() {
         store.load_credentials().unwrap().registration_id,
         source.load_credentials().unwrap().registration_id
     );
+}
+
+/// Rust-only: on shutdown the connector closes the connection and still
+/// publishes every event received before the close.
+#[tokio::test]
+async fn shutdown_publishes_the_queued_events_before_returning() {
+    use baileys_rs::{messages::own::UpsertKind, socket::ConnectionState};
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let commands = commands(&queues, "output", Some(fake.clone()), &dir);
+    let mut settings = Settings::from_env();
+    settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+    let (shutdown, shutdown_receiver) = tokio::sync::watch::channel(false);
+    let app = WhatsAppLoop {
+        settings,
+        store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+        version: [2, 3000, 1],
+        commands,
+        storage: None,
+        missing: Default::default(),
+        shutdown: shutdown_receiver,
+    };
+    let (events, receiver) = tokio::sync::broadcast::channel(64);
+    let text = |id: &str| {
+        Event::MessagesUpserted(baileys_rs::messages::own::Upsert {
+            messages: vec![proto::WebMessageInfo {
+                key: Some(proto::MessageKey {
+                    remote_jid: Some("1@s.whatsapp.net".into()),
+                    from_me: Some(false),
+                    id: Some(id.into()),
+                    participant: None,
+                }),
+                message_timestamp: Some(1_700_000_000),
+                message: Some(proto::Message {
+                    conversation: Some(format!("text {id}")),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }],
+            kind: UpsertKind::Notify,
+            request_id: None,
+            metadata: vec![],
+            metadata_indices: vec![],
+            runtime_fields: vec![],
+        })
+    };
+    // The socket's close emits Closed after the events already emitted.
+    let closer = events.clone();
+    let close = move || -> futures_util::future::BoxFuture<'static, ()> {
+        let closer = closer.clone();
+        Box::pin(async move {
+            closer
+                .send(Event::Connection(ConnectionState::Closed {
+                    code: 428,
+                    message: "Connection Closed".into(),
+                }))
+                .unwrap();
+        })
+    };
+    for i in 0..5 {
+        events.send(text(&format!("M{i}"))).unwrap();
+    }
+    shutdown.send(true).unwrap();
+    let closed = app
+        .handle_events(fake.as_ref(), None, receiver, &close)
+        .await;
+    assert_eq!(closed, Some((428, "Connection Closed".into())));
+    let published = queues.drain("output", 5).await;
+    let ids: Vec<_> = published
+        .iter()
+        .filter(|e| e["event"] == "messages.upsert")
+        .map(|e| {
+            e["payload"]["messages"][0]["key"]["id"]
+                .as_str()
+                .unwrap()
+                .to_owned()
+        })
+        .collect();
+    assert_eq!(ids, ["M0", "M1", "M2", "M3", "M4"]);
 }
