@@ -86,12 +86,22 @@ Idiomatic Rust and easy backporting pull against each other, so split by layer. 
 Ranked.
 
 1. **Messages that can vanish.** Today there's no observed loss from this, but the path exists.
-   - The library acknowledges an incoming message to WhatsApp in its worker. The connector publishes to SQS later, from an in-memory queue. A kill between the two would lose the message: the server won't resend it, and the ratchet has moved on. **[located by grep, not traced end to end]**
+   - The library sends the delivery receipt for an incoming message in its worker. The connector publishes to SQS later, from an in-memory queue. A kill between the two would lose the message: the server won't resend it, and the ratchet has moved on.
+   - (Original note:) The library acknowledges an incoming message to WhatsApp in its worker. The connector publishes to SQS later, from an in-memory queue. A kill between the two would lose the message: the server won't resend it, and the ratchet has moved on. **[located by grep, not traced end to end]**
    - The recent disk-full incident, which killed Docker and mimi's prod container, was exactly that kind of kill. Whether it lost a message isn't known.
    - chalet-chat writes its own inbox later still, so the same gap exists at its boundary.
    - Whether upstream Baileys and the TS connector have the same gap has not been checked.
    - Fix direction: a delivery contract in the library. Events go into a durable outbox in the session database, in the same transaction as the decrypt, and the caller deletes them once they're stored safely. Both callers benefit. **[judgement]**
    - The one past loss on record ("lost inbound messages on OLD") had a different cause: WhatsApp-side, a contact's stale device list.
+   - **Traced 2026-12-08.** For each incoming stanza: each `enc` child is decrypted in its own store transaction (ratchet committed), then the delivery receipt is sent, then `messages.upsert` is emitted, then the connector queues it in memory and publishes to SQS. A failed SQS send is logged and dropped. If the process dies after the commit but before the receipt, WhatsApp redelivers the stanza; the used key makes the decrypt fail, a retry receipt goes out, and the sender re-encrypts. That window heals itself. The gap is from the receipt to the SQS publish.
+   - **Done:** on SIGTERM, which every deploy sends, the connector now closes the connection and publishes what it already received before exiting (`9b0574c`). A crash, OOM kill or SIGKILL, and failed SQS sends, still lose events.
+   - **Durable inbox design (not built):**
+     - Opt-in library setting. The decrypted message is written to a new table in the same transaction as its ratchet commit, so nothing changes on the wire.
+     - Callers get `pending_messages()` and `confirm_messages(keys)`. On reconnect, unconfirmed messages are emitted again (at least once), as `MessagesUpserted` or as a distinct replay event, depending on the callers' answers below.
+     - Rows are capped by age, with a warning and a metric. They hold decrypted content until confirmed, so this goes in the docs.
+     - Scope: decrypted incoming messages only. History, receipts, notifications and stubs are excluded.
+     - The blocker: decrypts open their own store transaction, and the store's lock isn't re-entrant. A shared commit needs transaction-scoped decrypt functions and a `Decryptor` trait change on the hottest path. That's a refactor, so it waits for review rather than going in overnight.
+     - **Open questions:** asked mimi-app-01 whether mimi's consumer is idempotent by message key (replays can fall outside SQS's 5-minute dedup), and asked chalet-chat-1b where it would confirm and whether it wants a distinct replay event.
 2. **Unreadable stored rows.** 7.1.0 treats a stored session it can't parse as absent ("stored session is unreadable, treating it as absent"), which resets that contact's encryption. **[read]**
    - It deliberately does not do this for a valid row over its key limit: that row is rejected and kept (its "rejects 4001 imported keys" test).
    - So the rule with upstream backing is: unparseable rows reset the contact; valid-but-oversized rows are a separate decision. We trim those since `f642936`.
