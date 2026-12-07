@@ -270,7 +270,7 @@ fn root_chain(root: &[u8], pair: &KeyPair, remote: &[u8]) -> Result<(Vec<u8>, Ch
 }
 impl Record {
     pub fn from_json(value: serde_json::Value) -> Result<Self, Error> {
-        let mut record: Self = serde_json::from_value(value)?;
+        let mut record: Self = serde_json::from_value(migrate_pre_v1(value))?;
         if record.version != "v1" || record.sessions.len() > 40 {
             return Err(Error::Invalid);
         }
@@ -596,6 +596,33 @@ fn fill(chain: &mut Chain, counter: u32) -> Result<(), Error> {
         cap_message_keys(chain);
     }
     Ok(())
+}
+/// libsignal 6's `SessionRecord.migrate`: a row without `version` predates v1
+/// and may keep `registrationId` at the top level. It is copied into each
+/// session that lacks one, and the row becomes v1. Other rows are unchanged.
+fn migrate_pre_v1(mut value: serde_json::Value) -> serde_json::Value {
+    let Some(row) = value.as_object_mut() else {
+        return value;
+    };
+    if row.contains_key("version") {
+        return value;
+    }
+    let registration = row.remove("registrationId");
+    if let (Some(registration), Some(sessions)) = (
+        registration.filter(|r| r.as_u64().is_some_and(|r| r != 0)),
+        row.get_mut("_sessions").and_then(|s| s.as_object_mut()),
+    ) {
+        for session in sessions.values_mut().filter_map(|s| s.as_object_mut()) {
+            let missing = session
+                .get("registrationId")
+                .is_none_or(|r| r.is_null() || r.as_u64() == Some(0));
+            if missing {
+                session.insert("registrationId".into(), registration.clone());
+            }
+        }
+    }
+    row.insert("version".into(), "v1".into());
+    value
 }
 /// Most chains a session keeps. libsignal 6 never removes a receiving chain,
 /// so a session gains one per turn of the conversation.

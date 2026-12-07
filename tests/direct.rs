@@ -659,3 +659,41 @@ fn long_conversations_keep_loading() {
         b"after load"
     );
 }
+#[test]
+fn migrates_pre_v1_rows_like_libsignal() {
+    // libsignal 6's SessionRecord.migrate: a row without `version` may keep
+    // `registrationId` at the top level; it moves into each session.
+    let v1 = fixture()["initial"]["alice"].clone();
+    let mut old = v1.clone();
+    let registration = {
+        let row = old.as_object_mut().unwrap();
+        row.remove("version");
+        let sessions = row["_sessions"].as_object_mut().unwrap();
+        let mut registration = Value::Null;
+        for session in sessions.values_mut() {
+            registration = session
+                .as_object_mut()
+                .unwrap()
+                .remove("registrationId")
+                .unwrap();
+        }
+        registration
+    };
+    old["registrationId"] = registration;
+    assert_eq!(
+        Record::from_json(old.clone()).unwrap().to_json().unwrap(),
+        v1
+    );
+    // A pre-v1 row whose sessions already have their ids keeps them.
+    let mut kept = v1.clone();
+    kept.as_object_mut().unwrap().remove("version");
+    kept["registrationId"] = 999.into();
+    assert_eq!(Record::from_json(kept).unwrap().to_json().unwrap(), v1);
+    // Rows that libsignal would also refuse stay refused.
+    let mut unknown = v1.clone();
+    unknown["version"] = "v2".into();
+    assert!(Record::from_json(unknown).is_err());
+    let mut without = old.clone();
+    without.as_object_mut().unwrap().remove("registrationId");
+    assert!(Record::from_json(without).is_err());
+}

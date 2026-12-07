@@ -106,7 +106,7 @@ Ranked.
 2. **Unreadable stored rows.** 7.1.0 treats a stored session it can't parse as absent ("stored session is unreadable, treating it as absent"), which resets that contact's encryption. **[read]**
    - It deliberately does not do this for a valid row over its key limit: that row is rejected and kept (its "rejects 4001 imported keys" test).
    - So the rule with upstream backing is: unparseable rows reset the contact; valid-but-oversized rows are a separate decision. We trim those since `f642936`.
-   - The pre-v1 row we still reject is a different case: libsignal 6 and 7.1.0 both accept it (a record-level `registrationId`), so the fix there is to accept it too, not to reset.
+   - The pre-v1 row is a different case: libsignal 6 and 7.1.0 both accept it (a record-level `registrationId`). Done 2026-12-08: it is migrated on load as libsignal does.
    - How 7.0.2 handles a row it can't parse has not been read.
 3. **Gaps SHORTCOMINGS already lists:**
    - side tasks outside the panic supervisor;
