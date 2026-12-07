@@ -81,6 +81,7 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 - Privacy tokens are pruned once a day when coming online, as upstream does, but the index of tracked JIDs is written with each token rather than on a debounce timer.
 - Signed-prekey rotation and the key-bundle digest check have mock-server tests only (upstream never calls rotation itself).
 - Concurrent external credential writers during an active connection are not supported.
+- Sender keys written by Baileys 6.17 (a plain JSON array instead of a Buffer, with each skipped message key serialized as `{}`) are imported and used: the array is kept as the record's JSON, and the empty entries are dropped. Upstream 7.0.2 fails on such a row at the first group message; 7.1 reads it and keeps the empty entries, which never match. Covered by upstream's migration matrix (`tests/upstream_migration.rs`).
 - Rotating the signed pre-key discards the previous one, as upstream does; there is no signed-prekey history.
 - A pre-key message's identity key is stored in the same transaction as its decrypt, so a failed decrypt leaves the old identity and session in place. Upstream 7.0.2 saves the identity before decrypting, and keeps it when the decrypt fails. Upstream 7.1.0 makes the same change as here (#2573).
 - A chain keeps at most 2000 skipped message keys; past that, the oldest are dropped. Upstream 7.0.2 (libsignal 6) only refuses a jump of more than 2000 messages and lets a chain gather any number of keys. Upstream 7.1.0 also keeps 2000, or up to 4000 for a chain it imported with more.
@@ -170,5 +171,7 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 
 ## Test coverage gaps
 
+- `tests/upstream_migration.rs` ports upstream's migration matrix (v7.1.1) over the auth folders of 19 releases, 6.7.24 to 7.0.2: import, stored ids, pending messages, both conversations, sender keys and PN-LID resolution. Its app-state check (a pending patch verified with the stored LTHash) and its creds round trip are not ported.
+- `scripts/oracle-check.sh <upstream>` regenerates every fixture against an upstream checkout. At v7.0.2 all fixtures match except four with known causes (listed in the script). Against 7.1.x, 19 generators need updating for moved upstream code, and most generators load libsignal from `.cache/fixture-tools`, not from the tag.
 - In the handler fixtures (`notification-handlers.json`) upstream's session refresh, pre-key upload and token issuance are stubs; the replay compares them with the requests the port puts on the wire, and always fails the key-bundle request, so a successful refresh is covered only by the session tests.
 - Fixture generators depend on Node's experimental `stripTypeScriptTypes` and on slicing upstream sources by text markers, so they are tied to upstream commit `0af2386292`.

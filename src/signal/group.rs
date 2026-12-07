@@ -32,8 +32,17 @@ struct State {
     sender_key_id: u32,
     sender_chain_key: Chain,
     sender_signing_key: SigningKey,
-    #[serde(default)]
+    #[serde(default, deserialize_with = "message_keys")]
     sender_message_keys: Vec<Chain>,
+}
+/// Baileys 6.17 serialized each skipped key as `{}`, losing it. Upstream keeps
+/// such entries, which can never match an iteration; they are dropped here.
+fn message_keys<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Vec<Chain>, D::Error> {
+    Vec::<serde_json::Value>::deserialize(d)?
+        .into_iter()
+        .filter(|key| key.as_object().is_none_or(|key| !key.is_empty()))
+        .map(|key| serde_json::from_value(key).map_err(serde::de::Error::custom))
+        .collect()
 }
 /// JSON/BufferJSON compatible with Baileys' SenderKeyRecord, rather than the
 /// unused protobuf record type. Secret material is redacted and zeroized on drop.

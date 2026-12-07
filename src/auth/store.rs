@@ -143,6 +143,14 @@ impl KeyValue {
         category: KeyCategory,
         value: serde_json::Value,
     ) -> Result<Self, Error> {
+        // Baileys 6.17 wrote a sender key as its record's JSON array rather than
+        // as a Buffer of that JSON; 7.1 reads both. Keep the JSON text as the bytes.
+        let value = match (category, value) {
+            (KeyCategory::SenderKey, value @ serde_json::Value::Array(_)) => {
+                serde_json::json!({"type":"Buffer","data":base64::Engine::encode(&base64::engine::general_purpose::STANDARD, serde_json::to_vec(&value)?)})
+            }
+            (_, value) => value,
+        };
         let tagged = serde_json::json!({"category":category.as_str(),"value":value});
         Ok(serde_json::from_value(tagged)?)
     }
