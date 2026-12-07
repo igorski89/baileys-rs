@@ -7,14 +7,14 @@ Started 2026-12-06, when the user held the 7.1.0 port; on 2026-12-07 the port-ea
 The user approved porting the "port early" list in our own structure (contract: behaviour on the wire, for callers and in the stored state). Done:
 - 3.2 `abc58ab`, 3.7 `94bfa24`, 2.5 `0beb677`, 4.1+4.2 `74c26d5`, 4.4+3.9 `7fac1ca`: pushed to master.
 - 4.9 `33a6286`: on branch `media-conn-host`, not on master. It changes live history and app-state downloads and is not verified live.
-- 4.9 checked live on a test account (2026-12-07): `media_conn` arrives before the connection opens, and the socket's host becomes the first one listed (a regional CDN host; `mmg.whatsapp.net` is listed last). A download through it is not yet observed. The branch is rebased onto master.
-- 3.11 (`68539f6`): the top-level `skippedMessageKeyLimit` that 7.1.0 writes is accepted and kept. Still open: a row with more than 2000 keys in one chain is rejected. Such rows can come from 7.0.2 too, since libsignal 6 has no per-chain cap. Trimming them on load is waiting on the user's decision.
+- 4.9 checked live on a test account (2026-12-07): `media_conn` arrives before the connection opens, and the socket's host becomes the first one listed (a regional CDN host; `mmg.whatsapp.net` is listed last). A photo received on 2026-12-07 was served by both that host and `mmg.whatsapp.net` (range request); a history or app-state download through it is not yet observed. Upstream 7.1.0 has no fallback to `mmg` either. The branch is rebased onto master.
+- 3.11 (`68539f6`): the top-level `skippedMessageKeyLimit` that 7.1.0 writes is accepted and kept. A row with more than 2000 keys in one chain (possible from 7.0.2 too, since libsignal 6 has no per-chain cap) is trimmed to 2000 on load (`f642936`); 7.1.0 keeps up to 4000 instead.
 - SHORTCOMINGS lines for 3.4, 3.11, 3.3 and 3.8: in `68539f6`.
 - 4.5 reported upstream with a reproducing test: WhiskeySockets/Baileys#3009. Still present on master `4d982a96cb` and in v7.1.1.
-- 1.6: no poll created on a phone appears in old logs, so a live check with a poll from the test phone is pending.
+- 1.6 checked live (2026-12-07): a poll created on the test phone reached the companion with no `messageContextInfo` on the inner message, so its secret was dropped. Ported from master's `cf1b1ed`; master has not changed the unwrap since. A vote on such a poll through the connector is not yet verified live.
 - v7.1.1 has been released since; not triaged.
 
-Not started: 1.3+3.12, 1.6, and the "bigger" tier.
+Not started: 1.3+3.12 and the "bigger" tier.
 
 ## Summary (2026-12-06, before porting)
 

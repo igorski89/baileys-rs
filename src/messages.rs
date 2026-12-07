@@ -481,6 +481,59 @@ impl Decryptor for SignalDecryptor {
 
 /// Upstream's SENDER_KEY_GROUP_ID: a group (`123-456@g.us`, `120363...@g.us`)
 /// or broadcast (`status@broadcast`, `123@broadcast`) JID.
+/// Unwraps a message our phone sent (`deviceSentMessage`). The phone puts the
+/// message-level context, and with it the poll's `messageSecret`, on the
+/// wrapper, so it is merged into the inner message: the inner message's own
+/// fields win, and an empty inner `threadId` keeps the outer one. Upstream
+/// master `cf1b1ed` (after 7.1.0); 7.0.2 dropped the outer context.
+pub fn unwrap_device_sent_message(mut message: proto::Message) -> proto::Message {
+    let Some(mut inner) = message
+        .device_sent_message
+        .as_mut()
+        .and_then(|d| d.message.take())
+        .map(|inner| *inner)
+    else {
+        return message;
+    };
+    let Some(outer) = message.message_context_info.take() else {
+        return inner;
+    };
+    let Some(own) = inner.message_context_info.take() else {
+        inner.message_context_info = Some(outer);
+        return inner;
+    };
+    inner.message_context_info = Some(proto::MessageContextInfo {
+        device_list_metadata: own.device_list_metadata.or(outer.device_list_metadata),
+        device_list_metadata_version: own
+            .device_list_metadata_version
+            .or(outer.device_list_metadata_version),
+        message_secret: own.message_secret.or(outer.message_secret),
+        padding_bytes: own.padding_bytes.or(outer.padding_bytes),
+        message_add_on_duration_in_secs: own
+            .message_add_on_duration_in_secs
+            .or(outer.message_add_on_duration_in_secs),
+        bot_message_secret: own.bot_message_secret.or(outer.bot_message_secret),
+        bot_metadata: own.bot_metadata.or(outer.bot_metadata),
+        reporting_token_version: own
+            .reporting_token_version
+            .or(outer.reporting_token_version),
+        message_add_on_expiry_type: own
+            .message_add_on_expiry_type
+            .or(outer.message_add_on_expiry_type),
+        message_association: own.message_association.or(outer.message_association),
+        capi_created_group: own.capi_created_group.or(outer.capi_created_group),
+        support_payload: own.support_payload.or(outer.support_payload),
+        limit_sharing: own.limit_sharing.or(outer.limit_sharing),
+        limit_sharing_v2: own.limit_sharing_v2.or(outer.limit_sharing_v2),
+        thread_id: if own.thread_id.is_empty() {
+            outer.thread_id
+        } else {
+            own.thread_id
+        },
+        weblink_render_config: own.weblink_render_config.or(outer.weblink_render_config),
+    });
+    inner
+}
 pub fn is_sender_key_group_id(id: &str) -> bool {
     let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
     if let Some(user) = id.strip_suffix("@g.us") {
@@ -588,14 +641,7 @@ pub fn decrypt_node(
                 unpad(&buffer)?
             };
             raw.push(payload.to_vec());
-            let mut message = proto::Message::decode(payload)?;
-            if let Some(inner) = message
-                .device_sent_message
-                .as_mut()
-                .and_then(|d| d.message.take())
-            {
-                message = *inner;
-            }
+            let message = unwrap_device_sent_message(proto::Message::decode(payload)?);
             if let Some(distribution) = &message.sender_key_distribution_message
                 && let Err(error) = repository.process_distribution(&envelope.author, distribution)
             {

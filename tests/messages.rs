@@ -491,3 +491,91 @@ fn sender_key_group_ids_must_be_group_or_broadcast_jids() {
         assert!(!is_sender_key_group_id(id), "{id}");
     }
 }
+#[test]
+fn unwrapping_our_phones_message_keeps_the_wrapper_context() {
+    // A poll created on our phone, seen live on 2026-12-07: the inner message
+    // has no messageContextInfo, so the poll secret can only be on the wrapper.
+    let wrap = |inner: proto::Message, outer: proto::MessageContextInfo| proto::Message {
+        device_sent_message: Some(Box::new(proto::message::DeviceSentMessage {
+            destination_jid: Some("100@s.whatsapp.net".into()),
+            message: Some(Box::new(inner)),
+            phash: None,
+        })),
+        message_context_info: Some(outer),
+        ..Default::default()
+    };
+    let poll = proto::Message {
+        poll_creation_message_v3: Some(Box::new(proto::message::PollCreationMessage {
+            name: Some("Parity test".into()),
+            selectable_options_count: Some(1),
+            ..Default::default()
+        })),
+        ..Default::default()
+    };
+    let secret = vec![7u8; 32];
+    let thread = proto::ThreadId {
+        thread_type: Some(1),
+        thread_key: None,
+    };
+    let unwrapped = messages::unwrap_device_sent_message(wrap(
+        poll.clone(),
+        proto::MessageContextInfo {
+            message_secret: Some(secret.clone()),
+            thread_id: vec![thread.clone()],
+            ..Default::default()
+        },
+    ));
+    assert!(unwrapped.device_sent_message.is_none());
+    assert_eq!(
+        unwrapped
+            .poll_creation_message_v3
+            .as_ref()
+            .unwrap()
+            .name
+            .as_deref(),
+        Some("Parity test")
+    );
+    let context = unwrapped.message_context_info.unwrap();
+    assert_eq!(context.message_secret, Some(secret.clone()));
+    assert_eq!(context.thread_id, vec![thread.clone()]);
+
+    // The inner message's own fields win; the rest come from the wrapper
+    // (upstream's cf1b1ed test).
+    let mut inner = poll.clone();
+    inner.message_context_info = Some(proto::MessageContextInfo {
+        message_secret: Some(vec![1u8; 32]),
+        support_payload: Some("inner".into()),
+        capi_created_group: Some(false),
+        ..Default::default()
+    });
+    let context = messages::unwrap_device_sent_message(wrap(
+        inner,
+        proto::MessageContextInfo {
+            message_secret: Some(secret.clone()),
+            support_payload: Some("outer".into()),
+            capi_created_group: Some(true),
+            reporting_token_version: Some(1),
+            thread_id: vec![thread.clone()],
+            ..Default::default()
+        },
+    ))
+    .message_context_info
+    .unwrap();
+    assert_eq!(context.message_secret, Some(vec![1u8; 32]));
+    assert_eq!(context.support_payload.as_deref(), Some("inner"));
+    assert_eq!(context.capi_created_group, Some(false));
+    assert_eq!(context.reporting_token_version, Some(1));
+    assert_eq!(context.thread_id, vec![thread]);
+
+    // Without a wrapper context the inner message is returned unchanged, and a
+    // message that isn't wrapped is left alone.
+    let bare = proto::Message {
+        device_sent_message: Some(Box::new(proto::message::DeviceSentMessage {
+            message: Some(Box::new(poll.clone())),
+            ..Default::default()
+        })),
+        ..Default::default()
+    };
+    assert_eq!(messages::unwrap_device_sent_message(bare), poll);
+    assert_eq!(messages::unwrap_device_sent_message(poll.clone()), poll);
+}
