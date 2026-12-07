@@ -185,16 +185,13 @@ fn mutated_session_rows_never_panic() {
         Value::Object(Default::default()),
     ];
     fn leaves(value: &Value, path: &mut Vec<String>, out: &mut Vec<Vec<String>>) {
-        match value {
-            Value::Object(map) => {
-                for (k, v) in map {
-                    path.push(k.clone());
-                    out.push(path.clone());
-                    leaves(v, path, out);
-                    path.pop();
-                }
+        if let Value::Object(map) = value {
+            for (k, v) in map {
+                path.push(k.clone());
+                out.push(path.clone());
+                leaves(v, path, out);
+                path.pop();
             }
-            _ => {}
         }
     }
     for row in &rows {
