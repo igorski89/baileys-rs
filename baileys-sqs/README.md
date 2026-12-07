@@ -32,6 +32,7 @@ A plain `cargo test` at the root tests the library and the connector together.
 | `index.ts` | `baileys-sqs` | The connector |
 | `listener.ts` | `listener` | Renders QR codes and pretty-prints OUTPUT_QUEUE |
 | `sender.ts` | `sender` | Queues `send_text` commands from the command line |
+| — | `smoke` | Rust-only. Smoke test through the queues: a text, a poll and a vote to `SMOKE_TO`, checking acks and delivery. **Deletes what it reads from OUTPUT_QUEUE**; use a test broker only |
 
 ## Configuration
 
