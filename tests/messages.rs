@@ -594,3 +594,106 @@ fn unwrapping_our_phones_message_keeps_the_wrapper_context() {
     assert_eq!(messages::unwrap_device_sent_message(bare), poll);
     assert_eq!(messages::unwrap_device_sent_message(poll.clone()), poll);
 }
+
+fn bundle_to(creds: &Credentials, pre_key: u32) -> direct::Bundle {
+    direct::Bundle {
+        registration_id: creds.registration_id.into(),
+        identity: crypto::signal_public_key(&creds.signed_identity_key.public)
+            .unwrap()
+            .to_vec(),
+        signed: direct::PublicPreKey {
+            id: 5,
+            public: crypto::signal_public_key(&creds.signed_pre_key.key_pair.public)
+                .unwrap()
+                .to_vec(),
+        },
+        signature: creds.signed_pre_key.signature.clone(),
+        pre_key: Some(direct::PublicPreKey {
+            id: pre_key,
+            public: crypto::signal_public_key(&crypto::KeyPair::from_private([22; 32]).public)
+                .unwrap()
+                .to_vec(),
+        }),
+    }
+}
+
+#[test]
+fn a_failed_part_of_a_stanza_undoes_only_its_own_writes() {
+    // One stanza, two parts from the same author: a good pkmsg, then a pkmsg
+    // from another identity for a pre-key bob never had. The second part
+    // stores the new identity before it fails; that write must be undone,
+    // while the first part's session and pre-key use stay committed.
+    let (a, ac) = credentials(10, 11, 12);
+    let (c, _) = credentials(30, 31, 32);
+    let (b, bc) = credentials(20, 21, 22);
+    let alice = direct::Repository::new(a);
+    alice
+        .inject_session("200:1@s.whatsapp.net", &bundle_to(&bc, 7))
+        .unwrap();
+    let impostor = direct::Repository::new(c);
+    impostor
+        .inject_session("200:1@s.whatsapp.net", &bundle_to(&bc, 99))
+        .unwrap();
+    let message = proto::Message {
+        conversation: Some("first part".into()),
+        ..Default::default()
+    };
+    let good = alice
+        .encrypt("200:1@s.whatsapp.net", &messages::encode(&message).unwrap())
+        .unwrap();
+    let bad = impostor
+        .encrypt("200:1@s.whatsapp.net", &messages::encode(&message).unwrap())
+        .unwrap();
+    let mut node = message_node("100:1@s.whatsapp.net", None, "pkmsg", good.ciphertext);
+    let Some(NodeContent::Children(children)) = &mut node.content else {
+        unreachable!()
+    };
+    children.push(
+        BinaryNode::new("enc")
+            .attr("type", "pkmsg")
+            .with_content(NodeContent::Bytes(bad.ciphertext)),
+    );
+    let bob = SignalDecryptor::new(b.clone());
+    let result = messages::decrypt_node(&node, "200@s.whatsapp.net", "800@lid", &bob).unwrap();
+    assert_eq!(result.envelope.message.message, Some(message));
+    assert_eq!(
+        result.envelope.message.message_stub_type,
+        Some(proto::web_message_info::StubType::Ciphertext as i32)
+    );
+    // The first part used pre-key 7.
+    assert!(
+        b.get(KeyCategory::PreKey, &["7".into()])
+            .unwrap()
+            .is_empty()
+    );
+    // The identity is still alice's.
+    let identity = b
+        .get(KeyCategory::IdentityKey, &["100.1".into()])
+        .unwrap()
+        .remove("100.1");
+    let Some(KeyValue::IdentityKey(identity)) = identity else {
+        panic!("no identity stored: {identity:?}")
+    };
+    assert_eq!(
+        identity,
+        crypto::signal_public_key(&ac.signed_identity_key.public)
+            .unwrap()
+            .to_vec()
+    );
+    // And alice's session goes on.
+    let next = proto::Message {
+        conversation: Some("next".into()),
+        ..Default::default()
+    };
+    let enc = alice
+        .encrypt("200:1@s.whatsapp.net", &messages::encode(&next).unwrap())
+        .unwrap();
+    let kind = if enc.kind == direct::MessageType::PreKey {
+        "pkmsg"
+    } else {
+        "msg"
+    };
+    let node = message_node("100:1@s.whatsapp.net", None, kind, enc.ciphertext);
+    let result = messages::decrypt_node(&node, "200@s.whatsapp.net", "800@lid", &bob).unwrap();
+    assert_eq!(result.envelope.message.message, Some(next));
+}

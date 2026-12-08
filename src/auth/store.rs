@@ -537,6 +537,33 @@ impl AuthTransaction<'_> {
         }
         Ok(())
     }
+    /// Runs `work` under a savepoint. If it fails, its writes are undone (as a
+    /// failed transaction would be) and the rest of this transaction goes on.
+    pub fn savepoint<T, E: From<Error> + std::fmt::Debug>(
+        &mut self,
+        work: impl FnOnce(&mut Self) -> Result<T, E>,
+    ) -> Result<T, E> {
+        self.sql
+            .execute_batch("SAVEPOINT part")
+            .map_err(|e| E::from(e.into()))?;
+        let cache = self.cache.clone();
+        match work(self) {
+            Ok(value) => {
+                self.sql
+                    .execute_batch("RELEASE part")
+                    .map_err(|e| E::from(e.into()))?;
+                Ok(value)
+            }
+            Err(error) => {
+                tracing::error!(?error, "transaction failed, rolling back");
+                self.sql
+                    .execute_batch("ROLLBACK TO part; RELEASE part")
+                    .map_err(|e| E::from(e.into()))?;
+                self.cache = cache;
+                Err(error)
+            }
+        }
+    }
     /// Nested work shares this transaction, matching upstream's reused context.
     pub fn transaction<T>(
         &mut self,

@@ -792,6 +792,9 @@ impl Repository {
         self.migrations = super::migration::Cache::new(config);
         self
     }
+    pub(crate) fn store(&self) -> &SqliteAuthStore {
+        &self.store
+    }
     pub fn lid_mapping(&self) -> &mapping::Store {
         &self.mappings
     }
@@ -861,57 +864,69 @@ impl Repository {
     ) -> Result<Vec<u8>, Error> {
         let id = self.address(jid)?;
         self.store.transaction_with_error(|tx| {
-            let creds = tx.load_credentials()?;
-            let mut record = load_record(tx, &id)?;
-            let mut consume = None;
-            let mut pre_key = None;
-            if kind == MessageType::PreKey {
-                check_wire(wire)?;
-                let message = proto::PreKeySignalMessage::decode(&wire[1..])?;
-                let identity = public(message.identity_key.as_deref().ok_or(Error::Invalid)?)?;
-                let existing = tx.get(KeyCategory::IdentityKey, std::slice::from_ref(&id))?;
-                if let Some(KeyValue::IdentityKey(old)) = existing.get(&id)
-                    && *old != identity
-                {
-                    record = Record::default();
-                }
-                if !matches!(existing.get(&id), Some(KeyValue::IdentityKey(old)) if *old == identity)
-                {
-                    tracing::info!(
-                        jid,
-                        addr = %id,
-                        "identity key changed or new contact, session will be re-established"
-                    );
-                }
-                tx.set(&[KeyMutation::put(&id, KeyValue::IdentityKey(identity))])?;
-                let base = message.base_key.as_deref().ok_or(Error::Invalid)?;
-                if !record
-                    .sessions
-                    .contains_key(&STANDARD.encode(public(base)?))
-                    && let Some(pre_id) = message.pre_key_id
-                {
-                    let mut keys = tx.get(KeyCategory::PreKey, &[pre_id.to_string()])?;
-                    let Some(KeyValue::PreKey(key)) = keys.remove(&pre_id.to_string()) else {
-                        return Err(Error::MissingPreKey);
-                    };
-                    pre_key = Some(key);
-                    consume = Some(pre_id);
-                }
-            }
-            let plaintext = record.decrypt_with_rng(
-                &creds.signed_identity_key,
-                &creds.signed_pre_key.key_pair,
-                pre_key.as_ref(),
-                kind,
-                wire,
-                generate,
-            )?;
-            save_record(tx, &id, &record)?;
-            if let Some(pre_id) = consume {
-                tx.set(&[KeyMutation::delete(KeyCategory::PreKey, pre_id.to_string())])?;
-            }
-            Ok(plaintext)
+            Self::decrypt_in_transaction(tx, jid, &id, kind, wire, generate)
         })
+    }
+    /// [`Self::decrypt_with_rng`] inside a caller's transaction, for the stored
+    /// session `id` of `jid` (from [`Self::address`]).
+    pub(crate) fn decrypt_in_transaction(
+        tx: &mut AuthTransaction<'_>,
+        jid: &str,
+        id: &str,
+        kind: MessageType,
+        wire: &[u8],
+        generate: impl FnMut() -> Result<KeyPair, crypto::Error>,
+    ) -> Result<Vec<u8>, Error> {
+        let id = id.to_owned();
+        let creds = tx.load_credentials()?;
+        let mut record = load_record(tx, &id)?;
+        let mut consume = None;
+        let mut pre_key = None;
+        if kind == MessageType::PreKey {
+            check_wire(wire)?;
+            let message = proto::PreKeySignalMessage::decode(&wire[1..])?;
+            let identity = public(message.identity_key.as_deref().ok_or(Error::Invalid)?)?;
+            let existing = tx.get(KeyCategory::IdentityKey, std::slice::from_ref(&id))?;
+            if let Some(KeyValue::IdentityKey(old)) = existing.get(&id)
+                && *old != identity
+            {
+                record = Record::default();
+            }
+            if !matches!(existing.get(&id), Some(KeyValue::IdentityKey(old)) if *old == identity) {
+                tracing::info!(
+                    jid,
+                    addr = %id,
+                    "identity key changed or new contact, session will be re-established"
+                );
+            }
+            tx.set(&[KeyMutation::put(&id, KeyValue::IdentityKey(identity))])?;
+            let base = message.base_key.as_deref().ok_or(Error::Invalid)?;
+            if !record
+                .sessions
+                .contains_key(&STANDARD.encode(public(base)?))
+                && let Some(pre_id) = message.pre_key_id
+            {
+                let mut keys = tx.get(KeyCategory::PreKey, &[pre_id.to_string()])?;
+                let Some(KeyValue::PreKey(key)) = keys.remove(&pre_id.to_string()) else {
+                    return Err(Error::MissingPreKey);
+                };
+                pre_key = Some(key);
+                consume = Some(pre_id);
+            }
+        }
+        let plaintext = record.decrypt_with_rng(
+            &creds.signed_identity_key,
+            &creds.signed_pre_key.key_pair,
+            pre_key.as_ref(),
+            kind,
+            wire,
+            generate,
+        )?;
+        save_record(tx, &id, &record)?;
+        if let Some(pre_id) = consume {
+            tx.set(&[KeyMutation::delete(KeyCategory::PreKey, pre_id.to_string())])?;
+        }
+        Ok(plaintext)
     }
     pub fn session_info(&self, jid: &str) -> Result<Option<(Vec<u8>, u32)>, Error> {
         let id = self.address(jid)?;

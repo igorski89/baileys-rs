@@ -384,6 +384,162 @@ pub trait Decryptor {
         author: &str,
         distribution: &proto::message::SenderKeyDistributionMessage,
     ) -> Result<(), Error>;
+    /// Runs the decrypts of one stanza from `author`. [`SignalDecryptor`] runs
+    /// them in one store transaction, each part under its own savepoint, so a
+    /// stanza's parts are committed together or not at all. The default calls
+    /// the methods above one by one.
+    fn stanza(
+        &self,
+        author: &str,
+        work: &mut dyn FnMut(&mut dyn StanzaDecryptor) -> Result<(), Error>,
+    ) -> Result<(), Error> {
+        let _ = author;
+        work(&mut PerCall(self))
+    }
+}
+/// The decrypt operations available while one stanza is decrypted (see
+/// [`Decryptor::stanza`]).
+pub trait StanzaDecryptor {
+    fn decrypt_direct(
+        &mut self,
+        author: &str,
+        kind: signal::direct::MessageType,
+        ciphertext: &[u8],
+    ) -> Result<Vec<u8>, Error>;
+    fn decrypt_group(
+        &mut self,
+        sender: &str,
+        author: &str,
+        ciphertext: &[u8],
+    ) -> Result<Vec<u8>, Error>;
+    fn process_distribution(
+        &mut self,
+        author: &str,
+        distribution: &proto::message::SenderKeyDistributionMessage,
+    ) -> Result<(), Error>;
+}
+struct PerCall<'a, D: ?Sized>(&'a D);
+impl<D: Decryptor + ?Sized> StanzaDecryptor for PerCall<'_, D> {
+    fn decrypt_direct(
+        &mut self,
+        author: &str,
+        kind: signal::direct::MessageType,
+        ciphertext: &[u8],
+    ) -> Result<Vec<u8>, Error> {
+        self.0.decrypt_direct(author, kind, ciphertext)
+    }
+    fn decrypt_group(
+        &mut self,
+        sender: &str,
+        author: &str,
+        ciphertext: &[u8],
+    ) -> Result<Vec<u8>, Error> {
+        self.0.decrypt_group(sender, author, ciphertext)
+    }
+    fn process_distribution(
+        &mut self,
+        author: &str,
+        distribution: &proto::message::SenderKeyDistributionMessage,
+    ) -> Result<(), Error> {
+        self.0.process_distribution(author, distribution)
+    }
+}
+/// [`SignalDecryptor`]'s stanza: every operation runs in `tx`.
+struct SignalStanza<'a, 't> {
+    tx: &'a mut crate::auth::AuthTransaction<'t>,
+    author: &'a str,
+    /// The author's session address, resolved before the transaction (the
+    /// mapping lookup takes the store's lock).
+    address: Result<String, signal::Error>,
+}
+impl SignalStanza<'_, '_> {
+    fn address(&mut self, author: &str) -> Result<String, Error> {
+        if author != self.author {
+            return Err(Error::Envelope("stanza author mismatch"));
+        }
+        match &self.address {
+            Ok(address) => Ok(address.clone()),
+            Err(_) => Err(
+                std::mem::replace(&mut self.address, Err(signal::Error::Address))
+                    .unwrap_err()
+                    .into(),
+            ),
+        }
+    }
+}
+impl StanzaDecryptor for SignalStanza<'_, '_> {
+    fn decrypt_direct(
+        &mut self,
+        author: &str,
+        kind: signal::direct::MessageType,
+        ciphertext: &[u8],
+    ) -> Result<Vec<u8>, Error> {
+        let address = self.address(author)?;
+        Ok(self.tx.savepoint(|tx| {
+            signal::direct::Repository::decrypt_in_transaction(
+                tx,
+                author,
+                &address,
+                kind,
+                ciphertext,
+                crate::crypto::KeyPair::generate,
+            )
+        })?)
+    }
+    fn decrypt_group(
+        &mut self,
+        sender: &str,
+        author: &str,
+        ciphertext: &[u8],
+    ) -> Result<Vec<u8>, Error> {
+        let name = signal::SenderKeyName::new(sender, author)?;
+        Ok(self
+            .tx
+            .savepoint(|tx| signal::group::decrypt_in_transaction(tx, &name, ciphertext))?)
+    }
+    fn process_distribution(
+        &mut self,
+        author: &str,
+        distribution: &proto::message::SenderKeyDistributionMessage,
+    ) -> Result<(), Error> {
+        let (name, bytes) = distribution_target(author, distribution)?;
+        Ok(self
+            .tx
+            .savepoint(|tx| signal::group::process_distribution_in_transaction(tx, &name, bytes))?)
+    }
+}
+#[derive(Debug)]
+enum StanzaError {
+    Store(crate::auth::Error),
+    Work(Error),
+}
+impl From<crate::auth::Error> for StanzaError {
+    fn from(error: crate::auth::Error) -> Self {
+        Self::Store(error)
+    }
+}
+/// The sender key a distribution message is for, and its bytes.
+fn distribution_target<'a>(
+    author: &str,
+    distribution: &'a proto::message::SenderKeyDistributionMessage,
+) -> Result<(signal::SenderKeyName, &'a [u8]), Error> {
+    let group = distribution
+        .group_id
+        .as_deref()
+        .ok_or(Error::Envelope("missing distribution group"))?;
+    // Upstream 7.0.2 (GHSA-6v5f-rv4q-qmqr): the group id comes from the
+    // sender and becomes part of a key store id, so only well-formed group
+    // and broadcast JIDs are accepted.
+    if !is_sender_key_group_id(group) {
+        return Err(Error::Envelope(
+            "Invalid group ID in sender key distribution message",
+        ));
+    }
+    let bytes = distribution
+        .axolotl_sender_key_distribution_message
+        .as_deref()
+        .ok_or(Error::Envelope("missing distribution bytes"))?;
+    Ok((signal::SenderKeyName::new(group, author)?, bytes))
 }
 
 /// Learns PN/LID envelope mappings and migrates device-list-backed open sessions.
@@ -457,25 +613,29 @@ impl Decryptor for SignalDecryptor {
         author: &str,
         distribution: &proto::message::SenderKeyDistributionMessage,
     ) -> Result<(), Error> {
-        let group = distribution
-            .group_id
-            .as_deref()
-            .ok_or(Error::Envelope("missing distribution group"))?;
-        // Upstream 7.0.2 (GHSA-6v5f-rv4q-qmqr): the group id comes from the
-        // sender and becomes part of a key store id, so only well-formed group
-        // and broadcast JIDs are accepted.
-        if !is_sender_key_group_id(group) {
-            return Err(Error::Envelope(
-                "Invalid group ID in sender key distribution message",
-            ));
-        }
-        let bytes = distribution
-            .axolotl_sender_key_distribution_message
-            .as_deref()
-            .ok_or(Error::Envelope("missing distribution bytes"))?;
-        Ok(self
-            .group
-            .process_distribution(&signal::SenderKeyName::new(group, author)?, bytes)?)
+        let (name, bytes) = distribution_target(author, distribution)?;
+        Ok(self.group.process_distribution(&name, bytes)?)
+    }
+    fn stanza(
+        &self,
+        author: &str,
+        work: &mut dyn FnMut(&mut dyn StanzaDecryptor) -> Result<(), Error>,
+    ) -> Result<(), Error> {
+        let address = self.direct.address(author);
+        self.direct
+            .store()
+            .transaction_with_error(|tx| {
+                work(&mut SignalStanza {
+                    tx,
+                    author,
+                    address,
+                })
+                .map_err(StanzaError::Work)
+            })
+            .map_err(|error| match error {
+                StanzaError::Store(error) => Error::Signal(error.into()),
+                StanzaError::Work(error) => error,
+            })
     }
 }
 
@@ -578,123 +738,137 @@ pub fn decrypt_node(
     let mut distribution_errors = Vec::new();
     let mut mapping_errors = Vec::new();
     let mut raw = Vec::new();
+    // Mappings and session migrations first: they commit on their own, and
+    // the author's session address depends on them.
     for child in node.all_children() {
-        if child.tag == "unavailable" && child.attrs.get("type").is_some_and(|s| s == "view_once") {
-            envelope.key_metadata.is_view_once = true;
-        }
-        if child.tag == "enc"
-            && let Some(count) = truthy_attr(child, "count")
+        if matches!(child.content, Some(NodeContent::Bytes(_)))
+            && (child.tag == "enc" || child.tag == "plaintext")
         {
-            envelope.retry_count = Some(
-                count
-                    .parse()
-                    .map_err(|_| Error::Envelope("invalid retry count"))?,
-            );
-        }
-        let Some(NodeContent::Bytes(bytes)) = &child.content else {
-            continue;
-        };
-        if child.tag == "verified_name" {
-            let certificate = proto::VerifiedNameCertificate::decode(bytes.as_slice())?;
-            let details = certificate
-                .details
-                .ok_or(Error::Envelope("missing verified name details"))?;
-            envelope.message.verified_biz_name =
-                proto::verified_name_certificate::Details::decode(details.as_slice())?
-                    .verified_name;
-        }
-        if child.tag != "enc" && child.tag != "plaintext" {
-            continue;
-        }
-        decryptables += 1;
-        mapping_errors.extend(repository.prepare_envelope(
-            node,
-            &envelope.author,
-            child.tag != "plaintext",
-        )?);
-        let result = (|| {
-            let plaintext = child.tag == "plaintext"
-                || child.attrs.get("type").is_some_and(|s| s == "plaintext");
-            let buffer = if plaintext {
-                bytes.clone()
-            } else {
-                match child.attrs.get("type").map(String::as_str) {
-                    Some("skmsg") => {
-                        repository.decrypt_group(&envelope.sender, &envelope.author, bytes)?
-                    }
-                    Some("pkmsg") => repository.decrypt_direct(
-                        &envelope.author,
-                        signal::direct::MessageType::PreKey,
-                        bytes,
-                    )?,
-                    Some("msg") => repository.decrypt_direct(
-                        &envelope.author,
-                        signal::direct::MessageType::Signal,
-                        bytes,
-                    )?,
-                    _ => return Err(Error::EncryptionType),
-                }
-            };
-            let payload = if plaintext {
-                buffer.as_slice()
-            } else {
-                unpad(&buffer)?
-            };
-            raw.push(payload.to_vec());
-            let message = unwrap_device_sent_message(proto::Message::decode(payload)?);
-            if let Some(distribution) = &message.sender_key_distribution_message
-                && let Err(error) = repository.process_distribution(&envelope.author, distribution)
-            {
-                distribution_errors.push(error);
-            }
-            if let Some(existing) = &mut envelope.message.message {
-                merge_message(existing, message);
-            } else {
-                envelope.message.message = Some(message);
-            }
-            Ok::<_, Error>(())
-        })();
-        if let Err(error) = result {
-            let kind = match child.attrs.get("type").map(String::as_str) {
-                _ if child.tag == "plaintext" => "plaintext",
-                Some("pkmsg") => "pkmsg",
-                Some("msg") => "msg",
-                Some("skmsg") => "skmsg",
-                Some("plaintext") => "plaintext",
-                _ => "other",
-            };
-            crate::metrics::count("baileys_decrypt_failures_total", &[("type", kind)]);
-            let message_type = if child.tag == "plaintext" {
-                Some("plaintext")
-            } else {
-                child.attrs.get("type").map(String::as_str)
-            };
-            // libsignal's "No session record" is a direct-session lookup miss.
-            let is_session_record_error = matches!(kind, "pkmsg" | "msg")
-                && matches!(error, Error::Signal(signal::Error::NoSession));
-            tracing::error!(
-                ?error,
-                key = ?envelope.message.key,
-                message_type,
-                sender = %envelope.sender,
-                author = %envelope.author,
-                is_session_record_error,
-                "failed to decrypt message"
-            );
-            // libsignal's MessageCounterError for a used direct message key has
-            // this text, so a redelivered stanza is nacked and dropped rather than
-            // answered with a retry receipt (a group's old counter is retried).
-            let used_key = matches!(kind, "pkmsg" | "msg")
-                && matches!(error, Error::Signal(signal::Error::Replay));
-            let reason = if used_key || matches!(error, Error::Signal(signal::Error::MissingPreKey))
-            {
-                incoming::MISSING_KEYS.into()
-            } else {
-                error.to_string()
-            };
-            ciphertext_stub(&mut envelope, reason);
+            mapping_errors.extend(repository.prepare_envelope(
+                node,
+                &envelope.author,
+                child.tag != "plaintext",
+            )?);
         }
     }
+    let author = envelope.author.clone();
+    repository.stanza(&author, &mut |stanza| {
+        for child in node.all_children() {
+            if child.tag == "unavailable"
+                && child.attrs.get("type").is_some_and(|s| s == "view_once")
+            {
+                envelope.key_metadata.is_view_once = true;
+            }
+            if child.tag == "enc"
+                && let Some(count) = truthy_attr(child, "count")
+            {
+                envelope.retry_count = Some(
+                    count
+                        .parse()
+                        .map_err(|_| Error::Envelope("invalid retry count"))?,
+                );
+            }
+            let Some(NodeContent::Bytes(bytes)) = &child.content else {
+                continue;
+            };
+            if child.tag == "verified_name" {
+                let certificate = proto::VerifiedNameCertificate::decode(bytes.as_slice())?;
+                let details = certificate
+                    .details
+                    .ok_or(Error::Envelope("missing verified name details"))?;
+                envelope.message.verified_biz_name =
+                    proto::verified_name_certificate::Details::decode(details.as_slice())?
+                        .verified_name;
+            }
+            if child.tag != "enc" && child.tag != "plaintext" {
+                continue;
+            }
+            decryptables += 1;
+            let result = (|| {
+                let plaintext = child.tag == "plaintext"
+                    || child.attrs.get("type").is_some_and(|s| s == "plaintext");
+                let buffer = if plaintext {
+                    bytes.clone()
+                } else {
+                    match child.attrs.get("type").map(String::as_str) {
+                        Some("skmsg") => {
+                            stanza.decrypt_group(&envelope.sender, &envelope.author, bytes)?
+                        }
+                        Some("pkmsg") => stanza.decrypt_direct(
+                            &envelope.author,
+                            signal::direct::MessageType::PreKey,
+                            bytes,
+                        )?,
+                        Some("msg") => stanza.decrypt_direct(
+                            &envelope.author,
+                            signal::direct::MessageType::Signal,
+                            bytes,
+                        )?,
+                        _ => return Err(Error::EncryptionType),
+                    }
+                };
+                let payload = if plaintext {
+                    buffer.as_slice()
+                } else {
+                    unpad(&buffer)?
+                };
+                raw.push(payload.to_vec());
+                let message = unwrap_device_sent_message(proto::Message::decode(payload)?);
+                if let Some(distribution) = &message.sender_key_distribution_message
+                    && let Err(error) = stanza.process_distribution(&envelope.author, distribution)
+                {
+                    distribution_errors.push(error);
+                }
+                if let Some(existing) = &mut envelope.message.message {
+                    merge_message(existing, message);
+                } else {
+                    envelope.message.message = Some(message);
+                }
+                Ok::<_, Error>(())
+            })();
+            if let Err(error) = result {
+                let kind = match child.attrs.get("type").map(String::as_str) {
+                    _ if child.tag == "plaintext" => "plaintext",
+                    Some("pkmsg") => "pkmsg",
+                    Some("msg") => "msg",
+                    Some("skmsg") => "skmsg",
+                    Some("plaintext") => "plaintext",
+                    _ => "other",
+                };
+                crate::metrics::count("baileys_decrypt_failures_total", &[("type", kind)]);
+                let message_type = if child.tag == "plaintext" {
+                    Some("plaintext")
+                } else {
+                    child.attrs.get("type").map(String::as_str)
+                };
+                // libsignal's "No session record" is a direct-session lookup miss.
+                let is_session_record_error = matches!(kind, "pkmsg" | "msg")
+                    && matches!(error, Error::Signal(signal::Error::NoSession));
+                tracing::error!(
+                    ?error,
+                    key = ?envelope.message.key,
+                    message_type,
+                    sender = %envelope.sender,
+                    author = %envelope.author,
+                    is_session_record_error,
+                    "failed to decrypt message"
+                );
+                // libsignal's MessageCounterError for a used direct message key has
+                // this text, so a redelivered stanza is nacked and dropped rather than
+                // answered with a retry receipt (a group's old counter is retried).
+                let used_key = matches!(kind, "pkmsg" | "msg")
+                    && matches!(error, Error::Signal(signal::Error::Replay));
+                let reason =
+                    if used_key || matches!(error, Error::Signal(signal::Error::MissingPreKey)) {
+                        incoming::MISSING_KEYS.into()
+                    } else {
+                        error.to_string()
+                    };
+                ciphertext_stub(&mut envelope, reason);
+            }
+        }
+        Ok(())
+    })?;
     if decryptables == 0 && !envelope.key_metadata.is_view_once {
         ciphertext_stub(&mut envelope, "Message absent from node".into());
     }
