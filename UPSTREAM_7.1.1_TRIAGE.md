@@ -1,6 +1,14 @@
 # Upstream 7.1.1 triage
 
-Written 2026-12-08 by a helper agent from reading upstream and this repo; the main session spot-checked rows 1 (the version constant at both tags) and 6 (`src/socket/calls.rs` spawns one task per call node). Read only: no code was changed for this file. It sorts the changes in `v7.1.0..v7.1.1` the same way as `UPSTREAM_7.1.0_TRIAGE.md`. Nothing is ported yet.
+Written 2026-12-08 by a helper agent from reading upstream and this repo; the main session spot-checked rows 1 (the version constant at both tags) and 6 (`src/socket/calls.rs` spawns one task per call node). It sorts the changes in `v7.1.0..v7.1.1` the same way as `UPSTREAM_7.1.0_TRIAGE.md`.
+
+## Status
+
+- 2026-12-08: rows 1, 5 and 6 ported early, with the user's OK (see SHORTCOMINGS.md, "Upstream 7.1.1").
+  - `scripts/generate-call-fixtures.mjs` now runs against 7.1.1. It has the new `handleMessageAck` anchor, stubs for the call and LID-migration locks and an empty LID mapping, and a case with no `t`. Run against 7.0.2 it reproduces the earlier 216 cases unchanged. `tests/fixtures/calls.json` is regenerated from 7.1.1.
+  - The utilities generator does not run on 7.1.1 yet: its WABinary files import `protococktail`. So only the version value in `tests/fixtures/utilities.json` was changed, to 7.1.1's `baileysVersion` in `generics.ts`.
+  - Found while porting: protococktail 2's `fromObject` converts uint64 fields with `Long.fromValue(v, true)`, which turns negative numbers into 0 rather than wrapping them as 7.0.2's bindings did. It is applied only to the missed-call message so far; the rest belongs with row 17.
+- Everything else waits for the settle date, 2026-12-21.
 
 ## Summary
 

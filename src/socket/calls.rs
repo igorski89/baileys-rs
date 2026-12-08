@@ -1,7 +1,10 @@
 use super::{Error, Event, Inner, Socket};
 use crate::{binary::BinaryNode, calls, messages::own};
-use std::sync::Arc;
-use tokio::sync::mpsc;
+use std::{collections::HashMap, sync::Arc};
+use tokio::sync::{
+    mpsc,
+    oneshot::{self, error::TryRecvError},
+};
 impl Socket {
     /// Process a call once, emitting its event before acknowledgement. Cache/decode
     /// failures are logged; acknowledgement is attempted even after those failures.
@@ -50,6 +53,9 @@ impl Socket {
         Ok(())
     }
 }
+/// Handles call nodes in parallel across calls, but in arrival order within
+/// one call id, as upstream 7.1.1's per-call lock does: an offer is never
+/// cached after its own terminate.
 pub(super) fn spawn_worker(
     inner: &Arc<Inner>,
     mut receiver: mpsc::UnboundedReceiver<super::dispatch::OnlineNode>,
@@ -57,15 +63,30 @@ pub(super) fn spawn_worker(
     let weak = Arc::downgrade(inner);
     let commands = super::supervisor::commands(inner);
     super::supervisor::spawn(commands.clone(), "call", async move {
+        // The last task of each call id; it drops its sender when done.
+        let mut tails: HashMap<String, oneshot::Receiver<()>> = HashMap::new();
         while let Some(online) = receiver.recv().await {
             let super::dispatch::OnlineNode { node, scope } = online;
             let Some(inner) = weak.upgrade() else { break };
+            tails.retain(|_, tail| matches!(tail.try_recv(), Err(TryRecvError::Empty)));
+            let (finished, next) = oneshot::channel::<()>();
+            let previous = call_id(&node).and_then(|id| tails.insert(id, next));
             super::supervisor::spawn(commands.clone(), "call", async move {
                 let _scope = scope;
+                let _finished = finished;
+                if let Some(previous) = previous {
+                    let _ = previous.await;
+                }
                 if let Err(error) = (Socket { inner }).handle_call(&node).await {
                     tracing::warn!(?error, "call handling failed");
                 }
             });
         }
     });
+}
+fn call_id(node: &BinaryNode) -> Option<String> {
+    node.all_children()
+        .first()
+        .and_then(|info| info.attrs.get("call-id"))
+        .cloned()
 }

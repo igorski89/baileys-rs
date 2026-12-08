@@ -80,13 +80,16 @@ async fn call_events_offer_expiry_and_generated_messages_match_original_streams(
         let mut events = vec![];
         let mut messages = vec![];
         let mut errors = 0;
+        // The generator's clock: Date.now() starts here and moves with `advance`.
+        let mut clock = 1_700_000_000_000_i64;
         for op in case["ops"].as_array().unwrap() {
             if let Some(ms) = op["advance"].as_u64() {
+                clock += ms as i64;
                 tokio::time::advance(Duration::from_millis(ms)).await;
                 continue;
             }
             let n = node(&op["node"]);
-            match calls::process(&n, &cache).await {
+            match calls::process_at(&n, &cache, clock).await {
                 Ok(call) => {
                     events.push(json!([call.clone()]));
                     if let Some(message) = calls::message(&call).unwrap() {

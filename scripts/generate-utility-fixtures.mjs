@@ -16,7 +16,7 @@ try {
   }
   const slice=(s,from,to)=>s.slice(s.indexOf(from),s.indexOf(to))
   const messages=await readFile(join(upstream,'src/Utils/messages.ts'),'utf8'),generics=await readFile(join(upstream,'src/Utils/generics.ts'),'utf8'),media=await readFile(join(upstream,'src/Utils/messages-media.ts'),'utf8')
-  // The version upstream's generics.ts was built with (7.0.0 moved it to 1056491763).
+  // The version upstream's generics.ts was built with (7.0.0 moved it to 1056491763, 7.1.1 to 1057620564).
   const baileysVersion=JSON.parse(generics.match(/const baileysVersion = (\[[^\]]+\])/)[1])
   await writeFile(join(temp,'helpers.mjs'),`import {createHash} from 'crypto';import {Boom} from ${boom};const sha256=b=>createHash('sha256').update(b).digest(),baileysVersion=${JSON.stringify(baileysVersion)};`
     +stripTypeScriptTypes(slice(generics,'export const getKeyAuthor','export const isStringNullOrEmpty')+slice(generics,'export const fetchLatestBaileysVersion','/** unique message tag prefix')+slice(generics,'export const isWABusinessPlatform','// eslint-disable-next-line @typescript-eslint/no-explicit-any\nexport function trimUndefined')

@@ -131,16 +131,24 @@ impl OfferCache for MemoryCache {
     }
 }
 pub async fn process(node: &BinaryNode, cache: &Cache) -> Result<Event, Error> {
+    let now_ms = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as i64);
+    process_at(node, cache, now_ms).await
+}
+/// [`process`] with the current time given: a call node without `t` is dated
+/// `now_ms` (upstream 7.1.1; before, its date was invalid).
+pub async fn process_at(node: &BinaryNode, cache: &Cache, now_ms: i64) -> Result<Event, Error> {
     let info = node.all_children().first().ok_or(Error::MissingInfo)?;
     let status = status(info);
     let id = info.attrs.get("call-id").cloned().ok_or(Error::MissingId)?;
-    let timestamp = node
-        .attrs
-        .get("t")
-        .map(|s| crate::privacy::number(s) * 1000.0)
-        .unwrap_or(f64::NAN);
-    let date_ms =
-        (timestamp.is_finite() && timestamp.abs() <= 8.64e15).then(|| timestamp.trunc() as i64);
+    let date_ms = match node.attrs.get("t") {
+        None => Some(now_ms),
+        Some(t) => {
+            let timestamp = crate::privacy::number(t) * 1000.0;
+            (timestamp.is_finite() && timestamp.abs() <= 8.64e15).then(|| timestamp.trunc() as i64)
+        }
+    };
     let mut call = Event {
         chat_id: node.attrs.get("from").cloned(),
         from: info
@@ -174,18 +182,19 @@ pub async fn process(node: &BinaryNode, cache: &Cache) -> Result<Event, Error> {
         );
         call.group_jid = info.attrs.get("group-jid").cloned();
         cache.set(&call.id, call.clone()).await?;
-    }
-    if let Some(existing) = cache.get(&call.id).await? {
+    } else if let Some(existing) = cache.get(&call.id).await? {
         call.is_video = existing.is_video;
         call.is_group = existing.is_group;
         if call.caller_pn.as_ref().is_none_or(|s| s.is_empty()) {
             call.caller_pn = existing.caller_pn;
         }
+        if existing.group_jid.as_ref().is_some_and(|s| !s.is_empty()) {
+            call.group_jid = existing.group_jid;
+        }
     }
-    if matches!(
-        status,
-        Status::Reject | Status::Accept | Status::Timeout | Status::Terminate
-    ) {
+    // A terminate can follow a timeout without repeating the offer's metadata,
+    // so a timeout keeps the cached offer.
+    if matches!(status, Status::Reject | Status::Accept | Status::Terminate) {
         cache.delete(&call.id).await?;
     }
     Ok(call)
@@ -203,9 +212,11 @@ pub fn message(call: &Event) -> Result<Option<proto::WebMessageInfo>, Error> {
             from_me: Some(false),
             ..Default::default()
         }),
+        // protococktail 2 (7.1.1) converts with `Long.fromValue(v, true)`, which
+        // turns a negative time into 0 rather than wrapping it.
         message_timestamp: Some(u64::from_value(&serde_json::json!(
             call.date_ms
-                .map(|ms| (ms as f64 / 1000.0).floor())
+                .map(|ms| (ms as f64 / 1000.0).floor().max(0.0))
                 .unwrap_or(0.0)
         ))?),
         ..Default::default()

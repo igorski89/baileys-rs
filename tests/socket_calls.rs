@@ -210,7 +210,8 @@ async fn external_offer_cache_survives_socket_close_and_is_reused_on_reconnect()
             ready.await.unwrap();
             socket.close().await.unwrap();
             server.await.unwrap();
-            assert_eq!(cache.get("CALL").await.unwrap().is_some(), index == 0);
+            // A timeout keeps the offer (7.1.1), so a later terminate still has its metadata.
+            assert!(cache.get("CALL").await.unwrap().is_some());
         }
     };
     timeout(Duration::from_secs(12), future).await.unwrap();
@@ -248,7 +249,8 @@ async fn malformed_calls_and_cache_errors_ack_and_leave_the_offline_queue_runnin
                     .attr("id", "FAIL")
                     .attr("offline", "1")
                     .with_content(NodeContent::Children(vec![
-                        BinaryNode::new("offer").attr("call-id", "CALL"),
+                        // An offer only writes the cache (7.1.1); any other status reads it.
+                        BinaryNode::new("accept").attr("call-id", "CALL"),
                     ])),
                 BinaryNode::new("receipt")
                     .attr("from", "200@s.whatsapp.net")
@@ -266,6 +268,86 @@ async fn malformed_calls_and_cache_errors_ack_and_leave_the_offline_queue_runnin
         assert!(
             !std::iter::from_fn(|| events.try_recv().ok()).any(|e| matches!(e, Event::Calls(_)))
         );
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    };
+    timeout(Duration::from_secs(12), future).await.unwrap();
+}
+/// A cache whose writes are slow, so an offer is still being cached when its
+/// terminate arrives.
+struct SlowCache(Cache);
+impl OfferCache for SlowCache {
+    fn get<'a>(&'a self, id: &'a str) -> BoxFuture<'a, Result<Option<calls::Event>, calls::Error>> {
+        Box::pin(self.0.get(id))
+    }
+    fn set<'a>(
+        &'a self,
+        id: &'a str,
+        call: calls::Event,
+    ) -> BoxFuture<'a, Result<(), calls::Error>> {
+        Box::pin(async move {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            self.0.set(id, call).await
+        })
+    }
+    fn delete<'a>(&'a self, id: &'a str) -> BoxFuture<'a, Result<(), calls::Error>> {
+        Box::pin(self.0.delete(id))
+    }
+}
+#[tokio::test]
+async fn events_for_one_call_are_handled_in_arrival_order() {
+    let future = async {
+        let (listener, mut config, store) = setup().await;
+        let cache = Cache::default();
+        config.call_offer_cache = Some(Cache::new(SlowCache(cache.clone())));
+        let call = |id: &str, info: BinaryNode| {
+            BinaryNode::new("call")
+                .attr("from", "200@s.whatsapp.net")
+                .attr("id", id)
+                .attr("t", "1700000000")
+                .with_content(NodeContent::Children(vec![info]))
+        };
+        let offer = call(
+            "OFFER",
+            BinaryNode::new("offer")
+                .attr("call-id", "CALL")
+                .attr("call-creator", "200@s.whatsapp.net")
+                .with_content(NodeContent::Children(vec![BinaryNode::new("video")])),
+        );
+        let terminate = call(
+            "TERMINATE",
+            BinaryNode::new("terminate")
+                .attr("call-id", "CALL")
+                .attr("call-creator", "200@s.whatsapp.net"),
+        );
+        let (done, ready) = tokio::sync::oneshot::channel();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "100@lid"))
+                .await;
+            assert_eq!(peer.read().await.tag, "ib");
+            peer.send(offer.clone()).await;
+            peer.send(terminate.clone()).await;
+            assert_eq!(
+                peer.read().await,
+                receipts::acknowledgement(&offer, None, None)
+            );
+            assert_eq!(
+                peer.read().await,
+                receipts::acknowledgement(&terminate, None, None)
+            );
+            done.send(()).unwrap();
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+        let first = call_event(&mut events).await;
+        let second = call_event(&mut events).await;
+        assert_eq!(first[0].status, calls::Status::Offer);
+        assert_eq!(second[0].status, calls::Status::Terminate);
+        // The terminate saw the cached offer, and nothing was cached after it.
+        assert_eq!(second[0].is_video, Some(true));
+        assert!(cache.get("CALL").await.unwrap().is_none());
+        ready.await.unwrap();
         socket.close().await.unwrap();
         server.await.unwrap();
     };

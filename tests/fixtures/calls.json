@@ -56,10 +56,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -118,10 +114,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ]
         ]
@@ -182,10 +174,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -244,10 +232,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ]
         ]
@@ -309,10 +293,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -372,10 +352,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ]
         ]
@@ -437,10 +413,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -500,10 +472,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ]
         ]
@@ -587,10 +555,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -673,10 +637,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -758,10 +718,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ]
         ]
@@ -845,10 +801,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -910,10 +862,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ]
         ]
@@ -977,10 +925,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -1043,10 +987,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -1109,10 +1049,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -1171,10 +1107,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ]
         ]
@@ -1235,10 +1167,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -1298,10 +1226,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -1360,10 +1284,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ]
         ]
@@ -1425,10 +1345,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -1488,10 +1404,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ]
         ]
@@ -1553,10 +1465,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -1616,10 +1524,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ]
         ]
@@ -1703,10 +1607,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -1789,10 +1689,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -1874,10 +1770,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ]
         ]
@@ -1961,10 +1853,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -2026,10 +1914,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ]
         ]
@@ -2093,10 +1977,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -2159,10 +2039,6 @@
           [
             "set",
             "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -2224,10 +2100,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ]
         ]
@@ -7373,10 +7245,6 @@
           [
             "get",
             "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
           ]
         ]
       }
@@ -7448,10 +7316,6 @@
         "cacheTrace": [
           [
             "get",
-            "CALL"
-          ],
-          [
-            "delete",
             "CALL"
           ]
         ]
@@ -7525,10 +7389,6 @@
           [
             "get",
             "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
           ]
         ]
       }
@@ -7600,10 +7460,6 @@
         "cacheTrace": [
           [
             "get",
-            "CALL"
-          ],
-          [
-            "delete",
             "CALL"
           ]
         ]
@@ -9771,10 +9627,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -9974,10 +9826,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -10161,10 +10009,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -10375,10 +10219,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -10578,10 +10418,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -10765,10 +10601,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -10979,10 +10811,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -11182,10 +11010,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -11369,10 +11193,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -11520,6 +11340,427 @@
               "status": "timeout",
               "isVideo": false,
               "isGroup": false,
+              "dateMs": 1700000000000
+            }
+          ],
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
+              "id": "CALL",
+              "offline": false,
+              "status": "ringing",
+              "isVideo": false,
+              "isGroup": false,
+              "dateMs": 1700000000000
+            }
+          ]
+        ],
+        "messages": [
+          {
+            "kind": "notify",
+            "json": {
+              "key": {
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false,
+                "id": "CALL"
+              },
+              "messageTimestamp": "1700000000",
+              "messageStubType": 40
+            },
+            "wire": "0a1c0a1232303040732e77686174736170702e6e657410001a0443414c4c1880e2cfaa06c00128"
+          }
+        ],
+        "acks": [
+          {
+            "tag": "ack",
+            "attrs": {
+              "id": "STANZA",
+              "to": "200@s.whatsapp.net",
+              "class": "call"
+            }
+          },
+          {
+            "tag": "ack",
+            "attrs": {
+              "id": "STANZA",
+              "to": "200@s.whatsapp.net",
+              "class": "call"
+            }
+          },
+          {
+            "tag": "ack",
+            "attrs": {
+              "id": "STANZA",
+              "to": "200@s.whatsapp.net",
+              "class": "call"
+            }
+          },
+          {
+            "tag": "ack",
+            "attrs": {
+              "id": "STANZA",
+              "to": "200@s.whatsapp.net",
+              "class": "call"
+            }
+          }
+        ],
+        "errors": [],
+        "cacheTrace": [
+          [
+            "set",
+            "CALL"
+          ],
+          [
+            "get",
+            "CALL"
+          ],
+          [
+            "get",
+            "CALL"
+          ],
+          [
+            "get",
+            "CALL"
+          ]
+        ]
+      }
+    },
+    {
+      "ops": [
+        {
+          "node": {
+            "tag": "call",
+            "attrs": {
+              "id": "STANZA",
+              "from": "200@s.whatsapp.net",
+              "t": "1700000000"
+            },
+            "content": [
+              {
+                "tag": "offer",
+                "attrs": {
+                  "call-id": "CALL",
+                  "call-creator": "200@s.whatsapp.net",
+                  "caller_pn": "200@s.whatsapp.net"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "advance": 300000
+        },
+        {
+          "node": {
+            "tag": "call",
+            "attrs": {
+              "id": "STANZA",
+              "from": "200@s.whatsapp.net",
+              "t": "1700000000"
+            },
+            "content": [
+              {
+                "tag": "relaylatency",
+                "attrs": {
+                  "call-id": "CALL",
+                  "call-creator": "200@s.whatsapp.net",
+                  "caller_pn": "",
+                  "latency": "5"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "node": {
+            "tag": "call",
+            "attrs": {
+              "id": "STANZA",
+              "from": "200@s.whatsapp.net",
+              "t": "1700000000"
+            },
+            "content": [
+              {
+                "tag": "terminate",
+                "attrs": {
+                  "call-id": "CALL",
+                  "call-creator": "200@s.whatsapp.net",
+                  "reason": "timeout"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "node": {
+            "tag": "call",
+            "attrs": {
+              "id": "STANZA",
+              "from": "200@s.whatsapp.net",
+              "t": "1700000000"
+            },
+            "content": [
+              {
+                "tag": "unknown",
+                "attrs": {
+                  "call-id": "CALL",
+                  "call-creator": "200@s.whatsapp.net"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "failure": null,
+      "expected": {
+        "calls": [
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
+              "id": "CALL",
+              "offline": false,
+              "status": "offer",
+              "isVideo": false,
+              "isGroup": false,
+              "dateMs": 1700000000000
+            }
+          ],
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
+              "id": "CALL",
+              "offline": false,
+              "status": "relaylatency",
+              "latencyMs": 5,
+              "isVideo": false,
+              "isGroup": false,
+              "dateMs": 1700000000000
+            }
+          ],
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
+              "id": "CALL",
+              "offline": false,
+              "status": "timeout",
+              "isVideo": false,
+              "isGroup": false,
+              "dateMs": 1700000000000
+            }
+          ],
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
+              "id": "CALL",
+              "offline": false,
+              "status": "ringing",
+              "isVideo": false,
+              "isGroup": false,
+              "dateMs": 1700000000000
+            }
+          ]
+        ],
+        "messages": [
+          {
+            "kind": "notify",
+            "json": {
+              "key": {
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false,
+                "id": "CALL"
+              },
+              "messageTimestamp": "1700000000",
+              "messageStubType": 40
+            },
+            "wire": "0a1c0a1232303040732e77686174736170702e6e657410001a0443414c4c1880e2cfaa06c00128"
+          }
+        ],
+        "acks": [
+          {
+            "tag": "ack",
+            "attrs": {
+              "id": "STANZA",
+              "to": "200@s.whatsapp.net",
+              "class": "call"
+            }
+          },
+          {
+            "tag": "ack",
+            "attrs": {
+              "id": "STANZA",
+              "to": "200@s.whatsapp.net",
+              "class": "call"
+            }
+          },
+          {
+            "tag": "ack",
+            "attrs": {
+              "id": "STANZA",
+              "to": "200@s.whatsapp.net",
+              "class": "call"
+            }
+          },
+          {
+            "tag": "ack",
+            "attrs": {
+              "id": "STANZA",
+              "to": "200@s.whatsapp.net",
+              "class": "call"
+            }
+          }
+        ],
+        "errors": [],
+        "cacheTrace": [
+          [
+            "set",
+            "CALL"
+          ],
+          [
+            "get",
+            "CALL"
+          ],
+          [
+            "get",
+            "CALL"
+          ],
+          [
+            "get",
+            "CALL"
+          ]
+        ]
+      }
+    },
+    {
+      "ops": [
+        {
+          "node": {
+            "tag": "call",
+            "attrs": {
+              "id": "STANZA",
+              "from": "200@s.whatsapp.net",
+              "t": "1700000000"
+            },
+            "content": [
+              {
+                "tag": "offer",
+                "attrs": {
+                  "call-id": "CALL",
+                  "call-creator": "200@s.whatsapp.net",
+                  "caller_pn": "200@s.whatsapp.net"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "advance": 300001
+        },
+        {
+          "node": {
+            "tag": "call",
+            "attrs": {
+              "id": "STANZA",
+              "from": "200@s.whatsapp.net",
+              "t": "1700000000"
+            },
+            "content": [
+              {
+                "tag": "relaylatency",
+                "attrs": {
+                  "call-id": "CALL",
+                  "call-creator": "200@s.whatsapp.net",
+                  "caller_pn": "",
+                  "latency": "5"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "node": {
+            "tag": "call",
+            "attrs": {
+              "id": "STANZA",
+              "from": "200@s.whatsapp.net",
+              "t": "1700000000"
+            },
+            "content": [
+              {
+                "tag": "terminate",
+                "attrs": {
+                  "call-id": "CALL",
+                  "call-creator": "200@s.whatsapp.net",
+                  "reason": "timeout"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "node": {
+            "tag": "call",
+            "attrs": {
+              "id": "STANZA",
+              "from": "200@s.whatsapp.net",
+              "t": "1700000000"
+            },
+            "content": [
+              {
+                "tag": "unknown",
+                "attrs": {
+                  "call-id": "CALL",
+                  "call-creator": "200@s.whatsapp.net"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "failure": null,
+      "expected": {
+        "calls": [
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
+              "id": "CALL",
+              "offline": false,
+              "status": "offer",
+              "isVideo": false,
+              "isGroup": false,
+              "dateMs": 1700000000000
+            }
+          ],
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "callerPn": "",
+              "id": "CALL",
+              "offline": false,
+              "status": "relaylatency",
+              "latencyMs": 5,
+              "dateMs": 1700000000000
+            }
+          ],
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "id": "CALL",
+              "offline": false,
+              "status": "timeout",
               "dateMs": 1700000000000
             }
           ],
@@ -11600,445 +11841,6 @@
           [
             "get",
             "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ]
-        ]
-      }
-    },
-    {
-      "ops": [
-        {
-          "node": {
-            "tag": "call",
-            "attrs": {
-              "id": "STANZA",
-              "from": "200@s.whatsapp.net",
-              "t": "1700000000"
-            },
-            "content": [
-              {
-                "tag": "offer",
-                "attrs": {
-                  "call-id": "CALL",
-                  "call-creator": "200@s.whatsapp.net",
-                  "caller_pn": "200@s.whatsapp.net"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "advance": 300000
-        },
-        {
-          "node": {
-            "tag": "call",
-            "attrs": {
-              "id": "STANZA",
-              "from": "200@s.whatsapp.net",
-              "t": "1700000000"
-            },
-            "content": [
-              {
-                "tag": "relaylatency",
-                "attrs": {
-                  "call-id": "CALL",
-                  "call-creator": "200@s.whatsapp.net",
-                  "caller_pn": "",
-                  "latency": "5"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "node": {
-            "tag": "call",
-            "attrs": {
-              "id": "STANZA",
-              "from": "200@s.whatsapp.net",
-              "t": "1700000000"
-            },
-            "content": [
-              {
-                "tag": "terminate",
-                "attrs": {
-                  "call-id": "CALL",
-                  "call-creator": "200@s.whatsapp.net",
-                  "reason": "timeout"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "node": {
-            "tag": "call",
-            "attrs": {
-              "id": "STANZA",
-              "from": "200@s.whatsapp.net",
-              "t": "1700000000"
-            },
-            "content": [
-              {
-                "tag": "unknown",
-                "attrs": {
-                  "call-id": "CALL",
-                  "call-creator": "200@s.whatsapp.net"
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "failure": null,
-      "expected": {
-        "calls": [
-          [
-            {
-              "chatId": "200@s.whatsapp.net",
-              "from": "200@s.whatsapp.net",
-              "callerPn": "200@s.whatsapp.net",
-              "id": "CALL",
-              "offline": false,
-              "status": "offer",
-              "isVideo": false,
-              "isGroup": false,
-              "dateMs": 1700000000000
-            }
-          ],
-          [
-            {
-              "chatId": "200@s.whatsapp.net",
-              "from": "200@s.whatsapp.net",
-              "callerPn": "200@s.whatsapp.net",
-              "id": "CALL",
-              "offline": false,
-              "status": "relaylatency",
-              "latencyMs": 5,
-              "isVideo": false,
-              "isGroup": false,
-              "dateMs": 1700000000000
-            }
-          ],
-          [
-            {
-              "chatId": "200@s.whatsapp.net",
-              "from": "200@s.whatsapp.net",
-              "callerPn": "200@s.whatsapp.net",
-              "id": "CALL",
-              "offline": false,
-              "status": "timeout",
-              "isVideo": false,
-              "isGroup": false,
-              "dateMs": 1700000000000
-            }
-          ],
-          [
-            {
-              "chatId": "200@s.whatsapp.net",
-              "from": "200@s.whatsapp.net",
-              "id": "CALL",
-              "offline": false,
-              "status": "ringing",
-              "dateMs": 1700000000000
-            }
-          ]
-        ],
-        "messages": [
-          {
-            "kind": "notify",
-            "json": {
-              "key": {
-                "remoteJid": "200@s.whatsapp.net",
-                "fromMe": false,
-                "id": "CALL"
-              },
-              "messageTimestamp": "1700000000",
-              "messageStubType": 40
-            },
-            "wire": "0a1c0a1232303040732e77686174736170702e6e657410001a0443414c4c1880e2cfaa06c00128"
-          }
-        ],
-        "acks": [
-          {
-            "tag": "ack",
-            "attrs": {
-              "id": "STANZA",
-              "to": "200@s.whatsapp.net",
-              "class": "call"
-            }
-          },
-          {
-            "tag": "ack",
-            "attrs": {
-              "id": "STANZA",
-              "to": "200@s.whatsapp.net",
-              "class": "call"
-            }
-          },
-          {
-            "tag": "ack",
-            "attrs": {
-              "id": "STANZA",
-              "to": "200@s.whatsapp.net",
-              "class": "call"
-            }
-          },
-          {
-            "tag": "ack",
-            "attrs": {
-              "id": "STANZA",
-              "to": "200@s.whatsapp.net",
-              "class": "call"
-            }
-          }
-        ],
-        "errors": [],
-        "cacheTrace": [
-          [
-            "set",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ]
-        ]
-      }
-    },
-    {
-      "ops": [
-        {
-          "node": {
-            "tag": "call",
-            "attrs": {
-              "id": "STANZA",
-              "from": "200@s.whatsapp.net",
-              "t": "1700000000"
-            },
-            "content": [
-              {
-                "tag": "offer",
-                "attrs": {
-                  "call-id": "CALL",
-                  "call-creator": "200@s.whatsapp.net",
-                  "caller_pn": "200@s.whatsapp.net"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "advance": 300001
-        },
-        {
-          "node": {
-            "tag": "call",
-            "attrs": {
-              "id": "STANZA",
-              "from": "200@s.whatsapp.net",
-              "t": "1700000000"
-            },
-            "content": [
-              {
-                "tag": "relaylatency",
-                "attrs": {
-                  "call-id": "CALL",
-                  "call-creator": "200@s.whatsapp.net",
-                  "caller_pn": "",
-                  "latency": "5"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "node": {
-            "tag": "call",
-            "attrs": {
-              "id": "STANZA",
-              "from": "200@s.whatsapp.net",
-              "t": "1700000000"
-            },
-            "content": [
-              {
-                "tag": "terminate",
-                "attrs": {
-                  "call-id": "CALL",
-                  "call-creator": "200@s.whatsapp.net",
-                  "reason": "timeout"
-                }
-              }
-            ]
-          }
-        },
-        {
-          "node": {
-            "tag": "call",
-            "attrs": {
-              "id": "STANZA",
-              "from": "200@s.whatsapp.net",
-              "t": "1700000000"
-            },
-            "content": [
-              {
-                "tag": "unknown",
-                "attrs": {
-                  "call-id": "CALL",
-                  "call-creator": "200@s.whatsapp.net"
-                }
-              }
-            ]
-          }
-        }
-      ],
-      "failure": null,
-      "expected": {
-        "calls": [
-          [
-            {
-              "chatId": "200@s.whatsapp.net",
-              "from": "200@s.whatsapp.net",
-              "callerPn": "200@s.whatsapp.net",
-              "id": "CALL",
-              "offline": false,
-              "status": "offer",
-              "isVideo": false,
-              "isGroup": false,
-              "dateMs": 1700000000000
-            }
-          ],
-          [
-            {
-              "chatId": "200@s.whatsapp.net",
-              "from": "200@s.whatsapp.net",
-              "callerPn": "",
-              "id": "CALL",
-              "offline": false,
-              "status": "relaylatency",
-              "latencyMs": 5,
-              "dateMs": 1700000000000
-            }
-          ],
-          [
-            {
-              "chatId": "200@s.whatsapp.net",
-              "from": "200@s.whatsapp.net",
-              "id": "CALL",
-              "offline": false,
-              "status": "timeout",
-              "dateMs": 1700000000000
-            }
-          ],
-          [
-            {
-              "chatId": "200@s.whatsapp.net",
-              "from": "200@s.whatsapp.net",
-              "id": "CALL",
-              "offline": false,
-              "status": "ringing",
-              "dateMs": 1700000000000
-            }
-          ]
-        ],
-        "messages": [
-          {
-            "kind": "notify",
-            "json": {
-              "key": {
-                "remoteJid": "200@s.whatsapp.net",
-                "fromMe": false,
-                "id": "CALL"
-              },
-              "messageTimestamp": "1700000000",
-              "messageStubType": 40
-            },
-            "wire": "0a1c0a1232303040732e77686174736170702e6e657410001a0443414c4c1880e2cfaa06c00128"
-          }
-        ],
-        "acks": [
-          {
-            "tag": "ack",
-            "attrs": {
-              "id": "STANZA",
-              "to": "200@s.whatsapp.net",
-              "class": "call"
-            }
-          },
-          {
-            "tag": "ack",
-            "attrs": {
-              "id": "STANZA",
-              "to": "200@s.whatsapp.net",
-              "class": "call"
-            }
-          },
-          {
-            "tag": "ack",
-            "attrs": {
-              "id": "STANZA",
-              "to": "200@s.whatsapp.net",
-              "class": "call"
-            }
-          },
-          {
-            "tag": "ack",
-            "attrs": {
-              "id": "STANZA",
-              "to": "200@s.whatsapp.net",
-              "class": "call"
-            }
-          }
-        ],
-        "errors": [],
-        "cacheTrace": [
-          [
-            "set",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -12157,6 +11959,7 @@
               "latencyMs": 5,
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -12170,6 +11973,7 @@
               "status": "reject",
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -12241,10 +12045,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -12380,6 +12180,7 @@
               "latencyMs": 5,
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -12393,6 +12194,7 @@
               "status": "reject",
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -12464,10 +12266,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -12693,10 +12491,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -12821,6 +12615,7 @@
               "latencyMs": 5,
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -12834,6 +12629,7 @@
               "status": "accept",
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -12905,10 +12701,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -13044,6 +12836,7 @@
               "latencyMs": 5,
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -13057,6 +12850,7 @@
               "status": "accept",
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -13128,10 +12922,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -13357,10 +13147,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -13485,6 +13271,7 @@
               "latencyMs": 5,
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -13498,6 +13285,7 @@
               "status": "terminate",
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -13569,10 +13357,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -13708,6 +13492,7 @@
               "latencyMs": 5,
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -13721,6 +13506,7 @@
               "status": "terminate",
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -13792,10 +13578,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -14010,10 +13792,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -14150,6 +13928,7 @@
               "latencyMs": 5,
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -14163,6 +13942,7 @@
               "status": "timeout",
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -14170,9 +13950,13 @@
             {
               "chatId": "200@s.whatsapp.net",
               "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
               "id": "CALL",
               "offline": false,
               "status": "ringing",
+              "isVideo": false,
+              "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ]
@@ -14260,14 +14044,6 @@
           [
             "get",
             "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -14387,6 +14163,7 @@
               "latencyMs": 5,
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -14400,6 +14177,7 @@
               "status": "timeout",
               "isVideo": false,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -14407,9 +14185,13 @@
             {
               "chatId": "200@s.whatsapp.net",
               "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
               "id": "CALL",
               "offline": false,
               "status": "ringing",
+              "isVideo": false,
+              "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ]
@@ -14497,14 +14279,6 @@
           [
             "get",
             "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -14729,14 +14503,6 @@
           [
             "get",
             "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -14925,10 +14691,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -15145,10 +14907,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -15349,10 +15107,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -15547,10 +15301,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -15767,10 +15517,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -15960,10 +15706,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -16180,10 +15922,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -16389,10 +16127,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -16582,10 +16316,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -16746,9 +16476,12 @@
             {
               "chatId": "200@s.whatsapp.net",
               "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
               "id": "CALL",
               "offline": false,
               "status": "ringing",
+              "isVideo": true,
+              "isGroup": false,
               "dateMs": 1700000000000
             }
           ]
@@ -16814,14 +16547,6 @@
           ],
           [
             "get",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ],
-          [
-            "delete",
             "CALL"
           ],
           [
@@ -16970,9 +16695,12 @@
             {
               "chatId": "200@s.whatsapp.net",
               "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
               "id": "CALL",
               "offline": false,
               "status": "ringing",
+              "isVideo": true,
+              "isGroup": false,
               "dateMs": 1700000000000
             }
           ]
@@ -17038,14 +16766,6 @@
           ],
           [
             "get",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ],
-          [
-            "delete",
             "CALL"
           ],
           [
@@ -17262,14 +16982,6 @@
           [
             "get",
             "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
           ]
         ]
       }
@@ -17394,6 +17106,7 @@
               "latencyMs": 5,
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -17407,6 +17120,7 @@
               "status": "reject",
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -17478,10 +17192,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -17623,6 +17333,7 @@
               "latencyMs": 5,
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -17636,6 +17347,7 @@
               "status": "reject",
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -17707,10 +17419,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -17942,10 +17650,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -18076,6 +17780,7 @@
               "latencyMs": 5,
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -18089,6 +17794,7 @@
               "status": "accept",
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -18160,10 +17866,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -18305,6 +18007,7 @@
               "latencyMs": 5,
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -18318,6 +18021,7 @@
               "status": "accept",
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -18389,10 +18093,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -18624,10 +18324,6 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
@@ -18758,6 +18454,7 @@
               "latencyMs": 5,
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -18771,6 +18468,7 @@
               "status": "terminate",
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -18842,10 +18540,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -18987,6 +18681,7 @@
               "latencyMs": 5,
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -19000,6 +18695,7 @@
               "status": "terminate",
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -19071,10 +18767,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -19295,10 +18987,6 @@
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -19441,6 +19129,7 @@
               "latencyMs": 5,
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -19454,6 +19143,7 @@
               "status": "timeout",
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -19461,9 +19151,13 @@
             {
               "chatId": "200@s.whatsapp.net",
               "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
               "id": "CALL",
               "offline": false,
               "status": "ringing",
+              "isVideo": true,
+              "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ]
@@ -19546,14 +19240,6 @@
           ],
           [
             "get",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ],
-          [
-            "delete",
             "CALL"
           ],
           [
@@ -19684,6 +19370,7 @@
               "latencyMs": 5,
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -19697,6 +19384,7 @@
               "status": "timeout",
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -19704,9 +19392,13 @@
             {
               "chatId": "200@s.whatsapp.net",
               "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
               "id": "CALL",
               "offline": false,
               "status": "ringing",
+              "isVideo": true,
+              "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ]
@@ -19789,14 +19481,6 @@
           ],
           [
             "get",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ],
-          [
-            "delete",
             "CALL"
           ],
           [
@@ -20027,14 +19711,6 @@
           ],
           [
             "get",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ],
-          [
-            "delete",
             "CALL"
           ],
           [
@@ -20216,23 +19892,11 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "set",
             "CALL"
           ],
           [
             "get",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ],
-          [
-            "delete",
             "CALL"
           ]
         ]
@@ -20383,10 +20047,6 @@
           [
             "get",
             "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
           ]
         ]
       }
@@ -20454,7 +20114,20 @@
       ],
       "failure": "get",
       "expected": {
-        "calls": [],
+        "calls": [
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "id": "CALL",
+              "offline": false,
+              "status": "offer",
+              "isVideo": false,
+              "isGroup": false,
+              "dateMs": 1700000000000
+            }
+          ]
+        ],
         "messages": [],
         "acks": [
           {
@@ -20484,16 +20157,11 @@
         ],
         "errors": [
           "cache get failure",
-          "cache get failure",
           "cache get failure"
         ],
         "cacheTrace": [
           [
             "set",
-            "CALL"
-          ],
-          [
-            "get",
             "CALL"
           ],
           [
@@ -20582,9 +20250,35 @@
               "isGroup": false,
               "dateMs": 1700000000000
             }
+          ],
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "id": "CALL",
+              "offline": false,
+              "status": "timeout",
+              "isVideo": false,
+              "isGroup": false,
+              "dateMs": 1700000000000
+            }
           ]
         ],
-        "messages": [],
+        "messages": [
+          {
+            "kind": "notify",
+            "json": {
+              "key": {
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false,
+                "id": "CALL"
+              },
+              "messageTimestamp": "1700000000",
+              "messageStubType": 40
+            },
+            "wire": "0a1c0a1232303040732e77686174736170702e6e657410001a0443414c4c1880e2cfaa06c00128"
+          }
+        ],
         "acks": [
           {
             "tag": "ack",
@@ -20612,7 +20306,6 @@
           }
         ],
         "errors": [
-          "cache delete failure",
           "cache delete failure"
         ],
         "cacheTrace": [
@@ -20625,19 +20318,11 @@
             "CALL"
           ],
           [
-            "get",
-            "CALL"
-          ],
-          [
             "delete",
             "CALL"
           ],
           [
             "get",
-            "CALL"
-          ],
-          [
-            "delete",
             "CALL"
           ]
         ]
@@ -20811,10 +20496,6 @@
           [
             "get",
             "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
           ]
         ]
       }
@@ -20886,10 +20567,6 @@
           [
             "get",
             "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
           ]
         ]
       }
@@ -20940,10 +20617,10 @@
                 "fromMe": false,
                 "id": "CALL"
               },
-              "messageTimestamp": "18446735433709551616",
+              "messageTimestamp": "0",
               "messageStubType": 40
             },
-            "wire": "0a1c0a1232303040732e77686174736170702e6e657410001a0443414c4c188080fabec584feffff01c00128"
+            "wire": "0a1c0a1232303040732e77686174736170702e6e657410001a0443414c4c1800c00128"
           }
         ],
         "acks": [
@@ -20960,10 +20637,6 @@
         "cacheTrace": [
           [
             "get",
-            "CALL"
-          ],
-          [
-            "delete",
             "CALL"
           ]
         ]
@@ -21036,10 +20709,6 @@
           [
             "get",
             "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
           ]
         ]
       }
@@ -21111,10 +20780,6 @@
           [
             "get",
             "CALL"
-          ],
-          [
-            "delete",
-            "CALL"
           ]
         ]
       }
@@ -21185,10 +20850,6 @@
         "cacheTrace": [
           [
             "get",
-            "CALL"
-          ],
-          [
-            "delete",
             "CALL"
           ]
         ]
@@ -21314,6 +20975,7 @@
               "latencyMs": 5,
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -21327,6 +20989,7 @@
               "status": "timeout",
               "isVideo": true,
               "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ],
@@ -21334,9 +20997,13 @@
             {
               "chatId": "group@g.us",
               "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
               "id": "CALL",
               "offline": true,
               "status": "ringing",
+              "isVideo": true,
+              "isGroup": true,
+              "groupJid": "group@g.us",
               "dateMs": 1700000000000
             }
           ]
@@ -21419,14 +21086,6 @@
           ],
           [
             "get",
-            "CALL"
-          ],
-          [
-            "get",
-            "CALL"
-          ],
-          [
-            "delete",
             "CALL"
           ],
           [
@@ -21521,9 +21180,9 @@
                   "callKey": "4piO77iPY2FsbA=="
                 }
               },
-              "messageTimestamp": "18446744073709551615"
+              "messageTimestamp": "0"
             },
-            "wire": "0a220a1232303040732e77686174736170702e6e657410001a0ae2988eefb88f63616c6c120e520c0a0ae2988eefb88f63616c6c18ffffffffffffffffff01"
+            "wire": "0a220a1232303040732e77686174736170702e6e657410001a0ae2988eefb88f63616c6c120e520c0a0ae2988eefb88f63616c6c1800"
           },
           {
             "kind": "notify",
@@ -21533,10 +21192,10 @@
                 "fromMe": false,
                 "id": "☎️call"
               },
-              "messageTimestamp": "18446744073709551615",
+              "messageTimestamp": "0",
               "messageStubType": 45
             },
-            "wire": "0a220a1232303040732e77686174736170702e6e657410001a0ae2988eefb88f63616c6c18ffffffffffffffffff01c0012d"
+            "wire": "0a220a1232303040732e77686174736170702e6e657410001a0ae2988eefb88f63616c6c1800c0012d"
           }
         ],
         "acks": [
@@ -21566,14 +21225,239 @@
           [
             "get",
             "☎️call"
+          ]
+        ]
+      }
+    },
+    {
+      "ops": [
+        {
+          "node": {
+            "tag": "call",
+            "attrs": {
+              "id": "STANZA",
+              "from": "200@s.whatsapp.net"
+            },
+            "content": [
+              {
+                "tag": "offer",
+                "attrs": {
+                  "call-id": "CALL",
+                  "call-creator": "200@s.whatsapp.net",
+                  "type": "group",
+                  "group-jid": "group@g.us",
+                  "caller_pn": "200@s.whatsapp.net"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "advance": 1500
+        },
+        {
+          "node": {
+            "tag": "call",
+            "attrs": {
+              "id": "STANZA",
+              "from": "200@s.whatsapp.net"
+            },
+            "content": [
+              {
+                "tag": "terminate",
+                "attrs": {
+                  "call-id": "CALL",
+                  "call-creator": "200@s.whatsapp.net",
+                  "reason": "timeout"
+                }
+              }
+            ]
+          }
+        },
+        {
+          "node": {
+            "tag": "call",
+            "attrs": {
+              "id": "STANZA",
+              "from": "200@s.whatsapp.net"
+            },
+            "content": [
+              {
+                "tag": "terminate",
+                "attrs": {
+                  "call-id": "CALL",
+                  "call-creator": "200@s.whatsapp.net",
+                  "caller_pn": ""
+                }
+              }
+            ]
+          }
+        },
+        {
+          "node": {
+            "tag": "call",
+            "attrs": {
+              "id": "STANZA",
+              "from": "200@s.whatsapp.net",
+              "t": "1700000000"
+            },
+            "content": [
+              {
+                "tag": "relaylatency",
+                "attrs": {
+                  "call-id": "CALL",
+                  "call-creator": "200@s.whatsapp.net",
+                  "latency": "5"
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "failure": null,
+      "expected": {
+        "calls": [
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
+              "id": "CALL",
+              "offline": false,
+              "status": "offer",
+              "isVideo": false,
+              "isGroup": true,
+              "groupJid": "group@g.us",
+              "dateMs": 1700000000000
+            }
+          ],
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
+              "id": "CALL",
+              "offline": false,
+              "status": "timeout",
+              "isVideo": false,
+              "isGroup": true,
+              "groupJid": "group@g.us",
+              "dateMs": 1700000001500
+            }
+          ],
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "callerPn": "200@s.whatsapp.net",
+              "id": "CALL",
+              "offline": false,
+              "status": "terminate",
+              "isVideo": false,
+              "isGroup": true,
+              "groupJid": "group@g.us",
+              "dateMs": 1700000001500
+            }
+          ],
+          [
+            {
+              "chatId": "200@s.whatsapp.net",
+              "from": "200@s.whatsapp.net",
+              "id": "CALL",
+              "offline": false,
+              "status": "relaylatency",
+              "latencyMs": 5,
+              "dateMs": 1700000000000
+            }
+          ]
+        ],
+        "messages": [
+          {
+            "kind": "notify",
+            "json": {
+              "key": {
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false,
+                "id": "CALL"
+              },
+              "message": {
+                "call": {
+                  "callKey": "Q0FMTA=="
+                }
+              },
+              "messageTimestamp": "1700000000"
+            },
+            "wire": "0a1c0a1232303040732e77686174736170702e6e657410001a0443414c4c120852060a0443414c4c1880e2cfaa06"
+          },
+          {
+            "kind": "notify",
+            "json": {
+              "key": {
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false,
+                "id": "CALL"
+              },
+              "messageTimestamp": "1700000001",
+              "messageStubType": 45
+            },
+            "wire": "0a1c0a1232303040732e77686174736170702e6e657410001a0443414c4c1881e2cfaa06c0012d"
+          }
+        ],
+        "acks": [
+          {
+            "tag": "ack",
+            "attrs": {
+              "id": "STANZA",
+              "to": "200@s.whatsapp.net",
+              "class": "call"
+            }
+          },
+          {
+            "tag": "ack",
+            "attrs": {
+              "id": "STANZA",
+              "to": "200@s.whatsapp.net",
+              "class": "call"
+            }
+          },
+          {
+            "tag": "ack",
+            "attrs": {
+              "id": "STANZA",
+              "to": "200@s.whatsapp.net",
+              "class": "call"
+            }
+          },
+          {
+            "tag": "ack",
+            "attrs": {
+              "id": "STANZA",
+              "to": "200@s.whatsapp.net",
+              "class": "call"
+            }
+          }
+        ],
+        "errors": [],
+        "cacheTrace": [
+          [
+            "set",
+            "CALL"
           ],
           [
             "get",
-            "☎️call"
+            "CALL"
+          ],
+          [
+            "get",
+            "CALL"
           ],
           [
             "delete",
-            "☎️call"
+            "CALL"
+          ],
+          [
+            "get",
+            "CALL"
           ]
         ]
       }

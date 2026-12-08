@@ -58,7 +58,7 @@ pub enum VersionChoice {
     BuiltIn,
     /// `latest`: the version upstream's master currently defaults to.
     Latest,
-    /// A JSON array such as `[2,3000,1056491763]`.
+    /// A JSON array such as `[2,3000,1057620564]`.
     Pinned([u32; 3]),
 }
 
