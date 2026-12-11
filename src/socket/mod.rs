@@ -1399,16 +1399,64 @@ impl Socket {
             })
             .collect::<Vec<_>>();
         if !pairs.is_empty() {
+            // Upstream 7.2.1 (#3067): a new session is forced only for LIDs this
+            // reply maps for the first time or differently; for known ones a
+            // session is only ensured. 7.0.2 forced every LID on every
+            // device-cache miss, replacing each contact's open session.
             let mapping = self.inner.decryptor.direct.lid_mapping().clone();
             let updates = pairs.clone();
-            tokio::task::spawn_blocking(move || mapping.store_mappings(&updates))
-                .await
-                .map_err(|_| Error::Task)??;
-            if let Err(error) = self
-                .assert_sessions(&pairs.into_iter().map(|p| p.lid).collect::<Vec<_>>(), true)
-                .await
+            let known = tokio::task::spawn_blocking(move || {
+                // The reply can carry the pair either way round; key by the PN side.
+                let by_pn: Vec<Option<(String, String)>> = updates
+                    .iter()
+                    .map(|pair| {
+                        let lid = crate::jid::Jid::parse(&pair.lid)?;
+                        let pn = crate::jid::Jid::parse(&pair.pn)?;
+                        Some(if lid.is_lid_user() || lid.is_hosted_lid_user() {
+                            (pn.user, lid.user)
+                        } else {
+                            (lid.user, pn.user)
+                        })
+                    })
+                    .collect();
+                let pn_users: Vec<String> =
+                    by_pn.iter().flatten().map(|(pn, _)| pn.clone()).collect();
+                let existing = mapping.stored_lid_users(&pn_users)?;
+                mapping.store_mappings(&updates)?;
+                Ok::<_, Error>(
+                    by_pn
+                        .iter()
+                        .map(|pair| {
+                            pair.as_ref().is_some_and(|(pn, lid)| {
+                                !pn.is_empty() && !lid.is_empty() && existing.get(pn) == Some(lid)
+                            })
+                        })
+                        .collect::<Vec<bool>>(),
+                )
+            })
+            .await
+            .map_err(|_| Error::Task)??;
+            let (known_lids, new_lids): (Vec<_>, Vec<_>) =
+                pairs.into_iter().zip(known).partition(|(_, known)| *known);
+            let new_lids: Vec<String> = new_lids.into_iter().map(|(p, _)| p.lid).collect();
+            let known_lids: Vec<String> = known_lids.into_iter().map(|(p, _)| p.lid).collect();
+            if !new_lids.is_empty()
+                && let Err(error) = self.assert_sessions(&new_lids, true).await
             {
-                tracing::warn!(?error, "failed to refresh sessions for discovered LIDs");
+                tracing::warn!(
+                    ?error,
+                    count = new_lids.len(),
+                    "failed to assert sessions for newly mapped LIDs"
+                );
+            }
+            if !known_lids.is_empty()
+                && let Err(error) = self.assert_sessions(&known_lids, false).await
+            {
+                tracing::warn!(
+                    ?error,
+                    count = known_lids.len(),
+                    "failed to assert sessions for known LIDs"
+                );
             }
         }
         let credentials = load_credentials(self.inner.store.clone()).await?;

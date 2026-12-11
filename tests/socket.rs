@@ -329,10 +329,9 @@ async fn device_discovery_cache_and_session_assertions_use_lid_addresses() {
             peer.send(bundle_response(&request, &template, "800:1@lid")).await;
             let request = peer.read().await;
             assert_eq!(request.child("usync").unwrap().attrs["context"], "message");
+            // Upstream 7.2.1 (#3067): 800@lid is already mapped to 200 and has a
+            // session, so this lookup forces no new one (7.0.2 forced it again).
             peer.send(device_response(&request, "200@s.whatsapp.net", Some("800@lid"))).await;
-            let request = peer.read().await;
-            assert_key(&request, "800@lid", true);
-            peer.send(BinaryNode::new("iq").attr("type", "error").attr("id", &request.attrs["id"]).with_content(NodeContent::Children(vec![BinaryNode::new("error").attr("code", "403")]))).await;
             let request = peer.read().await;
             assert_eq!(request.child("usync").unwrap().attrs["context"], "background");
             peer.send(device_response(&request, "300@s.whatsapp.net", Some("700@lid"))).await;
@@ -350,6 +349,13 @@ async fn device_discovery_cache_and_session_assertions_use_lid_addresses() {
             let request = peer.read().await;
             assert!(request.child("key").unwrap().all_children().is_empty());
             peer.result(&request).await;
+            // A LID that changed for a known PN is forced again.
+            let request = peer.read().await;
+            peer.send(device_response(&request, "200@s.whatsapp.net", Some("810@lid"))).await;
+            let request = peer.read().await;
+            assert_key(&request, "810@lid", true);
+            // A failed refresh is logged; the lookup still returns.
+            peer.send(BinaryNode::new("iq").attr("type", "error").attr("id", &request.attrs["id"]).with_content(NodeContent::Children(vec![BinaryNode::new("error").attr("code", "403")]))).await;
             peer.closed().await;
         });
         let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
@@ -372,6 +378,9 @@ async fn device_discovery_cache_and_session_assertions_use_lid_addresses() {
         assert!(socket.assert_sessions(&["400@s.whatsapp.net".into()], true).await.unwrap());
         assert!(!socket.assert_sessions(&[], false).await.unwrap());
         assert!(socket.get_usync_devices(&["bad".into()], true, false).await.is_err());
+        socket.invalidate_user_devices(&["200@s.whatsapp.net".into()]).await.unwrap();
+        socket.get_usync_devices(&["200@s.whatsapp.net".into()], true, true).await.unwrap();
+        assert_eq!(baileys_rs::signal::mapping::Store::new(store.clone()).get_lid_for_pn("200@s.whatsapp.net").unwrap().as_deref(), Some("810@lid"));
         socket.close().await.unwrap();
         server.await.unwrap();
     }).await.unwrap();

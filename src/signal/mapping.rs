@@ -229,6 +229,25 @@ impl Store {
         }
         Ok(())
     }
+    /// The LID user already stored for each PN user, from the cache or the
+    /// store only: never through the resolver (upstream's `useUSync: false`).
+    pub fn stored_lid_users(&self, pn_users: &[String]) -> Result<HashMap<String, String>, Error> {
+        let mut found = HashMap::new();
+        let mut missing = vec![];
+        for pn in pn_users {
+            if let Some(lid) = self.cached(&format!("pn:{pn}"))? {
+                found.insert(pn.clone(), lid);
+            } else if !missing.contains(pn) {
+                missing.push(pn.clone());
+            }
+        }
+        for (pn, value) in self.inner.store.get(KeyCategory::LidMapping, &missing)? {
+            if let KeyValue::LidMapping(lid) = value {
+                found.insert(pn, lid);
+            }
+        }
+        Ok(found)
+    }
     pub fn get_lid_for_pn(&self, pn: &str) -> Result<Option<String>, Error> {
         Ok(self
             .get_lids_for_pns(&[pn.into()])?
