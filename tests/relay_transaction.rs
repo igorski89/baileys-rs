@@ -331,6 +331,35 @@ fn batch_retains_partial_success_and_rolls_back_all_failed_group_distribution() 
             .unwrap()
             .is_empty()
     );
+    // Upstream 7.2.1 (#3089): when a device already holds the sender key, a
+    // failed distribution to every new device does not fail the send.
+    let keyed_devices = vec![device(&targets[0]), device(&missing[0])];
+    repo.transaction(&[], |tx| {
+        tx.save_sender_key_memory(
+            "keyed@g.us",
+            std::collections::BTreeMap::from([(targets[0].clone(), true)]),
+        )
+    })
+    .unwrap();
+    let keyed = repo
+        .transaction(&mixed, |tx| {
+            tx.group_fanout(relay::GroupFanout {
+                destination: "keyed@g.us",
+                sender: "100:7@s.whatsapp.net",
+                message: &message,
+                devices: &keyed_devices,
+                me: "100:7@s.whatsapp.net",
+                me_lid: None,
+                extra_attrs: &attrs,
+            })
+        })
+        .unwrap();
+    assert!(keyed.participants.nodes.is_empty());
+    assert_eq!(keyed.encrypted.attrs["type"], "skmsg");
+    let memory = repo
+        .transaction(&[], |tx| tx.sender_key_memory("keyed@g.us"))
+        .unwrap();
+    assert_eq!(memory.get(&missing[0]), None);
 }
 
 #[test]

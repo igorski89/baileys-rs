@@ -39,29 +39,35 @@ fn bundle(node: &BinaryNode, registration: &BinaryNode) -> Result<Bundle, Error>
         pre_key: node.child("key").map(pre_key).transpose()?,
     })
 }
-pub fn parse_session_bundles(node: &BinaryNode) -> Result<Vec<SessionBundle>, Error> {
+/// The bundles of a pre-key fetch, and the first per-user `<error>`. As
+/// upstream 7.2.1 (#3089) and WA Web, a refused user (e.g. a removed
+/// companion) does not keep the others' bundles from being used.
+pub fn parse_session_bundles(
+    node: &BinaryNode,
+) -> Result<(Vec<SessionBundle>, Option<Error>), Error> {
     let users: Vec<_> = node
         .child("list")
         .map(|n| n.children("user").collect())
         .unwrap_or_default();
-    for user in &users {
-        user.assert_error_free()?;
+    let mut first_error = None;
+    let mut bundles = vec![];
+    for user in users {
+        if let Err(error) = user.assert_error_free() {
+            first_error.get_or_insert(error.into());
+            continue;
+        }
+        let jid = user
+            .attrs
+            .get("jid")
+            .filter(|jid| Jid::parse(jid).is_some())
+            .ok_or(Error::Address)?
+            .clone();
+        bundles.push(SessionBundle {
+            jid,
+            bundle: bundle(user, user)?,
+        });
     }
-    users
-        .into_iter()
-        .map(|user| {
-            let jid = user
-                .attrs
-                .get("jid")
-                .filter(|jid| Jid::parse(jid).is_some())
-                .ok_or(Error::Address)?
-                .clone();
-            Ok(SessionBundle {
-                jid,
-                bundle: bundle(user, user)?,
-            })
-        })
-        .collect()
+    Ok((bundles, first_error))
 }
 /// A malformed/missing retry bundle is absent, matching upstream's extractor.
 pub fn extract_retry_bundle(receipt: &BinaryNode) -> Option<Bundle> {
@@ -71,13 +77,18 @@ pub fn extract_retry_bundle(receipt: &BinaryNode) -> Option<Bundle> {
     }
     bundle(keys, receipt).ok()
 }
+/// Inject every bundle of a pre-key fetch, then return the first refused
+/// user's error, if any (upstream 7.2.1).
 pub fn inject_session_bundles(node: &BinaryNode, repository: &Repository) -> Result<usize, Error> {
-    let bundles = parse_session_bundles(node)?;
+    let (bundles, refused) = parse_session_bundles(node)?;
     let count = bundles.len();
     for item in bundles {
         repository.inject_session(&item.jid, &item.bundle)?;
     }
-    Ok(count)
+    match refused {
+        Some(error) => Err(error),
+        None => Ok(count),
+    }
 }
 pub fn session_query(jids: &[String]) -> Result<BinaryNode, Error> {
     session_query_with_reason(jids, false)

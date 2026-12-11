@@ -1,0 +1,295 @@
+//! Upstream 7.2.1 (#3089): when WhatsApp refuses the pre-keys of one device of
+//! a contact (a removed companion still in the device list), the message still
+//! goes to the devices that have a session; the send fails with the refusal
+//! only when no device is left.
+#[allow(dead_code)]
+#[path = "support/socket_peer.rs"]
+mod socket_peer;
+use baileys_rs::{
+    auth::{Credentials, SqliteAuthStore},
+    binary::{BinaryNode, NodeContent},
+    crypto::{self, KeyPair},
+    proto,
+    signal::direct,
+    socket::{Config, RelayOptions, Socket},
+};
+use socket_peer::{Peer, ROOT_PRIVATE};
+use tokio::{
+    net::TcpListener,
+    time::{Duration, timeout},
+};
+
+const PRIMARY: &str = "800@lid";
+const REMOVED_COMPANION: &str = "800:5@lid";
+
+fn hex(s: &str) -> Vec<u8> {
+    s.as_bytes()
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(), 16).unwrap())
+        .collect()
+}
+fn store(temp: &tempfile::TempDir) -> SqliteAuthStore {
+    let store = SqliteAuthStore::open(temp.path()).unwrap();
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/auth.json")).unwrap();
+    let mut creds: Credentials = serde_json::from_value(fixture["empty"].clone()).unwrap();
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/connection.json")).unwrap();
+    let node =
+        baileys_rs::binary::decode(&hex(fixture["pair"][0]["stanza"].as_str().unwrap())).unwrap();
+    baileys_rs::connection::configure_successful_pairing(&node, &creds)
+        .unwrap()
+        .apply(&mut creds);
+    store.save_credentials(&creds).unwrap();
+    store
+}
+/// A `<user>` of a pre-key fetch reply carrying a fresh receiver's bundle.
+fn bundle_user(jid: &str) -> BinaryNode {
+    let store = SqliteAuthStore::in_memory().unwrap();
+    let c = store.load_credentials().unwrap();
+    let buffer =
+        |tag: &str, bytes: Vec<u8>| BinaryNode::new(tag).with_content(NodeContent::Bytes(bytes));
+    let key_id = c.signed_pre_key.key_id.to_be_bytes()[1..].to_vec();
+    BinaryNode::new("user")
+        .attr("jid", jid)
+        .with_content(NodeContent::Children(vec![
+            buffer(
+                "registration",
+                u32::from(c.registration_id).to_be_bytes().to_vec(),
+            ),
+            buffer(
+                "identity",
+                crypto::signal_public_key(&c.signed_identity_key.public).unwrap()[1..].to_vec(),
+            ),
+            BinaryNode::new("skey").with_content(NodeContent::Children(vec![
+                buffer("id", key_id),
+                buffer(
+                    "value",
+                    crypto::signal_public_key(&c.signed_pre_key.key_pair.public).unwrap()[1..]
+                        .to_vec(),
+                ),
+                buffer("signature", c.signed_pre_key.signature.clone()),
+            ])),
+        ]))
+}
+fn refused_user(jid: &str) -> BinaryNode {
+    BinaryNode::new("user")
+        .attr("jid", jid)
+        .with_content(NodeContent::Children(vec![
+            BinaryNode::new("error")
+                .attr("code", "406")
+                .attr("text", "not-acceptable"),
+        ]))
+}
+fn device_list(user: &str, ids: &[&str]) -> BinaryNode {
+    let devices = ids
+        .iter()
+        .map(|id| {
+            let device = BinaryNode::new("device").attr("id", *id);
+            // Companions carry a key index; without one they are not listed.
+            if *id == "0" {
+                device
+            } else {
+                device.attr("key-index", "1")
+            }
+        })
+        .collect();
+    BinaryNode::new("user")
+        .attr("jid", user)
+        .with_content(NodeContent::Children(vec![
+            BinaryNode::new("devices").with_content(NodeContent::Children(vec![
+                BinaryNode::new("device-list").with_content(NodeContent::Children(devices)),
+            ])),
+        ]))
+}
+
+/// Send one text to 800@lid, whose primary and companion 5 are listed, with
+/// the pre-keys of `refused` refused. Returns the send result and the jids
+/// the stanza was encrypted for.
+async fn send_with_refused(refused: &[&str]) -> (Result<String, String>, Vec<String>) {
+    let temp = tempfile::tempdir().unwrap();
+    let store = store(&temp);
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let config = Config {
+        fire_init_queries: false,
+        announce_presence_on_connect: false,
+        url: format!("ws://{}", listener.local_addr().unwrap()),
+        noise: baileys_rs::noise::Config {
+            certificate_public_key: KeyPair::from_private(ROOT_PRIVATE).public,
+            ..Default::default()
+        },
+        query_timeout: Duration::from_secs(2),
+        initialize_session: false,
+        ..Default::default()
+    };
+    let refused: Vec<String> = refused.iter().map(|s| s.to_string()).collect();
+    let (stanza_tx, stanza_rx) = tokio::sync::oneshot::channel::<Vec<String>>();
+    let (done, mut finish) = tokio::sync::oneshot::channel::<()>();
+    let (drained_tx, drained) = tokio::sync::oneshot::channel::<()>();
+    let server = tokio::spawn(async move {
+        let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+        peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+            .await;
+        let mut stanza_tx = Some(stanza_tx);
+        let mut fetches = 0;
+        let mut finished = false;
+        loop {
+            // After the client is done, nodes already on the wire are still
+            // read; the loop ends once the peer has been quiet for 300 ms.
+            let node = if finished {
+                match timeout(Duration::from_millis(300), peer.read()).await {
+                    Ok(node) => node,
+                    Err(_) => break,
+                }
+            } else {
+                tokio::select! {
+                    biased;
+                    node = peer.read() => node,
+                    _ = &mut finish => {
+                        finished = true;
+                        continue;
+                    }
+                }
+            };
+            if node.tag == "message" {
+                let to = node
+                    .child("participants")
+                    .map(|p| {
+                        p.all_children()
+                            .iter()
+                            .map(|n| n.attrs["jid"].clone())
+                            .collect()
+                    })
+                    .unwrap_or_default();
+                if let Some(tx) = stanza_tx.take() {
+                    tx.send(to).unwrap();
+                }
+                continue;
+            }
+            if node.tag != "iq" {
+                continue;
+            }
+            if node.child("usync").is_some() {
+                let list = BinaryNode::new("list").with_content(NodeContent::Children(vec![
+                    device_list("987654@lid", &["7"]),
+                    device_list(PRIMARY, &["0", "5"]),
+                ]));
+                peer.send(
+                    BinaryNode::new("iq")
+                        .attr("id", &node.attrs["id"])
+                        .attr("type", "result")
+                        .with_content(NodeContent::Children(vec![
+                            BinaryNode::new("usync")
+                                .with_content(NodeContent::Children(vec![list])),
+                        ])),
+                )
+                .await;
+            } else if node.attrs.get("xmlns").is_some_and(|x| x == "encrypt")
+                && node.child("key").is_some()
+            {
+                fetches += 1;
+                let mut asked: Vec<_> = node
+                    .child("key")
+                    .unwrap()
+                    .children("user")
+                    .map(|u| u.attrs["jid"].clone())
+                    .collect();
+                asked.sort();
+                assert_eq!(asked, [REMOVED_COMPANION, PRIMARY]);
+                let users = node
+                    .child("key")
+                    .unwrap()
+                    .children("user")
+                    .map(|u| {
+                        let jid = u.attrs["jid"].as_str();
+                        if refused.iter().any(|r| r == jid) {
+                            refused_user(jid)
+                        } else {
+                            bundle_user(jid)
+                        }
+                    })
+                    .collect();
+                peer.send(
+                    BinaryNode::new("iq")
+                        .attr("id", &node.attrs["id"])
+                        .attr("type", "result")
+                        .with_content(NodeContent::Children(vec![
+                            BinaryNode::new("list").with_content(NodeContent::Children(users)),
+                        ])),
+                )
+                .await;
+            } else {
+                peer.result(&node).await;
+            }
+        }
+        assert_eq!(fetches, 1, "one pre-key fetch");
+        if let Some(tx) = stanza_tx.take() {
+            tx.send(vec![]).ok();
+        }
+        drained_tx.send(()).unwrap();
+        peer.closed().await;
+    });
+    let (socket, _events) = Socket::connect(config, store).await.unwrap();
+    socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+    let result = socket
+        .relay_message(
+            PRIMARY,
+            proto::Message {
+                conversation: Some("hello".into()),
+                ..Default::default()
+            },
+            RelayOptions {
+                message_id: Some("REFUSED".into()),
+                ..Default::default()
+            },
+        )
+        .await
+        .map_err(|e| e.to_string());
+    done.send(()).unwrap();
+    drained.await.unwrap();
+    socket.close().await.unwrap();
+    server.await.unwrap();
+    let to = stanza_rx.await.unwrap_or_default();
+    (result, to)
+}
+
+#[tokio::test]
+async fn a_send_goes_to_the_devices_whose_pre_keys_were_not_refused() {
+    timeout(Duration::from_secs(10), async {
+        let (result, to) = send_with_refused(&[REMOVED_COMPANION]).await;
+        assert_eq!(result.unwrap(), "REFUSED");
+        assert_eq!(to, [PRIMARY]);
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn a_send_fails_with_the_refusal_when_no_device_can_be_reached() {
+    timeout(Duration::from_secs(10), async {
+        let (result, to) = send_with_refused(&[PRIMARY, REMOVED_COMPANION]).await;
+        let error = result.unwrap_err();
+        assert!(error.contains("not-acceptable"), "{error}");
+        assert!(to.is_empty());
+    })
+    .await
+    .unwrap();
+}
+
+#[test]
+fn a_refused_user_does_not_keep_the_others_from_being_injected() {
+    let store = SqliteAuthStore::in_memory().unwrap();
+    let repository = direct::Repository::new(store);
+    let reply = BinaryNode::new("iq").with_content(NodeContent::Children(vec![
+        BinaryNode::new("list").with_content(NodeContent::Children(vec![
+            refused_user(REMOVED_COMPANION),
+            bundle_user(PRIMARY),
+        ])),
+    ]));
+    let error = baileys_rs::signal::wire::inject_session_bundles(&reply, &repository).unwrap_err();
+    assert_eq!(error.status_code(), Some(406));
+    assert!(repository.validate_session(PRIMARY).unwrap());
+    assert!(!repository.validate_session(REMOVED_COMPANION).unwrap());
+}

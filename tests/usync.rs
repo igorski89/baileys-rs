@@ -67,7 +67,8 @@ fn bundle_json(bundle: &Bundle) -> Value {
 fn encrypt_iq_and_retry_bundles_match_upstream() {
     let f = fixture();
     let signal = &f["signal"];
-    let bundles = wire::parse_session_bundles(&node(signal, "bundles")).unwrap();
+    let (bundles, refused) = wire::parse_session_bundles(&node(signal, "bundles")).unwrap();
+    assert!(refused.is_none());
     assert_eq!(bundles.len(), 1);
     assert_eq!(
         json!({"jid":bundles[0].jid,"session":bundle_json(&bundles[0].bundle)}),
@@ -106,7 +107,10 @@ fn rejects_empty_protocols_stanza_errors_and_malformed_keys() {
             ])),
         ])),
     ]));
-    assert!(wire::parse_session_bundles(&error).is_err());
+    // A refused user is reported, not fatal (upstream 7.2.1).
+    let (bundles, refused) = wire::parse_session_bundles(&error).unwrap();
+    assert!(bundles.is_empty());
+    assert_eq!(refused.unwrap().status_code(), Some(404));
     let malformed = BinaryNode::new("iq").with_content(NodeContent::Children(vec![
         BinaryNode::new("list").with_content(NodeContent::Children(vec![
             BinaryNode::new("user").attr("jid", "200:1@s.whatsapp.net"),

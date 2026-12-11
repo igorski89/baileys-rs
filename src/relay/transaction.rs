@@ -214,7 +214,11 @@ impl Transaction<'_, '_> {
             }),
             ..Default::default()
         };
-        let participants = super::create_participant_nodes_patched(
+        let any_device_has_key = input
+            .devices
+            .iter()
+            .any(|device| stored.get(&device.jid).copied().unwrap_or(false));
+        let participants = match super::create_participant_nodes_patched(
             Fanout {
                 recipients: &recipients,
                 message: &distribution,
@@ -225,7 +229,19 @@ impl Transaction<'_, '_> {
             },
             self,
             patch,
-        )?;
+        ) {
+            // Upstream 7.2.1 (#3089): the skmsg still goes to the devices that
+            // already hold the key; it fails only if no device can read it.
+            Err(error @ Error::AllEncryptionsFailed { .. }) if any_device_has_key => {
+                tracing::warn!(
+                    ?error,
+                    count = recipients.len(),
+                    "could not send the sender key to any new device"
+                );
+                super::ParticipantNodes::default()
+            }
+            other => other?,
+        };
         let mut node = BinaryNode::new("enc").attr("v", "2").attr("type", "skmsg");
         node.attrs.extend(input.extra_attrs.clone());
         // Upstream 7.2.0 (#2904): only devices that got a key-distribution

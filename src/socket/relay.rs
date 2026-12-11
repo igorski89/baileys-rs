@@ -323,7 +323,21 @@ impl Socket {
         } else {
             recipients.all.clone()
         };
-        self.assert_sessions(&required, false).await?;
+        // Upstream 7.2.1 (#3089), as WA Web: a failed session fetch does not
+        // fail the send. Devices left without a session fail to encrypt and
+        // are dropped; the send fails with the fetch error only when no
+        // device is left.
+        let session_error = match self.assert_sessions(&required, false).await {
+            Ok(_) => None,
+            Err(error) => {
+                tracing::warn!(
+                    ?error,
+                    count = required.len(),
+                    "could not fetch every session, sending to the devices that have one"
+                );
+                Some(error)
+            }
+        };
         let one_to_one = relay::is_one_to_one(destination, &options.stanza)?;
         if one_to_one && target.is_pn_user() {
             self.resolve_lid_mappings(&[destination.into()]).await?;
@@ -500,7 +514,11 @@ impl Socket {
             })
         })
         .await
-        .map_err(|_| Error::Task)??;
+        .map_err(|_| Error::Task)?
+        .map_err(|error| match (error, session_error) {
+            (relay::Error::AllEncryptionsFailed { .. }, Some(fetch)) => fetch,
+            (error, _) => error.into(),
+        })?;
         self.send_node(node).await?;
         if one_to_one
             && !protocol
