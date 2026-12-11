@@ -183,7 +183,7 @@ fn encrypted_message(repo: &direct::Repository, me: &str, enc: &BinaryNode) -> p
     proto::Message::decode(messages::unpad(&bytes).unwrap()).unwrap()
 }
 #[tokio::test]
-async fn automatic_retry_receipts_use_cached_and_async_messages_and_preserve_double_limits() {
+async fn automatic_retry_receipts_use_cached_and_async_messages_and_charge_each_id_once() {
     use std::sync::{Arc, Mutex};
     timeout(Duration::from_secs(12), async {
         let temp = tempfile::tempdir().unwrap();
@@ -234,7 +234,22 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_preserve_dou
             let ready = peer.read().await;
             assert!(ready.child("ready").is_some());
             peer.result(&ready).await;
-            for (attempt, count) in [2u64, 3, 4, 5].into_iter().enumerate() {
+            // Upstream 7.2.1 (#3084): each id is charged once per receipt
+            // against its own budget (5 by default), so A and B are resent five
+            // times, the sixth receipt resends nothing, and D, listed behind the
+            // exhausted A, is still resent.
+            for (attempt, (count, listed)) in [
+                (2u64, "B"),
+                (3, "B"),
+                (4, "B"),
+                (5, "B"),
+                (6, "B"),
+                (7, "B"),
+                (7, "D"),
+            ]
+            .into_iter()
+            .enumerate()
+            {
                 let key = KeyPair::generate().unwrap();
                 let id = attempt as u32 + 1;
                 bob_store
@@ -264,27 +279,22 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_preserve_dou
                 children.insert(
                     0,
                     BinaryNode::new("list").with_content(NodeContent::Children(vec![
-                        BinaryNode::new("item").attr("id", "B"),
+                        BinaryNode::new("item").attr("id", listed),
                     ])),
                 );
                 let ack = baileys_rs::receipts::acknowledgement(&receipt, None, None);
                 peer.send(receipt).await;
-                if attempt < 3 {
-                    for id in if attempt == 0 {
-                        vec!["B"]
-                    } else {
-                        vec!["A", "B"]
-                    } {
-                        let query = peer.read().await;
-                        assert_eq!(query.child("lookup").unwrap().attrs["message"], id);
-                        peer.result(&query).await;
-                    }
+                let resent = match attempt {
+                    0..=4 => vec!["A", "B"],
+                    5 => vec![],
+                    _ => vec!["D"],
+                };
+                for id in resent.iter().filter(|id| attempt > 0 || **id != "A") {
+                    let query = peer.read().await;
+                    assert_eq!(query.child("lookup").unwrap().attrs["message"], *id);
+                    peer.result(&query).await;
                 }
-                for id in match attempt {
-                    0 | 1 => vec!["A", "B"],
-                    2 => vec!["B"],
-                    _ => vec![],
-                } {
+                for id in resent {
                     let sent = peer.read().await;
                     assert_eq!(sent.attrs["id"], id);
                     assert_eq!(sent.attrs["to"], "800:1@lid");
@@ -343,7 +353,7 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_preserve_dou
                 .statistics()
                 .unwrap()
                 .successful_retries,
-            6
+            11
         );
         socket
             .query(
@@ -354,7 +364,10 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_preserve_dou
             )
             .await
             .unwrap();
-        assert_eq!(*lookups.lock().unwrap(), ["B", "A", "B", "A", "B"]);
+        assert_eq!(
+            *lookups.lock().unwrap(),
+            ["B", "A", "B", "A", "B", "A", "B", "A", "B", "D"]
+        );
         assert!(
             socket
                 .message_retry_manager()

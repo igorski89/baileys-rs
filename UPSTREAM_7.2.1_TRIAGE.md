@@ -5,7 +5,7 @@ Written 2026-12-11 by a helper fork from upstream's diff and release notes (`doc
 ## Status
 
 - 2026-12-11: triage only. Nothing ported. Every code change in the range is dated 2026-12-07 to 2026-12-11, so nothing has had two weeks unchanged; the earliest settle dates are 2026-12-22 for the 7.2.0 rows (code from 2026-12-07/08) and 2026-12-25 for the 7.2.1 rows (2026-12-11) (both tags are on master; `origin/master` `4d70ac3` is only CI and docs past v7.2.1).
-- 2026-12-11: the user approved porting rows 1–6 early, on branch `port-7.2.1`, one commit per row. Done: row 1.
+- 2026-12-11: the user approved porting rows 1–6 early, on branch `port-7.2.1`, one commit per row. Done: rows 1, 6.
 
 ## Summary
 

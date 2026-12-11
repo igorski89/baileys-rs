@@ -41,42 +41,49 @@ impl Socket {
                 .participant
                 .filter(|s| !s.is_empty())
                 .or_else(|| node.attrs.get("from").cloned());
-            if let (Some(id), Some(participant)) = (
-                parsed
-                    .ids
-                    .first()
-                    .and_then(Option::as_deref)
-                    .filter(|s| !s.is_empty()),
-                parsed.key.participant.as_deref(),
-            ) {
-                let counter = format!("{id}:{participant}");
-                let will_send = self.inner.retry_requests.count(&counter).await
-                    < self.inner.max_msg_retry_count;
-                if !will_send {
+            // Upstream 7.2.1 (#3084): each id of the receipt has its own
+            // budget, checked and charged once here. In 7.0.2 the first id's
+            // budget gated the receipt and the first id was charged twice.
+            if parsed.key.from_me != Some(true) {
+                tracing::info!(key_id = ?parsed.key.id, "recv retry for not fromMe message");
+            } else if let Some(participant) = parsed.key.participant.clone() {
+                let accepted = self.accept_retry_ids(&parsed.ids, &participant).await;
+                if accepted.is_empty() {
                     tracing::info!(
-                        id,
+                        key_id = ?parsed.key.id,
                         participant,
                         "will not send message again, as sent too many times"
                     );
-                } else if parsed.key.from_me != Some(true) {
-                    tracing::info!(id, participant, "recv retry for not fromMe message");
-                } else {
-                    self.inner.retry_requests.increment(&counter).await;
-                    if let Err(error) = self
-                        .send_messages_again(&parsed.key, &parsed.ids, node)
-                        .await
-                    {
-                        tracing::error!(
-                            ?error,
-                            key_id = ?parsed.key.id,
-                            ids = ?parsed.ids,
-                            "error in sending message again"
-                        );
-                    }
+                } else if let Err(error) =
+                    self.send_messages_again(&parsed.key, &accepted, node).await
+                {
+                    tracing::error!(
+                        ?error,
+                        key_id = ?parsed.key.id,
+                        ids = ?parsed.ids,
+                        "error in sending message again"
+                    );
                 }
             }
         }
         Ok(())
+    }
+    /// The ids of a retry receipt that may be resent, each charged once
+    /// against its own budget (upstream's `acceptRetryIds`).
+    async fn accept_retry_ids(
+        &self,
+        ids: &[Option<String>],
+        participant: &str,
+    ) -> Vec<Option<String>> {
+        let mut accepted = vec![];
+        for id in ids.iter().flatten().filter(|id| !id.is_empty()) {
+            let counter = format!("{id}:{participant}");
+            if self.inner.retry_requests.count(&counter).await < self.inner.max_msg_retry_count {
+                self.inner.retry_requests.increment(&counter).await;
+                accepted.push(Some(id.clone()));
+            }
+        }
+        accepted
     }
     async fn send_messages_again(
         &self,
@@ -217,32 +224,28 @@ impl Socket {
         let send_all =
             crate::jid::Jid::parse(participant).is_none_or(|j| j.device.unwrap_or(0) == 0);
         for (id, message) in ids.iter().zip(messages) {
+            // Every id was checked and charged once by `accept_retry_ids`.
             if let (Some(id), Some(message)) = (id.as_deref().filter(|s| !s.is_empty()), message) {
-                let counter = format!("{id}:{participant}");
-                if self.inner.retry_requests.count(&counter).await < self.inner.max_msg_retry_count
-                {
-                    self.inner.retry_requests.increment(&counter).await;
-                    let mut options = RelayOptions {
-                        message_id: Some(id.into()),
-                        ..Default::default()
-                    };
-                    if send_all {
-                        options.use_user_devices_cache = false;
-                    } else {
-                        if !raw_count.is_finite()
-                            || raw_count < 0.0
-                            || raw_count.fract() != 0.0
-                            || raw_count > u32::MAX as f64
-                        {
-                            return Err(Error::Config);
-                        }
-                        options.stanza.retry = Some(relay::Retry {
-                            jid: participant.into(),
-                            count: raw_count as u32,
-                        });
+                let mut options = RelayOptions {
+                    message_id: Some(id.into()),
+                    ..Default::default()
+                };
+                if send_all {
+                    options.use_user_devices_cache = false;
+                } else {
+                    if !raw_count.is_finite()
+                        || raw_count < 0.0
+                        || raw_count.fract() != 0.0
+                        || raw_count > u32::MAX as f64
+                    {
+                        return Err(Error::Config);
                     }
-                    self.relay_message(remote, message, options).await?;
+                    options.stanza.retry = Some(relay::Retry {
+                        jid: participant.into(),
+                        count: raw_count as u32,
+                    });
                 }
+                self.relay_message(remote, message, options).await?;
             }
         }
         Ok(())
