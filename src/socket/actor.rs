@@ -61,6 +61,10 @@ struct Actor<'a> {
     /// The message of upstream's Boom error for the close in progress.
     close_message: Option<String>,
     qr_deadline: Option<Instant>,
+    /// Upstream 7.2.1 (#3014): between `offline_preview` and the `<offline>`
+    /// end marker, the next `offline_batch` is asked for once a batch goes
+    /// quiet. The actor lives for one connection, so a close ends it.
+    offline_batches: OfflineCatchUp,
     qr_first: bool,
     close_reply: Option<oneshot::Sender<Result<(), Error>>>,
     upload_retry: Vec<(Instant, u32, u8, After)>,
@@ -112,6 +116,7 @@ pub(super) async fn run(
         qr_refs: VecDeque::new(),
         close_message: None,
         qr_deadline: None,
+        offline_batches: OfflineCatchUp::default(),
         qr_first: true,
         close_reply: None,
         upload_retry: vec![],
@@ -135,6 +140,7 @@ pub(super) async fn run(
                 match frame {
                     noise::Frame::Node(node) => {
                         actor.last_recv = Instant::now();
+                        actor.offline_batches.note(&node);
                         let fatal = actor.node_errors_end_connection(&node);
                         if let Err(error) = actor.node(node).await {
                             // As upstream 7.0.2 (GHSA-mpch-h3qj-2v56): a failing stanza
@@ -252,6 +258,28 @@ impl Actor<'_> {
         let n = self.epoch;
         self.epoch = self.epoch.checked_add(1).ok_or(Error::TagExhausted)?;
         Ok(format!("{}internal-{n}", self.prefix))
+    }
+    /// Ask for the next batch of the offline catch-up. A request that fails
+    /// to send is retried after the debounce, as the server holds everything
+    /// after the current batch until it is asked again.
+    /// An error that ends the connection still does, as before: the next
+    /// connection starts the catch-up again.
+    async fn request_offline_batch(&mut self) -> Result<(), Error> {
+        self.offline_batches.since_request = 0;
+        self.offline_batches.deadline = None;
+        let request = BinaryNode::new("ib").with_content(NodeContent::Children(vec![
+            BinaryNode::new("offline_batch")
+                .attr("count", crate::defaults::OFFLINE_BATCH_SIZE.to_string()),
+        ]));
+        match self.send(&request).await {
+            Err(error) if error.ends_connection() => Err(error),
+            Err(error) => {
+                tracing::warn!(?error, "failed to request offline batch");
+                self.offline_batches.failed();
+                Ok(())
+            }
+            Ok(()) => Ok(()),
+        }
     }
     async fn send(&mut self, node: &BinaryNode) -> Result<(), Error> {
         tracing::trace!(xml = %node.to_tree_string(), "xml send");
@@ -991,14 +1019,13 @@ impl Actor<'_> {
                         }
                     });
                 }
-                if node.child("offline_preview").is_some() {
-                    tracing::info!("offline preview received");
-                    self.send(
-                        &BinaryNode::new("ib").with_content(NodeContent::Children(vec![
-                            BinaryNode::new("offline_batch").attr("count", "100"),
-                        ])),
-                    )
-                    .await?;
+                if let Some(preview) = node.child("offline_preview") {
+                    tracing::info!(attrs = ?preview.attrs, "offline preview received");
+                    self.offline_batches = OfflineCatchUp {
+                        active: true,
+                        ..Default::default()
+                    };
+                    self.request_offline_batch().await?;
                 }
                 if let Some(bytes) = node
                     .child("edge_routing")
@@ -1008,6 +1035,7 @@ impl Actor<'_> {
                     self.persist().await?;
                 }
                 if let Some(offline) = node.child("offline") {
+                    self.offline_batches = OfflineCatchUp::default();
                     let count = offline
                         .attrs
                         .get("count")
@@ -1480,6 +1508,13 @@ impl Actor<'_> {
         Ok(())
     }
     async fn maintain(&mut self) -> Result<(), Error> {
+        if self.offline_batches.due() {
+            tracing::debug!(
+                received = self.offline_batches.since_request,
+                "requesting next offline batch"
+            );
+            self.request_offline_batch().await?;
+        }
         while let Some(index) = self
             .upload_retry
             .iter()
@@ -1613,4 +1648,71 @@ fn transport_closed(error: &tungstenite::Error) -> bool {
             | tungstenite::Error::AlreadyClosed
             | tungstenite::Error::Protocol(ProtocolError::ResetWithoutClosingHandshake)
     )
+}
+
+#[derive(Debug, Default)]
+struct OfflineCatchUp {
+    active: bool,
+    /// Offline stanzas received since the last request.
+    since_request: u32,
+    deadline: Option<Instant>,
+    /// The deadline retries a request that failed to send.
+    retry: bool,
+}
+impl OfflineCatchUp {
+    /// Count a stanza of the catch-up and push the next request back.
+    fn note(&mut self, node: &BinaryNode) {
+        if !self.active || !node.attrs.contains_key("offline") {
+            return;
+        }
+        self.since_request += 1;
+        self.retry = false;
+        self.deadline = Some(Instant::now() + crate::defaults::OFFLINE_BATCH_DEBOUNCE);
+    }
+    /// Retry a request that failed to send after the debounce, while the
+    /// catch-up is on.
+    fn failed(&mut self) {
+        if self.active {
+            self.deadline = Some(Instant::now() + crate::defaults::OFFLINE_BATCH_DEBOUNCE);
+            self.retry = true;
+        }
+    }
+    /// Whether the next batch should be asked for now.
+    fn due(&mut self) -> bool {
+        if !self.deadline.is_some_and(|t| t <= Instant::now()) {
+            return false;
+        }
+        self.deadline = None;
+        self.active && (self.retry || self.since_request > 0)
+    }
+}
+
+#[cfg(test)]
+mod offline_batch_tests {
+    use super::OfflineCatchUp;
+    use crate::binary::BinaryNode;
+
+    #[tokio::test(start_paused = true)]
+    async fn a_failed_request_is_retried_only_during_the_catch_up() {
+        let step = crate::defaults::OFFLINE_BATCH_DEBOUNCE + std::time::Duration::from_millis(1);
+        let mut catch_up = OfflineCatchUp {
+            active: true,
+            ..Default::default()
+        };
+        catch_up.failed();
+        assert!(!catch_up.due());
+        tokio::time::advance(step).await;
+        assert!(catch_up.due());
+        assert!(!catch_up.due());
+        // A stanza after the failure is counted as usual.
+        catch_up.failed();
+        catch_up.note(&BinaryNode::new("message").attr("offline", "1"));
+        tokio::time::advance(step).await;
+        assert!(catch_up.due());
+        // After the end marker a failed request is not retried.
+        let mut ended = OfflineCatchUp::default();
+        ended.failed();
+        tokio::time::advance(step).await;
+        assert!(!ended.due());
+    }
 }
