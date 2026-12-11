@@ -156,7 +156,7 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 - `BinaryNode::dictionary` keeps insertion order and skips children without a name or value; JavaScript lists integer-like keys first.
 - `Browser::appropriate` reads the kernel release from `uname -r` (or `ver` on Windows) and leaves it empty when that fails.
 - The version lookups take a `reqwest::Client` instead of fetch options, and versions above the 32-bit range are treated as unparsable.
-- The built-in WhatsApp Web version (`defaults::WA_VERSION`) is `[2, 3000, 1057620564]`, upstream's since 7.1.1 (`03d0685`); our reference `0af2386` has `[2, 3000, 1043857760]`.
+- The built-in WhatsApp Web version (`defaults::WA_VERSION`) is `[2, 3000, 1058448691]`, upstream's since 7.2.1 (`738a33c`); our reference `0af2386` has `[2, 3000, 1043857760]`.
 - `version::BAILEYS_DEFAULTS_URL` is upstream's `fetchLatestBaileysVersion` URL, `master/src/Defaults/index.ts`. The 7.1.0 monorepo move made it answer 404 for about a day (upstream #2987); upstream `03d0685` (2026-12-06) restored the file at that path for 7.0.x and 7.1.0 readers, and the lookup works again (checked 2026-12-06: `[2, 3000, 1057620564]`).
 
 ### Upstream JSON conversions
