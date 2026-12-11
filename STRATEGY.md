@@ -20,7 +20,8 @@ Step by step (§6):
 1. **Tests:** done. Oracle check script (`scripts/oracle-check.sh`), upstream's migration matrix over 19 releases (`tests/upstream_migration.rs`), mutation smoke test (`tests/fuzz_smoke.rs`), connector smoke tool (`smoke`, not yet run live), release steps with a 24-hour canary (`RELEASING.md`). Updating the 19 generators for 7.1 is left for when a 7.1 row is ported.
 2. **wacore experiment:** done; see `WACORE_EVALUATION.md` ("Experiment").
 3. **Message loss:** SIGTERM drain done. Durable inbox in progress on branch `durable-inbox`: step 1 (a stanza's parts decrypt in one store transaction, `07d98ff`) is done. Replay stays off for mimi until its consumer has a duplicate guard.
-4. **v7.1.1 triage:** done (`UPSTREAM_7.1.1_TRIAGE.md`). Rows 1, 5 and 6 were ported early, with the user's OK, and merged to master as `4823e57`; not yet in an image.
+4. **v7.1.1 triage:** done (`UPSTREAM_7.1.1_TRIAGE.md`). Rows 1, 5 and 6 were ported early, with the user's OK, and merged to master as `4823e57`; in image `d1285e3` (test container canary from 2026-12-11 21:04 UTC).
+   **v7.2.1 triage:** done (`UPSTREAM_7.2.1_TRIAGE.md`). Rows 1–6 and 3a ported early, with the user's OK, on branch `port-7.2.1`, with the connector's empty-`AUTH_TOKEN` rule. Not merged or built; it waits for the `d1285e3` canary. Rows 2 and 3 change what goes to the server and need a live check on the test container.
 5. **Restructuring:** not started.
 
 ## 1. Where we are

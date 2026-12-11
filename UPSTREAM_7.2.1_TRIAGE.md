@@ -9,7 +9,7 @@ Written 2026-12-11 by a helper fork from upstream's diff and release notes (`doc
 
 ## Summary
 
-**Port early (proposed; needs the user's OK).** Small, visible to the server, and each one exists in baileys-rs today (checked in code):
+**Port early: done** on branch `port-7.2.1` (user's OK 2026-12-11), one commit per row, plus row 3a, which the triage had missed (see SHORTCOMINGS, "Upstream 7.2.1"). Not yet in an image. Each one existed in baileys-rs (checked in code):
 1. **Row 1, WA Web version** `[2, 3000, 1057620564]` → `[2, 3000, 1058448691]`. One constant.
 2. **Row 2, offline catch-up asks for every batch** (#3014). We ask for one batch of 100 and never another, so after a restart with a backlog above 100 items (a deploy, a long disconnect) live messages stall until the next reconnect.
 3. **Row 3, send to the devices that have a session when the server refuses pre-keys for one** (#3089). Today one stale companion in a contact's device list fails the whole send.
