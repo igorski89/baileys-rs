@@ -5,9 +5,9 @@ Status: approved by the user on 2026-12-07 (answers in §7). Claims are marked:
 - **[read]**: read from code, not run;
 - **[judgement]**: opinion.
 
-## Status (2026-12-08)
+## Status (2026-12-11)
 
-Image `1f24f4e` (digest `sha256:fa05f2af…`) was pushed on 2026-12-08 and is on its way to the test container for the canary. It contains:
+Image `1f24f4e` (digest `sha256:fa05f2af…`) passed its canary (test container from 2026-12-08 21:47 UTC; about 20.7 h clean before a host Docker outage recreated it, then clean again; chalet-chat clean for 24 h). The only failed publishes were 5 connection-status events during host DNS outages. It went to prod on 2026-12-10 09:42 UTC with the user's OK. The deploy ran with a locked vault, so `AUTH_TOKEN` was empty until a redeploy at 22:08 UTC; healthy since. Rollback digest: `sha256:ea98be28d06a4349a53ba0917075e3ad29681ed621d0aefbb42c5f8c063c6bc2`. The image contains:
 - `1506160` + `97101e6`: sessions with more than 512 chains (about 511 turns of one conversation) failed to load for good; now pruned losslessly, keeping the newest 5 closed chains.
 - `84ab988`: a redelivered direct message is nacked and dropped as upstream does, instead of triggering a retry and a duplicate.
 - `dbf875c`: pre-v1 session rows are migrated as libsignal does, instead of rejected.
@@ -19,8 +19,8 @@ Image `1f24f4e` (digest `sha256:fa05f2af…`) was pushed on 2026-12-08 and is on
 Step by step (§6):
 1. **Tests:** done. Oracle check script (`scripts/oracle-check.sh`), upstream's migration matrix over 19 releases (`tests/upstream_migration.rs`), mutation smoke test (`tests/fuzz_smoke.rs`), connector smoke tool (`smoke`, not yet run live), release steps with a 24-hour canary (`RELEASING.md`). Updating the 19 generators for 7.1 is left for when a 7.1 row is ported.
 2. **wacore experiment:** done; see `WACORE_EVALUATION.md` ("Experiment").
-3. **Message loss:** SIGTERM drain done. Durable inbox designed (§4), not built: it needs the decrypt to run inside a caller's transaction, and mimi's consumer first needs a duplicate guard.
-4. **v7.1.1 triage:** done (`UPSTREAM_7.1.1_TRIAGE.md`). Rows 1, 5 and 6 were ported early, with the user's OK, on branch `backport-7.1.1` (`d0a2864`). They merge after the canary.
+3. **Message loss:** SIGTERM drain done. Durable inbox in progress on branch `durable-inbox`: step 1 (a stanza's parts decrypt in one store transaction, `07d98ff`) is done. Replay stays off for mimi until its consumer has a duplicate guard.
+4. **v7.1.1 triage:** done (`UPSTREAM_7.1.1_TRIAGE.md`). Rows 1, 5 and 6 were ported early, with the user's OK, and merged to master as `4823e57`; not yet in an image.
 5. **Restructuring:** not started.
 
 ## 1. Where we are
