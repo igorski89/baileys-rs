@@ -280,7 +280,7 @@ async fn key_material_is_not_published() {
     let dir = tempfile::tempdir().unwrap();
     let fake = Arc::new(Fake::default());
     let commands = commands(&queues, "output", Some(fake.clone()), &dir);
-    let mut settings = Settings::from_env();
+    let mut settings = Settings::from_env().unwrap();
     settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
     let app = WhatsAppLoop {
         settings,
@@ -387,7 +387,7 @@ async fn events_are_forwarded_with_metadata_media_and_ephemeral_learning() {
     let dir = tempfile::tempdir().unwrap();
     let fake = Arc::new(Fake::default());
     let commands = commands(&queues, "output", Some(fake.clone()), &dir);
-    let mut settings = Settings::from_env();
+    let mut settings = Settings::from_env().unwrap();
     settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
     let app = WhatsAppLoop {
         settings,
@@ -761,7 +761,7 @@ async fn shutdown_publishes_the_queued_events_before_returning() {
     let dir = tempfile::tempdir().unwrap();
     let fake = Arc::new(Fake::default());
     let commands = commands(&queues, "output", Some(fake.clone()), &dir);
-    let mut settings = Settings::from_env();
+    let mut settings = Settings::from_env().unwrap();
     settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
     let (shutdown, shutdown_receiver) = tokio::sync::watch::channel(false);
     let app = WhatsAppLoop {

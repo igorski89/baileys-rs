@@ -44,7 +44,7 @@ Copy `.env.example` to `.env` and adjust. The variables are those of the TypeScr
 - `USE_PAIRING_CODE=true` with `PHONE_NUMBER` links with a pairing code instead of the QR code.
 - `WHATSAPP_VERSION`: unset, the connector uses the WhatsApp Web version built into baileys-rs, which each release keeps current. A JSON array such as `[2,3000,1057620564]` pins a version. `latest` reads the version upstream Baileys's master currently defaults to from GitHub, and falls back to the built-in version if that fails or takes over 5 seconds. A value that does not parse is logged as an error and the built-in version is used.
 - `S3_BUCKET` and the other `S3_*` variables upload incoming media to S3 and put a presigned URL in `_media.url`; without them media is inlined as base64.
-- `PORT`, `HTTP_HOST`, `AUTH_TOKEN` enable the HTTP endpoint.
+- `PORT`, `HTTP_HOST`, `AUTH_TOKEN` enable the HTTP endpoint. Without `AUTH_TOKEN` it accepts unauthenticated requests; an `AUTH_TOKEN` that is set but empty stops the connector at start.
 - `METRICS_PORT` (and `METRICS_HOST`, default `0.0.0.0`) serves Prometheus metrics on `GET /metrics`; see [Metrics](#metrics).
 - `LOG_LEVEL` (pino level names) and `SOCKET_URL`. As with pino, the level covers the connector and the WhatsApp library; other crates log warnings and errors only. `RUST_LOG`, when set, replaces the filter.
 

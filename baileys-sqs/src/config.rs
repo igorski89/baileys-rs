@@ -5,6 +5,23 @@ fn var(name: &str) -> Option<String> {
     std::env::var(name).ok().filter(|v| !v.is_empty())
 }
 
+/// `AUTH_TOKEN` as read from the environment. Unset means no authentication,
+/// as upstream. Set but empty (a deploy whose secret did not resolve) is an
+/// error, where upstream treats it as unset and serves the endpoint open.
+pub fn auth_token(raw: Option<std::ffi::OsString>) -> Result<Option<String>, String> {
+    match raw {
+        None => Ok(None),
+        Some(value) if value.is_empty() => Err(
+            "AUTH_TOKEN is set but empty; set a token, or unset AUTH_TOKEN to run the HTTP endpoint without authentication"
+                .into(),
+        ),
+        Some(value) => value
+            .into_string()
+            .map(Some)
+            .map_err(|_| "AUTH_TOKEN is not valid UTF-8".into()),
+    }
+}
+
 /// `parseInt` for a decimal prefix; `None` where JavaScript yields NaN.
 fn parse_int(text: &str) -> Option<i64> {
     let text = text.trim_start_matches(crate::js::is_space);
@@ -123,7 +140,8 @@ pub struct Settings {
 }
 
 impl Settings {
-    pub fn from_env() -> Self {
+    /// Fails only on an `AUTH_TOKEN` that is set but empty.
+    pub fn from_env() -> Result<Self, String> {
         let aws_region = var("AWS_REGION");
         let aws_key = var("AWS_ACCESS_KEY_ID");
         let aws_secret = var("AWS_SECRET_ACCESS_KEY");
@@ -159,7 +177,7 @@ impl Settings {
                 secret_access_key: var("S3_SECRET_ACCESS_KEY").or(aws_secret),
             },
         });
-        Self {
+        Ok(Self {
             input_queue: var("INPUT_QUEUE"),
             output_queue: var("OUTPUT_QUEUE"),
             session_db: session_db(var("SESSION_DIR")),
@@ -179,9 +197,9 @@ impl Settings {
                 .and_then(|p| p.trim().parse().ok()),
             metrics_host: var("METRICS_HOST").unwrap_or_else(|| "0.0.0.0".into()),
             http_host: var("HTTP_HOST").unwrap_or_else(|| "0.0.0.0".into()),
-            auth_token: var("AUTH_TOKEN"),
+            auth_token: auth_token(std::env::var_os("AUTH_TOKEN"))?,
             log_level: var("LOG_LEVEL").unwrap_or_else(|| "debug".into()),
-        }
+        })
     }
 }
 
@@ -234,6 +252,14 @@ mod tests {
         assert_eq!(log_filter("error"), "error");
         assert_eq!(log_filter("fatal"), "error");
         assert_eq!(log_filter("silent"), "off");
+    }
+
+    #[test]
+    fn an_empty_auth_token_is_an_error_and_an_unset_one_means_no_auth() {
+        use super::auth_token;
+        assert_eq!(auth_token(None), Ok(None));
+        assert!(auth_token(Some("".into())).is_err());
+        assert_eq!(auth_token(Some("s3cret".into())), Ok(Some("s3cret".into())));
     }
 
     #[test]

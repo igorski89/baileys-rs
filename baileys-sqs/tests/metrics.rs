@@ -54,7 +54,7 @@ async fn the_connector_counts_what_it_does_and_serves_it() {
     let dir = tempfile::tempdir().unwrap();
     let fake = Arc::new(Fake::default());
     let commands = commands(&queues, "output", Some(fake.clone()), &dir);
-    let mut settings = Settings::from_env();
+    let mut settings = Settings::from_env().unwrap();
     settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
     let app = WhatsAppLoop {
         settings,

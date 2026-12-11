@@ -7,7 +7,7 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     // linked, rustls has no process default and the WhatsApp connection
     // would panic.
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let settings = Settings::from_env();
+    let settings = Settings::from_env()?;
     // RUST_LOG, when set, replaces the LOG_LEVEL filter (e.g. to see the AWS SDK).
     let filter = std::env::var("RUST_LOG")
         .ok()
