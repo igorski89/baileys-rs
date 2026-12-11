@@ -200,6 +200,7 @@ impl Transaction<'_, '_> {
         } else {
             self.sender_key_memory(input.destination)?
         };
+        let stored = memory.clone();
         let bytes = messages::encode(input.message)?;
         let group = self.encrypt_group(
             &SenderKeyName::new(input.destination, input.sender)?,
@@ -227,7 +228,16 @@ impl Transaction<'_, '_> {
         )?;
         let mut node = BinaryNode::new("enc").attr("v", "2").attr("type", "skmsg");
         node.attrs.extend(input.extra_attrs.clone());
-        self.save_sender_key_memory(input.destination, memory)?;
+        // Upstream 7.2.0 (#2904): only devices that got a key-distribution
+        // node are marked; the others are keyed again on the next send. 7.0.2
+        // marked every selected device, including those that failed.
+        let mut delivered = stored;
+        for to in &participants.nodes {
+            if let Some(jid) = to.attrs.get("jid") {
+                delivered.insert(jid.clone(), true);
+            }
+        }
+        self.save_sender_key_memory(input.destination, delivered)?;
         Ok(GroupNodes {
             encrypted: node.with_content(NodeContent::Bytes(group.ciphertext)),
             participants,

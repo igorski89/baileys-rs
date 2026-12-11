@@ -303,7 +303,9 @@ fn batch_retains_partial_success_and_rolls_back_all_failed_group_distribution() 
     let memory = repo
         .transaction(&[], |tx| tx.sender_key_memory("partial@g.us"))
         .unwrap();
-    assert!(mixed.iter().all(|jid| memory[jid]));
+    // Upstream 7.2.0: only the device that got the sender key is marked.
+    assert_eq!(memory.get(&targets[0]), Some(&true));
+    assert_eq!(memory.get(&missing[0]), None);
     let devices = vec![device(&missing[0])];
     let result = repo.transaction(&missing, |tx| {
         tx.group_fanout(relay::GroupFanout {
