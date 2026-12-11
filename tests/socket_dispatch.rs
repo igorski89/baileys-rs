@@ -182,17 +182,19 @@ async fn offline_receipts_wait_for_prior_notification_but_online_receipts_contin
             peer.send(BinaryNode::new("success").attr("lid", "100@lid"))
                 .await;
             assert_eq!(peer.read().await.tag, "ib");
+            // A low pre-key count holds the notification on the upload query.
+            // (server_sync no longer does: upstream 7.2.1 acks it at once.)
             let notification = BinaryNode::new("notification")
                 .attr("from", "@s.whatsapp.net")
                 .attr("id", "N")
-                .attr("type", "server_sync")
+                .attr("type", "encrypt")
                 .attr("offline", "1")
                 .with_content(NodeContent::Children(vec![
-                    BinaryNode::new("collection").attr("name", "regular"),
+                    BinaryNode::new("count").attr("value", "0"),
                 ]));
             peer.send(notification.clone()).await;
             let query = peer.read().await;
-            assert_eq!(query.attrs["xmlns"], "w:sync:app:state");
+            assert_eq!(query.attrs["xmlns"], "encrypt");
             for (id, offline) in [("OFFLINE", true), ("ONLINE", false)] {
                 let mut n = BinaryNode::new("receipt")
                     .attr("from", "200@s.whatsapp.net")
@@ -208,15 +210,7 @@ async fn offline_receipts_wait_for_prior_notification_but_online_receipts_contin
             assert_eq!(ack.attrs["id"], "ONLINE");
             entered.send(()).unwrap();
             wait.await.unwrap();
-            peer.send(
-                BinaryNode::new("iq")
-                    .attr("type", "error")
-                    .attr("id", query.attrs["id"].clone())
-                    .with_content(NodeContent::Children(vec![
-                        BinaryNode::new("error").attr("code", "500"),
-                    ])),
-            )
-            .await;
+            peer.result(&query).await;
             assert_eq!(peer.read().await.attrs["id"], "N");
             assert_eq!(peer.read().await.attrs["id"], "OFFLINE");
             done.send(()).unwrap();

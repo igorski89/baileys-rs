@@ -1,6 +1,6 @@
 use super::{Command, Error, Event, Inner, Socket};
 use crate::{
-    app_state, auth,
+    auth,
     binary::BinaryNode,
     messages,
     notifications::{self, Effect},
@@ -12,7 +12,8 @@ use tokio::sync::mpsc;
 impl Socket {
     /// Dispatch a server_sync notification once. Disable automatic processing
     /// when dispatching raw Node events manually. ACK failure is warning-only,
-    /// including when processing has already failed, as in upstream's finally.
+    /// as in upstream's finally. As upstream 7.2.1, this returns once the
+    /// resyncs are started, not finished, and their failures are only logged.
     pub async fn handle_app_state_notification(&self, node: &BinaryNode) -> Result<bool, Error> {
         if node.tag != "notification" || node.attrs.get("type").is_none_or(|t| t != "server_sync") {
             return Ok(false);
@@ -466,14 +467,29 @@ impl Socket {
         }
         Ok(())
     }
+    /// Upstream 7.2.1 (#3019), as WA Web: every listed collection is resynced
+    /// on its own task and the notification is acked at once, so a slow
+    /// download holds neither the ack nor the notification queue. 7.0.2
+    /// resynced only the first collection, before the ack.
     async fn process_app_state_notification(&self, node: &BinaryNode) -> Result<(), Error> {
-        if let Some(collection) = node.child("collection") {
-            let name = collection
-                .attrs
-                .get("name")
-                .ok_or(app_state::Error::Input("notification collection name"))?
-                .clone();
-            self.resync_app_state(&[name], false).await?;
+        let mut names: Vec<String> = vec![];
+        for collection in node.children("collection") {
+            if let Some(name) = collection.attrs.get("name").filter(|n| !n.is_empty())
+                && !names.contains(name)
+            {
+                names.push(name.clone());
+            }
+        }
+        for name in names {
+            let socket = self.clone();
+            tokio::spawn(async move {
+                if let Err(error) = socket
+                    .resync_app_state(std::slice::from_ref(&name), false)
+                    .await
+                {
+                    tracing::warn!(?error, collection = name, "server_sync resync failed");
+                }
+            });
         }
         Ok(())
     }

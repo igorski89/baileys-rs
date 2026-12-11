@@ -782,7 +782,6 @@
       }
     },
     "expected": {
-      "error": "sync failed",
       "trace": [
         {
           "operation": "sync",
@@ -835,7 +834,6 @@
       }
     },
     "expected": {
-      "error": "sync failed",
       "trace": [
         {
           "operation": "sync",
@@ -887,7 +885,6 @@
       }
     },
     "expected": {
-      "error": "sync failed",
       "trace": [
         {
           "operation": "sync",
@@ -940,7 +937,6 @@
       }
     },
     "expected": {
-      "error": "sync failed",
       "trace": [
         {
           "operation": "sync",
@@ -1008,6 +1004,13 @@
           "initial": false
         },
         {
+          "operation": "sync",
+          "names": [
+            "ignored"
+          ],
+          "initial": false
+        },
+        {
           "operation": "ack",
           "node": {
             "tag": "ack",
@@ -1063,6 +1066,13 @@
           "operation": "sync",
           "names": [
             "regular"
+          ],
+          "initial": false
+        },
+        {
+          "operation": "sync",
+          "names": [
+            "ignored"
           ],
           "initial": false
         },
@@ -1125,6 +1135,13 @@
           "initial": false
         },
         {
+          "operation": "sync",
+          "names": [
+            "ignored"
+          ],
+          "initial": false
+        },
+        {
           "operation": "ack",
           "node": {
             "tag": "ack",
@@ -1184,6 +1201,13 @@
           "initial": false
         },
         {
+          "operation": "sync",
+          "names": [
+            "ignored"
+          ],
+          "initial": false
+        },
+        {
           "operation": "ack",
           "node": {
             "tag": "ack",
@@ -1233,12 +1257,18 @@
       }
     },
     "expected": {
-      "error": "sync failed",
       "trace": [
         {
           "operation": "sync",
           "names": [
             "regular"
+          ],
+          "initial": false
+        },
+        {
+          "operation": "sync",
+          "names": [
+            "ignored"
           ],
           "initial": false
         },
@@ -1293,12 +1323,18 @@
       }
     },
     "expected": {
-      "error": "sync failed",
       "trace": [
         {
           "operation": "sync",
           "names": [
             "regular"
+          ],
+          "initial": false
+        },
+        {
+          "operation": "sync",
+          "names": [
+            "ignored"
           ],
           "initial": false
         },
@@ -1352,12 +1388,18 @@
       }
     },
     "expected": {
-      "error": "sync failed",
       "trace": [
         {
           "operation": "sync",
           "names": [
             "regular"
+          ],
+          "initial": false
+        },
+        {
+          "operation": "sync",
+          "names": [
+            "ignored"
           ],
           "initial": false
         },
@@ -1412,7 +1454,6 @@
       }
     },
     "expected": {
-      "error": "sync failed",
       "trace": [
         {
           "operation": "sync",
@@ -1422,6 +1463,13 @@
           "initial": false
         },
         {
+          "operation": "sync",
+          "names": [
+            "ignored"
+          ],
+          "initial": false
+        },
+        {
           "operation": "ack",
           "node": {
             "tag": "ack",
@@ -1465,13 +1513,6 @@
     },
     "expected": {
       "trace": [
-        {
-          "operation": "sync",
-          "names": [
-            ""
-          ],
-          "initial": false
-        },
         {
           "operation": "ack",
           "node": {
@@ -1518,13 +1559,6 @@
     "expected": {
       "trace": [
         {
-          "operation": "sync",
-          "names": [
-            ""
-          ],
-          "initial": false
-        },
-        {
           "operation": "ack",
           "node": {
             "tag": "ack",
@@ -1568,13 +1602,6 @@
     },
     "expected": {
       "trace": [
-        {
-          "operation": "sync",
-          "names": [
-            ""
-          ],
-          "initial": false
-        },
         {
           "operation": "ack",
           "node": {
@@ -1621,13 +1648,6 @@
     "expected": {
       "trace": [
         {
-          "operation": "sync",
-          "names": [
-            ""
-          ],
-          "initial": false
-        },
-        {
           "operation": "ack",
           "node": {
             "tag": "ack",
@@ -1670,15 +1690,7 @@
       }
     },
     "expected": {
-      "error": "sync failed",
       "trace": [
-        {
-          "operation": "sync",
-          "names": [
-            ""
-          ],
-          "initial": false
-        },
         {
           "operation": "ack",
           "node": {
@@ -1723,15 +1735,7 @@
       }
     },
     "expected": {
-      "error": "sync failed",
       "trace": [
-        {
-          "operation": "sync",
-          "names": [
-            ""
-          ],
-          "initial": false
-        },
         {
           "operation": "ack",
           "node": {
@@ -1775,15 +1779,7 @@
       }
     },
     "expected": {
-      "error": "sync failed",
       "trace": [
-        {
-          "operation": "sync",
-          "names": [
-            ""
-          ],
-          "initial": false
-        },
         {
           "operation": "ack",
           "node": {
@@ -1828,15 +1824,7 @@
       }
     },
     "expected": {
-      "error": "sync failed",
       "trace": [
-        {
-          "operation": "sync",
-          "names": [
-            ""
-          ],
-          "initial": false
-        },
         {
           "operation": "ack",
           "node": {
