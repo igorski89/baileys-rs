@@ -1041,26 +1041,8 @@
       "events": [],
       "keys": {},
       "writes": [],
-      "maps": [
-        {
-          "lid": "9007199254742993@lid",
-          "pn": "9007199254740993@s.whatsapp.net"
-        },
-        {
-          "lid": "2000@lid",
-          "pn": "200@s.whatsapp.net"
-        }
-      ],
-      "migrations": [
-        {
-          "pn": "9007199254740993@s.whatsapp.net",
-          "lid": "9007199254742993@lid"
-        },
-        {
-          "pn": "200@s.whatsapp.net",
-          "lid": "2000@lid"
-        }
-      ],
+      "maps": [],
+      "migrations": [],
       "deleted": [],
       "bufferedEvents": []
     },
@@ -1087,26 +1069,8 @@
       "events": [],
       "keys": {},
       "writes": [],
-      "maps": [
-        {
-          "lid": "0@lid",
-          "pn": "9007199254740993@s.whatsapp.net"
-        },
-        {
-          "lid": "2000@lid",
-          "pn": "200@s.whatsapp.net"
-        }
-      ],
-      "migrations": [
-        {
-          "pn": "9007199254740993@s.whatsapp.net",
-          "lid": "0@lid"
-        },
-        {
-          "pn": "200@s.whatsapp.net",
-          "lid": "2000@lid"
-        }
-      ],
+      "maps": [],
+      "migrations": [],
       "deleted": [],
       "bufferedEvents": []
     },
@@ -1119,26 +1083,8 @@
       "events": [],
       "keys": {},
       "writes": [],
-      "maps": [
-        {
-          "lid": "9007199254741993@lid",
-          "pn": "9007199254740993@s.whatsapp.net"
-        },
-        {
-          "lid": "2000@lid",
-          "pn": "200@s.whatsapp.net"
-        }
-      ],
-      "migrations": [
-        {
-          "pn": "9007199254740993@s.whatsapp.net",
-          "lid": "9007199254741993@lid"
-        },
-        {
-          "pn": "200@s.whatsapp.net",
-          "lid": "2000@lid"
-        }
-      ],
+      "maps": [],
+      "migrations": [],
       "deleted": [],
       "bufferedEvents": []
     },
@@ -1154,7 +1100,6 @@
       "maps": [],
       "migrations": [],
       "deleted": [],
-      "error": "index out of range: 1 + 10 > 1",
       "bufferedEvents": []
     },
     {
@@ -1166,34 +1111,8 @@
       "events": [],
       "keys": {},
       "writes": [],
-      "maps": [
-        {
-          "lid": "9007199254742993@lid",
-          "pn": "9007199254740993@s.whatsapp.net"
-        },
-        {
-          "lid": "2000@lid",
-          "pn": "200@s.whatsapp.net"
-        },
-        {
-          "lid": "2001@lid",
-          "pn": "200@s.whatsapp.net"
-        }
-      ],
-      "migrations": [
-        {
-          "pn": "9007199254740993@s.whatsapp.net",
-          "lid": "9007199254742993@lid"
-        },
-        {
-          "pn": "200@s.whatsapp.net",
-          "lid": "2000@lid"
-        },
-        {
-          "pn": "200@s.whatsapp.net",
-          "lid": "2001@lid"
-        }
-      ],
+      "maps": [],
+      "migrations": [],
       "deleted": [],
       "bufferedEvents": []
     },
@@ -1206,26 +1125,8 @@
       "events": [],
       "keys": {},
       "writes": [],
-      "maps": [
-        {
-          "lid": "9007199254742993@lid",
-          "pn": "9007199254740993@s.whatsapp.net"
-        },
-        {
-          "lid": "2000@lid",
-          "pn": "200@s.whatsapp.net"
-        }
-      ],
-      "migrations": [
-        {
-          "pn": "9007199254740993@s.whatsapp.net",
-          "lid": "9007199254742993@lid"
-        },
-        {
-          "pn": "200@s.whatsapp.net",
-          "lid": "2000@lid"
-        }
-      ],
+      "maps": [],
+      "migrations": [],
       "deleted": [],
       "bufferedEvents": []
     },
@@ -1238,26 +1139,8 @@
       "events": [],
       "keys": {},
       "writes": [],
-      "maps": [
-        {
-          "lid": "9007199254742993@lid",
-          "pn": "9007199254740993@s.whatsapp.net"
-        },
-        {
-          "lid": "2000@lid",
-          "pn": "200@s.whatsapp.net"
-        }
-      ],
-      "migrations": [
-        {
-          "pn": "9007199254740993@s.whatsapp.net",
-          "lid": "9007199254742993@lid"
-        },
-        {
-          "pn": "200@s.whatsapp.net",
-          "lid": "2000@lid"
-        }
-      ],
+      "maps": [],
+      "migrations": [],
       "deleted": [],
       "bufferedEvents": []
     }

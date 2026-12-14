@@ -242,24 +242,13 @@ impl Socket {
                     }));
                 }
             }
+            // As WhatsApp Web, which no longer supports this migration: no mapping
+            // is stored and no session moves (upstream 7.2.0, #3053).
             Some(Type::LidMigrationMappingSync) => {
-                let bytes = protocol
-                    .lid_migration_mapping_sync_message
-                    .as_ref()
-                    .and_then(|p| p.encoded_mapping_payload.as_deref())
-                    .ok_or(messages::Error::Envelope("missing LID sync payload"))?;
-                let payload = proto::LidMigrationMappingSyncPayload::decode(bytes)?;
-                let pairs = messages::protocol::lid_sync_mappings(&payload);
-                let repository = self.inner.decryptor.direct.clone();
-                tokio::task::spawn_blocking(move || {
-                    repository.lid_mapping().store_mappings(&pairs)?;
-                    for pair in pairs {
-                        repository.migrate_session(&pair.pn, &pair.lid)?;
-                    }
-                    Ok::<_, Error>(())
-                })
-                .await
-                .map_err(|_| Error::Task)??;
+                tracing::debug!(
+                    msg_id = ?message.key.as_ref().and_then(|k| k.id.as_deref()),
+                    "ignoring LID migration mapping sync, no longer supported"
+                );
             }
             _ => {}
         }

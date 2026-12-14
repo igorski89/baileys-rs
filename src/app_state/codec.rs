@@ -255,7 +255,18 @@ pub async fn decode_mutations<F: FnMut(ChatMutation) -> Result<(), Error> + ?Siz
             Ok(bytes) => Zeroizing::new(bytes),
             Err(_) => continue,
         };
-        let action = proto::SyncActionData::decode(plaintext.as_slice())?;
+        // Decrypted but not a SyncActionData: skipped like a record that does not
+        // decrypt, rather than losing the whole collection. Its value MAC checked
+        // out, so the server's hash includes it (upstream 7.2.0, #3018).
+        let Ok(action) = proto::SyncActionData::decode(plaintext.as_slice()) else {
+            let index = record
+                .index
+                .as_ref()
+                .and_then(|v| v.blob.as_deref())
+                .ok_or(Error::Input("record index"))?;
+            generator.mix(index, mac, operation);
+            continue;
+        };
         if validate {
             let index = action
                 .index

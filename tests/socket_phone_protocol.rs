@@ -134,7 +134,7 @@ async fn phone_keys_pdo_restoration_and_lid_sync_match_original_processor() {
     }).await.unwrap();
 }
 #[tokio::test]
-async fn lid_sync_moves_existing_device_sessions_and_key_shares_survive_reopen() {
+async fn lid_sync_is_ignored_and_key_shares_survive_reopen() {
     timeout(Duration::from_secs(8), async {
         let temp = tempfile::tempdir().unwrap();
         let auth = store(&temp);
@@ -171,10 +171,6 @@ async fn lid_sync_moves_existing_device_sessions_and_key_shares_survive_reopen()
             KeyValue::DeviceList(vec!["1".into()]),
         )])
         .unwrap();
-        let before = repository
-            .session_info("200:1@s.whatsapp.net")
-            .unwrap()
-            .unwrap();
         let (listener, mut config) = listener().await;
         config.process_messages = false;
         let server = tokio::spawn(async move {
@@ -207,13 +203,17 @@ async fn lid_sync_moves_existing_device_sessions_and_key_shares_survive_reopen()
                 .unwrap();
             let _ = upsert(&mut events).await;
         }
-        assert_eq!(
-            repository.session_info("2000:1@lid").unwrap().unwrap(),
-            before
+        // As WhatsApp Web since 7.2.0 (#3053): no mapping, no session moved.
+        assert!(repository.session_info("2000:1@lid").unwrap().is_none());
+        assert!(
+            repository
+                .lid_mapping()
+                .get_lid_for_pn("200@s.whatsapp.net")
+                .unwrap()
+                .is_none()
         );
         assert!(
-            !auth
-                .get(KeyCategory::Session, &["200.1".into()])
+            auth.get(KeyCategory::Session, &["200.1".into()])
                 .unwrap()
                 .contains_key("200.1")
         );

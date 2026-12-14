@@ -316,3 +316,46 @@ async fn patch_sequences_skip_failures_stop_on_hash_mismatches_and_preserve_part
         assert_eq!(json!(*calls.lock().unwrap()), c["calls"], "{c}");
     }
 }
+
+/// Upstream 7.2.0 (#3018): a record that decrypts but does not decode is left
+/// out of the mutations, and still counted in the hash, as on the server.
+#[tokio::test]
+async fn an_undecodable_record_is_skipped_but_counted() {
+    let f = fixture();
+    let case = f["decodings"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["variant"] == "protobuf" && c["validate"] == false && c["mode"] == "good")
+        .unwrap();
+    let records: Vec<_> = case["records"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|v| proto::SyncdRecord::decode(hex(v).as_slice()).unwrap())
+        .collect();
+    let mut skipped = 0;
+    for record in &records {
+        // Alone, with an index of its own, each record shows up in the hash.
+        let mut record = record.clone();
+        record.index.as_mut().unwrap().blob = Some(vec![9; 32]);
+        let (provider, _) = provider("good", hex(&f["secret"]));
+        let mut seen = 0;
+        let state = decode_mutations(
+            &[Record::Snapshot(&record)],
+            &new_lthash_state(),
+            &provider,
+            &mut |_| {
+                seen += 1;
+                Ok(())
+            },
+            false,
+        )
+        .await
+        .unwrap();
+        assert_ne!(state.hash, new_lthash_state().hash);
+        assert_eq!(state.index_value_map.len(), 1);
+        skipped += usize::from(seen == 0);
+    }
+    assert_eq!(skipped, 1, "one record of the case is undecodable");
+}
