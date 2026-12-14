@@ -14,6 +14,8 @@ The user approved porting the "port early" list in our own structure (contract: 
 - 1.6 checked live (2026-12-07): a poll created on the test phone reached the companion with no `messageContextInfo` on the inner message, so its secret was dropped. Ported from master's `cf1b1ed`; master has not changed the unwrap since. Verified live after the port (image `78393ee`): a phone poll arrived with its `messageSecret`, and the connector's vote on it showed on both phones.
 - v7.1.1 is triaged in `UPSTREAM_7.1.1_TRIAGE.md` (2026-12-08).
 
+- 4.5 ported on 2026-12-14 with upstream's 7.2.0 fix for undecryptable messages (branch `port-7.2-rest`).
+
 Not started: 1.3+3.12 and the "bigger" tier.
 
 ## Summary (2026-12-06, before porting)

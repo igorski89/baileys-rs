@@ -7,6 +7,8 @@ Written 2026-12-11 by a helper fork from upstream's diff and release notes (`doc
 - 2026-12-11: triage only. Nothing ported. Every code change in the range is dated 2026-12-07 to 2026-12-11, so nothing has had two weeks unchanged; the earliest settle dates are 2026-12-22 for the 7.2.0 rows (code from 2026-12-07/08) and 2026-12-25 for the 7.2.1 rows (2026-12-11) (both tags are on master; `origin/master` `4d70ac3` is only CI and docs past v7.2.1).
 - 2026-12-11: the user approved porting rows 1–6 early, on branch `port-7.2.1`, one commit per row. Done: rows 1, 6, 4, 3a, 3, 5, 2 (all six, plus 3a).
 
+- 2026-12-14: the user approved porting the rest without waiting for the settle dates. On branch `port-7.2-rest`: the schema of 7.2.2 (`a3c62db`), rows 7, 8, 9 (with 7.1.0 row 4.5), 10, 11, 12, 14, 15 and the undecodable-record part of row 22. Not merged, not live-checked. Known overlap, as upstream: a retry receipt sent while a pre-key batch uploads uses the batch's first key, so that key can reach two contacts and one of them has to retry.
+
 ## Summary
 
 **Port early: done** on branch `port-7.2.1` (user's OK 2026-12-11), one commit per row, plus row 3a, which the triage had missed (see SHORTCOMINGS, "Upstream 7.2.1"). Not yet in an image. Each one existed in baileys-rs (checked in code):

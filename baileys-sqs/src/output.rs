@@ -6,10 +6,19 @@ use sha2::{Digest, Sha256};
 
 /// Keys WhatsApp delivers to this device, which only the connection needs. They
 /// open a chat's app state or a group's messages, so they never leave it.
-const KEY_MATERIAL: [&str; 3] = [
+const KEY_MATERIAL: [&str; 9] = [
     "appStateSyncKeyShare",
     "senderKeyDistributionMessage",
     "fastRatchetKeySenderKeyDistributionMessage",
+    // Added with the 2026-12 schema, which made them readable: the keys of a
+    // group's messages (shared in messages, and listed on a synced chat), the
+    // account's shared secrets, and the key of a scheduled message.
+    "groupRootKeyShare",
+    "groupRootKeys",
+    "rootSecretDistributeMessage",
+    "sharedDeviceContactHashKeyShare",
+    "revealKey",
+    "spieKey",
 ];
 
 /// Remove key material from an event, at any depth: messages can wrap messages.

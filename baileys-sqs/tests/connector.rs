@@ -312,6 +312,23 @@ async fn key_material_is_not_published() {
         })),
         ..Default::default()
     };
+    let root_key = || proto::GroupRootKeyShare {
+        keys: vec![proto::GroupRootKeyShareEntry {
+            group_root_key: Some(b"GROUPROOTKEY".to_vec()),
+            ..Default::default()
+        }],
+    };
+    let newer = proto::Message {
+        conversation: Some("newer".into()),
+        group_root_key_share: Some(Box::new(root_key())),
+        root_secret_distribute_message: Some(Default::default()),
+        protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+            group_root_key_share: Some(root_key()),
+            shared_device_contact_hash_key_share: Some(Default::default()),
+            ..Default::default()
+        })),
+        ..Default::default()
+    };
     let group_text = proto::Message {
         conversation: Some("hello".into()),
         sender_key_distribution_message: Some(sender_key()),
@@ -333,7 +350,7 @@ async fn key_material_is_not_published() {
         })),
         ..Default::default()
     };
-    let messages = [share, group_text, wrapped]
+    let messages = [share, group_text, wrapped, newer]
         .into_iter()
         .enumerate()
         .map(|(i, message)| proto::WebMessageInfo {
@@ -365,11 +382,15 @@ async fn key_material_is_not_published() {
         "appStateSyncKeyShare",
         "senderKeyDistributionMessage",
         "fastRatchetKeySenderKeyDistributionMessage",
+        "groupRootKeyShare",
+        "rootSecretDistributeMessage",
+        "sharedDeviceContactHashKeyShare",
     ] {
         assert!(!text.contains(field), "{field} published: {text}");
     }
     let messages = &events[0]["payload"]["messages"];
-    assert_eq!(messages.as_array().unwrap().len(), 3);
+    assert_eq!(messages.as_array().unwrap().len(), 4);
+    assert_eq!(messages[3]["message"]["conversation"], "newer");
     assert_eq!(
         messages[0]["message"]["protocolMessage"]["type"],
         "APP_STATE_SYNC_KEY_SHARE"
@@ -873,4 +894,23 @@ async fn one_pairing_code_is_requested_however_often_the_connection_restarts() {
         matches!(calls.as_slice(), [Call::PairingCode(phone)] if phone == "15550000001"),
         "{calls:?}"
     );
+}
+
+/// A chat from a history sync can list its group's root keys.
+#[test]
+fn group_root_keys_are_removed_from_synced_chats() {
+    use baileys_rs::proto_json::JsonField;
+    let mut chat = proto::Conversation {
+        id: "1@g.us".into(),
+        group_root_keys: vec![proto::GroupRootKey {
+            root_key: Some(b"GROUPROOTKEY".to_vec()),
+            ..Default::default()
+        }],
+        ..Default::default()
+    }
+    .to_value();
+    assert!(chat.get("groupRootKeys").is_some());
+    baileys_sqs::output::strip_key_material(&mut chat);
+    assert_eq!(chat["id"], "1@g.us");
+    assert!(chat.get("groupRootKeys").is_none());
 }
