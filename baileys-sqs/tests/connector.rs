@@ -925,3 +925,53 @@ fn group_root_keys_are_removed_from_synced_chats() {
     assert_eq!(chat["id"], "1@g.us");
     assert!(chat.get("groupRootKeys").is_none());
 }
+
+/// Bytes that embed a whole message can carry its keys past the filter.
+#[test]
+fn embedded_messages_are_removed_as_bytes() {
+    use baileys_rs::proto_json::JsonField;
+    use proto::message::peer_data_operation_request_response_message as response;
+    let mut message = proto::Message {
+        protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+            history_sync_notification: Some(proto::message::HistorySyncNotification {
+                chunk_order: Some(1),
+                initial_hist_bootstrap_inline_payload: Some(b"HISTORY".to_vec()),
+                ..Default::default()
+            }),
+            peer_data_operation_request_response_message: Some(
+                proto::message::PeerDataOperationRequestResponseMessage {
+                    stanza_id: Some("REQUEST".into()),
+                    peer_data_operation_result: vec![response::PeerDataOperationResult {
+                        placeholder_message_resend_response: Some(
+                            response::peer_data_operation_result::PlaceholderMessageResendResponse {
+                                web_message_info_bytes: Some(b"MESSAGE".to_vec()),
+                            },
+                        ),
+                        ..Default::default()
+                    }],
+                    ..Default::default()
+                },
+            ),
+            ..Default::default()
+        })),
+        ..Default::default()
+    }
+    .to_value();
+    let text = message.to_string();
+    assert!(text.contains("initialHistBootstrapInlinePayload"));
+    assert!(text.contains("webMessageInfoBytes"));
+    baileys_sqs::output::strip_key_material(&mut message);
+    let text = message.to_string();
+    assert!(
+        !text.contains("initialHistBootstrapInlinePayload"),
+        "{text}"
+    );
+    assert!(!text.contains("webMessageInfoBytes"), "{text}");
+    // The rest of both messages stays.
+    let protocol = &message["protocolMessage"];
+    assert_eq!(protocol["historySyncNotification"]["chunkOrder"], 1);
+    assert_eq!(
+        protocol["peerDataOperationRequestResponseMessage"]["stanzaId"],
+        "REQUEST"
+    );
+}

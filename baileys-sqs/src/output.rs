@@ -6,7 +6,7 @@ use sha2::{Digest, Sha256};
 
 /// Keys WhatsApp delivers to this device, which only the connection needs. They
 /// open a chat's app state or a group's messages, so they never leave it.
-const KEY_MATERIAL: [&str; 9] = [
+const KEY_MATERIAL: [&str; 11] = [
     "appStateSyncKeyShare",
     "senderKeyDistributionMessage",
     "fastRatchetKeySenderKeyDistributionMessage",
@@ -19,6 +19,11 @@ const KEY_MATERIAL: [&str; 9] = [
     "sharedDeviceContactHashKeyShare",
     "revealKey",
     "spieKey",
+    // Whole messages as bytes, which can hold any of the above where this filter
+    // can't see it: an inline history sync and the phone's answer to a resend
+    // request. What the library reads from them has events of its own.
+    "initialHistBootstrapInlinePayload",
+    "webMessageInfoBytes",
 ];
 
 /// Remove key material from an event, at any depth: messages can wrap messages.
