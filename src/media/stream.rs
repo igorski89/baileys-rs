@@ -205,8 +205,7 @@ impl DownloadPlan {
 /// downloadEncryptedContent. With `verify_mac` the trailing partial block must be
 /// the 10-byte MAC over iv || ciphertext, checked before the last block is
 /// written; plaintext before it is written as it arrives, so it is untrusted
-/// until this returns Ok. Without it, trailing partial blocks are ignored, and
-/// start-only ranges emit no bytes.
+/// until this returns Ok. Without it, trailing partial blocks are ignored.
 /// WhatsApp media ends with the first 10 bytes of HMAC-SHA256(macKey, iv || ciphertext).
 const MEDIA_MAC_LENGTH: usize = 10;
 pub fn decrypt_download(
@@ -233,10 +232,12 @@ pub fn decrypt_download(
                 .unwrap_or(0)
                 .saturating_sub(offset)
                 .min(data.len() as u64) as usize;
+            // No end byte means the rest of the file (upstream 7.2.2, #3108).
             let end = plan
                 .range
                 .end_byte
-                .unwrap_or(0)
+                .filter(|end| *end != 0)
+                .unwrap_or(u64::MAX)
                 .saturating_sub(offset)
                 .min(data.len() as u64) as usize;
             &data[start.min(end)..end]
