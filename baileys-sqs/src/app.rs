@@ -14,7 +14,11 @@ use baileys_rs::{
     socket::{Config, ConnectionState, Event, Socket},
 };
 use serde_json::{Map, Value, json};
-use std::{collections::BTreeMap, sync::Arc, time::Duration};
+use std::{
+    collections::BTreeMap,
+    sync::{Arc, atomic::Ordering},
+    time::Duration,
+};
 use tokio::sync::{
     broadcast::{self, error::RecvError},
     mpsc,
@@ -156,6 +160,8 @@ pub struct WhatsAppLoop {
     /// connection, publishes the events already queued, and returns instead of
     /// reconnecting.
     pub shutdown: tokio::sync::watch::Receiver<bool>,
+    /// Whether this process has shown a pairing code; it requests only one.
+    pub pairing_code_sent: std::sync::atomic::AtomicBool,
 }
 
 impl WhatsAppLoop {
@@ -250,8 +256,7 @@ impl WhatsAppLoop {
                 }
             })
         };
-        self.handle_events(live.as_ref(), Some(live.as_ref()), events, &close)
-            .await
+        self.handle_events(live.as_ref(), events, &close).await
     }
 
     /// Forward one connection's events until it closes. `close` ends the
@@ -262,7 +267,6 @@ impl WhatsAppLoop {
     pub async fn handle_events(
         &self,
         whatsapp: &dyn WhatsApp,
-        live: Option<&Live>,
         events: broadcast::Receiver<Event>,
         close: &(dyn Fn() -> futures_util::future::BoxFuture<'static, ()> + Send + Sync),
     ) -> Option<(u16, String)> {
@@ -271,7 +275,8 @@ impl WhatsAppLoop {
         let mut queue = queue(events);
         // One pairing code per connection: every request is a new link
         // attempt, which replaces the previous code, and WhatsApp limits how
-        // many a number may make. QR refreshes come every 20 seconds.
+        // many a number may make. QR refreshes come every 20 seconds. Across
+        // connections, `pairing_code_sent` keeps it to one code per process.
         let mut pairing_requested = false;
         let mut shutdown = self.shutdown.clone();
         let mut closing = *shutdown.borrow();
@@ -299,8 +304,8 @@ impl WhatsAppLoop {
                         .output
                         .send(&json!({"type":"qr","payload":{"qr":qr}}))
                         .await;
-                    if !pairing_requested && let Some(live) = live {
-                        pairing_requested = self.pairing_code(live).await;
+                    if !pairing_requested {
+                        pairing_requested = self.pairing_code(whatsapp).await;
                     }
                 }
                 Event::Connection(ConnectionState::Closed { code, message }) => {
@@ -324,7 +329,7 @@ impl WhatsAppLoop {
 
     /// Request a pairing code when configured and unregistered; returns
     /// whether it did.
-    async fn pairing_code(&self, live: &Live) -> bool {
+    async fn pairing_code(&self, whatsapp: &dyn WhatsApp) -> bool {
         if !self.settings.use_pairing_code {
             return false;
         }
@@ -336,13 +341,23 @@ impl WhatsAppLoop {
         if registered {
             return false;
         }
+        // An unlinked session registers again on every reconnect, every few
+        // minutes when nobody enters the code, so a new code each time would
+        // run into WhatsApp's limit on link attempts.
+        if self.pairing_code_sent.load(Ordering::Relaxed) {
+            tracing::warn!(
+                "A pairing code was already requested; restart the connector to request a new one"
+            );
+            return true;
+        }
         tracing::info!("Requesting pairing code...");
         metrics::counter!("baileys_pairing_code_requests_total").increment(1);
         let Some(phone) = &self.settings.phone_number else {
             return true;
         };
-        match live.socket.request_pairing_code(phone.clone(), None).await {
+        match whatsapp.request_pairing_code(phone).await {
             Ok(code) => {
+                self.pairing_code_sent.store(true, Ordering::Relaxed);
                 tracing::info!(code, "Pairing code generated");
                 self.commands
                     .output

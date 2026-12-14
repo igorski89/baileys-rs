@@ -131,6 +131,7 @@ pub enum Call {
     Presence(Presence, String),
     Read(Vec<proto::MessageKey>),
     Resend(proto::MessageKey),
+    PairingCode(String),
 }
 
 #[derive(Default)]
@@ -139,6 +140,13 @@ pub struct Fake {
 }
 
 impl WhatsApp for Fake {
+    fn request_pairing_code<'a>(&'a self, phone: &'a str) -> BoxFuture<'a, Result<String>> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(Call::PairingCode(phone.into()));
+        Box::pin(async { Ok("ABCD1234".into()) })
+    }
     fn user(&self) -> Option<User> {
         Some(User {
             id: "100:7@s.whatsapp.net".into(),

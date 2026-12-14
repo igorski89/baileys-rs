@@ -37,6 +37,18 @@ fn matches_upstream_login_registration_and_qr_data() {
             case["qr"].as_str().unwrap()
         );
     }
+    for case in f["platforms"].as_array().unwrap() {
+        let browser: Browser = serde_json::from_value(case["browser"].clone()).unwrap();
+        let (id, display) = browser.pairing_code_platform();
+        assert_eq!(
+            (id.to_string().as_str(), display.as_str()),
+            (
+                case["id"].as_str().unwrap(),
+                case["display"].as_str().unwrap()
+            ),
+            "{browser:?}"
+        );
+    }
     for case in f["crockford"].as_array().unwrap() {
         assert_eq!(
             bytes_to_crockford(&hex(case["input"].as_str().unwrap())),

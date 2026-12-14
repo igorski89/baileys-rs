@@ -920,16 +920,27 @@ impl Actor<'_> {
             "notification" if node.child("link_code_companion_reg").is_some() => {
                 let _scope = (admission == super::dispatch::Admission::Online)
                     .then(|| self.events.node_scope());
-                let credentials = self.credentials.clone();
-                let notification = node.clone();
-                let id = self.tag()?;
-                let finished = tokio::task::spawn_blocking(move || {
-                    connection::pairing_code_finish(&credentials, &notification, &id)
-                })
-                .await
-                .map_err(|_| Error::Task)?;
+                // Only the phone's answer to our code is a key exchange. An earlier
+                // notification, with just a reference, is acked (upstream 7.2.2, #3104).
+                let hello = node
+                    .child("link_code_companion_reg")
+                    .and_then(|reg| reg.attrs.get("stage"))
+                    .is_some_and(|stage| stage == "primary_hello");
+                let finished = if hello {
+                    let credentials = self.credentials.clone();
+                    let notification = node.clone();
+                    let id = self.tag()?;
+                    tokio::task::spawn_blocking(move || {
+                        connection::pairing_code_finish(&credentials, &notification, &id).map(Some)
+                    })
+                    .await
+                    .map_err(|_| Error::Task)?
+                } else {
+                    Ok(None)
+                };
                 match finished {
-                    Ok(finish) => {
+                    Ok(None) => {}
+                    Ok(Some(finish)) => {
                         self.credentials.adv_secret_key = finish.adv_secret_key;
                         self.persist().await?;
                         self.internal_query(finish.node, PendingKind::CodeFinish)

@@ -888,7 +888,11 @@ impl Socket {
                 }
             };
             let static_key = noise.process_handshake(&server_hello, &credentials.noise_key)?;
-            let payload = if let Some(me) = &credentials.me {
+            let me = credentials
+                .me
+                .as_ref()
+                .filter(|_| !connection::pairing_pending(&credentials));
+            let payload = if let Some(me) = me {
                 let payload = connection::login_payload(&me.id, &config.payload)?;
                 tracing::info!("logging in...");
                 payload

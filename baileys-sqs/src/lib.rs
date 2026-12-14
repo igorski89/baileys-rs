@@ -62,6 +62,7 @@ pub async fn run(settings: config::Settings) -> Result<(), Box<dyn std::error::E
             storage,
             missing: Default::default(),
             shutdown: shutdown_receiver,
+            pairing_code_sent: Default::default(),
         }
         .run(),
     );

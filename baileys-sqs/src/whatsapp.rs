@@ -54,6 +54,8 @@ pub trait WhatsApp: Send + Sync {
         &'a self,
         message: &'a proto::WebMessageInfo,
     ) -> BoxFuture<'a, Result<Vec<u8>>>;
+    /// `requestPairingCode(phone)`: the code to enter on the phone.
+    fn request_pairing_code<'a>(&'a self, phone: &'a str) -> BoxFuture<'a, Result<String>>;
 }
 
 /// A connected baileys-rs socket and its credential store.
@@ -64,6 +66,10 @@ pub struct Live {
 }
 
 impl WhatsApp for Live {
+    fn request_pairing_code<'a>(&'a self, phone: &'a str) -> BoxFuture<'a, Result<String>> {
+        Box::pin(async move { Ok(self.socket.request_pairing_code(phone, None).await?) })
+    }
+
     fn user(&self) -> Option<User> {
         let me = self.store.load_credentials().ok()?.me.clone()?;
         Some(User {

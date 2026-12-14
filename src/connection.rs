@@ -103,6 +103,51 @@ impl Browser {
             _ => 9,
         }
     }
+    /// The platform id and display name of a pairing code request. WhatsApp
+    /// refuses the request when the display has a custom app name, so unknown
+    /// names fall back to `Chrome` and `Mac OS` (upstream 7.2.2, #3129). The
+    /// linked device keeps the configured name, which the registration sends.
+    pub fn pairing_code_platform(&self) -> (u8, String) {
+        // `Browser::android` is the Android companion, not a web browser.
+        if self.1.to_lowercase().contains("android") {
+            return (
+                self.companion_platform_id(),
+                format!("{} ({})", self.1, self.0),
+            );
+        }
+        let known = |names: &[&str], name: &str| names.contains(&name);
+        let name = if known(
+            &[
+                "Desktop", "Chrome", "Edge", "Firefox", "IE", "Opera", "Safari",
+            ],
+            &self.1,
+        ) {
+            self.1.as_str()
+        } else {
+            "Chrome"
+        };
+        let os = if known(&["Mac OS", "Windows", "Ubuntu"], &self.0) {
+            self.0.as_str()
+        } else {
+            "Mac OS"
+        };
+        let platform = Self(os.into(), name.into(), self.2.clone());
+        (platform.companion_platform_id(), format!("{name} ({os})"))
+    }
+}
+/// Whether a pairing code was requested but no account linked yet: the request
+/// already sets `me`, so a reconnect must register again rather than log in
+/// (upstream 7.2.2, #3104).
+pub fn pairing_pending(credentials: &Credentials) -> bool {
+    credentials
+        .pairing_code
+        .as_deref()
+        .is_some_and(|code| !code.is_empty())
+        && credentials.account.is_none()
+        && credentials
+            .signal_identities
+            .as_ref()
+            .is_none_or(Vec::is_empty)
 }
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -133,12 +178,14 @@ impl Default for PayloadConfig {
 fn client_payload(config: &PayloadConfig) -> proto::ClientPayload {
     use proto::client_payload::{self as p, user_agent as ua, web_info::WebSubPlatform};
     let android = config.browser.1.to_lowercase().contains("android");
-    let web_sub_platform = if config.sync_full_history && config.browser.1 == "Desktop" {
-        match config.browser.0.as_str() {
-            "Mac OS" => WebSubPlatform::Darwin,
-            "Windows" => WebSubPlatform::WinHybrid,
-            _ => WebSubPlatform::WebBrowser,
-        }
+    // WhatsApp closes a WEB client that claims DARWIN with a 428 before it sends
+    // a QR code, so macOS Desktop stays on WEB_BROWSER (upstream 7.2.2, #3128).
+    // The full sync request is in the device props.
+    let web_sub_platform = if config.sync_full_history
+        && config.browser.1 == "Desktop"
+        && config.browser.0 == "Windows"
+    {
+        WebSubPlatform::WinHybrid
     } else {
         WebSubPlatform::WebBrowser
     };
@@ -504,6 +551,7 @@ pub fn pairing_code_request_with_material(
         iv,
     )?);
     let jid = format!("{phone}@s.whatsapp.net");
+    let (platform_id, platform_display) = browser.pairing_code_platform();
     let node = BinaryNode::new("iq")
         .attr("to", "@s.whatsapp.net")
         .attr("type", "set")
@@ -519,13 +567,12 @@ pub fn pairing_code_request_with_material(
                         .with_content(NodeContent::Bytes(wrapped)),
                     BinaryNode::new("companion_server_auth_key_pub")
                         .with_content(NodeContent::Bytes(credentials.noise_key.public.to_vec())),
-                    BinaryNode::new("companion_platform_id").with_content(NodeContent::Text(
-                        browser.companion_platform_id().to_string(),
-                    )),
+                    BinaryNode::new("companion_platform_id")
+                        .with_content(NodeContent::Text(platform_id.to_string())),
                     BinaryNode::new("companion_platform_display")
-                        .with_content(NodeContent::Text(format!("{} ({})", browser.1, browser.0))),
+                        .with_content(NodeContent::Text(platform_display)),
                     BinaryNode::new("link_code_pairing_nonce")
-                        .with_content(NodeContent::Text("0".into())),
+                        .with_content(NodeContent::Bytes(vec![0])),
                 ])),
         ]));
     credentials.pairing_code = Some(code.into());

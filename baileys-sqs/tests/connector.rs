@@ -290,6 +290,7 @@ async fn key_material_is_not_published() {
         storage: None,
         missing: Default::default(),
         shutdown: tokio::sync::watch::channel(false).1,
+        pairing_code_sent: Default::default(),
     };
     let sender_key = || proto::message::SenderKeyDistributionMessage {
         group_id: Some("1@g.us".into()),
@@ -397,6 +398,7 @@ async fn events_are_forwarded_with_metadata_media_and_ephemeral_learning() {
         storage: None,
         missing: Default::default(),
         shutdown: tokio::sync::watch::channel(false).1,
+        pairing_code_sent: Default::default(),
     };
     let key = proto::MessageKey {
         remote_jid: Some("1@s.whatsapp.net".into()),
@@ -772,6 +774,7 @@ async fn shutdown_publishes_the_queued_events_before_returning() {
         storage: None,
         missing: Default::default(),
         shutdown: shutdown_receiver,
+        pairing_code_sent: Default::default(),
     };
     let (events, receiver) = tokio::sync::broadcast::channel(64);
     let text = |id: &str| {
@@ -814,9 +817,7 @@ async fn shutdown_publishes_the_queued_events_before_returning() {
         events.send(text(&format!("M{i}"))).unwrap();
     }
     shutdown.send(true).unwrap();
-    let closed = app
-        .handle_events(fake.as_ref(), None, receiver, &close)
-        .await;
+    let closed = app.handle_events(fake.as_ref(), receiver, &close).await;
     assert_eq!(closed, Some((428, "Connection Closed".into())));
     let published = queues.drain("output", 5).await;
     let ids: Vec<_> = published
@@ -830,4 +831,47 @@ async fn shutdown_publishes_the_queued_events_before_returning() {
         })
         .collect();
     assert_eq!(ids, ["M0", "M1", "M2", "M3", "M4"]);
+}
+
+/// Rust-only: an unlinked session registers again on every reconnect, so a
+/// code per connection would run into WhatsApp's limit on link attempts.
+#[tokio::test]
+async fn one_pairing_code_is_requested_however_often_the_connection_restarts() {
+    use baileys_rs::socket::ConnectionState;
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let commands = commands(&queues, "output", Some(fake.clone()), &dir);
+    let mut settings = Settings::from_env().unwrap();
+    settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+    settings.use_pairing_code = true;
+    settings.phone_number = Some("15550000001".into());
+    let app = WhatsAppLoop {
+        settings,
+        store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+        version: [2, 3000, 1],
+        commands,
+        storage: None,
+        missing: Default::default(),
+        shutdown: tokio::sync::watch::channel(false).1,
+        pairing_code_sent: Default::default(),
+    };
+    let close = || -> futures_util::future::BoxFuture<'static, ()> { Box::pin(async {}) };
+    for _ in 0..3 {
+        let (events, receiver) = tokio::sync::broadcast::channel(64);
+        events.send(Event::Qr("first".into())).unwrap();
+        events.send(Event::Qr("refreshed".into())).unwrap();
+        events
+            .send(Event::Connection(ConnectionState::Closed {
+                code: 408,
+                message: "QR refs attempts ended".into(),
+            }))
+            .unwrap();
+        app.handle_events(fake.as_ref(), receiver, &close).await;
+    }
+    let calls = fake.calls.lock().unwrap();
+    assert!(
+        matches!(calls.as_slice(), [Call::PairingCode(phone)] if phone == "15550000001"),
+        "{calls:?}"
+    );
 }

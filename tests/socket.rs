@@ -5,7 +5,7 @@ mod json_numbers;
 #[path = "support/socket_peer.rs"]
 mod socket_peer;
 use baileys_rs::{
-    auth::{Credentials, SqliteAuthStore},
+    auth::{Contact, Credentials, SqliteAuthStore},
     binary::{self, BinaryNode, NodeContent},
     crypto::KeyPair,
     socket::{Config, ConnectionState, Error, Event, Socket},
@@ -973,6 +973,16 @@ async fn phone_pairing_persists_derived_secret_after_finish_ack() {
                 .attrs
                 .insert("from".into(), "@s.whatsapp.net".into());
             let mut incomplete = notification.clone();
+            // A notification for another stage is acked and is not taken for the phone's answer (upstream 7.2.2, #3104).
+            let mut early = notification.clone();
+            early.attrs.insert("id".into(), "phone-early".into());
+            if let Some(NodeContent::Children(children)) = &mut early.content {
+                children[0].attrs.insert("stage".into(), "other".into());
+            }
+            peer.send(early).await;
+            let ack = peer.read().await;
+            assert_eq!(ack.tag, "ack");
+            assert_eq!(ack.attrs["id"], "phone-early");
             peer.send(notification).await;
             let finish = peer.read().await;
             let reg = finish.child("link_code_companion_reg").unwrap();
@@ -1608,6 +1618,103 @@ async fn usync_contact_lid_and_session_establishment_use_encrypted_queries() {
         assert_eq!(socket.establish_sessions(&[], repository).await.unwrap(), 0);
         socket.close().await.unwrap();
         server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream 7.2.2 (#3104): requesting a pairing code already sets `me`, so a
+/// reconnect before the account is linked registers again; every linked
+/// session logs in.
+#[tokio::test]
+async fn an_interrupted_phone_pairing_registers_again() {
+    use baileys_rs::auth::{ProtocolAddress, SignalIdentity};
+    timeout(Duration::from_secs(10), async {
+        let linked = {
+            let temp = tempfile::tempdir().unwrap();
+            store(&temp, true).load_credentials().unwrap()
+        };
+        let me = |id: &str| {
+            Some(Contact {
+                id: id.into(),
+                name: Some("Test".into()),
+                ..Default::default()
+            })
+        };
+        let with = |mut creds: Credentials, change: &dyn Fn(&mut Credentials)| {
+            change(&mut creds);
+            creds
+        };
+        let pending = |change: &dyn Fn(&mut Credentials)| {
+            with(credentials(), &|creds| {
+                creds.me = me("15550000001@s.whatsapp.net");
+                creds.pairing_code = Some("ABCD1234".into());
+                change(creds);
+            })
+        };
+        let cases = [
+            ("no account", credentials(), true),
+            ("requested code", pending(&|_| {}), true),
+            (
+                "waiting for pair-success",
+                pending(&|c| c.registered = true),
+                true,
+            ),
+            (
+                "no identities",
+                pending(&|c| c.signal_identities = Some(vec![])),
+                true,
+            ),
+            (
+                "QR session",
+                with(credentials(), &|c| {
+                    c.me = me("15550000001:1@s.whatsapp.net")
+                }),
+                false,
+            ),
+            (
+                "signed account",
+                pending(&|c| c.account = Some(Default::default())),
+                false,
+            ),
+            (
+                "saved signal identity",
+                pending(&|c| {
+                    c.signal_identities = Some(vec![SignalIdentity {
+                        identifier: ProtocolAddress {
+                            name: "15550000001".into(),
+                            device_id: 1,
+                        },
+                        identifier_key: vec![5; 33],
+                    }])
+                }),
+                false,
+            ),
+            ("linked by QR", linked.clone(), false),
+            (
+                "linked by code",
+                with(linked, &|c| {
+                    c.pairing_code = Some("ABCD1234".into());
+                    c.registered = true;
+                }),
+                false,
+            ),
+        ];
+        for (label, creds, registers) in cases {
+            let store = SqliteAuthStore::in_memory().unwrap();
+            store.save_credentials(&creds).unwrap();
+            let (listener, config) = listener().await;
+            let server = tokio::spawn(async move {
+                Peer::accept(listener.accept().await.unwrap().0)
+                    .await
+                    .payload
+            });
+            let socket = Socket::connect(config, store).await;
+            let payload = server.await.unwrap();
+            assert_eq!(payload.device_pairing_data.is_some(), registers, "{label}");
+            assert_eq!(payload.username.is_none(), registers, "{label}");
+            drop(socket);
+        }
     })
     .await
     .unwrap();

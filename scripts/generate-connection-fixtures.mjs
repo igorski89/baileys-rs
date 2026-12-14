@@ -50,7 +50,7 @@ try{
   }
   const socketSource=await readFile(join(upstream,'src/Socket/socket.ts'),'utf8')
   const requestSource=socketSource.slice(socketSource.indexOf('const requestPairingCode ='),socketSource.indexOf('const sendWAMBuffer ='))
-  await writeFile(join(temp,'request.mjs'),stripTypeScriptTypes('export async function build({authState,browser,randomBytes,bytesToCrockford,derivePairingCodeKey,aesEncryptCTR,jidEncode,getCompanionPlatformId}){ let node; const sendNode=async n=>{node=n}; const ev={emit(){}}; const S_WHATSAPP_NET="@s.whatsapp.net"; const generateMessageTag=()=>"code"; '+requestSource+'const code=await requestPairingCode("123456789","ABCDEFGH");return {code,node};}'))
+  await writeFile(join(temp,'request.mjs'),stripTypeScriptTypes('export async function build({authState,browser,randomBytes,bytesToCrockford,derivePairingCodeKey,aesEncryptCTR,jidEncode,getCompanionPlatformId,companion}){ let node; const sendNode=async n=>{node=n}; const query=sendNode,getPairingCodePlatform=companion.getPairingCodePlatform; const ev={emit(){}}; const S_WHATSAPP_NET="@s.whatsapp.net"; const generateMessageTag=()=>"code"; '+requestSource+'const code=await requestPairingCode("123456789","ABCDEFGH");return {code,node};}'))
   const {build}=await import(pathToFileURL(join(temp,'request.mjs')))
   const fakeRandom=n=>Buffer.alloc(n,n===16?2:n===12?5:3)
   const aesCTR=(p,k,iv)=>{const c=createCipheriv('aes-256-ctr',k,iv);return Buffer.concat([c.update(p),c.final()])}
@@ -58,17 +58,20 @@ try{
   const hkdf=(p,n,o={})=>Buffer.from(hkdfSync('sha256',p,o.salt??Buffer.alloc(0),o.info??'',n))
   const derivePairingCodeKey=async (code,salt)=>pbkdf2Sync(code,salt,131072,32,'sha256')
   const phoneCreds=JSON.parse(JSON.stringify(authFixture.empty),revive)
-  const request=await build({authState:{creds:phoneCreds},browser:['Mac OS','Chrome','14.4.1'],randomBytes:fakeRandom,bytesToCrockford,derivePairingCodeKey,aesEncryptCTR:aesCTR,jidEncode:(u,s)=>`${u}@${s}`,getCompanionPlatformId:companion.getCompanionPlatformId})
+  const request=await build({authState:{creds:phoneCreds},browser:['Mac OS','Chrome','14.4.1'],randomBytes:fakeRandom,bytesToCrockford,derivePairingCodeKey,aesEncryptCTR:aesCTR,jidEncode:(u,s)=>`${u}@${s}`,getCompanionPlatformId:companion.getCompanionPlatformId,companion})
   const phoneSalt=Buffer.alloc(32,3),phoneIv=Buffer.alloc(16,2),phoneKey=await derivePairingCodeKey('ABCDEFGH',phoneSalt)
-  const notification={tag:'notification',attrs:{},content:[{tag:'link_code_companion_reg',attrs:{},content:[{tag:'link_code_pairing_ref',attrs:{},content:Buffer.from('ref')},{tag:'primary_identity_pub',attrs:{},content:publicKey},{tag:'link_code_pairing_wrapped_primary_ephemeral_pub',attrs:{},content:Buffer.concat([phoneSalt,phoneIv,aesCTR(publicKey,phoneKey,phoneIv)])}]}]}
+  const notification={tag:'notification',attrs:{},content:[{tag:'link_code_companion_reg',attrs:{stage:'primary_hello'},content:[{tag:'link_code_pairing_ref',attrs:{},content:Buffer.from('ref')},{tag:'primary_identity_pub',attrs:{},content:publicKey},{tag:'link_code_pairing_wrapped_primary_ephemeral_pub',attrs:{},content:Buffer.concat([phoneSalt,phoneIv,aesCTR(publicKey,phoneKey,phoneIv)])}]}]}
   const recvSource=await readFile(join(upstream,'src/Socket/messages-recv.ts'),'utf8')
   let finishSource=recvSource.slice(recvSource.indexOf("case 'link_code_companion_reg':")+"case 'link_code_companion_reg':".length,recvSource.indexOf("case 'privacy_token':"))
-  finishSource=finishSource.replace(/break\s*$/, '')
+  // 7.2.2 skips notifications other than primary_hello.
+  finishSource=finishSource.replace(/break\s*$/, '').replace("!== 'primary_hello') break","!== 'primary_hello') return")
   await writeFile(join(temp,'finish.mjs'),stripTypeScriptTypes('export async function finish({authState,node,Curve,randomBytes,hkdf,aesEncryptGCM,derivePairingCodeKey,aesDecryptCTR,getBinaryNodeChild,getBinaryNodeChildBuffer}){let reply;const query=async n=>{reply=n};const sock={generateMessageTag:()=>"finish"};const S_WHATSAPP_NET="@s.whatsapp.net";const ev={emit(){}};const toRequiredBuffer=b=>Buffer.from(b);async function decipherLinkPublicKey(b){return aesDecryptCTR(b.subarray(48,80),await derivePairingCodeKey(authState.creds.pairingCode,b.subarray(0,32)),b.subarray(32,48))};'+finishSource+'return {reply,advSecretKey:authState.creds.advSecretKey};}'))
   const {finish}=await import(pathToFileURL(join(temp,'finish.mjs'))),binary=await import(pathToFileURL(join(temp,'generic-utils.mjs')))
   const finishResult=await finish({authState:{creds:phoneCreds},node:notification,Curve:{sharedKey:(k,p)=>curve.calculateAgreement(Buffer.concat([Buffer.from([5]),p]),k)},randomBytes:fakeRandom,hkdf,aesEncryptGCM:aesGCM,derivePairingCodeKey,aesDecryptCTR:aesCTR,getBinaryNodeChild:binary.getBinaryNodeChild,getBinaryNodeChildBuffer:binary.getBinaryNodeChildBuffer})
   const phone={request:hex(encodeBinaryNode(request.node)),notification:hex(encodeBinaryNode(notification)),finish:hex(encodeBinaryNode(finishResult.reply)),advSecretKey:finishResult.advSecretKey}
+  // 7.2.2: the display name WhatsApp accepts in a pairing code request.
+  const platforms=companion.getPairingCodePlatform?[['My App','Chrome','1.0.0'],['Ubuntu','My App','22.04.4'],['Ubuntu','constructor','22.04.4'],['Windows','Firefox','10.0.22631'],['Windows','Desktop','10'],['Mac OS','Desktop','14.4.1'],['Fedora','Desktop',''],['Chrome','Android',''],['Ubuntu','chrome','']].map(browser=>({browser,...companion.getPairingCodePlatform(browser)})):undefined
   const crockford=[Buffer.alloc(5),Buffer.alloc(5,255),Buffer.from([1,2,3,4,5])].map(b=>({input:hex(b),output:bytesToCrockford(b)}))
-  await writeFile('tests/fixtures/connection.json',JSON.stringify({configurations,pair,crockford,phone},null,2)+'\n')
+  await writeFile('tests/fixtures/connection.json',JSON.stringify({configurations,pair,crockford,phone,platforms},null,2)+'\n')
   console.log('Generated 12 payload/browser cases, standard/hosted pairing, and upstream Crockford fixtures')
 }finally{await rm(temp,{recursive:true,force:true})}
