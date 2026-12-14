@@ -2,6 +2,9 @@
 use super::{Envelope, Error, generation};
 use crate::{binary::BinaryNode, jid, proto, receipts};
 pub const NO_MESSAGE: &str = "Message absent from node";
+/// The `<unavailable>` type of a "Restricted chat" message, and the second stub
+/// parameter of its placeholder.
+pub const SENDER_DROP: &str = "sender_drop";
 pub const MISSING_KEYS: &str = "Key used already or never filled";
 #[derive(Debug, Clone, PartialEq)]
 pub enum Plan {
@@ -9,6 +12,10 @@ pub enum Plan {
         nack: Option<u32>,
     },
     Placeholder,
+    /// A "Restricted chat" message (`<unavailable type="sender_drop">`), kept
+    /// off linked devices: upserted as a stub that names the reason, without
+    /// asking the phone, which never answers (upstream 7.2.2, #3127).
+    SenderDrop,
     Retry,
     Newsletter,
     Delivery {
@@ -37,17 +44,18 @@ pub fn plan(envelope: &Envelope, node: &BinaryNode, active: bool, now: u64) -> P
         }
         let age = now as i128 - i128::from(msg.message_timestamp.unwrap_or(0));
         if reason == Some(NO_MESSAGE) {
-            let unavailable = node
-                .child("unavailable")
-                .and_then(|n| n.attrs.get("type"))
-                .filter(|s| {
-                    matches!(
-                        s.as_str(),
-                        "bot_unavailable_fanout"
-                            | "hosted_unavailable_fanout"
-                            | "view_once_unavailable_fanout"
-                    )
-                });
+            let unavailable = node.child("unavailable").and_then(|n| n.attrs.get("type"));
+            if unavailable.is_some_and(|kind| kind == SENDER_DROP) {
+                return Plan::SenderDrop;
+            }
+            let unavailable = unavailable.filter(|s| {
+                matches!(
+                    s.as_str(),
+                    "bot_unavailable_fanout"
+                        | "hosted_unavailable_fanout"
+                        | "view_once_unavailable_fanout"
+                )
+            });
             let id = key.and_then(|k| k.id.as_deref());
             if let Some(unavailable) = unavailable {
                 tracing::debug!(

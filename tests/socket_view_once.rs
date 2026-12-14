@@ -184,3 +184,51 @@ async fn a_reported_view_once_fanout_is_upserted_after_the_same_ack() {
     .await
     .unwrap();
 }
+
+/// Upstream 7.2.2 (#3127): a "Restricted chat" message is kept off linked
+/// devices, so its placeholder names the reason and the phone is not asked,
+/// however old the message is.
+#[tokio::test]
+async fn a_restricted_chat_message_is_upserted_with_its_reason() {
+    timeout(Duration::from_secs(10), async {
+        for old in [false, true] {
+            let (listener, config, store) = setup().await;
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_secs();
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                let age = if old { 30 * 86400 } else { 0 };
+                let mut message = view_once("RESTRICTED", "sender_drop");
+                message.attrs.insert("t".into(), (now - age).to_string());
+                peer.send(message).await;
+                let ack = peer.read().await;
+                assert_eq!(ack.tag, "ack");
+                assert_eq!(ack.attrs["id"], "RESTRICTED");
+                assert!(!ack.attrs.contains_key("error"));
+                peer.closed().await;
+            });
+            let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+            let upsert = loop {
+                if let Event::MessagesUpserted(upsert) = events.recv().await.unwrap() {
+                    break upsert;
+                }
+            };
+            assert_eq!(
+                upsert.messages[0].message_stub_parameters,
+                ["Message absent from node", "sender_drop"]
+            );
+            assert!(
+                !socket
+                    .has_pending_placeholder_resend("RESTRICTED")
+                    .await
+                    .unwrap()
+            );
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        }
+    })
+    .await
+    .unwrap();
+}

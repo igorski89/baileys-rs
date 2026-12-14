@@ -205,6 +205,12 @@ impl Socket {
                     self.send_message_ack(node, Some(500)).await?;
                 }
             }
+            Plan::SenderDrop => {
+                envelope.message.message_stub_parameters =
+                    vec![incoming::NO_MESSAGE.into(), incoming::SENDER_DROP.into()];
+                *acked = true;
+                self.send_message_ack(node, None).await?;
+            }
             Plan::Placeholder => {
                 let socket = self.clone();
                 let key = key.clone();

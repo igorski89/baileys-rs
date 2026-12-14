@@ -136,6 +136,8 @@ fn incoming_receive_decisions_and_cleaned_upserts_match_original_handler() {
                 assert_eq!(case["trace"], json!([{"kind":"ack","nack":nack}]), "{case}");
                 continue;
             }
+            Plan::SenderDrop => panic!("not in these fixtures: {case}"),
+            // 7.0.2's trace: since 7.2.2 the ack follows only when no receipt went out.
             Plan::Retry => {
                 expected.push(json!({"kind":"retry"}));
                 expected.push(json!({"kind":"ack","nack":500}));
