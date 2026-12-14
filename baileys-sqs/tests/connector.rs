@@ -905,6 +905,14 @@ async fn one_pairing_code_request(refuse_pairing_code: bool) {
         matches!(calls.as_slice(), [Call::PairingCode(phone)] if phone == "15550000001"),
         "{calls:?}"
     );
+    drop(calls);
+    // QR codes keep coming, so a refused code leaves a way to link.
+    let sent = queues
+        .drain("output", 6 + usize::from(!refuse_pairing_code))
+        .await;
+    let of = |kind: &str| sent.iter().filter(|body| body["type"] == kind).count();
+    assert_eq!(of("qr"), 6);
+    assert_eq!(of("pairing_code"), usize::from(!refuse_pairing_code));
 }
 
 /// A chat from a history sync can list its group's root keys.

@@ -346,7 +346,7 @@ impl WhatsAppLoop {
         // run into WhatsApp's limit on link attempts.
         if self.pairing_code_sent.load(Ordering::Relaxed) {
             tracing::warn!(
-                "A pairing code was already requested; restart the connector to request a new one"
+                "A pairing code was already requested; scan the QR code instead, or restart the connector to request a new one"
             );
             return true;
         }
@@ -368,7 +368,10 @@ impl WhatsAppLoop {
                     )
                     .await;
             }
-            Err(err) => tracing::error!(%err, "Failed to get pairing code"),
+            Err(err) => tracing::error!(
+                %err,
+                "Failed to get pairing code; scan the QR code instead, or restart the connector to request a new one"
+            ),
         }
         true
     }
