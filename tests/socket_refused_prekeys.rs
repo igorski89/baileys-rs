@@ -1,7 +1,9 @@
 //! Upstream 7.2.1 (#3089): when WhatsApp refuses the pre-keys of one device of
 //! a contact (a removed companion still in the device list), the message still
 //! goes to the devices that have a session; the send fails with the refusal
-//! only when no device is left.
+//! only when no device is left. Upstream 7.2.2 (#3101): nor does it fail when
+//! none of our own other devices can be reached, unless they are the
+//! destination.
 #[allow(dead_code)]
 #[path = "support/socket_peer.rs"]
 mod socket_peer;
@@ -9,7 +11,7 @@ use baileys_rs::{
     auth::{Credentials, SqliteAuthStore},
     binary::{BinaryNode, NodeContent},
     crypto::{self, KeyPair},
-    proto,
+    proto, relay,
     signal::direct,
     socket::{Config, RelayOptions, Socket},
 };
@@ -21,6 +23,8 @@ use tokio::{
 
 const PRIMARY: &str = "800@lid";
 const REMOVED_COMPANION: &str = "800:5@lid";
+const ME: &str = "987654@lid";
+const OWN_COMPANION: &str = "987654:9@lid";
 
 fn hex(s: &str) -> Vec<u8> {
     s.as_bytes()
@@ -109,6 +113,24 @@ fn device_list(user: &str, ids: &[&str]) -> BinaryNode {
 /// the pre-keys of `refused` refused. Returns the send result and the jids
 /// the stanza was encrypted for.
 async fn send_with_refused(refused: &[&str]) -> (Result<String, String>, Vec<String>) {
+    send(
+        PRIMARY,
+        &["7"],
+        &[REMOVED_COMPANION, PRIMARY],
+        refused,
+        Default::default(),
+    )
+    .await
+}
+/// As `send_with_refused`, to `destination`, with our own devices `own` listed
+/// (7 is this one). `fetched` are the jids the pre-key fetch must ask for.
+async fn send(
+    destination: &str,
+    own: &[&str],
+    fetched: &[&str],
+    refused: &[&str],
+    patch: relay::MessagePatch,
+) -> (Result<String, String>, Vec<String>) {
     let temp = tempfile::tempdir().unwrap();
     let store = store(&temp);
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
@@ -122,9 +144,12 @@ async fn send_with_refused(refused: &[&str]) -> (Result<String, String>, Vec<Str
         },
         query_timeout: Duration::from_secs(2),
         initialize_session: false,
+        patch_message_before_sending: patch,
         ..Default::default()
     };
-    let refused: Vec<String> = refused.iter().map(|s| s.to_string()).collect();
+    let strings = |list: &[&str]| list.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+    let (own, fetched, refused) = (strings(own), strings(fetched), strings(refused));
+    let to_contact = destination == PRIMARY;
     let (stanza_tx, stanza_rx) = tokio::sync::oneshot::channel::<Vec<String>>();
     let (done, mut finish) = tokio::sync::oneshot::channel::<()>();
     let (drained_tx, drained) = tokio::sync::oneshot::channel::<()>();
@@ -172,10 +197,12 @@ async fn send_with_refused(refused: &[&str]) -> (Result<String, String>, Vec<Str
                 continue;
             }
             if node.child("usync").is_some() {
-                let list = BinaryNode::new("list").with_content(NodeContent::Children(vec![
-                    device_list("987654@lid", &["7"]),
-                    device_list(PRIMARY, &["0", "5"]),
-                ]));
+                let own: Vec<_> = own.iter().map(String::as_str).collect();
+                let mut lists = vec![device_list(ME, &own)];
+                if to_contact {
+                    lists.push(device_list(PRIMARY, &["0", "5"]));
+                }
+                let list = BinaryNode::new("list").with_content(NodeContent::Children(lists));
                 peer.send(
                     BinaryNode::new("iq")
                         .attr("id", &node.attrs["id"])
@@ -197,7 +224,7 @@ async fn send_with_refused(refused: &[&str]) -> (Result<String, String>, Vec<Str
                     .map(|u| u.attrs["jid"].clone())
                     .collect();
                 asked.sort();
-                assert_eq!(asked, [REMOVED_COMPANION, PRIMARY]);
+                assert_eq!(asked, fetched);
                 let users = node
                     .child("key")
                     .unwrap()
@@ -235,7 +262,7 @@ async fn send_with_refused(refused: &[&str]) -> (Result<String, String>, Vec<Str
     socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
     let result = socket
         .relay_message(
-            PRIMARY,
+            destination,
             proto::Message {
                 conversation: Some("hello".into()),
                 ..Default::default()
@@ -270,6 +297,74 @@ async fn a_send_goes_to_the_devices_whose_pre_keys_were_not_refused() {
 async fn a_send_fails_with_the_refusal_when_no_device_can_be_reached() {
     timeout(Duration::from_secs(10), async {
         let (result, to) = send_with_refused(&[PRIMARY, REMOVED_COMPANION]).await;
+        let error = result.unwrap_err();
+        assert!(error.contains("not-acceptable"), "{error}");
+        assert!(to.is_empty());
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn a_send_reaches_the_contact_when_none_of_our_other_devices_can_be_reached() {
+    timeout(Duration::from_secs(10), async {
+        let (result, to) = send(
+            PRIMARY,
+            &["7", "9"],
+            &[REMOVED_COMPANION, PRIMARY, OWN_COMPANION],
+            &[REMOVED_COMPANION, OWN_COMPANION],
+            Default::default(),
+        )
+        .await;
+        assert_eq!(result.unwrap(), "REFUSED");
+        assert_eq!(to, [PRIMARY]);
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn a_send_fails_when_the_patch_hook_fails_for_our_other_devices() {
+    // The second error looks like a failed encryption, but is still the hook's.
+    for lookalike in [false, true] {
+        timeout(Duration::from_secs(10), async {
+            let patch = relay::MessagePatch::new(move |message, recipients| {
+                if recipients.is_some_and(|r| r.iter().any(|jid| jid == OWN_COMPANION)) {
+                    return Err(if lookalike {
+                        relay::Error::AllEncryptionsFailed { failures: vec![] }
+                    } else {
+                        relay::Error::Patch("patch failed".into())
+                    });
+                }
+                Ok(relay::Patch::Shared(Box::new(message.clone())))
+            });
+            let (result, to) = send(
+                PRIMARY,
+                &["7", "9"],
+                &[REMOVED_COMPANION, PRIMARY, OWN_COMPANION],
+                &[],
+                patch,
+            )
+            .await;
+            result.unwrap_err();
+            assert!(to.is_empty());
+        })
+        .await
+        .unwrap();
+    }
+}
+
+#[tokio::test]
+async fn a_message_to_ourselves_fails_with_the_refusal_when_it_reaches_no_device() {
+    timeout(Duration::from_secs(10), async {
+        let (result, to) = send(
+            ME,
+            &["7", "9"],
+            &[OWN_COMPANION],
+            &[OWN_COMPANION],
+            Default::default(),
+        )
+        .await;
         let error = result.unwrap_err();
         assert!(error.contains("not-acceptable"), "{error}");
         assert!(to.is_empty());

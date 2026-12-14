@@ -417,7 +417,12 @@ impl Socket {
                         (&recipients.own, &dsm, None),
                         (&recipients.other, &message, Some(&dsm)),
                     ] {
-                        let nodes = relay::create_participant_nodes_patched(
+                        // Upstream 7.2.2 (#3101): our other devices only get a copy,
+                        // unless they are the destination.
+                        let copy = override_dsm.is_none() && !recipients.other.is_empty();
+                        // An error of the caller's patch hook still fails the send.
+                        let mut patch_failed = false;
+                        let nodes = match relay::create_participant_nodes_patched(
                             relay::Fanout {
                                 recipients: targets,
                                 message: payload,
@@ -427,8 +432,22 @@ impl Socket {
                                 device_sent_message: override_dsm,
                             },
                             tx,
-                            |message, recipients| patch.apply(message, Some(recipients)),
-                        )?;
+                            |message, recipients| {
+                                patch
+                                    .apply(message, Some(recipients))
+                                    .inspect_err(|_| patch_failed = true)
+                            },
+                        ) {
+                            Err(relay::Error::AllEncryptionsFailed { failures })
+                                if copy && !patch_failed =>
+                            {
+                                relay::ParticipantNodes {
+                                    failures,
+                                    ..Default::default()
+                                }
+                            }
+                            other => other?,
+                        };
                         include_identity |= nodes.should_include_device_identity;
                         log_encrypt_failures(nodes.nodes.len(), &nodes.failures);
                         participants.extend(nodes.nodes);
