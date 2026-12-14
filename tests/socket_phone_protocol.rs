@@ -193,6 +193,7 @@ async fn lid_sync_is_ignored_and_key_shares_survive_reopen() {
                 .find(|c| c["fromMe"] == true && c["kind"] == kind && c["variant"] == variant)
                 .unwrap();
             let message = proto::WebMessageInfo::decode(bytes(&case["input"]).as_slice()).unwrap();
+            socket.forget_processed_messages();
             socket
                 .handle_message(&stanza(
                     "PHONE",

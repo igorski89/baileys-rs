@@ -214,13 +214,13 @@ fn events() -> Vec<Event> {
         Event::MessagesUpdated(vec![receipts::MessageUpdate {
             key: key("M"),
             status: proto::web_message_info::Status::Read,
-            message_timestamp: 25.0,
         }]),
         Event::MessageReceiptsUpdated(vec![receipts::UserUpdate {
             key: key("M"),
             user_jid: "300@s.whatsapp.net".into(),
             receipt_timestamp: Some(20.0),
             read_timestamp: None,
+            played_timestamp: None,
         }]),
         Event::MessagesUpserted(own::Upsert {
             messages: vec![message],

@@ -642,7 +642,6 @@ mod tests {
             .send(Event::MessagesUpdated(vec![receipts::MessageUpdate {
                 key: key("M"),
                 status: proto::web_message_info::Status::Read,
-                message_timestamp: 25.0,
             }]))
             .unwrap();
         emitter
@@ -662,6 +661,7 @@ mod tests {
                 user_jid: "300@s.whatsapp.net".into(),
                 receipt_timestamp: Some(20.0),
                 read_timestamp: None,
+                played_timestamp: None,
             }]))
             .unwrap();
         emitter
@@ -670,6 +670,7 @@ mod tests {
                 user_jid: "300@s.whatsapp.net".into(),
                 receipt_timestamp: None,
                 read_timestamp: Some(24.0),
+                played_timestamp: None,
             }]))
             .unwrap();
         assert!(receiver.try_recv().is_err());
@@ -695,7 +696,8 @@ mod tests {
         );
         assert_eq!(message.status, Some(4));
         assert_eq!(message.starred, Some(true));
-        assert_eq!(message.message_timestamp, Some(25));
+        // A receipt's time does not replace the send time (upstream 7.2.0).
+        assert_ne!(message.message_timestamp, Some(25));
         assert_eq!(message.reactions[0].text.as_deref(), Some("👍"));
         assert_eq!(message.user_receipt[0].receipt_timestamp, Some(20));
         assert_eq!(message.user_receipt[0].read_timestamp, Some(24));
@@ -728,7 +730,6 @@ mod tests {
             .send(Event::MessagesUpdated(vec![receipts::MessageUpdate {
                 key: key("M"),
                 status: proto::web_message_info::Status::Read,
-                message_timestamp: 20.0,
             }]))
             .unwrap();
         emitter
@@ -783,6 +784,7 @@ mod tests {
                 user_jid: "300@s.whatsapp.net".into(),
                 receipt_timestamp: Some(20.0),
                 read_timestamp: None,
+                played_timestamp: None,
             }]))
             .unwrap();
         emitter

@@ -468,7 +468,6 @@ async fn events_are_forwarded_with_metadata_media_and_ephemeral_learning() {
         &Event::MessagesUpdated(vec![baileys_rs::receipts::MessageUpdate {
             key,
             status: proto::web_message_info::Status::Read,
-            message_timestamp: 1_700_000_001.0,
         }]),
     )
     .await;

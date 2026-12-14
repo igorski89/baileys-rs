@@ -168,7 +168,7 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
             ("messages.upsert", value)
         }
         Event::MessagesDeleted(keys) => ("messages.delete", json!({"keys":keys.iter().map(JsonField::to_value).collect::<Vec<_>>()})),
-        Event::MessagesUpdated(updates) => ("messages.update", json!(updates.iter().map(|v| update(&v.key,json!({"status":v.status as i32,"messageTimestamp":v.message_timestamp.to_value()}))).collect::<Vec<_>>())),
+        Event::MessagesUpdated(updates) => ("messages.update", json!(updates.iter().map(|v| update(&v.key,json!({"status":v.status as i32}))).collect::<Vec<_>>())),
         Event::EventResponsesUpdated(updates) => ("messages.update", json!(updates.iter().map(|v|update(&v.key,json!({"eventResponses":[{"eventResponseMessageKey":v.event_response_message_key.to_value(),"senderTimestampMs":v.sender_timestamp_ms.map(|t|t.to_value()),"response":proto_json::protobuf(||v.response.to_value())}]}))).collect::<Vec<_>>())),
         Event::MessageUpdates(updates) => ("messages.update", json!(updates.iter().map(|v|{
             let mut fields=v.update_value();
@@ -192,6 +192,7 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
             let mut receipt=json!({"userJid":v.user_jid});
             if let Some(time)=v.receipt_timestamp { receipt["receiptTimestamp"]=time.to_value(); }
             if let Some(time)=v.read_timestamp { receipt["readTimestamp"]=time.to_value(); }
+            if let Some(time)=v.played_timestamp { receipt["playedTimestamp"]=time.to_value(); }
             json!({"key":v.key.to_value(),"receipt":receipt})
         }).collect::<Vec<_>>())),
         Event::MessagingHistorySet(set) => {
@@ -308,6 +309,7 @@ pub(super) fn decode(batch: event_buffer::Batch) -> Result<Vec<Event>, Error> {
                             .map(number)
                             .transpose()?,
                         read_timestamp: receipt.get("readTimestamp").map(number).transpose()?,
+                        played_timestamp: receipt.get("playedTimestamp").map(number).transpose()?,
                     });
                 }
                 events.push(Event::MessageReceiptsUpdated(updates));

@@ -862,6 +862,7 @@ async fn own_publication_matches_complete_original_buffered_event_sequences() {
             };
             // The outer scope holds each synthetic case together while the
             // automatic publication scope executes, then source flushes it.
+            socket.forget_processed_messages();
             socket.buffer_events();
             socket
                 .upsert_message(&envelope, own::UpsertKind::Append)

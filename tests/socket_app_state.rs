@@ -405,7 +405,9 @@ async fn socket_buffer_consolidates_real_publishers_and_cancelled_scopes_flush()
                 }
                 Event::ChatsUpdated(v) => {
                     assert_eq!(v.len(), 1);
-                    assert_eq!(v[0].to_value()["unreadCount"], json!(2));
+                    // The same message twice counts once since the idempotency
+                    // guard (upstream 7.1.0 M8).
+                    assert_eq!(v[0].to_value()["unreadCount"], json!(1));
                     chat_seen = true;
                 }
                 _ => (),

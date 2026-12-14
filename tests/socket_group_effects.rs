@@ -98,7 +98,7 @@ async fn group_stub_and_member_label_events_match_original_including_partial_fai
         let temp=tempfile::tempdir().unwrap();let auth=store(&temp);let mut credentials=auth.load_credentials().unwrap();credentials.me.as_mut().unwrap().id="100:7@s.whatsapp.net".into();credentials.account_settings.unarchive_chats=true;auth.save_credentials(&credentials).unwrap();
         let(listener,config)=listener().await;let server=tokio::spawn(async move{let mut peer=Peer::accept(listener.accept().await.unwrap().0).await;peer.send(BinaryNode::new("success")).await;assert_eq!(peer.read().await.tag,"ib");let finish=peer.read().await;assert!(finish.child("finish").is_some());peer.result(&finish).await;peer.closed().await;});let(socket,mut events)=Socket::connect(config,auth).await.unwrap();socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
         for case in fixture()["cases"].as_array().unwrap(){let message=proto::WebMessageInfo::decode(hex(case["input"].as_str().unwrap()).as_slice()).unwrap();let envelope=messages::Envelope{message,key_metadata:messages::KeyMetadata{participant_alt:case["metadata"]["participantAlt"].as_str().map(str::to_owned),participant_username:case["metadata"]["participantUsername"].as_str().map(str::to_owned),..Default::default()},category:None,retry_count:None,author:"300@lid".into(),sender:"group@g.us".into(),protobuf:false};
-            socket.buffer_events();let result=socket.upsert_message(&envelope,messages::own::UpsertKind::Append).await;assert_eq!(result.is_err(),case.get("bufferedError").is_some(),"{case}");socket.flush_events().unwrap();let mut actual=vec![];while let Ok(event)=events.try_recv(){match event{
+            socket.forget_processed_messages();socket.buffer_events();let result=socket.upsert_message(&envelope,messages::own::UpsertKind::Append).await;assert_eq!(result.is_err(),case.get("bufferedError").is_some(),"{case}");socket.flush_events().unwrap();let mut actual=vec![];while let Ok(event)=events.try_recv(){match event{
                 Event::GroupEffects(values)=>actual.extend(Event::GroupEffects(values).upstream().unwrap().into_iter().map(|(name,data)|json!({"name":name,"data":data}))),Event::ChatsUpdated(values)=>actual.push(json!({"name":"chats.update","data":values.into_iter().map(chat).collect::<Vec<_>>()})),Event::MessageReactions(values)=>actual.push(json!({"name":"messages.reaction","data":values.into_iter().map(|r|json!({"key":r.key.map(|k|wire(k.encode_to_vec())),"reaction":wire(r.reaction.encode_to_vec())})).collect::<Vec<_>>()})),_=>{}
             }}assert_eq!(json!(actual),case["bufferedEvents"],"{case}");
         }
@@ -187,4 +187,119 @@ async fn incoming_and_own_member_tags_use_shared_publication_after_receipt_and_r
         let message=proto::Message{protocol_message:Some(Box::new(proto::message::ProtocolMessage{r#type:Some(proto::message::protocol_message::Type::GroupMemberLabelChange as i32),member_label:Some(Default::default()),..Default::default()})),..Default::default()};let mut message=message;message.protocol_message.as_mut().unwrap().member_label.as_mut().unwrap().label=Some("Owner".into());socket.send_message("channel@newsletter",&messages::generation::Content::PreparedMedia(Box::new(message)),&messages::generation::Modifiers::default(),baileys_rs::socket::SendOptions{message_id:Some("OWN_TAG".into()),..Default::default()}).await.unwrap();
         let update=loop{if let Event::GroupEffects(updates)=events.recv().await.unwrap(){break updates;}};assert!(matches!(&update[0],GroupEvent::MemberTag{group_id,label,..}if group_id=="channel@newsletter"&&label=="Owner"));socket.close().await.unwrap();server.await.unwrap();
     }).await.unwrap();
+}
+
+/// Upstream's idempotency guard (7.1.0 M8, 7.2.0 #3028): a redelivered message
+/// is upserted again but has no second effect, and a message that could not be
+/// decrypted does not keep its resent copy from having one.
+#[tokio::test]
+async fn a_redelivered_message_has_its_effects_once() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let (listener, config) = listener().await;
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, store(&temp)).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let envelope = |id: &str, sender: &str, message: Option<proto::Message>| {
+            let undecryptable = message.is_none();
+            messages::Envelope {
+                message: proto::WebMessageInfo {
+                    key: Some(proto::MessageKey {
+                        remote_jid: Some("200@s.whatsapp.net".into()),
+                        from_me: Some(false),
+                        id: Some(id.into()),
+                        participant: Some(sender.into()),
+                    }),
+                    message,
+                    message_stub_type: undecryptable
+                        .then_some(proto::web_message_info::StubType::Ciphertext as i32),
+                    message_timestamp: Some(1_700_000_000),
+                    ..Default::default()
+                },
+                key_metadata: Default::default(),
+                category: None,
+                retry_count: None,
+                author: sender.into(),
+                sender: sender.into(),
+                protobuf: false,
+            }
+        };
+        let reaction = |target: Option<&str>| {
+            Some(proto::Message {
+                reaction_message: Some(proto::message::ReactionMessage {
+                    key: target.map(|id| proto::MessageKey {
+                        id: Some(id.into()),
+                        ..Default::default()
+                    }),
+                    text: Some("ok".into()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            })
+        };
+        // A message whose processing failed can be processed when it comes again.
+        let broken = Some(proto::Message {
+            protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                r#type: Some(proto::message::protocol_message::Type::Revoke as i32),
+                key: None,
+                ..Default::default()
+            })),
+            ..Default::default()
+        });
+        socket
+            .upsert_message(
+                &envelope("C", "1@lid", broken),
+                messages::own::UpsertKind::Notify,
+            )
+            .await
+            .unwrap_err();
+        socket.flush_events().unwrap();
+        // (step, message, reactions expected)
+        for (label, envelope, expected) in [
+            ("undecryptable", envelope("A", "1@lid", None), 0),
+            ("recovered", envelope("A", "1@lid", reaction(Some("T"))), 1),
+            (
+                "redelivered",
+                envelope("A", "1@lid", reaction(Some("T"))),
+                0,
+            ),
+            ("late stub", envelope("A", "1@lid", None), 0),
+            (
+                "same id, other sender",
+                envelope("A", "2@lid", reaction(Some("T"))),
+                1,
+            ),
+            ("other id", envelope("B", "1@lid", reaction(Some("T"))), 1),
+            (
+                "after a failure",
+                envelope("C", "1@lid", reaction(Some("T"))),
+                1,
+            ),
+        ] {
+            while events.try_recv().is_ok() {}
+            socket.buffer_events();
+            socket
+                .upsert_message(&envelope, messages::own::UpsertKind::Notify)
+                .await
+                .unwrap();
+            socket.flush_events().unwrap();
+            let (mut upserts, mut reactions) = (0, 0);
+            while let Ok(event) = events.try_recv() {
+                match event {
+                    Event::MessagesUpserted(_) => upserts += 1,
+                    Event::MessageReactions(_) => reactions += 1,
+                    _ => {}
+                }
+            }
+            assert_eq!((upserts, reactions), (1, expected), "{label}");
+        }
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
 }

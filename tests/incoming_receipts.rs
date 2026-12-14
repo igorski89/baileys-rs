@@ -33,10 +33,8 @@ fn incoming_receipt_events_match_original_handler() {
                 actual.status as i64,
                 expected["update"]["status"].as_i64().unwrap()
             );
-            assert_eq!(
-                actual.message_timestamp,
-                expected["update"]["messageTimestamp"].as_f64().unwrap()
-            );
+            // Since 7.2.0 the receipt's time is in the receipt update only.
+            assert!(expected["update"].get("messageTimestamp").is_none());
         }
         for (actual, expected) in incoming.users.iter().zip(users) {
             check_key(&actual.key, &expected["key"]);
@@ -47,6 +45,7 @@ fn incoming_receipt_events_match_original_handler() {
             for (field, time) in [
                 ("receiptTimestamp", actual.receipt_timestamp),
                 ("readTimestamp", actual.read_timestamp),
+                ("playedTimestamp", actual.played_timestamp),
             ] {
                 if let Some(time) = time {
                     if expected["receipt"][field].is_null() {

@@ -118,10 +118,6 @@ async fn incoming_receipts_automatically_emit_status_and_user_updates_then_ack()
                                 actual.status as i64,
                                 expected["update"]["status"].as_i64().unwrap()
                             );
-                            assert_eq!(
-                                actual.message_timestamp,
-                                expected["update"]["messageTimestamp"].as_f64().unwrap()
-                            );
                         }
                         break;
                     }
@@ -138,16 +134,32 @@ async fn incoming_receipts_automatically_emit_status_and_user_updates_then_ack()
                             );
                             let update = actual.update_value();
                             assert_eq!(update["status"], expected["update"]["status"]);
-                            assert_eq!(
-                                update["messageTimestamp"].as_f64(),
-                                expected["update"]["messageTimestamp"].as_f64()
-                            );
+                            assert!(update.get("messageTimestamp").is_none());
                         }
                         break;
                     }
                     Event::MessageReceiptsUpdated(updates) => {
                         assert_eq!(expected["name"], "message-receipt.update");
-                        assert_eq!(updates.len(), expected["data"].as_array().unwrap().len());
+                        let data = expected["data"].as_array().unwrap();
+                        assert_eq!(updates.len(), data.len());
+                        for (actual, expected) in updates.iter().zip(data) {
+                            let receipt = &expected["receipt"];
+                            assert_eq!(actual.key.id.as_deref(), expected["key"]["id"].as_str());
+                            if !receipt["userJid"].as_str().unwrap().starts_with("100@") {
+                                assert_eq!(actual.user_jid, receipt["userJid"].as_str().unwrap());
+                            }
+                            for (time, name) in [
+                                (actual.receipt_timestamp, "receiptTimestamp"),
+                                (actual.read_timestamp, "readTimestamp"),
+                                (actual.played_timestamp, "playedTimestamp"),
+                            ] {
+                                assert_eq!(
+                                    time.filter(|t| t.is_finite()),
+                                    receipt[name].as_f64(),
+                                    "{name} {expected}"
+                                );
+                            }
+                        }
                         break;
                     }
                     _ => {}

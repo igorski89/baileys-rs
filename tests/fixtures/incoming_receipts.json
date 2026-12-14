@@ -42,8 +42,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
               }
             },
             {
@@ -53,8 +52,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
               }
             },
             {
@@ -64,8 +62,45 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "receiptTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "receiptTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "receiptTimestamp": 1700000000
               }
             }
           ]
@@ -82,8 +117,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
               }
             },
             {
@@ -93,8 +127,34 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "receiptTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "receiptTimestamp": 1700000000
               }
             }
           ]
@@ -146,8 +206,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             },
             {
@@ -157,8 +216,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             },
             {
@@ -168,8 +226,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             }
           ]
@@ -186,8 +243,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             },
             {
@@ -197,8 +253,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             }
           ]
@@ -250,8 +305,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -261,8 +315,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -272,8 +325,45 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -290,8 +380,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -301,8 +390,34 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -354,8 +469,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -365,8 +479,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -376,8 +489,45 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -394,8 +544,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -405,8 +554,34 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -458,8 +633,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
               }
             },
             {
@@ -469,8 +643,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
               }
             },
             {
@@ -480,8 +653,45 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "playedTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "playedTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "playedTimestamp": 1700000000
               }
             }
           ]
@@ -498,8 +708,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
               }
             },
             {
@@ -509,8 +718,34 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "playedTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "200:1@s.whatsapp.net",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "200@s.whatsapp.net",
+                "playedTimestamp": 1700000000
               }
             }
           ]
@@ -655,8 +890,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
               }
             },
             {
@@ -665,8 +899,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
               }
             },
             {
@@ -675,8 +908,42 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "receiptTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "receiptTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "receiptTimestamp": 1700000000
               }
             }
           ]
@@ -692,8 +959,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
               }
             },
             {
@@ -702,8 +968,32 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "receiptTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "receiptTimestamp": 1700000000
               }
             }
           ]
@@ -754,8 +1044,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             },
             {
@@ -764,8 +1053,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             },
             {
@@ -774,8 +1062,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             }
           ]
@@ -791,8 +1078,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             },
             {
@@ -801,8 +1087,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             }
           ]
@@ -853,8 +1138,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -863,8 +1147,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -873,8 +1156,42 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -890,8 +1207,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -900,8 +1216,32 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -952,8 +1292,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -962,8 +1301,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -972,8 +1310,42 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -989,8 +1361,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -999,8 +1370,32 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -1051,8 +1446,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
               }
             },
             {
@@ -1061,8 +1455,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
               }
             },
             {
@@ -1071,8 +1464,42 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "playedTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "playedTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "playedTimestamp": 1700000000
               }
             }
           ]
@@ -1088,8 +1515,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
               }
             },
             {
@@ -1098,8 +1524,32 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "playedTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "100@s.whatsapp.net",
+                "playedTimestamp": 1700000000
               }
             }
           ]
@@ -1244,8 +1694,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
               }
             },
             {
@@ -1255,8 +1704,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
               }
             },
             {
@@ -1266,8 +1714,45 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "receiptTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "receiptTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "receiptTimestamp": 1700000000
               }
             }
           ]
@@ -1284,8 +1769,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
               }
             },
             {
@@ -1295,8 +1779,34 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "receiptTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "receiptTimestamp": 1700000000
               }
             }
           ]
@@ -1348,8 +1858,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             },
             {
@@ -1359,8 +1868,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             },
             {
@@ -1370,8 +1878,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             }
           ]
@@ -1388,8 +1895,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             },
             {
@@ -1399,8 +1905,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             }
           ]
@@ -1452,8 +1957,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -1463,8 +1967,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -1474,8 +1977,45 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -1492,8 +2032,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -1503,8 +2042,34 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -1556,8 +2121,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -1567,8 +2131,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -1578,8 +2141,45 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -1596,8 +2196,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -1607,8 +2206,34 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -1660,8 +2285,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
               }
             },
             {
@@ -1671,8 +2295,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
               }
             },
             {
@@ -1682,8 +2305,45 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "playedTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "playedTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "playedTimestamp": 1700000000
               }
             }
           ]
@@ -1700,8 +2360,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
               }
             },
             {
@@ -1711,8 +2370,34 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "playedTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "remoteJid": "800:1@lid",
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "800@lid",
+                "playedTimestamp": 1700000000
               }
             }
           ]
@@ -1857,8 +2542,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
               }
             },
             {
@@ -1867,8 +2551,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
               }
             },
             {
@@ -1877,8 +2560,42 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "receiptTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "receiptTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "receiptTimestamp": 1700000000
               }
             }
           ]
@@ -1894,8 +2611,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
               }
             },
             {
@@ -1904,8 +2620,32 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 1700000000
+                "status": 3
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "receiptTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "receiptTimestamp": 1700000000
               }
             }
           ]
@@ -1956,8 +2696,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             },
             {
@@ -1966,8 +2705,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             },
             {
@@ -1976,8 +2714,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             }
           ]
@@ -1993,8 +2730,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             },
             {
@@ -2003,8 +2739,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 2,
-                "messageTimestamp": 1700000000
+                "status": 2
               }
             }
           ]
@@ -2055,8 +2790,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -2065,8 +2799,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -2075,8 +2808,42 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -2092,8 +2859,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -2102,8 +2868,32 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -2154,8 +2944,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -2164,8 +2953,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -2174,8 +2962,42 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -2191,8 +3013,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
               }
             },
             {
@@ -2201,8 +3022,32 @@
                 "fromMe": true
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 1700000000
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "readTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "readTimestamp": 1700000000
               }
             }
           ]
@@ -2253,8 +3098,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
               }
             },
             {
@@ -2263,8 +3107,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
               }
             },
             {
@@ -2273,8 +3116,42 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "playedTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "playedTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "playedTimestamp": 1700000000
               }
             }
           ]
@@ -2290,8 +3167,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
               }
             },
             {
@@ -2300,8 +3176,32 @@
                 "fromMe": true
               },
               "update": {
-                "status": 5,
-                "messageTimestamp": 1700000000
+                "status": 5
+              }
+            }
+          ]
+        },
+        {
+          "name": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "A",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "playedTimestamp": 1700000000
+              }
+            },
+            {
+              "key": {
+                "id": "B",
+                "fromMe": true
+              },
+              "receipt": {
+                "userJid": "900@lid",
+                "playedTimestamp": 1700000000
               }
             }
           ]
@@ -3720,8 +4620,7 @@
                 "fromMe": false
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 0
+                "status": 4
               }
             }
           ]
@@ -3738,8 +4637,7 @@
                 "fromMe": false
               },
               "update": {
-                "status": 4,
-                "messageTimestamp": 0
+                "status": 4
               }
             }
           ]
@@ -3894,8 +4792,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 0
+                "status": 3
               }
             }
           ]
@@ -3912,8 +4809,7 @@
                 "fromMe": true
               },
               "update": {
-                "status": 3,
-                "messageTimestamp": 0
+                "status": 3
               }
             }
           ]

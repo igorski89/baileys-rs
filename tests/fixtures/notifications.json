@@ -14938,23 +14938,8 @@
     },
     "content": []
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "group@g.us",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
-   "upserts": [
-    {
-     "kind": "append",
-     "wire": "0a120a0a67726f757040672e757310001a0250311885e2cfaa06c00116"
-    }
-   ],
+   "events": [],
+   "upserts": [],
    "acks": [
     "P1"
    ],
@@ -14976,23 +14961,8 @@
      }
     ]
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "group@g.us",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
-   "upserts": [
-    {
-     "kind": "append",
-     "wire": "0a120a0a67726f757040672e757310001a0250311885e2cfaa06c00116"
-    }
-   ],
+   "events": [],
+   "upserts": [],
    "acks": [
     "P1"
    ],
@@ -15309,23 +15279,8 @@
     },
     "content": []
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "group@g.us",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
-   "upserts": [
-    {
-     "kind": "append",
-     "wire": "0a120a0a67726f757040672e757310001a0250311885e2cfaa062a07353030406c6964c00116"
-    }
-   ],
+   "events": [],
+   "upserts": [],
    "acks": [
     "P1"
    ],
@@ -15348,23 +15303,8 @@
      }
     ]
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "group@g.us",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
-   "upserts": [
-    {
-     "kind": "append",
-     "wire": "0a120a0a67726f757040672e757310001a0250311885e2cfaa062a07353030406c6964c00116"
-    }
-   ],
+   "events": [],
+   "upserts": [],
    "acks": [
     "P1"
    ],
@@ -15638,17 +15578,7 @@
     },
     "content": []
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "200@s.whatsapp.net",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -15671,17 +15601,7 @@
      }
     ]
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "200@s.whatsapp.net",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -15964,17 +15884,7 @@
     },
     "content": []
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "200@s.whatsapp.net",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -15998,17 +15908,7 @@
      }
     ]
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "200@s.whatsapp.net",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -16283,17 +16183,7 @@
     },
     "content": []
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "200@lid",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -16316,17 +16206,7 @@
      }
     ]
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "200@lid",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -16609,17 +16489,7 @@
     },
     "content": []
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "200@lid",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -16643,17 +16513,7 @@
      }
     ]
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "200@lid",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -16928,17 +16788,7 @@
     },
     "content": []
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -16961,17 +16811,7 @@
      }
     ]
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -17254,17 +17094,7 @@
     },
     "content": []
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -17288,17 +17118,7 @@
      }
     ]
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -17565,17 +17385,7 @@
     },
     "content": []
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -17597,17 +17407,7 @@
      }
     ]
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -17882,17 +17682,7 @@
     },
     "content": []
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -17915,17 +17705,7 @@
      }
     ]
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -18200,17 +17980,7 @@
     },
     "content": []
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "status@broadcast",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -18233,17 +18003,7 @@
      }
     ]
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "status@broadcast",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -18526,17 +18286,7 @@
     },
     "content": []
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "status@broadcast",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -18560,17 +18310,7 @@
      }
     ]
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "status@broadcast",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
+   "events": [],
    "upserts": [],
    "acks": [
     "P1"
@@ -18587,23 +18327,8 @@
      "t": "1700000005"
     }
    },
-   "events": [
-    {
-     "name": "contacts.update",
-     "data": [
-      {
-       "id": "group@g.us",
-       "imgUrl": "removed"
-      }
-     ]
-    }
-   ],
-   "upserts": [
-    {
-     "kind": "append",
-     "wire": "0a120a0a67726f757040672e757310001a0250321885e2cfaa06c00116"
-    }
-   ],
+   "events": [],
+   "upserts": [],
    "acks": [
     "P2"
    ],

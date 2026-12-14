@@ -154,14 +154,16 @@ pub fn reject_call(me: &str, id: &str, from: &str) -> BinaryNode {
 pub struct MessageUpdate {
     pub key: proto::MessageKey,
     pub status: proto::web_message_info::Status,
-    pub message_timestamp: f64,
 }
+/// JavaScript's `Number.MAX_SAFE_INTEGER`.
+const MAX_SAFE_INTEGER: f64 = 9_007_199_254_740_991.0;
 #[derive(Debug, Clone, PartialEq)]
 pub struct UserUpdate {
     pub key: proto::MessageKey,
     pub user_jid: String,
     pub receipt_timestamp: Option<f64>,
     pub read_timestamp: Option<f64>,
+    pub played_timestamp: Option<f64>,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct Incoming {
@@ -255,28 +257,35 @@ pub fn incoming(node: &BinaryNode, me: &str, me_lid: Option<&str>) -> Result<Inc
                             .then_some(timestamp),
                         read_timestamp: (status != proto::web_message_info::Status::DeliveryAck)
                             .then_some(timestamp),
+                        played_timestamp: None,
                     });
                 }
             }
         } else {
-            let timestamp = node
+            // The receipt's time is not the message's send time, so it goes in a
+            // receipt update (upstream 7.2.0, #3023).
+            use proto::web_message_info::Status;
+            let time = node
                 .attrs
                 .get("t")
                 .map(|t| crate::privacy::number(t))
-                .unwrap_or(0.0);
-            let timestamp = if timestamp.is_nan() || timestamp == 0.0 {
-                0.0
-            } else {
-                timestamp
-            };
+                .filter(|t| *t > 0.0 && t.fract() == 0.0 && *t <= MAX_SAFE_INTEGER);
+            let user_jid = crate::jid::normalized_user(from);
             for id in &result.ids {
                 let mut key = result.key.clone();
                 key.id = id.clone();
-                result.messages.push(MessageUpdate {
-                    key,
-                    status,
-                    message_timestamp: timestamp,
-                });
+                if let Some(time) = time
+                    && matches!(status, Status::DeliveryAck | Status::Read | Status::Played)
+                {
+                    result.users.push(UserUpdate {
+                        key: key.clone(),
+                        user_jid: user_jid.clone(),
+                        receipt_timestamp: (status == Status::DeliveryAck).then_some(time),
+                        read_timestamp: (status == Status::Read).then_some(time),
+                        played_timestamp: (status == Status::Played).then_some(time),
+                    });
+                }
+                result.messages.push(MessageUpdate { key, status });
             }
         }
     }

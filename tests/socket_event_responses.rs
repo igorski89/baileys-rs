@@ -143,7 +143,7 @@ if node.tag=="receipt"{received+=1;}else{assert!(node.child("event_lookup_probe"
             let key=input.key.as_ref().unwrap();let mut node=stanza("RESPONSE",if key.from_me==Some(true){"100:2@s.whatsapp.net"}else{key.remote_jid.as_deref().unwrap()},input.message.clone().unwrap());
             if key.from_me==Some(true){node=node.attr("recipient",key.remote_jid.as_deref().unwrap());}else if let Some(p)=key.participant.as_deref().filter(|s|!s.is_empty()){node=node.attr("participant",p);}
             if let Some(alt)=case["metadata"]["participantAlt"].as_str(){node=node.attr("participant_lid",alt);}
-            socket.buffer_events();let result=socket.handle_message(&node).await;assert_eq!(result.is_err(),case.get("error").is_some(),"{case}");socket.flush_events().unwrap();
+            socket.forget_processed_messages();socket.buffer_events();let result=socket.handle_message(&node).await;assert_eq!(result.is_err(),case.get("error").is_some(),"{case}");socket.flush_events().unwrap();
             let mut actual=vec![];while let Ok(event)=events.try_recv(){match event {
                 Event::MessageUpdates(batch)=>{let updates=response_updates(batch);actual.push(json!({"name":"messages.update","data":updates.into_iter().map(|v|json!({"key":wire(v.key.encode_to_vec()),"responses":[{"key":wire(v.event_response_message_key.encode_to_vec()),"timestamp":v.sender_timestamp_ms.map(|v|v.to_string()),"response":wire(v.response.encode_to_vec())}]})).collect::<Vec<_>>()}));},
                 Event::ChatsUpdated(updates)=>{let data:Vec<_>=updates.into_iter().map(|c|{let mut v=json!({"id":c.id});if let Some(m)=c.messages{v["messages"]=json!(m.into_iter().map(|m|wire(m.encode_to_vec())).collect::<Vec<_>>());}

@@ -691,3 +691,104 @@ async fn notifications_of_unhandled_types_are_still_acknowledged() {
     .await
     .unwrap();
 }
+
+/// Upstream 7.2.0 (#3021), cases of its `picture-notification.test.ts`: the
+/// chat whose picture changed is named by the child, not by the sender.
+#[tokio::test]
+async fn picture_notifications_name_the_changed_chat() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let (listener, mut config, store) = setup(&temp).await;
+        config.should_ignore_jid =
+            baileys_rs::socket::presence::IgnoreJid::new(|jid| jid == "400@lid");
+        let picture = |from: &str, tag: &str, attrs: &[(&str, &str)]| {
+            let mut child = BinaryNode::new(tag);
+            for (name, value) in attrs {
+                child = child.attr(*name, *value);
+            }
+            notification("P", from, "picture", vec![child])
+        };
+        let group = "120363000000000001@g.us";
+        let cases = [
+            (
+                picture("300@lid", "set", &[("jid", "200@lid"), ("id", "1")]),
+                Some(("200@lid", "changed")),
+                0,
+            ),
+            (
+                picture("300@lid", "delete", &[("jid", "200@lid")]),
+                Some(("200@lid", "removed")),
+                0,
+            ),
+            (
+                picture("200@lid", "set", &[("hash", "RdSV"), ("id", "1")]),
+                Some(("200@lid", "changed")),
+                0,
+            ),
+            (
+                picture("@s.whatsapp.net", "request", &[("jid", "200@lid")]),
+                None,
+                0,
+            ),
+            (
+                picture("300@lid", "set_avatar", &[("jid", "200@lid")]),
+                None,
+                0,
+            ),
+            (
+                picture("300@lid", "set", &[("jid", "400@lid"), ("id", "1")]),
+                None,
+                0,
+            ),
+            (picture(group, "request", &[("jid", group)]), None, 0),
+            (
+                picture(
+                    group,
+                    "set",
+                    &[("jid", group), ("id", "1"), ("author", "300@lid")],
+                ),
+                Some((group, "changed")),
+                1,
+            ),
+        ];
+        let count = cases.len();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            for _ in 0..count {
+                assert_eq!(peer.read().await.tag, "ack");
+            }
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        for (node, expected, stubs) in cases {
+            while events.try_recv().is_ok() {}
+            socket.buffer_events();
+            assert!(socket.handle_notification(&node).await.unwrap());
+            socket.flush_events().unwrap();
+            let (mut updates, mut upserts) = (vec![], 0);
+            while let Ok(event) = events.try_recv() {
+                match event {
+                    Event::ContactsUpdated(contacts) => updates.extend(
+                        contacts
+                            .into_iter()
+                            .map(|contact| (contact.id, contact.img_url.flatten().unwrap())),
+                    ),
+                    Event::MessagesUpserted(_) => upserts += 1,
+                    _ => {}
+                }
+            }
+            let expected: Vec<_> = expected
+                .into_iter()
+                .map(|(id, change)| (id.to_owned(), change.to_owned()))
+                .collect();
+            assert_eq!((updates, upserts), (expected, stubs), "{node:?}");
+        }
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

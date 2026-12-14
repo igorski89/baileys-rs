@@ -114,6 +114,10 @@ impl Socket {
                         .send(Event::GroupsUpserted(vec![*group]))?;
                 }
                 Effect::Picture { id, removed } => {
+                    // Admission only checked the sender; the target can be another chat.
+                    if self.inner.should_ignore_jid.test(&id) {
+                        continue;
+                    }
                     self.inner
                         .events
                         .send(Event::ContactsUpdated(vec![auth::Contact {

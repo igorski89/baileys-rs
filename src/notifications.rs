@@ -307,21 +307,27 @@ pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
         Some("picture") => {
             let set = node.child("set");
             let delete = node.child("delete");
-            let changed = set.or(delete);
-            effects.push(Effect::Picture {
-                id: Some(from.clone())
-                    .filter(|s| !s.is_empty())
-                    .or_else(|| changed.and_then(|n| truthy(n, "hash")))
-                    .unwrap_or_default(),
-                removed: set.is_none(),
-            });
-            if from.ends_with("@g.us") {
-                msg.stub(
-                    StubType::GroupChangeIcon,
-                    set.map(|n| string(attr(n, "id"))).into_iter().collect(),
-                );
-                msg.participant = changed.and_then(|n| attr(n, "author"));
-                msg.key_participant = Some(set.and_then(|n| attr(n, "author")));
+            // As WhatsApp Web (upstream 7.2.0, #3021): the chat whose picture
+            // changed is the child's jid, `from` is only the sender, and a
+            // <request> or <set_avatar> is not a picture change.
+            if let Some(change) = set.or(delete) {
+                effects.push(Effect::Picture {
+                    id: attr(change, "jid")
+                        .map(|jid| crate::jid::normalized_user(&jid))
+                        .filter(|jid| !jid.is_empty())
+                        .or_else(|| Some(from.clone()).filter(|s| !s.is_empty()))
+                        .or_else(|| truthy(change, "hash"))
+                        .unwrap_or_default(),
+                    removed: set.is_none(),
+                });
+                if from.ends_with("@g.us") {
+                    msg.stub(
+                        StubType::GroupChangeIcon,
+                        set.map(|n| string(attr(n, "id"))).into_iter().collect(),
+                    );
+                    msg.participant = attr(change, "author");
+                    msg.key_participant = Some(set.and_then(|n| attr(n, "author")));
+                }
             }
         }
         Some("account_sync") => {

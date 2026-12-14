@@ -6,8 +6,67 @@ use crate::{
     messages::{self, KeyMetadata, group_effects, own},
     proto,
 };
+use std::{
+    collections::HashMap,
+    sync::Mutex,
+    time::{Duration, Instant},
+};
 use tokio::sync::oneshot;
+/// Messages whose effects were applied in the last ten minutes, by id and
+/// author: upstream 7.1.0's idempotency cache (M8) with 7.2.0's exemption for
+/// messages that could not be decrypted (#3028). It lives for one connection.
+#[derive(Default)]
+pub(super) struct ProcessedMessages(Mutex<HashMap<String, Instant>>);
+impl ProcessedMessages {
+    const TTL: Duration = Duration::from_secs(600);
+    /// `None` when the message was processed before; otherwise the key now
+    /// marked, if any.
+    fn begin(
+        &self,
+        message: &proto::WebMessageInfo,
+        metadata: Option<&KeyMetadata>,
+        me: &str,
+    ) -> Option<Option<String>> {
+        let Some(id) = message
+            .key
+            .as_ref()
+            .and_then(|key| key.id.as_deref())
+            .filter(|id| !id.is_empty())
+        else {
+            return Some(None);
+        };
+        let author = messages::key_author(message.key.as_ref(), metadata, me);
+        let key = format!("{id}:{author}");
+        let now = Instant::now();
+        let mut seen = self.0.lock().expect("processed messages");
+        seen.retain(|_, marked| now.duration_since(*marked) < Self::TTL);
+        if seen.contains_key(&key) {
+            tracing::debug!(msg_id = id, sender = author, "skipping redelivered message");
+            return None;
+        }
+        // A decrypt-failure stub is not the message: the sender resends it under
+        // the same id after our retry receipt, and that copy must be processed.
+        if message.message_stub_type == Some(proto::web_message_info::StubType::Ciphertext as i32) {
+            return Some(None);
+        }
+        seen.insert(key.clone(), now);
+        Some(Some(key))
+    }
+    /// Lets a redelivery of a message whose processing failed try again.
+    fn forget(&self, key: &str) {
+        self.0.lock().expect("processed messages").remove(key);
+    }
+    fn clear(&self) {
+        self.0.lock().expect("processed messages").clear();
+    }
+}
 impl Socket {
+    /// Lets messages processed on this connection be processed again. For tests
+    /// that replay many cases with the same message ids.
+    #[doc(hidden)]
+    pub fn forget_processed_messages(&self) {
+        self.inner.processed_messages.clear();
+    }
     pub(super) fn process_group_effects(
         &self,
         message: &proto::WebMessageInfo,
@@ -175,7 +234,34 @@ impl Socket {
         }
         Ok(())
     }
+    /// Applies a message's effects once; a redelivered one is still upserted,
+    /// as upstream, but changes nothing else.
     async fn process_published_message(
+        &self,
+        message: &proto::WebMessageInfo,
+        metadata: Option<&messages::EnvelopeMetadata>,
+        credentials: &Credentials,
+        history_eligible: bool,
+    ) -> Result<(), Error> {
+        let processed = &self.inner.processed_messages;
+        let Some(marked) = processed.begin(
+            message,
+            metadata.map(|m| &m.key_metadata),
+            credentials.me_id()?,
+        ) else {
+            return Ok(());
+        };
+        let result = self
+            .process_message_once(message, metadata, credentials, history_eligible)
+            .await;
+        if result.is_err()
+            && let Some(key) = marked
+        {
+            processed.forget(&key);
+        }
+        result
+    }
+    async fn process_message_once(
         &self,
         message: &proto::WebMessageInfo,
         metadata: Option<&messages::EnvelopeMetadata>,
