@@ -440,3 +440,95 @@ fn the_encrypted_media_type_looks_inside_wrappers() {
         assert_eq!(relay::message_type(Some(&message)), stanza, "{label}");
     }
 }
+
+/// Upstream 7.2.0, #3026, with its own cases.
+#[test]
+fn view_once_media_is_marked_on_the_stanza() {
+    let of = |edit: &dyn Fn(&mut proto::Message)| {
+        let mut message = proto::Message::default();
+        edit(&mut message);
+        message
+    };
+    let wrap = |message: &proto::Message| {
+        Some(Box::new(proto::message::FutureProofMessage {
+            message: Some(Box::new(message.clone())),
+        }))
+    };
+    let image = of(&|m| m.image_message = Some(Default::default()));
+    let video = of(&|m| m.video_message = Some(Default::default()));
+    let round = of(&|m| m.ptv_message = Some(Default::default()));
+    let voice = of(&|m| m.audio_message = Some(Default::default()));
+    let text = of(&|m| m.conversation = Some("hi".into()));
+    let once = of(&|m| m.view_once_message = wrap(&image));
+    let retry = relay::StanzaOptions {
+        retry: Some(relay::Retry {
+            jid: "200@s.whatsapp.net".into(),
+            count: 1,
+        }),
+        ..Default::default()
+    };
+    let first = relay::StanzaOptions::default();
+    for (label, message, options, marked) in [
+        ("image", once.clone(), &first, true),
+        ("image, resent", once.clone(), &retry, true),
+        (
+            "V2",
+            of(&|m| m.view_once_message_v2 = wrap(&image)),
+            &first,
+            true,
+        ),
+        (
+            "voice in V2 extension",
+            of(&|m| m.view_once_message_v2_extension = wrap(&voice)),
+            &first,
+            true,
+        ),
+        (
+            "video",
+            of(&|m| m.view_once_message = wrap(&video)),
+            &first,
+            true,
+        ),
+        (
+            "round video",
+            of(&|m| m.view_once_message_v2 = wrap(&round)),
+            &first,
+            true,
+        ),
+        (
+            "disappearing",
+            of(&|m| m.ephemeral_message = wrap(&once)),
+            &first,
+            true,
+        ),
+        ("plain image", image.clone(), &first, false),
+        ("text", text.clone(), &first, false),
+        (
+            "view once text",
+            of(&|m| m.view_once_message = wrap(&text)),
+            &first,
+            false,
+        ),
+    ] {
+        let account = proto::AdvSignedDeviceIdentity::default();
+        let node = relay::assemble(relay::Stanza {
+            destination: "200@s.whatsapp.net",
+            id: "id",
+            message: &message,
+            me: "100@s.whatsapp.net",
+            me_lid: None,
+            options,
+            content: vec![],
+            participants: vec![],
+            include_device_identity: false,
+            account: Some(&account),
+            reporting: None,
+            privacy_token: None,
+            privacy_token_on_1_to_1: false,
+        })
+        .unwrap()
+        .node;
+        let expected = marked.then(|| BinaryNode::new("meta").attr("view_once", "true"));
+        assert_eq!(node.child("meta"), expected.as_ref(), "{label}");
+    }
+}

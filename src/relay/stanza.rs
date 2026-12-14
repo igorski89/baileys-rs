@@ -165,6 +165,27 @@ pub fn direct_recipients(
     }
     Ok(result)
 }
+/// Whether the content is view once media; a view once wrapper around anything
+/// else does not count.
+fn is_view_once_media(message: &proto::Message) -> bool {
+    let inner = message
+        .ephemeral_message
+        .as_ref()
+        .and_then(|wrapper| wrapper.message.as_deref())
+        .unwrap_or(message);
+    inner
+        .view_once_message
+        .as_deref()
+        .or(inner.view_once_message_v2.as_deref())
+        .or(inner.view_once_message_v2_extension.as_deref())
+        .and_then(|wrapper| wrapper.message.as_deref())
+        .is_some_and(|m| {
+            m.image_message.is_some()
+                || m.video_message.is_some()
+                || m.ptv_message.is_some()
+                || m.audio_message.is_some()
+        })
+}
 /// Whether a recipient that cannot decrypt the message should hide it instead
 /// of showing "waiting for this message", as WhatsApp Web (upstream 7.2.1, #3027).
 fn hides_decrypt_failure(message: &proto::Message) -> bool {
@@ -303,6 +324,12 @@ pub fn assemble(mut input: Stanza<'_>) -> Result<Assembled, Error> {
                     .with_content(NodeContent::Children(input.participants)),
             );
         }
+    }
+    // WhatsApp Web marks view once media on the stanza too (upstream 7.2.0, #3026).
+    if is_view_once_media(input.message) {
+        input
+            .content
+            .insert(0, BinaryNode::new("meta").attr("view_once", "true"));
     }
     let mut node = BinaryNode::new("message")
         .attr("id", input.id)

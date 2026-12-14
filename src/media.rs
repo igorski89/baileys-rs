@@ -53,6 +53,9 @@ pub enum Error {
     Http(#[from] reqwest::Error),
     #[error("media HTTP status {0}")]
     HttpStatus(u16),
+    /// No network activity for `UploadRequest::timeout`.
+    #[error("Upload timeout")]
+    UploadTimeout,
     #[error("media upload failed on all hosts")]
     UploadFailed,
     #[error("too many media upload redirects")]

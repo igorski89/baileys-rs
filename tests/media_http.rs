@@ -378,7 +378,10 @@ async fn http_errors_invalid_json_timeout_and_redirect_limit_are_reported() {
     let (url, task) = server(vec![slow]).await;
     let mut request = upload_request(url, file.path());
     request.timeout = Some(Duration::from_millis(20));
-    assert!(matches!(client.post_file(request).await,Err(Error::Http(e)) if e.is_timeout()));
+    assert!(matches!(
+        client.post_file(request).await,
+        Err(Error::UploadTimeout)
+    ));
     task.abort();
     let replies = (0..6)
         .map(|_| {
@@ -455,6 +458,60 @@ async fn a_silent_server_fails_the_download() {
             assert!(result.is_err());
             server.abort();
         }
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream 7.2.0, #3024: the limit is on silence, not on the whole upload, and
+/// a host that went silent makes room for the next one.
+#[tokio::test]
+async fn a_stalled_host_is_given_up_but_a_slow_one_is_not() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    tokio::time::timeout(Duration::from_secs(20), async {
+        let length = 16 * 1024 * 1024;
+        let file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), vec![7; length]).unwrap();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}", listener.local_addr().unwrap());
+        let server = tokio::spawn(async move {
+            // The first reads nothing after the start and stays connected.
+            let (mut stalled, _) = listener.accept().await.unwrap();
+            stalled.read_exact(&mut [0; 64]).await.unwrap();
+            // The second keeps reading, for longer than the limit in all.
+            let (mut slow, _) = listener.accept().await.unwrap();
+            let mut read = 0;
+            let mut buffer = vec![0; 1024 * 1024];
+            while read < length {
+                read += slow.read(&mut buffer).await.unwrap();
+                if read % (1024 * 1024) < 64 * 1024 {
+                    tokio::time::sleep(Duration::from_millis(40)).await;
+                }
+            }
+            let body = br#"{"url":"done"}"#;
+            let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", body.len());
+            slow.write_all(head.as_bytes()).await.unwrap();
+            slow.write_all(body).await.unwrap();
+            stalled
+        });
+        let client = HttpClient::new().unwrap();
+        let mut request = upload_request(url, file.path());
+        request.timeout = Some(Duration::from_millis(400));
+        let started = std::time::Instant::now();
+        assert!(matches!(
+            client.post_file(request.clone()).await,
+            Err(Error::UploadTimeout)
+        ));
+        assert!(started.elapsed() >= Duration::from_millis(400));
+        let started = std::time::Instant::now();
+        let response = client.post_file(request).await.unwrap().unwrap();
+        assert_eq!(response.url.as_deref(), Some("done"));
+        assert!(
+            started.elapsed() > Duration::from_millis(400),
+            "the slow host was not slow enough to prove anything: {:?}",
+            started.elapsed()
+        );
+        server.await.unwrap();
     })
     .await
     .unwrap();

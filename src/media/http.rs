@@ -12,9 +12,10 @@ use reqwest::header::{
 };
 use std::{
     path::{Path, PathBuf},
+    sync::{Arc, Mutex},
     time::{Duration, SystemTime},
 };
-use tokio::io::AsyncWrite;
+use tokio::{io::AsyncWrite, time::Instant};
 use tokio_util::io::{ReaderStream, StreamReader, SyncIoBridge};
 
 #[derive(Debug, Clone, PartialEq)]
@@ -86,6 +87,9 @@ impl MediaConnection {
 /// Node's fetch gives up after 300 seconds without headers, or between body chunks.
 /// Without this, a silent server would hold app-state sync, and its lock, forever.
 const READ_TIMEOUT: Duration = Duration::from_secs(300);
+/// Upstream 7.2.0 (#3024): without it a host that went silent kept a send pending
+/// forever, and the next host was never tried.
+const UPLOAD_IDLE_TIMEOUT: Duration = Duration::from_secs(60);
 const MAX_MEDIA_REDIRECTS: usize = 5;
 /// Upstream 7.0.2: a media redirect stays on https, without credentials, on the
 /// same host or on another WhatsApp media host (without a port).
@@ -113,6 +117,8 @@ pub struct UploadResponse {
 pub struct UploadOptions {
     pub custom_hosts: Vec<UploadHost>,
     pub headers: HeaderMap,
+    /// How long an upload may go without network activity before the next host
+    /// is tried: 60 seconds by default, zero turns it off.
     pub timeout: Option<Duration>,
 }
 #[derive(Debug, Clone)]
@@ -120,6 +126,7 @@ pub struct UploadRequest {
     pub url: String,
     pub path: PathBuf,
     pub headers: HeaderMap,
+    /// See `UploadOptions::timeout`.
     pub timeout: Option<Duration>,
 }
 pub trait UploadTransport: Send + Sync {
@@ -457,18 +464,17 @@ impl HttpClient {
             let length = file.metadata().await?.len();
             let mut headers = request.headers.clone();
             headers.insert(CONTENT_LENGTH, length.into());
-            let mut builder =
-                self.upload
-                    .post(&request.url)
-                    .headers(headers)
-                    .body(reqwest::Body::wrap_stream(ReaderStream::with_capacity(
-                        file,
-                        64 * 1024,
-                    )));
-            if let Some(timeout) = request.timeout.filter(|d| !d.is_zero()) {
-                builder = builder.timeout(timeout);
-            }
-            let response = builder.send().await?;
+            let activity = Activity::default();
+            let sent = activity.clone();
+            let body = ReaderStream::with_capacity(file, 64 * 1024).inspect(move |_| sent.note());
+            let request_sent = self
+                .upload
+                .post(&request.url)
+                .headers(headers)
+                .body(reqwest::Body::wrap_stream(body))
+                .send();
+            let idle = request.timeout.unwrap_or(UPLOAD_IDLE_TIMEOUT);
+            let mut response = activity.limit(idle, request_sent).await?;
             if response.status().is_redirection()
                 && let Some(location) = response.headers().get(LOCATION)
             {
@@ -483,10 +489,53 @@ impl HttpClient {
                 continue;
             }
             // The Node uploader parses JSON even on a non-2xx status, and treats invalid JSON as absent.
-            let bytes = response.bytes().await?;
+            let mut bytes = Vec::new();
+            while let Some(chunk) = activity.limit(idle, response.chunk()).await? {
+                bytes.extend_from_slice(&chunk);
+            }
             return Ok(serde_json::from_slice(&bytes).ok());
         }
         Err(Error::Redirects)
+    }
+}
+/// When a connection last moved data.
+#[derive(Clone)]
+struct Activity(Arc<Mutex<Instant>>);
+impl Default for Activity {
+    fn default() -> Self {
+        Self(Arc::new(Mutex::new(Instant::now())))
+    }
+}
+impl Activity {
+    fn note(&self) {
+        if let Ok(mut last) = self.0.lock() {
+            *last = Instant::now();
+        }
+    }
+    /// Run a step, giving up once nothing has moved for `idle`; zero never does.
+    async fn limit<T>(
+        &self,
+        idle: Duration,
+        step: impl Future<Output = Result<T, reqwest::Error>>,
+    ) -> Result<T, Error> {
+        self.note();
+        let stalled = async {
+            if idle.is_zero() {
+                std::future::pending::<()>().await;
+            }
+            loop {
+                let last = self.0.lock().map_or_else(|e| *e.into_inner(), |last| *last);
+                let deadline = last + idle;
+                if deadline <= Instant::now() {
+                    return;
+                }
+                tokio::time::sleep_until(deadline).await;
+            }
+        };
+        tokio::select! {
+            result = step => Ok(result?),
+            () = stalled => Err(Error::UploadTimeout),
+        }
     }
 }
 impl UploadTransport for HttpClient {
