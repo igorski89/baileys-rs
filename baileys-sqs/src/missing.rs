@@ -5,7 +5,10 @@
 //! `message`. For "Message absent from node" the library asks the primary
 //! phone once to resend it and gives up after ten seconds; the content then
 //! never arrives. The TypeScript connector logs the same lines (`13949c8`).
-use baileys_rs::{messages::incoming::NO_MESSAGE, proto};
+use baileys_rs::{
+    messages::incoming::{NO_MESSAGE, SENDER_DROP},
+    proto,
+};
 use std::{
     collections::HashSet,
     sync::{Arc, Mutex},
@@ -60,9 +63,13 @@ impl MissingContent {
             }
             return;
         }
-        let reason = message
-            .message_stub_parameters
-            .first()
+        // A "Restricted chat" message stays off linked devices: its reason is
+        // `sender_drop`, and no content is coming from the phone.
+        let parameters = &message.message_stub_parameters;
+        let reason = parameters
+            .get(1)
+            .filter(|kind| *kind == SENDER_DROP)
+            .or(parameters.first())
             .map(String::as_str)
             .unwrap_or_default();
         metrics::counter!("baileys_messages_without_content_total", "reason" => reason.to_owned())
@@ -121,6 +128,9 @@ mod tests {
         missing.observe(&stub("A", NO_MESSAGE));
         missing.observe(&stub("B", "Bad MAC"));
         missing.observe(&stub("C", NO_MESSAGE));
+        let mut restricted = stub("D", NO_MESSAGE);
+        restricted.message_stub_parameters.push(SENDER_DROP.into());
+        missing.observe(&restricted);
         assert_eq!(missing.pending.lock().unwrap().len(), 2);
         // The phone's answer for A arrives with the same key.
         let mut answer = stub("A", "");

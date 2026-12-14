@@ -111,7 +111,7 @@ With `METRICS_PORT` set (the documented port is 9464), `GET http://<host>:<METRI
 | `baileys_session_import_total` | counter | `result`: ok, failed | Imports of a TypeScript session folder |
 | `baileys_last_message_received_timestamp_seconds` | gauge | | Unix time of the last new incoming message |
 | `baileys_messages_total` | counter | `direction`: in, out; `type`: content field (`conversation`, `imageMessage`, …), `stub` or `none` | Messages in `messages.upsert` (new, own and offline ones; not history syncs) |
-| `baileys_messages_without_content_total` | counter | `reason` (`Message absent from node`, `Bad MAC`, …) | Incoming messages that arrived as `CIPHERTEXT` stubs |
+| `baileys_messages_without_content_total` | counter | `reason` (`Message absent from node`, `Bad MAC`, `sender_drop` for a Restricted chat, …) | Incoming messages that arrived as `CIPHERTEXT` stubs |
 | `baileys_missing_content_unrecovered_total` | counter | | Of those absent from node, the ones whose content never came from the phone |
 | `baileys_placeholder_resends_total` | counter | `result`: requested, answered | Resends asked of the phone (automatic and `request_resend`) and its answers |
 | `baileys_events_published_total`, `baileys_publish_errors_total` | counter | `event` (event name or message type) | Publishes to OUTPUT_QUEUE |
