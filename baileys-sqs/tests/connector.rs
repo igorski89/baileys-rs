@@ -932,9 +932,14 @@ fn embedded_messages_are_removed_as_bytes() {
     use baileys_rs::proto_json::JsonField;
     use proto::message::peer_data_operation_request_response_message as response;
     let mut message = proto::Message {
+        image_message: Some(Box::new(proto::message::ImageMessage {
+            media_key: Some(b"IMAGEKEY".to_vec()),
+            ..Default::default()
+        })),
         protocol_message: Some(Box::new(proto::message::ProtocolMessage {
             history_sync_notification: Some(proto::message::HistorySyncNotification {
                 chunk_order: Some(1),
+                media_key: Some(b"HISTORYKEY".to_vec()),
                 initial_hist_bootstrap_inline_payload: Some(b"HISTORY".to_vec()),
                 ..Default::default()
             }),
@@ -967,8 +972,14 @@ fn embedded_messages_are_removed_as_bytes() {
         "{text}"
     );
     assert!(!text.contains("webMessageInfoBytes"), "{text}");
-    // The rest of both messages stays.
+    // The rest of both messages stays, and so does the key of other media.
+    assert!(message["imageMessage"].get("mediaKey").is_some());
     let protocol = &message["protocolMessage"];
+    assert!(
+        protocol["historySyncNotification"]
+            .get("mediaKey")
+            .is_none()
+    );
     assert_eq!(protocol["historySyncNotification"]["chunkOrder"], 1);
     assert_eq!(
         protocol["peerDataOperationRequestResponseMessage"]["stanzaId"],

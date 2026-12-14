@@ -33,6 +33,11 @@ pub fn strip_key_material(value: &mut Value) {
             for field in KEY_MATERIAL {
                 fields.remove(field);
             }
+            // Opens the account's history file. Other media keys stay: the
+            // consumer needs them for the media of messages.
+            if let Some(Value::Object(notice)) = fields.get_mut("historySyncNotification") {
+                notice.remove("mediaKey");
+            }
             fields.values_mut().for_each(strip_key_material);
         }
         Value::Array(items) => items.iter_mut().for_each(strip_key_material),
