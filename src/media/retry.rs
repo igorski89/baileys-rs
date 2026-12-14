@@ -32,6 +32,7 @@ pub fn retry_request_with_iv(
     let id = key.id.as_deref().ok_or(Error::Node("missing message ID"))?;
     let plaintext = proto::ServerErrorReceipt {
         stanza_id: Some(id.into()),
+        ..Default::default()
     }
     .encode_to_vec();
     let ciphertext =

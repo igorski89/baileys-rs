@@ -106,6 +106,7 @@ fn contact_empty_ids_native_index_boundaries_and_initial_setting_sequences() {
     let unarchive = proto::SyncActionValue {
         unarchive_chats_setting: Some(proto::sync_action_value::UnarchiveChatsSetting {
             unarchive_chats: Some(true),
+            ..Default::default()
         }),
         ..Default::default()
     };

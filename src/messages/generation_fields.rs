@@ -96,6 +96,31 @@ message_fields! {
     NewsletterFollowerInviteMessageV2, newsletter_follower_invite_message_v2, "newsletterFollowerInviteMessageV2", true;
     PollResultSnapshotMessageV3, poll_result_snapshot_message_v3, "pollResultSnapshotMessageV3", true;
     PollCreationMessageV6, poll_creation_message_v6, "pollCreationMessageV6", true;
+    NewsletterAdminProfileMessage, newsletter_admin_profile_message, "newsletterAdminProfileMessage", true;
+    SpoilerMessage, spoiler_message, "spoilerMessage", true;
+    ConditionalRevealMessage, conditional_reveal_message, "conditionalRevealMessage", true;
+    PollAddOptionMessage, poll_add_option_message, "pollAddOptionMessage", true;
+    EventInviteMessage, event_invite_message, "eventInviteMessage", true;
+    GroupRootKeyShare, group_root_key_share, "groupRootKeyShare", false;
+    PaymentReminderMessage, payment_reminder_message, "paymentReminderMessage", true;
+    SplitPaymentMessage, split_payment_message, "splitPaymentMessage", true;
+    NewsletterAdminProfileStatusMessage, newsletter_admin_profile_status_message, "newsletterAdminProfileStatusMessage", true;
+    RootSecretDistributeMessage, root_secret_distribute_message, "rootSecretDistributeMessage", true;
+    SplitPaymentUpdateMessage, split_payment_update_message, "splitPaymentUpdateMessage", true;
+    MusicMessage, music_message, "musicMessage", true;
+    StatusLinkPreviewMetadata, status_link_preview_metadata, "statusLinkPreviewMetadata", false;
+    BotPlatformRegistrationSuccessMessage, bot_platform_registration_success_message, "botPlatformRegistrationSuccessMessage", true;
+    NewsletterScheduledMessage, newsletter_scheduled_message, "newsletterScheduledMessage", true;
+    Acp2SettingMessage, acp2_setting_message, "acp2SettingMessage", true;
+    AudioStickerMessage, audio_sticker_message, "audioStickerMessage", true;
+    InstantImageMessage, instant_image_message, "instantImageMessage", true;
+    RequestLocationMessage, request_location_message, "requestLocationMessage", true;
+    BotGroupParticipantMessage, bot_group_participant_message, "botGroupParticipantMessage", true;
+    RequestLocationUpdateMessage, request_location_update_message, "requestLocationUpdateMessage", true;
+    VpcRequestMessage, vpc_request_message, "vpcRequestMessage", true;
+    InstantVideoMessage, instant_video_message, "instantVideoMessage", true;
+    PaymentDetailsMessage, payment_details_message, "paymentDetailsMessage", true;
+    AudioStickerPackMessage, audio_sticker_pack_message, "audioStickerPackMessage", true;
 }
 context_fields! {
     ImageMessage, image_message;
@@ -137,4 +162,11 @@ context_fields! {
     NewsletterFollowerInviteMessageV2, newsletter_follower_invite_message_v2;
     PollResultSnapshotMessageV3, poll_result_snapshot_message_v3;
     PollCreationMessageV6, poll_creation_message_v6;
+    EventInviteMessage, event_invite_message;
+    SplitPaymentMessage, split_payment_message;
+    MusicMessage, music_message;
+    InstantImageMessage, instant_image_message;
+    RequestLocationMessage, request_location_message;
+    InstantVideoMessage, instant_video_message;
+    PaymentDetailsMessage, payment_details_message;
 }

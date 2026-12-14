@@ -461,6 +461,7 @@ impl Record {
                 base_key: Some(pending.base_key.clone()),
                 identity_key: Some(public(&identity.public)?),
                 message: Some(wire),
+                ..Default::default()
             };
             wire = vec![0x33];
             wire.extend(message.encode_to_vec());

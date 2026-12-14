@@ -280,7 +280,7 @@ pub fn process_action(
                 .map(|v| v.to_string()),
         })]);
     }
-    if let Some(label) = a.and_then(|a| a.label_association_action) {
+    if let Some(label) = a.and_then(|a| a.label_association_action.as_ref()) {
         return Ok(vec![ActionEvent::LabelAssociation(LabelAssociation {
             add: label.labeled.unwrap_or(false),
             is_chat: kind.as_deref() == Some("label_jid"),

@@ -125,6 +125,7 @@ pub fn member_label_message(label: &str, timestamp_seconds: i64) -> proto::Messa
             member_label: Some(proto::MemberLabel {
                 label: Some(label),
                 label_timestamp: Some(timestamp_seconds),
+                ..Default::default()
             }),
             ..Default::default()
         })),

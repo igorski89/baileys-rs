@@ -289,8 +289,10 @@ pub fn registration_payload(
         history_sync_config: Some(
             config
                 .history_sync_config
+                .clone()
                 .unwrap_or_else(upstream_history_sync_config),
         ),
+        ..Default::default()
     };
     let version = config
         .version

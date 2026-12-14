@@ -255,6 +255,7 @@ pub fn chat_modification_patch(
                 keywords: vec![],
                 message: Some(reply.message.unwrap_or_default()),
                 shortcut: Some(reply.shortcut.unwrap_or_default()),
+                ..Default::default()
             });
             let timestamp = reply
                 .timestamp
@@ -280,6 +281,7 @@ pub fn chat_modification_patch(
             };
             value.label_association_action = Some(action::LabelAssociationAction {
                 labeled: Some(labeled),
+                ..Default::default()
             });
             (vec!["label_jid".into(), label_id, jid], "regular", 3)
         }
@@ -298,6 +300,7 @@ pub fn chat_modification_patch(
             };
             value.label_association_action = Some(action::LabelAssociationAction {
                 labeled: Some(labeled),
+                ..Default::default()
             });
             (
                 vec![

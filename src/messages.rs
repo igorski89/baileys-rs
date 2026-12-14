@@ -533,6 +533,18 @@ pub fn unwrap_device_sent_message(mut message: proto::Message) -> proto::Message
             own.thread_id
         },
         weblink_render_config: own.weblink_render_config.or(outer.weblink_render_config),
+        tee_bot_metadata: own.tee_bot_metadata.or(outer.tee_bot_metadata),
+        account_encryption_attestation: own
+            .account_encryption_attestation
+            .or(outer.account_encryption_attestation),
+        associated_primary_identity_key: own
+            .associated_primary_identity_key
+            .or(outer.associated_primary_identity_key),
+        tee_context_anchor_message_id: own
+            .tee_context_anchor_message_id
+            .or(outer.tee_context_anchor_message_id),
+        acp2_setting: own.acp2_setting.or(outer.acp2_setting),
+        chat_mode_future_proof: own.chat_mode_future_proof.or(outer.chat_mode_future_proof),
     });
     inner
 }

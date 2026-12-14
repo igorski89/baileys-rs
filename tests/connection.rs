@@ -275,7 +275,7 @@ fn registration_sends_a_chosen_history_sync_config() {
         ..upstream_history_sync_config()
     };
     let config = PayloadConfig {
-        history_sync_config: Some(chosen),
+        history_sync_config: Some(chosen.clone()),
         ..Default::default()
     };
     assert_eq!(device_props(&config), chosen);
