@@ -4,7 +4,7 @@ Written 2026-12-14 from the diff `v7.2.1..v7.2.2`, upstream's release notes (`do
 
 ## Status
 
-- 2026-12-14: the user approved porting rows 1-4 and the rest of the table, unless there were reservations. Ported on branch `port-7.2.2`: rows 1-8, with fixtures regenerated from 7.2.2's code (see `scripts/oracle-check.sh`). Not merged, not in an image, not checked live.
+- 2026-12-14: the user approved porting rows 1-4 and the rest of the table, unless there were reservations. Ported on branch `port-7.2.2`: rows 1-8, with fixtures regenerated from 7.2.2's code (see `scripts/oracle-check.sh`). Merged to master on 2026-12-14, with the user's OK. Not checked live.
 - **Before `:latest`:** one supervised link by phone code (rows 4 and 8), because a mistake there breaks a flow that works today. Upstream did not try it on a live phone either. whatsapp-rust dispatches on the same `stage="primary_hello"`, and whatsmeow sends the same zero-byte nonce (read in their sources, 2026-12-14).
 - **In the canary:** watch retry receipts and `<ack>` stream errors. No nack after a retry receipt (row 3) has never run live.
 - **Not ported, with reasons:** row 9 sends an account token to Facebook, upstream has not tried it live, and no caller writes catalogs. Row 10 repairs an album stanza that came with 7.2 code we don't have; it goes with 7.2.1 row 8. Row 12 depends on #2904. Row 13 is two new features nobody asked for, untested live upstream. Row 14 is parked by the user.

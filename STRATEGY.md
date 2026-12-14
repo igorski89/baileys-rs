@@ -22,7 +22,7 @@ Step by step (§6):
 3. **Message loss:** SIGTERM drain done. Durable inbox in progress on branch `durable-inbox`: step 1 (a stanza's parts decrypt in one store transaction, `07d98ff`) is done. Replay stays off for mimi until its consumer has a duplicate guard.
 4. **v7.1.1 triage:** done (`UPSTREAM_7.1.1_TRIAGE.md`). Rows 1, 5 and 6 were ported early, with the user's OK, and merged to master as `4823e57`; in image `d1285e3`. Both 24-hour canaries passed on 2026-12-12 (mimi's test container on `d1285e3`, chalet-chat on `4823e57`).
    **v7.2.1 triage:** done (`UPSTREAM_7.2.1_TRIAGE.md`). Rows 1–6 and 3a ported early, with the user's OK, with the connector's empty-`AUTH_TOKEN` rule. Merged to master as `cc8abb8` on 2026-12-14, with the user's OK. Rows 2 and 3 change what goes to the server and need a live check on the test container.
-   **v7.2.2 triage:** done (`UPSTREAM_7.2.2_TRIAGE.md`), rows 1-8 ported early, with the user's OK, on branch `port-7.2.2`; not merged or built. The critical advisory (GHSA-gr39-hf76-ppfv) does not affect us; never port 7.1.1 row 7. Needs one supervised link by phone code before `:latest`.
+   **v7.2.2 triage:** done (`UPSTREAM_7.2.2_TRIAGE.md`), rows 1-8 ported early, with the user's OK, and merged to master on 2026-12-14. The image goes to the test container after `cc8abb8` (7.2.1) has passed its backlog test and 24-hour canary. The critical advisory (GHSA-gr39-hf76-ppfv) does not affect us; never port 7.1.1 row 7. Needs one supervised link by phone code before `:latest`.
 5. **Restructuring:** not started.
 
 ## 1. Where we are
