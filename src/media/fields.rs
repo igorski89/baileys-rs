@@ -10,6 +10,8 @@ pub enum MediaField {
     AccessibilityLabel,
     #[serde(rename = "annotations")]
     Annotations,
+    #[serde(rename = "audio")]
+    Audio,
     #[serde(rename = "backgroundArgb")]
     BackgroundArgb,
     #[serde(rename = "caption")]
@@ -18,8 +20,12 @@ pub enum MediaField {
     ContactVcard,
     #[serde(rename = "contextInfo")]
     ContextInfo,
+    #[serde(rename = "dashManifestUrl")]
+    DashManifestUrl,
     #[serde(rename = "directPath")]
     DirectPath,
+    #[serde(rename = "emojis")]
+    Emojis,
     #[serde(rename = "experimentGroupId")]
     ExperimentGroupId,
     #[serde(rename = "externalShareFullVideoDurationInSeconds")]
@@ -80,6 +86,8 @@ pub enum MediaField {
     PageCount,
     #[serde(rename = "pngThumbnail")]
     PngThumbnail,
+    #[serde(rename = "premium")]
+    Premium,
     #[serde(rename = "processedVideos")]
     ProcessedVideos,
     #[serde(rename = "ptt")]
@@ -92,6 +100,8 @@ pub enum MediaField {
     ScansSidecar,
     #[serde(rename = "seconds")]
     Seconds,
+    #[serde(rename = "smartThumbnailTs")]
+    SmartThumbnailTs,
     #[serde(rename = "staticUrl")]
     StaticUrl,
     #[serde(rename = "stickerSentTs")]
@@ -201,6 +211,8 @@ pub(super) fn clear(payload: &mut Payload, fields: &[MediaField]) -> Result<(), 
                 MediaField::MetadataUrl => p.metadata_url = Default::default(),
                 MediaField::VideoSourceType => p.video_source_type = Default::default(),
                 MediaField::MediaKeyDomain => p.media_key_domain = Default::default(),
+                MediaField::DashManifestUrl => p.dash_manifest_url = Default::default(),
+                MediaField::SmartThumbnailTs => p.smart_thumbnail_ts = Default::default(),
                 _ => return Err(Error::Input("clear field does not belong to media type")),
             },
             Payload::Audio(p) => match field {
@@ -221,6 +233,7 @@ pub(super) fn clear(payload: &mut Payload, fields: &[MediaField]) -> Result<(), 
                 MediaField::ViewOnce => p.view_once = Default::default(),
                 MediaField::AccessibilityLabel => p.accessibility_label = Default::default(),
                 MediaField::MediaKeyDomain => p.media_key_domain = Default::default(),
+                MediaField::Caption => p.caption = Default::default(),
                 _ => return Err(Error::Input("clear field does not belong to media type")),
             },
             Payload::Document(p) => match field {
@@ -246,6 +259,7 @@ pub(super) fn clear(payload: &mut Payload, fields: &[MediaField]) -> Result<(), 
                 MediaField::Caption => p.caption = Default::default(),
                 MediaField::AccessibilityLabel => p.accessibility_label = Default::default(),
                 MediaField::MediaKeyDomain => p.media_key_domain = Default::default(),
+                MediaField::QrUrl => p.qr_url = Default::default(),
                 _ => return Err(Error::Input("clear field does not belong to media type")),
             },
             Payload::Sticker(p) => match field {
@@ -270,6 +284,9 @@ pub(super) fn clear(payload: &mut Payload, fields: &[MediaField]) -> Result<(), 
                 MediaField::IsLottie => p.is_lottie = Default::default(),
                 MediaField::AccessibilityLabel => p.accessibility_label = Default::default(),
                 MediaField::MediaKeyDomain => p.media_key_domain = Default::default(),
+                MediaField::Premium => p.premium = Default::default(),
+                MediaField::Emojis => p.emojis = Default::default(),
+                MediaField::Audio => p.audio = Default::default(),
                 _ => return Err(Error::Input("clear field does not belong to media type")),
             },
         }

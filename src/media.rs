@@ -1,4 +1,5 @@
 //! Media encryption, streaming CBC downloads and media-retry wire helpers.
+mod duration;
 mod fields;
 mod http;
 mod message;
@@ -8,6 +9,7 @@ mod process;
 mod retry;
 mod stream;
 use crate::crypto;
+pub use duration::{VideoMetadata, audio_duration, video_metadata};
 pub use fields::MediaField;
 pub use http::*;
 pub use message::*;

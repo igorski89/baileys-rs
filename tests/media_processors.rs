@@ -24,7 +24,7 @@ fn hex(value: &Value) -> Vec<u8> {
 fn pcm_durations_and_waveforms_match_original_audio_libraries() {
     for case in fixtures()["audios"].as_array().unwrap() {
         let bytes = hex(&case["input"]);
-        let duration = audio_duration(Cursor::new(&bytes)).unwrap().unwrap();
+        let duration = audio_duration(&mut Cursor::new(&bytes)).unwrap().unwrap();
         assert!(
             (duration - case["duration"].as_f64().unwrap()).abs() < 1e-12,
             "{case}"
@@ -35,7 +35,10 @@ fn pcm_durations_and_waveforms_match_original_audio_libraries() {
     assert_eq!(waveform_from_samples(&[]), [0; 64]);
     assert_eq!(waveform_from_samples(&[f32::NAN; 64]), [0; 64]);
     assert_eq!(waveform_from_samples(&[f32::INFINITY; 64]), [0; 64]);
-    assert!(audio_duration(Cursor::new(b"bad audio")).is_err());
+    assert_eq!(
+        audio_duration(&mut Cursor::new(b"bad audio")).unwrap(),
+        None
+    );
     assert!(audio_waveform(Cursor::new(b"bad audio")).is_err());
 }
 #[tokio::test]
@@ -97,14 +100,10 @@ async fn compressed_audio_and_video_hooks_process_real_files() {
         .arg("-version")
         .output()
         .is_ok();
-    let ffprobe = std::process::Command::new(&processor.ffprobe)
-        .arg("-version")
-        .output()
-        .is_ok();
     for case in fixtures()["compressed"].as_array().unwrap() {
         let mut file = tempfile::NamedTempFile::new().unwrap();
         file.write_all(&hex(&case["input"])).unwrap();
-        if case["format"] == "opus" && (!ffmpeg || !ffprobe) {
+        if case["format"] == "opus" && !ffmpeg {
             continue;
         }
         let duration = processor
@@ -156,7 +155,6 @@ async fn compressed_audio_and_video_hooks_process_real_files() {
     }
     let unavailable = MediaProcessors {
         ffmpeg: "/nonexistent/media-ffmpeg".into(),
-        ffprobe: "/nonexistent/media-ffprobe".into(),
     };
     assert!(
         unavailable
@@ -274,7 +272,7 @@ async fn default_preparation_generates_real_image_and_audio_metadata() {
     .unwrap();
     assert_eq!(audio.seconds, Some(1));
     assert_eq!(audio.waveform, Some(hex(&case["waveform"])));
-    // Source only retains an original when duration/thumbnail work requires it.
+    // The waveform alone needs the original too (upstream 7.2.0, #3029).
     let request = Request {
         payload: Payload::Audio(Box::new(proto::message::AudioMessage {
             ptt: Some(true),
@@ -294,7 +292,19 @@ async fn default_preparation_generates_real_image_and_audio_metadata() {
     .unwrap()
     .audio_message
     .unwrap();
-    assert!(audio.waveform.is_none());
+    assert_eq!(audio.waveform, Some(hex(&case["waveform"])));
+    // Channel media is described as well.
+    let options = PrepareOptions {
+        destination: Some("channel@newsletter".into()),
+        ..Default::default()
+    };
+    let audio = prepare(&request, &options, &http, &Upload, &DefaultPrepareHooks)
+        .await
+        .unwrap()
+        .audio_message
+        .unwrap();
+    assert_eq!(audio.waveform, Some(hex(&case["waveform"])));
+    assert!(audio.media_key.is_none());
 }
 // Mean absolute channel difference between two RGB images of equal size.
 fn difference(actual: &image::RgbImage, expected: &[u8]) -> f64 {

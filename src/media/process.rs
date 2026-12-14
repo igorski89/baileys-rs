@@ -122,44 +122,12 @@ fn probe(bytes: Vec<u8>) -> Result<Box<dyn symphonia::core::formats::FormatReade
         .format(&Hint::new(), stream, &options, &MetadataOptions::default())?
         .format)
 }
-/// Parse duration without decoding audio samples. Returns fractional seconds.
-pub fn audio_duration(mut input: impl Read) -> Result<Option<f64>, Error> {
-    let mut bytes = Vec::new();
-    input.read_to_end(&mut bytes)?;
-    let mut format = probe(bytes)?;
-    let track = format
-        .default_track()
-        .ok_or(Error::Input("audio track missing"))?;
-    let id = track.id;
-    let params = track.codec_params.clone();
-    let time_base = params.time_base.or_else(|| {
-        params
-            .sample_rate
-            .map(|rate| symphonia::core::units::TimeBase::new(1, rate))
-    });
-    let Some(time_base) = time_base else {
-        return Ok(None);
-    };
-    let frames = if let Some(frames) = params.n_frames {
-        frames
-    } else {
-        let mut end = 0;
-        loop {
-            match format.next_packet() {
-                Ok(packet) if packet.track_id() == id => {
-                    end = end.max(packet.ts().saturating_add(packet.dur()))
-                }
-                Ok(_) => {}
-                Err(AudioError::IoError(e)) if e.kind() == std::io::ErrorKind::UnexpectedEof => {
-                    break;
-                }
-                Err(e) => return Err(e.into()),
-            }
-        }
-        end.saturating_sub(params.start_ts)
-    };
-    let time = time_base.calc_time(frames);
-    Ok(Some(time.seconds as f64 + time.frac))
+/// Whether a file is an animated WebP, as WhatsApp Web checks it: RIFF/WEBP
+/// whose first chunk is VP8X with the animation bit set (upstream 7.2.1, #3085).
+pub fn is_animated_webp(header: &[u8]) -> bool {
+    header.starts_with(b"RIFF")
+        && header.get(8..16) == Some(b"WEBPVP8X")
+        && header.get(20).is_some_and(|flags| flags & 0x02 != 0)
 }
 /// Decode the first audio channel and calculate the upstream waveform.
 pub fn audio_waveform(mut input: impl Read) -> Result<[u8; 64], Error> {
@@ -238,50 +206,20 @@ pub fn audio_waveform(mut input: impl Read) -> Result<[u8; 64], Error> {
     Ok(waveform_from_samples(&samples))
 }
 
-/// Built-in hooks with configurable FFmpeg/FFprobe executable paths.
+/// Built-in hooks with a configurable FFmpeg executable path.
 /// FFmpeg handles video thumbnails and audio codecs unsupported by Symphonia.
 #[derive(Debug, Clone)]
 pub struct MediaProcessors {
     pub ffmpeg: PathBuf,
-    pub ffprobe: PathBuf,
 }
 impl Default for MediaProcessors {
     fn default() -> Self {
         Self {
             ffmpeg: "ffmpeg".into(),
-            ffprobe: "ffprobe".into(),
         }
     }
 }
 impl MediaProcessors {
-    fn duration_file(&self, path: &Path) -> Result<Option<f64>, Error> {
-        match audio_duration(std::fs::File::open(path)?) {
-            Ok(duration) => Ok(duration),
-            Err(Error::Audio(AudioError::Unsupported(_))) => {
-                let out = Command::new(&self.ffprobe)
-                    .args([
-                        "-v",
-                        "error",
-                        "-show_entries",
-                        "format=duration",
-                        "-of",
-                        "json",
-                    ])
-                    .arg(path)
-                    .stdin(Stdio::null())
-                    .output()?;
-                if !out.status.success() {
-                    return Err(Error::Input("audio duration processor failed"));
-                }
-                let value: serde_json::Value = serde_json::from_slice(&out.stdout)
-                    .map_err(|_| Error::Input("invalid duration output"))?;
-                Ok(value["format"]["duration"]
-                    .as_str()
-                    .and_then(|s| s.parse::<f64>().ok()))
-            }
-            Err(e) => Err(e),
-        }
-    }
     fn waveform_file(&self, path: &Path) -> Result<[u8; 64], Error> {
         match audio_waveform(std::fs::File::open(path)?) {
             Ok(wave) => Ok(wave),
@@ -364,12 +302,35 @@ impl PrepareHooks for MediaProcessors {
         })
     }
     fn duration(&self, path: PathBuf) -> BoxFuture<'_, Result<Option<u32>, Error>> {
-        let processor = self.clone();
         Box::pin(async move {
             tokio::task::spawn_blocking(move || {
-                processor
-                    .duration_file(&path)
-                    .map(|v| v.map(|n| n.trunc().rem_euclid(4294967296.0) as u32))
+                let seconds = super::audio_duration(&mut std::fs::File::open(path)?)?;
+                Ok(seconds.map(|n| n.trunc() as u32))
+            })
+            .await
+            .map_err(|_| Error::Task)?
+        })
+    }
+    fn video_metadata(
+        &self,
+        path: PathBuf,
+    ) -> BoxFuture<'_, Result<Option<super::VideoMetadata>, Error>> {
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || {
+                Ok(super::video_metadata(&mut std::fs::File::open(path)?)?)
+            })
+            .await
+            .map_err(|_| Error::Task)?
+        })
+    }
+    fn animated_sticker(&self, path: PathBuf) -> BoxFuture<'_, Result<bool, Error>> {
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || {
+                let mut header = Vec::new();
+                std::fs::File::open(path)?
+                    .take(21)
+                    .read_to_end(&mut header)?;
+                Ok(is_animated_webp(&header))
             })
             .await
             .map_err(|_| Error::Task)?

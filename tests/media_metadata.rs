@@ -1,0 +1,107 @@
+//! The header readers for audio duration, video details and animated stickers,
+//! against upstream 7.2.1's on the same bytes.
+use baileys_rs::media::{audio_duration, is_animated_webp, video_metadata};
+use serde_json::{Value, json};
+use std::io::Cursor;
+
+fn fixture() -> Value {
+    serde_json::from_str(include_str!("fixtures/media_metadata.json")).unwrap()
+}
+fn hex(value: &Value) -> Vec<u8> {
+    let text = value.as_str().unwrap().as_bytes();
+    text.chunks(2)
+        .map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(), 16).unwrap())
+        .collect()
+}
+fn cuts<'a>(case: &'a Value, input: &'a [u8]) -> impl Iterator<Item = (&'a [u8], &'a Value)> {
+    case["cuts"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .enumerate()
+        .map(|(i, expected)| (&input[..i * 13], expected))
+}
+fn duration(input: &[u8]) -> Value {
+    json!(audio_duration(&mut Cursor::new(input)).unwrap())
+}
+fn same(actual: &Value, expected: &Value) -> bool {
+    match (actual.as_f64(), expected.as_f64()) {
+        (Some(a), Some(b)) => (a - b).abs() <= b * 1e-12,
+        _ => actual == expected,
+    }
+}
+#[test]
+fn audio_durations_match_upstream_also_on_broken_files() {
+    let fixture = fixture();
+    let cases = fixture["durations"].as_array().unwrap();
+    assert_eq!(cases.len(), 239);
+    for case in cases {
+        let (name, input) = (&case["name"], hex(&case["input"]));
+        let actual = duration(&input);
+        assert!(
+            same(&actual, &case["expected"]),
+            "{name}: {actual} != {}",
+            case["expected"]
+        );
+        for (cut, expected) in cuts(case, &input) {
+            let actual = duration(cut);
+            assert!(
+                same(&actual, expected),
+                "{name} cut to {}: {actual} != {expected}",
+                cut.len()
+            );
+        }
+    }
+}
+#[test]
+fn video_details_match_upstream_also_on_broken_files() {
+    let read = |input: &[u8]| {
+        json!(video_metadata(&mut Cursor::new(input)).unwrap().map(|v| {
+            json!({"seconds": v.seconds, "width": v.size.map(|s| s.0), "height": v.size.map(|s| s.1)})
+        }))
+    };
+    let fixture = fixture();
+    let cases = fixture["videos"].as_array().unwrap();
+    assert_eq!(cases.len(), 15);
+    for case in cases {
+        let input = hex(&case["input"]);
+        assert_eq!(read(&input), case["expected"], "{}", case["name"]);
+        for (cut, expected) in cuts(case, &input) {
+            assert_eq!(
+                read(cut),
+                *expected,
+                "{} cut to {}",
+                case["name"],
+                cut.len()
+            );
+        }
+    }
+}
+#[test]
+fn animated_stickers_are_told_apart_as_upstream() {
+    for case in fixture()["stickers"].as_array().unwrap() {
+        assert_eq!(
+            json!(is_animated_webp(&hex(&case["input"]))),
+            case["expected"],
+            "{case}"
+        );
+    }
+}
+/// Upstream's own limits: a million frames are walked and the rest estimated,
+/// and a file of tiny boxes is given up on.
+#[test]
+fn long_and_hostile_files_are_bounded() {
+    let frame = [0xff, 0xf1, 0x50, 0x80, 0x00, 0xff, 0xfc];
+    let frames = 1_500_000;
+    let file = frame.repeat(frames);
+    let seconds = audio_duration(&mut Cursor::new(file)).unwrap().unwrap();
+    assert!((seconds - frames as f64 * 1024.0 / 44100.0).abs() < 1e-3);
+
+    let tiny = b"\0\0\0\x08free".repeat(200_000);
+    let mut file = b"\0\0\0\x08ftyp".to_vec();
+    file.extend(u32::try_from(8 + tiny.len()).unwrap().to_be_bytes());
+    file.extend(b"moov");
+    file.extend(tiny);
+    assert_eq!(audio_duration(&mut Cursor::new(&file)).unwrap(), None);
+    assert_eq!(video_metadata(&mut Cursor::new(&file)).unwrap(), None);
+}

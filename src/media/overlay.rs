@@ -239,6 +239,13 @@ pub(super) fn apply(
             if patch.media_key_domain.is_some() || clears.contains(&MediaField::MediaKeyDomain) {
                 target.media_key_domain = patch.media_key_domain;
             }
+            if patch.dash_manifest_url.is_some() || clears.contains(&MediaField::DashManifestUrl) {
+                target.dash_manifest_url = patch.dash_manifest_url.clone();
+            }
+            if patch.smart_thumbnail_ts.is_some() || clears.contains(&MediaField::SmartThumbnailTs)
+            {
+                target.smart_thumbnail_ts = patch.smart_thumbnail_ts.clone();
+            }
         }
         Payload::Audio(patch) => {
             let target = message
@@ -299,6 +306,9 @@ pub(super) fn apply(
             }
             if patch.media_key_domain.is_some() || clears.contains(&MediaField::MediaKeyDomain) {
                 target.media_key_domain = patch.media_key_domain;
+            }
+            if patch.caption.is_some() || clears.contains(&MediaField::Caption) {
+                target.caption = patch.caption.clone();
             }
         }
         Payload::Document(patch) => {
@@ -380,6 +390,9 @@ pub(super) fn apply(
             if patch.media_key_domain.is_some() || clears.contains(&MediaField::MediaKeyDomain) {
                 target.media_key_domain = patch.media_key_domain;
             }
+            if patch.qr_url.is_some() || clears.contains(&MediaField::QrUrl) {
+                target.qr_url = patch.qr_url.clone();
+            }
         }
         Payload::Sticker(patch) => {
             let target = message
@@ -455,6 +468,15 @@ pub(super) fn apply(
             }
             if patch.media_key_domain.is_some() || clears.contains(&MediaField::MediaKeyDomain) {
                 target.media_key_domain = patch.media_key_domain;
+            }
+            if patch.premium.is_some() || clears.contains(&MediaField::Premium) {
+                target.premium = patch.premium.clone();
+            }
+            if patch.emojis.is_some() || clears.contains(&MediaField::Emojis) {
+                target.emojis = patch.emojis.clone();
+            }
+            if patch.audio.is_some() || clears.contains(&MediaField::Audio) {
+                target.audio = patch.audio.clone();
             }
         }
     }

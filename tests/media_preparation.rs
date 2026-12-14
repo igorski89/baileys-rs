@@ -75,6 +75,22 @@ impl PrepareHooks for Hooks {
             Ok(Some(3))
         })
     }
+    fn video_metadata(&self, path: PathBuf) -> BoxFuture<'_, Result<Option<VideoMetadata>, Error>> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(serde_json::json!({"kind":"video","original":true}));
+        Box::pin(async move {
+            assert!(path.exists());
+            if self.mode == "fail" {
+                return Err(Error::Input("metadata failure"));
+            }
+            Ok(Some(VideoMetadata {
+                seconds: Some(4),
+                size: Some((640, 360)),
+            }))
+        })
+    }
     fn waveform(&self, path: Option<PathBuf>) -> BoxFuture<'_, Result<Option<Vec<u8>>, Error>> {
         self.calls
             .lock()
@@ -230,6 +246,7 @@ async fn url_cache_reuses_upload_and_overlays_content_in_source_order() {
                 m.context_info = context;
             }
             Payload::Audio(m) => {
+                m.caption = Some("second".into());
                 m.mimetype = Some("custom/type".into());
                 m.seconds = Some(0);
                 m.context_info = context;

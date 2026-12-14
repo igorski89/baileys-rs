@@ -203,6 +203,21 @@ pub trait PrepareHooks: Send + Sync {
     fn duration(&self, path: PathBuf) -> BoxFuture<'_, Result<Option<u32>, Error>> {
         Box::pin(async move { super::MediaProcessors::default().duration(path).await })
     }
+    /// The duration and size of a video, for the ones the caller left out.
+    fn video_metadata(
+        &self,
+        path: PathBuf,
+    ) -> BoxFuture<'_, Result<Option<super::VideoMetadata>, Error>> {
+        Box::pin(async move { super::MediaProcessors::default().video_metadata(path).await })
+    }
+    /// Whether a sticker is animated, when the caller did not say.
+    fn animated_sticker(&self, path: PathBuf) -> BoxFuture<'_, Result<bool, Error>> {
+        Box::pin(async move {
+            super::MediaProcessors::default()
+                .animated_sticker(path)
+                .await
+        })
+    }
     fn waveform(&self, path: Option<PathBuf>) -> BoxFuture<'_, Result<Option<Vec<u8>>, Error>> {
         Box::pin(async move { super::MediaProcessors::default().waveform(path).await })
     }
@@ -331,7 +346,8 @@ impl File {
     }
     fn original(&self) -> Option<PathBuf> {
         match self {
-            Self::Raw(_) => None,
+            // Channel media is sent unencrypted: the uploaded file is the original.
+            Self::Raw(_) => Some(self.path()),
             Self::Encrypted(f) => f.original.as_ref().map(|f| f.path().to_owned()),
         }
     }
@@ -354,59 +370,75 @@ impl File {
         }
     }
 }
+/// What the receiving client needs to show the media and the caller left out.
+#[derive(Debug, Default)]
+struct Wanted {
+    thumbnail: bool,
+    duration: bool,
+    video: bool,
+    waveform: bool,
+    animation: bool,
+}
+impl Wanted {
+    fn new(payload: &Payload, clear: &[MediaField]) -> Self {
+        // An explicit null counts as set.
+        let open = |field| !clear.contains(&field);
+        match payload {
+            Payload::Image(p) => Self {
+                thumbnail: p.jpeg_thumbnail.is_none() && open(MediaField::JpegThumbnail),
+                ..Default::default()
+            },
+            Payload::Video(p) => Self {
+                thumbnail: p.jpeg_thumbnail.is_none() && open(MediaField::JpegThumbnail),
+                video: p.seconds.is_none() && open(MediaField::Seconds)
+                    || p.width.is_none() && open(MediaField::Width)
+                    || p.height.is_none() && open(MediaField::Height),
+                ..Default::default()
+            },
+            Payload::Audio(p) => Self {
+                duration: p.seconds.is_none() && open(MediaField::Seconds),
+                waveform: p.ptt == Some(true) && p.waveform.is_none() && open(MediaField::Waveform),
+                ..Default::default()
+            },
+            Payload::Sticker(p) => Self {
+                animation: p.is_animated.is_none() && open(MediaField::IsAnimated),
+                ..Default::default()
+            },
+            Payload::Document(_) => Self::default(),
+        }
+    }
+    /// Whether any of it is read from the unencrypted file.
+    fn original(&self) -> bool {
+        self.thumbnail || self.duration || self.video || self.waveform || self.animation
+    }
+}
 async fn enrich(
     payload: &mut Payload,
+    wanted: Wanted,
     path: Option<PathBuf>,
     options: &PrepareOptions,
     hooks: &dyn PrepareHooks,
 ) -> Result<(), Error> {
+    let original = || path.clone().ok_or(Error::Input("missing original"));
+    if wanted.thumbnail {
+        let thumbnail = hooks.thumbnail(original()?, payload.kind()).await?;
+        let (jpeg, width, height) = match payload {
+            Payload::Image(p) => (&mut p.jpeg_thumbnail, &mut p.width, &mut p.height),
+            Payload::Video(p) => (&mut p.jpeg_thumbnail, &mut p.width, &mut p.height),
+            _ => return Ok(()),
+        };
+        *jpeg = thumbnail.jpeg;
+        if let Some((w, h)) = thumbnail.dimensions {
+            width.get_or_insert(w);
+            height.get_or_insert(h);
+        }
+    }
     match payload {
-        Payload::Image(p)
-            if p.jpeg_thumbnail.is_none()
-                && !options.clear_fields.contains(&MediaField::JpegThumbnail) =>
-        {
-            let t = hooks
-                .thumbnail(
-                    path.ok_or(Error::Input("missing original"))?,
-                    MediaType::Image,
-                )
-                .await?;
-            p.jpeg_thumbnail = t.jpeg;
-            if p.width.is_none_or(|w| w == 0)
-                && let Some((w, h)) = t.dimensions
-            {
-                p.width = Some(w);
-                p.height = Some(h);
-            }
-        }
-        Payload::Video(p)
-            if p.jpeg_thumbnail.is_none()
-                && !options.clear_fields.contains(&MediaField::JpegThumbnail) =>
-        {
-            let t = hooks
-                .thumbnail(
-                    path.ok_or(Error::Input("missing original"))?,
-                    MediaType::Video,
-                )
-                .await?;
-            p.jpeg_thumbnail = t.jpeg;
-            if p.width.is_none_or(|w| w == 0)
-                && let Some((w, h)) = t.dimensions
-            {
-                p.width = Some(w);
-                p.height = Some(h);
-            }
-        }
         Payload::Audio(p) => {
-            if p.seconds.is_none() && !options.clear_fields.contains(&MediaField::Seconds) {
-                p.seconds = hooks
-                    .duration(path.clone().ok_or(Error::Input("missing original"))?)
-                    .await?;
+            if wanted.duration {
+                p.seconds = hooks.duration(original()?).await?;
             }
-            if p.ptt == Some(true)
-                && p.waveform.is_none()
-                && !options.clear_fields.contains(&MediaField::Waveform)
-            {
+            if wanted.waveform {
                 p.waveform = hooks.waveform(path).await?;
             }
             if p.ptt == Some(true)
@@ -417,6 +449,25 @@ async fn enrich(
             {
                 p.background_argb = color_argb(color);
             }
+        }
+        Payload::Video(p) if wanted.video => {
+            if let Some(metadata) = hooks.video_metadata(original()?).await? {
+                p.seconds = p.seconds.or(metadata.seconds);
+                // The caller's dimensions stay together rather than mix with the file's.
+                let given = |field| options.clear_fields.contains(&field);
+                if p.width.is_none()
+                    && p.height.is_none()
+                    && !given(MediaField::Width)
+                    && !given(MediaField::Height)
+                    && let Some((width, height)) = metadata.size
+                {
+                    p.width = Some(width);
+                    p.height = Some(height);
+                }
+            }
+        }
+        Payload::Sticker(p) if wanted.animation => {
+            p.is_animated = Some(hooks.animated_sticker(original()?).await?);
         }
         _ => {}
     }
@@ -456,18 +507,8 @@ pub async fn prepare(
         .destination
         .as_deref()
         .is_some_and(|jid| jid.ends_with("@newsletter"));
-    let save_original = match &payload {
-        Payload::Image(p) => {
-            p.jpeg_thumbnail.is_none() && !options.clear_fields.contains(&MediaField::JpegThumbnail)
-        }
-        Payload::Video(p) => {
-            p.jpeg_thumbnail.is_none() && !options.clear_fields.contains(&MediaField::JpegThumbnail)
-        }
-        Payload::Audio(p) => {
-            p.seconds.is_none() && !options.clear_fields.contains(&MediaField::Seconds)
-        }
-        _ => false,
-    };
+    let wanted = Wanted::new(&payload, &options.clear_fields);
+    let save_original = wanted.original();
     let input = request.input.open(http, options).await?;
     let remote = matches!(&request.input, Input::Url(url) if url.starts_with("http://") || url.starts_with("https://"));
     let input: Box<dyn Read + Send> = match options.max_content_length {
@@ -497,18 +538,15 @@ pub async fn prepare(
         STANDARD.encode(file.upload_hash()),
         options.upload.clone(),
     );
-    let response = if raw {
-        upload.await?
-    } else {
-        let (upload, extra) = tokio::join!(
-            upload,
-            enrich(&mut payload, file.original(), options, hooks)
-        );
-        if let Err(error) = extra {
-            tracing::warn!(?error, "failed to obtain extra info");
-        }
-        upload?
-    };
+    // The upload's failure waits for the metadata, which reads the same files.
+    let (response, extra) = tokio::join!(
+        upload,
+        enrich(&mut payload, wanted, file.original(), options, hooks)
+    );
+    if let Err(error) = extra {
+        tracing::warn!(?error, "failed to obtain extra info");
+    }
+    let response = response?;
     let timestamp = if matches!(&file, File::Encrypted(_)) {
         Some(hooks.now_ms()?.div_euclid(1000))
     } else {
