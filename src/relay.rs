@@ -189,8 +189,12 @@ pub fn normalize(mut message: Option<&proto::Message>) -> Option<&proto::Message
     message
 }
 /// Raw payload classification: wrapping is intentionally the caller's choice.
+/// An album's parent is media too (upstream 7.2.2, #3119): groups reject it as a
+/// text stanza once its `<enc>` says `collection`.
 pub fn media_type(message: &proto::Message) -> &'static str {
-    if message.image_message.is_some() {
+    if message.album_message.is_some() {
+        "collection"
+    } else if message.image_message.is_some() {
         "image"
     } else if let Some(video) = &message.video_message {
         if video.gif_playback == Some(true) {
@@ -231,6 +235,106 @@ pub fn media_type(message: &proto::Message) -> &'static str {
     } else {
         ""
     }
+}
+/// The `mediatype` of `<enc>`: WhatsApp Web unwraps the message before picking it
+/// (upstream 7.2.1's `getEncMediaType`, #3090), and some recipients never
+/// acknowledge wrapped media sent without it. `media_type` stays the one that
+/// decides the stanza's `type`.
+pub fn enc_media_type(message: &proto::Message) -> &'static str {
+    fn pick(message: Option<&proto::Message>, depth: u8) -> &'static str {
+        // Guards against a maliciously deep message.
+        const MAX_DEPTH: u8 = 10;
+        let Some(m) = message.filter(|_| depth <= MAX_DEPTH) else {
+            return "";
+        };
+        if let Some(sent) = &m.device_sent_message {
+            return pick(sent.message.as_deref(), depth + 1);
+        }
+        let wrapper = m
+            .ephemeral_message
+            .as_deref()
+            .or(m.group_mentioned_message.as_deref())
+            .or(m.view_once_message_v2_extension.as_deref())
+            .or(m.view_once_message.as_deref())
+            .or(m.view_once_message_v2.as_deref())
+            .or(m.document_with_caption_message.as_deref())
+            .or(m.spoiler_message.as_deref())
+            .or(m.bot_invoke_message.as_deref())
+            .or(m.associated_child_message.as_deref())
+            .or(m.poll_creation_option_image_message.as_deref());
+        if let Some(wrapper) = wrapper {
+            return pick(wrapper.message.as_deref(), depth + 1);
+        }
+        if m.image_message.is_some() {
+            "image"
+        } else if m.instant_image_message.is_some() {
+            "instant_image"
+        } else if m.instant_video_message.is_some() {
+            "instant_video"
+        } else if m.sticker_message.is_some() {
+            "sticker"
+        } else if m.sticker_pack_message.is_some() || m.audio_sticker_pack_message.is_some() {
+            "sticker_pack"
+        } else if m.lottie_sticker_message.is_some() || m.audio_sticker_message.is_some() {
+            "sticker"
+        } else if let Some(location) = &m.location_message {
+            if location.is_live == Some(true) {
+                "livelocation"
+            } else {
+                "location"
+            }
+        } else if m.live_location_message.is_some() {
+            "livelocation"
+        } else if m.contact_message.is_some() {
+            "vcard"
+        } else if m.contacts_array_message.is_some() {
+            "contact_array"
+        } else if m.document_message.is_some() {
+            "document"
+        } else if let Some(audio) = &m.audio_message {
+            if audio.ptt == Some(true) {
+                "ptt"
+            } else {
+                "audio"
+            }
+        } else if let Some(video) = &m.video_message {
+            if video.gif_playback == Some(true) {
+                "gif"
+            } else {
+                "video"
+            }
+        } else if m.ptv_message.is_some() {
+            "ptv"
+        } else if m.buttons_response_message.is_some() {
+            "buttons_response"
+        } else if m.list_message.is_some() {
+            "list"
+        } else if m.list_response_message.is_some() {
+            "list_response"
+        } else if m.order_message.is_some() {
+            "order"
+        } else if m.product_message.is_some() {
+            "product"
+        } else if m.group_invite_message.is_some() || m.event_invite_message.is_some() {
+            "url"
+        } else if m.interactive_response_message.is_some() {
+            "native_flow_response"
+        } else if m.message_history_bundle.is_some() {
+            "group_history"
+        } else if m.music_message.is_some() {
+            "music"
+        } else if m.album_message.is_some() {
+            "collection"
+        } else {
+            let container = m
+                .question_message
+                .as_deref()
+                .or(m.question_reply_message.as_deref())
+                .or(m.newsletter_admin_profile_message.as_deref());
+            pick(container.and_then(|c| c.message.as_deref()), depth + 1)
+        }
+    }
+    pick(Some(message), 0)
 }
 pub fn message_type(message: Option<&proto::Message>) -> &'static str {
     let Some(message) = normalize(message) else {

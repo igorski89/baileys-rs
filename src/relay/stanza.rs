@@ -1,5 +1,5 @@
 use super::{
-    Error, device_sent_message, encode_device_identity, encode_newsletter_message, media_type,
+    Error, device_sent_message, enc_media_type, encode_device_identity, encode_newsletter_message,
     message_type, normalize,
 };
 use crate::{
@@ -153,7 +153,7 @@ pub fn direct_recipients(
 }
 pub fn encrypted_attributes(message: &proto::Message) -> IndexMap<String, String> {
     let mut attributes = IndexMap::new();
-    let media = media_type(message);
+    let media = enc_media_type(message);
     if !media.is_empty() {
         attributes.insert("mediatype".into(), media.into());
     }

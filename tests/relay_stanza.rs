@@ -301,3 +301,133 @@ fn retry_prefers_lid_sender_key_and_retains_corrupt_record_on_warning() {
         Err(relay::Error::Identity)
     ));
 }
+
+/// Upstream 7.2.1 (#3090), cases of its `enc-mediatype.test.ts`, and the album
+/// parent of 7.2.2 (#3119).
+#[test]
+fn the_encrypted_media_type_looks_inside_wrappers() {
+    use proto::message as m;
+    let of = |fill: &dyn Fn(&mut proto::Message)| {
+        let mut message = proto::Message::default();
+        fill(&mut message);
+        message
+    };
+    let wrap = |inner: &proto::Message| {
+        Some(Box::new(m::FutureProofMessage {
+            message: Some(Box::new(inner.clone())),
+        }))
+    };
+    let text = of(&|x| x.conversation = Some("hi".into()));
+    let image = of(&|x| x.image_message = Some(Default::default()));
+    let video = of(&|x| x.video_message = Some(Default::default()));
+    let document = of(&|x| x.document_message = Some(Default::default()));
+    let voice = of(&|x| {
+        x.audio_message = Some(Box::new(m::AudioMessage {
+            ptt: Some(true),
+            ..Default::default()
+        }))
+    });
+    let once = of(&|x| x.view_once_message = wrap(&image));
+    let location = |live| {
+        of(&|x| {
+            x.location_message = Some(Box::new(m::LocationMessage {
+                is_live: live,
+                ..Default::default()
+            }))
+        })
+    };
+    let mut deep = image.clone();
+    for _ in 0..11 {
+        deep = of(&|x| x.ephemeral_message = wrap(&deep));
+    }
+    for (label, message, media, stanza) in [
+        ("view once image", once.clone(), "image", "media"),
+        (
+            "view once video",
+            of(&|x| x.view_once_message = wrap(&video)),
+            "video",
+            "media",
+        ),
+        (
+            "view once voice note",
+            of(&|x| x.view_once_message_v2_extension = wrap(&voice)),
+            "ptt",
+            "media",
+        ),
+        (
+            "view once v2 image",
+            of(&|x| x.view_once_message_v2 = wrap(&image)),
+            "image",
+            "media",
+        ),
+        (
+            "disappearing image",
+            of(&|x| x.ephemeral_message = wrap(&image)),
+            "image",
+            "media",
+        ),
+        (
+            "disappearing view once image",
+            of(&|x| x.ephemeral_message = wrap(&once)),
+            "image",
+            "media",
+        ),
+        (
+            "document with caption",
+            of(&|x| x.document_with_caption_message = wrap(&document)),
+            "document",
+            "media",
+        ),
+        (
+            "group mention",
+            of(&|x| x.group_mentioned_message = wrap(&image)),
+            "image",
+            "text",
+        ),
+        (
+            "associated child",
+            of(&|x| x.associated_child_message = wrap(&image)),
+            "image",
+            "media",
+        ),
+        (
+            "round video",
+            of(&|x| x.ptv_message = Some(Default::default())),
+            "ptv",
+            "text",
+        ),
+        ("location", location(None), "location", "text"),
+        (
+            "live location",
+            location(Some(true)),
+            "livelocation",
+            "text",
+        ),
+        ("plain image", image, "image", "media"),
+        (
+            "album",
+            of(&|x| x.album_message = Some(Default::default())),
+            "collection",
+            "media",
+        ),
+        ("text", text.clone(), "", "text"),
+        (
+            "view once text",
+            of(&|x| x.view_once_message = wrap(&text)),
+            "",
+            "text",
+        ),
+        ("too deep", deep, "", "text"),
+    ] {
+        assert_eq!(relay::enc_media_type(&message), media, "{label}");
+        assert_eq!(
+            relay::encrypted_attributes(&message)
+                .get("mediatype")
+                .map(String::as_str),
+            Some(media).filter(|m| !m.is_empty()),
+            "{label}"
+        );
+        // The stanza's own type is decided separately, as before.
+        assert_eq!(relay::message_type(Some(&message)), stanza, "{label}");
+    }
+}
