@@ -1,6 +1,14 @@
 # Upstream 7.2.2 triage
 
-Written 2026-12-14 from the diff `v7.2.1..v7.2.2`, upstream's release notes (`docs/release-notes/v7-2-2.mdx`), the security advisories and this repo at `cc8abb8`. Same classes and markers as `UPSTREAM_7.2.1_TRIAGE.md`: **[code]** = read in baileys-rs, **[upstream]** = from upstream's diff or notes, **[open]** = not checked. Nothing here is ported, and no test or fixture generator was run against 7.2.2.
+Written 2026-12-14 from the diff `v7.2.1..v7.2.2`, upstream's release notes (`docs/release-notes/v7-2-2.mdx`), the security advisories and this repo at `cc8abb8`. Same classes and markers as `UPSTREAM_7.2.1_TRIAGE.md`: **[code]** = read in baileys-rs, **[upstream]** = from upstream's diff or notes, **[open]** = not checked.
+
+## Status
+
+- 2026-12-14: the user approved porting rows 1-4 and the rest of the table, unless there were reservations. Ported on branch `port-7.2.2`: rows 1-8, with fixtures regenerated from 7.2.2's code (see `scripts/oracle-check.sh`). Not merged, not in an image, not checked live.
+- **Before `:latest`:** one supervised link by phone code (rows 4 and 8), because a mistake there breaks a flow that works today. Upstream did not try it on a live phone either. whatsapp-rust dispatches on the same `stage="primary_hello"`, and whatsmeow sends the same zero-byte nonce (read in their sources, 2026-12-14).
+- **In the canary:** watch retry receipts and `<ack>` stream errors. No nack after a retry receipt (row 3) has never run live.
+- **Not ported, with reasons:** row 9 sends an account token to Facebook, upstream has not tried it live, and no caller writes catalogs. Row 10 repairs an album stanza that came with 7.2 code we don't have; it goes with 7.2.1 row 8. Row 12 depends on #2904. Row 13 is two new features nobody asked for, untested live upstream. Row 14 is parked by the user.
+- **Connector addition:** one pairing code per process (see `baileys-sqs/SHORTCOMINGS.md`), because row 4 removes the 401 that used to stop an unlinked connector.
 
 ## Security advisory GHSA-gr39-hf76-ppfv (critical): not affected
 
@@ -8,11 +16,12 @@ A forged `<call><offer>` could overwrite the LID to phone number mapping, becaus
 
 - baileys-rs never had that write. It is row 7 of `UPSTREAM_7.1.1_TRIAGE.md`, which was held back. `src/calls.rs` only copies `caller_pn` into the event, and `src/socket/calls.rs` stores no mapping **[code]**. The same is true of `1f24f4e` (prod), `4823e57` and `d1285e3`.
 - **Never port 7.1.1 row 7.**
+- The other places that store LID mappings were checked on 2026-12-14. History sync and `LID_MIGRATION_MAPPING_SYNC` are behind the own-account guard at the top of `process_phone_protocol` (`src/socket/protocol_messages.rs`). The message envelope attributes are stored as in upstream 7.2.2 **[code]**.
 - `callerPn` in `call` events still comes from the stanza. Callers should not treat it as proof of who is calling.
 
 ## Rows
 
-| # | Upstream | Class | What changed | baileys-rs today | Size | Recommendation |
+| # | Upstream | Class | What changed | baileys-rs at `cc8abb8` | Size | Recommendation |
 |---|---|---|---|---|---|---|
 | 1 | #3101 | server | When none of the account's own other devices can be encrypted for, the contact still gets the message. The send fails only if the own devices are the destination | **Affected.** The own and contact fan-outs both propagate `AllEncryptionsFailed` (`src/socket/relay.rs:415-435`, `src/relay.rs:390`), so a broken own device fails the send **[code]**. Completes 7.2.1 row 3 | small | **Port early** |
 | 2 | #3107 | server | The retry limit holds: reaching `maxMsgRetryCount` no longer clears the counter, and the count is restored from `msgRetryCounterCache` after a reconnect | **Affected.** `mark_retry_failed` removes the count (`src/retry.rs:370-379`) and the fallback path deletes it (`src/socket/retries.rs:293-297`), so the next delivery starts over **[code]** | small | **Port early** |
