@@ -900,12 +900,13 @@ async fn one_pairing_code_request(refuse_pairing_code: bool) {
             .unwrap();
         app.handle_events(fake.as_ref(), receiver, &close).await;
     }
-    let calls = fake.calls.lock().unwrap();
-    assert!(
-        matches!(calls.as_slice(), [Call::PairingCode(phone)] if phone == "15550000001"),
-        "{calls:?}"
-    );
-    drop(calls);
+    {
+        let calls = fake.calls.lock().unwrap();
+        assert!(
+            matches!(calls.as_slice(), [Call::PairingCode(phone)] if phone == "15550000001"),
+            "{calls:?}"
+        );
+    }
     // QR codes keep coming, so a refused code leaves a way to link.
     let sent = queues
         .drain("output", 6 + usize::from(!refuse_pairing_code))
