@@ -179,14 +179,28 @@ pub fn normalize(mut message: Option<&proto::Message>) -> Option<&proto::Message
             .or(content.view_once_message_v2_extension.as_deref())
             .or(content.edited_message.as_deref())
             .or(content.associated_child_message.as_deref())
+            .or(content.poll_creation_option_image_message.as_deref())
             .or(content.group_status_message.as_deref())
-            .or(content.group_status_message_v2.as_deref());
+            .or(content.group_status_message_v2.as_deref())
+            // A sticker with sound, wrapped so that older clients skip it.
+            .or(content.audio_sticker_message.as_deref());
         let Some(wrapper) = wrapper else {
             break;
         };
         message = wrapper.message.as_deref();
     }
     message
+}
+/// Whether a device is one of this account's. LIDs are compared with our LID
+/// and phone numbers with our number: a number can share its digits with our
+/// LID (upstream 7.2.1, #3025).
+pub fn is_own_device(device: &Jid, me: &str, me_lid: Option<&str>) -> Result<bool, Error> {
+    let own = if device.is_lid_user() || device.is_hosted_lid_user() {
+        me_lid.and_then(Jid::parse)
+    } else {
+        Some(Jid::parse(me).ok_or(Error::Recipient)?)
+    };
+    Ok(own.is_some_and(|own| own.user == device.user))
 }
 /// Raw payload classification: wrapping is intentionally the caller's choice.
 /// An album's parent is media too (upstream 7.2.2, #3119): groups reject it as a
@@ -345,6 +359,8 @@ pub fn message_type(message: Option<&proto::Message>) -> &'static str {
     } else if message.poll_creation_message.is_some()
         || message.poll_creation_message_v2.is_some()
         || message.poll_creation_message_v3.is_some()
+        || message.poll_creation_message_v5.is_some()
+        || message.poll_creation_message_v6.is_some()
         || message.poll_update_message.is_some()
     {
         "poll"
@@ -455,10 +471,7 @@ pub fn create_participant_nodes_with(
             let mut message = patched_message;
             if let Some(dsm) = input.device_sent_message {
                 let target = Jid::parse(jid).ok_or(Error::Recipient)?;
-                let own_pn = Jid::parse(input.me).ok_or(Error::Recipient)?;
-                let own_lid = input.me_lid.and_then(Jid::parse);
-                let own =
-                    target.user == own_pn.user || own_lid.is_some_and(|me| me.user == target.user);
+                let own = is_own_device(&target, input.me, input.me_lid)?;
                 let exact = jid == input.me || input.me_lid == Some(jid);
                 if own && !exact {
                     message = dsm;

@@ -70,6 +70,7 @@ fn outgoing_envelopes_quote_context_and_expiration_match_upstream() {
             timestamp_seconds: Some(1_700_000_000),
             quoted: matches!(mode, "quote" | "both")
                 .then(|| envelope(case.get("quote").unwrap_or(&fixture["quote"]))),
+            quoted_remote_jid_alt: case["quoteAlt"].as_str().map(Into::into),
             ephemeral_expiration: matches!(mode, "ephemeral" | "both").then_some(3600),
         };
         let actual = generation::from_content(

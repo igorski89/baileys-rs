@@ -101,6 +101,12 @@ pub fn aggregate_votes(message: &proto::WebMessageInfo, me: Option<&str>) -> Vec
             .map(|poll| &poll.options))
         .or(content
             .and_then(|m| m.poll_creation_message_v3.as_ref())
+            .map(|poll| &poll.options))
+        .or(content
+            .and_then(|m| m.poll_creation_message_v5.as_ref())
+            .map(|poll| &poll.options))
+        .or(content
+            .and_then(|m| m.poll_creation_message_v6.as_ref())
             .map(|poll| &poll.options));
     // Upstream keys the table by the hash decoded as text.
     let text = |hash: &[u8]| String::from_utf8_lossy(hash).into_owned();

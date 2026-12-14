@@ -181,6 +181,8 @@ pub struct Options {
     pub message_id: Option<String>,
     pub timestamp_seconds: Option<u64>,
     pub quoted: Option<proto::WebMessageInfo>,
+    /// The quoted key's `remoteJidAlt`: the other ID (LID or number) of its chat.
+    pub quoted_remote_jid_alt: Option<String>,
     pub ephemeral_expiration: Option<u32>,
 }
 
@@ -193,8 +195,10 @@ pub(crate) fn normalize_mut(mut message: &mut proto::Message) -> Option<&mut pro
             && message.view_once_message_v2_extension.is_none()
             && message.edited_message.is_none()
             && message.associated_child_message.is_none()
+            && message.poll_creation_option_image_message.is_none()
             && message.group_status_message.is_none()
             && message.group_status_message_v2.is_none()
+            && message.audio_sticker_message.is_none()
         {
             break;
         }
@@ -207,8 +211,10 @@ pub(crate) fn normalize_mut(mut message: &mut proto::Message) -> Option<&mut pro
             .or(message.view_once_message_v2_extension.as_deref_mut())
             .or(message.edited_message.as_deref_mut())
             .or(message.associated_child_message.as_deref_mut())
+            .or(message.poll_creation_option_image_message.as_deref_mut())
             .or(message.group_status_message.as_deref_mut())
-            .or(message.group_status_message_v2.as_deref_mut())?;
+            .or(message.group_status_message_v2.as_deref_mut())
+            .or(message.audio_sticker_message.as_deref_mut())?;
         message = wrapper.message.as_deref_mut()?;
     }
     Some(message)
@@ -256,7 +262,18 @@ pub fn from_content(
             context.participant = Some(jid::normalized_user(participant.unwrap_or("")));
             context.stanza_id = key.id.clone();
             context.quoted_message = Some(Box::new(quoted_message));
-            if Some(recipient) != key.remote_jid.as_deref() {
+            // As WhatsApp Web (upstream 7.2.1, #3091): only a quote from another
+            // chat names it. A device suffix or the chat's other ID is not
+            // another chat, and phones drop the quote when it is set.
+            let chat = jid::normalized_user(recipient);
+            let same_chat = [
+                key.remote_jid.as_deref(),
+                options.quoted_remote_jid_alt.as_deref(),
+            ]
+            .into_iter()
+            .flatten()
+            .any(|jid| !jid.is_empty() && jid::normalized_user(jid) == chat);
+            if !same_chat && key.remote_jid.as_ref().is_some_and(|jid| !jid.is_empty()) {
                 context.remote_jid = key.remote_jid.clone();
             }
             field.set_context(inner, Some(context.clone()));

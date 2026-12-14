@@ -24,7 +24,7 @@ known() {
   case "$1" in
     direct.json | media_processors.json | migration.json) echo "random keys on every run" ;;
     calls.json) echo "generated from 7.1.1 (rows 5 and 6, ported early); differs against older releases" ;;
-    utilities.json) echo "WA version of 7.2.1 (row 1, ported early), hand-edited; differs against older releases" ;;
+    utilities.json) echo "WA version and poll versions of 7.2.1 (rows 1 and 19, ported early); differs against older releases" ;;
     retry.json) echo "generated from 7.2.2 (row 2, ported early); the generator needs its restoreRetryCount" ;;
     retry_requests.json) echo "generated from 7.2.2's messages-recv.ts in a 7.0.2 tree (rows 2 and 3, ported early); differs against older releases" ;;
     connection.json) echo "generated from 7.2.2's socket.ts, messages-recv.ts and companion-reg-client-utils.ts in a 7.0.2 tree without its DARWIN entry (rows 4, 7 and 8, ported early); differs against older releases" ;;
@@ -32,10 +32,12 @@ known() {
     proto_json.json) echo "generated with 7.0.2's codec from our schema, which has 7.2.2's types" ;;
     app_state_codec.json | incoming_receipts.json | notification-handlers.json | notifications.json | phone_protocol.json)
       echo "generated from a 7.0.2 tree with 7.2.2's functions (7.2.1 rows 10-12, 14, 15, 18 and 22, ported early); differs against older releases" ;;
+    relay.json | relay-stanza.json)
+      echo "generated from a 7.0.2 tree with 7.2.1's changes (rows 13, 19, 20 and 22, ported early); differs against older releases" ;;
     communities.json | group_effects.json | groups.json | newsletters.json | usync.json)
       echo "generated from a 7.0.2 tree with 7.2.1's changes (rows 16 and 17, ported early); differs against older releases" ;;
     app_state_notifications.json) echo "generated from 7.2.1 (row 4, ported early); differs against older releases" ;;
-    message_generation.json) echo "generated from our schema, which has pollResultSnapshotMessageV3 at 115 (071a05a); upstream 7.0.x has 114" ;;
+    message_generation.json) echo "generated from our schema and a 7.0.2 tree with 7.2.1's rows 19 and 20 (ported early); upstream 7.0.x has pollResultSnapshotMessageV3 at 114, not 115" ;;
     *) return 1 ;;
   esac
 }

@@ -95,6 +95,47 @@
     {
       "config": {
         "recipients": [
+          "900:3@s.whatsapp.net",
+          "100:3@lid",
+          "100:2@hosted",
+          "900:4@hosted.lid"
+        ],
+        "dsm": true
+      },
+      "message": "0a0770617463686564",
+      "dsm": "fa01230a1232303040732e77686174736170702e6e6574120d0a0b6f776e207061796c6f61649a02041a020102",
+      "nodes": [
+        "00f804110cf70003ed4cf801f8061d5145044dfc0e0a07706174636865640505050505",
+        "00f804110cf70103ec33f801f8061d5145044dfc0e0a07706174636865640505050505",
+        "00f804110cf78002ec33f801f8061d51450453fc32fa01230a1232303040732e77686174736170702e6e6574120d0a0b6f776e207061796c6f61649a02041a0201020505050505",
+        "00f804110cf78104ed4cf801f8061d5145044dfc32fa01230a1232303040732e77686174736170702e6e6574120d0a0b6f776e207061796c6f61649a02041a0201020505050505"
+      ],
+      "shouldIncludeDeviceIdentity": true,
+      "calls": [
+        {
+          "jid": "900:3@s.whatsapp.net",
+          "data": "0a07706174636865640505050505"
+        },
+        {
+          "jid": "100:3@lid",
+          "data": "0a07706174636865640505050505"
+        },
+        {
+          "jid": "100:2@hosted",
+          "data": "fa01230a1232303040732e77686174736170702e6e6574120d0a0b6f776e207061796c6f61649a02041a0201020505050505"
+        },
+        {
+          "jid": "900:4@hosted.lid",
+          "data": "fa01230a1232303040732e77686174736170702e6e6574120d0a0b6f776e207061796c6f61649a02041a0201020505050505"
+        }
+      ],
+      "failures": [],
+      "patches": 1,
+      "error": null
+    },
+    {
+      "config": {
+        "recipients": [
           "200@s.whatsapp.net"
         ],
         "dsm": true,
@@ -237,241 +278,701 @@
       "wire": null,
       "messageType": "text",
       "mediaType": "",
-      "normalized": null
+      "normalized": null,
+      "hidden": false
     },
     {
       "wire": "",
       "messageType": "text",
       "mediaType": "",
-      "normalized": ""
+      "normalized": "",
+      "hidden": false
     },
     {
       "wire": "1a00",
       "messageType": "media",
       "mediaType": "image",
-      "normalized": "1a00"
+      "normalized": "1a00",
+      "hidden": false
     },
     {
       "wire": "4a00",
       "messageType": "media",
       "mediaType": "video",
-      "normalized": "4a00"
+      "normalized": "4a00",
+      "hidden": false
     },
     {
       "wire": "4200",
       "messageType": "media",
       "mediaType": "audio",
-      "normalized": "4200"
+      "normalized": "4200",
+      "hidden": false
     },
     {
       "wire": "2200",
       "messageType": "media",
       "mediaType": "vcard",
-      "normalized": "2200"
+      "normalized": "2200",
+      "hidden": false
     },
     {
       "wire": "3a00",
       "messageType": "media",
       "mediaType": "document",
-      "normalized": "3a00"
+      "normalized": "3a00",
+      "hidden": false
     },
     {
       "wire": "6a00",
       "messageType": "media",
       "mediaType": "contact_array",
-      "normalized": "6a00"
+      "normalized": "6a00",
+      "hidden": false
     },
     {
       "wire": "920100",
       "messageType": "media",
       "mediaType": "livelocation",
-      "normalized": "920100"
+      "normalized": "920100",
+      "hidden": false
     },
     {
       "wire": "d20100",
       "messageType": "media",
       "mediaType": "sticker",
-      "normalized": "d20100"
+      "normalized": "d20100",
+      "hidden": false
     },
     {
       "wire": "a20200",
       "messageType": "media",
       "mediaType": "list",
-      "normalized": "a20200"
+      "normalized": "a20200",
+      "hidden": false
     },
     {
       "wire": "ba0200",
       "messageType": "media",
       "mediaType": "list_response",
-      "normalized": "ba0200"
+      "normalized": "ba0200",
+      "hidden": false
     },
     {
       "wire": "da0200",
       "messageType": "media",
       "mediaType": "buttons_response",
-      "normalized": "da0200"
+      "normalized": "da0200",
+      "hidden": false
     },
     {
       "wire": "b20200",
       "messageType": "media",
       "mediaType": "order",
-      "normalized": "b20200"
+      "normalized": "b20200",
+      "hidden": false
     },
     {
       "wire": "f20100",
       "messageType": "media",
       "mediaType": "product",
-      "normalized": "f20100"
+      "normalized": "f20100",
+      "hidden": false
     },
     {
       "wire": "820300",
       "messageType": "media",
       "mediaType": "native_flow_response",
-      "normalized": "820300"
+      "normalized": "820300",
+      "hidden": false
     },
     {
       "wire": "e20100",
       "messageType": "media",
       "mediaType": "url",
-      "normalized": "e20100"
+      "normalized": "e20100",
+      "hidden": false
     },
     {
       "wire": "f20200",
       "messageType": "reaction",
       "mediaType": "",
-      "normalized": "f20200"
+      "normalized": "f20200",
+      "hidden": true
     },
     {
       "wire": "c20300",
       "messageType": "reaction",
       "mediaType": "",
-      "normalized": "c20300"
+      "normalized": "c20300",
+      "hidden": true
     },
     {
       "wire": "8a0300",
       "messageType": "poll",
       "mediaType": "",
-      "normalized": "8a0300"
+      "normalized": "8a0300",
+      "hidden": false
     },
     {
       "wire": "e20300",
       "messageType": "poll",
       "mediaType": "",
-      "normalized": "e20300"
+      "normalized": "e20300",
+      "hidden": false
     },
     {
       "wire": "820400",
       "messageType": "poll",
       "mediaType": "",
-      "normalized": "820400"
+      "normalized": "820400",
+      "hidden": false
     },
     {
       "wire": "920300",
       "messageType": "poll",
       "mediaType": "",
-      "normalized": "920300"
+      "normalized": "920300",
+      "hidden": false
     },
     {
       "wire": "da0400",
       "messageType": "event",
       "mediaType": "",
-      "normalized": "da0400"
+      "normalized": "da0400",
+      "hidden": false
     },
     {
       "wire": "2a00",
       "messageType": "text",
       "mediaType": "",
-      "normalized": "2a00"
+      "normalized": "2a00",
+      "hidden": false
     },
     {
       "wire": "fa0600",
+      "messageType": "poll",
+      "mediaType": "",
+      "normalized": "fa0600",
+      "hidden": false
+    },
+    {
+      "wire": "ba0700",
+      "messageType": "poll",
+      "mediaType": "",
+      "normalized": "ba0700",
+      "hidden": false
+    },
+    {
+      "wire": "9a0300",
       "messageType": "text",
       "mediaType": "",
-      "normalized": "fa0600"
+      "normalized": "9a0300",
+      "hidden": true
+    },
+    {
+      "wire": "fa0300",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "fa0300",
+      "hidden": true
+    },
+    {
+      "wire": "e20400",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "e20400",
+      "hidden": true
+    },
+    {
+      "wire": "b20600",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "b20600",
+      "hidden": true
+    },
+    {
+      "wire": "920600",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "920600",
+      "hidden": true
+    },
+    {
+      "wire": "920500",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "920500",
+      "hidden": false
+    },
+    {
+      "wire": "9a0400",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "9a0400",
+      "hidden": false
+    },
+    {
+      "wire": "6200",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6200",
+      "hidden": false
     },
     {
       "wire": "4a024001",
       "messageType": "media",
       "mediaType": "gif",
-      "normalized": "4a024001"
+      "normalized": "4a024001",
+      "hidden": false
     },
     {
       "wire": "42023001",
       "messageType": "media",
       "mediaType": "ptt",
-      "normalized": "42023001"
+      "normalized": "42023001",
+      "hidden": false
     },
     {
       "wire": "1a00f20200",
       "messageType": "reaction",
       "mediaType": "image",
-      "normalized": "1a00f20200"
+      "normalized": "1a00f20200",
+      "hidden": true
     },
     {
       "wire": "c202040a021a00",
       "messageType": "media",
       "mediaType": "",
-      "normalized": "1a00"
+      "normalized": "1a00",
+      "hidden": false
     },
     {
       "wire": "aa02040a021a00",
       "messageType": "media",
       "mediaType": "",
-      "normalized": "1a00"
+      "normalized": "1a00",
+      "hidden": false
     },
     {
       "wire": "aa03040a021a00",
       "messageType": "media",
       "mediaType": "",
-      "normalized": "1a00"
+      "normalized": "1a00",
+      "hidden": false
     },
     {
       "wire": "ba03040a021a00",
       "messageType": "media",
       "mediaType": "",
-      "normalized": "1a00"
+      "normalized": "1a00",
+      "hidden": false
     },
     {
       "wire": "da03040a021a00",
       "messageType": "media",
       "mediaType": "",
-      "normalized": "1a00"
+      "normalized": "1a00",
+      "hidden": false
     },
     {
       "wire": "d203040a021a00",
       "messageType": "media",
       "mediaType": "",
-      "normalized": "1a00"
+      "normalized": "1a00",
+      "hidden": false
     },
     {
       "wire": "da05040a021a00",
       "messageType": "media",
       "mediaType": "",
-      "normalized": "1a00"
+      "normalized": "1a00",
+      "hidden": false
     },
     {
       "wire": "8206040a021a00",
       "messageType": "media",
       "mediaType": "",
-      "normalized": "1a00"
+      "normalized": "1a00",
+      "hidden": false
     },
     {
       "wire": "ba06040a021a00",
       "messageType": "media",
       "mediaType": "",
-      "normalized": "1a00"
+      "normalized": "1a00",
+      "hidden": false
+    },
+    {
+      "wire": "d205040a021a00",
+      "messageType": "media",
+      "mediaType": "",
+      "normalized": "1a00",
+      "hidden": false
+    },
+    {
+      "wire": "b208040a021a00",
+      "messageType": "media",
+      "mediaType": "",
+      "normalized": "1a00",
+      "hidden": false
     },
     {
       "wire": "c2021d0a1bc202180a16c202130a11c2020e0a0cc202090a07c202040a021a00",
       "messageType": "text",
       "mediaType": "",
-      "normalized": "c202040a021a00"
+      "normalized": "c202040a021a00",
+      "hidden": false
     },
     {
       "wire": "1a00c20200",
       "messageType": "text",
       "mediaType": "image",
-      "normalized": null
+      "normalized": null,
+      "hidden": false
+    },
+    {
+      "wire": "9203021200",
+      "messageType": "poll",
+      "mediaType": "",
+      "normalized": "9203021200",
+      "hidden": true
+    },
+    {
+      "wire": "620a72080a06656469746564",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "620a72080a06656469746564",
+      "hidden": true
+    },
+    {
+      "wire": "c202050a03f20200",
+      "messageType": "reaction",
+      "mediaType": "",
+      "normalized": "f20200",
+      "hidden": true
+    },
+    {
+      "wire": "9205022000",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "9205022000",
+      "hidden": false
+    },
+    {
+      "wire": "9205022001",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "9205022001",
+      "hidden": true
+    },
+    {
+      "wire": "9205022002",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "9205022002",
+      "hidden": true
+    },
+    {
+      "wire": "9205022003",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "9205022003",
+      "hidden": false
+    },
+    {
+      "wire": "62021000",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021000",
+      "hidden": false
+    },
+    {
+      "wire": "62021003",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021003",
+      "hidden": false
+    },
+    {
+      "wire": "62021004",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021004",
+      "hidden": true
+    },
+    {
+      "wire": "62021005",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021005",
+      "hidden": false
+    },
+    {
+      "wire": "62021006",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021006",
+      "hidden": false
+    },
+    {
+      "wire": "62021007",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021007",
+      "hidden": false
+    },
+    {
+      "wire": "62021008",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021008",
+      "hidden": false
+    },
+    {
+      "wire": "62021009",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021009",
+      "hidden": false
+    },
+    {
+      "wire": "6202100a",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202100a",
+      "hidden": false
+    },
+    {
+      "wire": "6202100b",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202100b",
+      "hidden": false
+    },
+    {
+      "wire": "6202100e",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202100e",
+      "hidden": false
+    },
+    {
+      "wire": "62021010",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021010",
+      "hidden": false
+    },
+    {
+      "wire": "62021011",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021011",
+      "hidden": false
+    },
+    {
+      "wire": "62021012",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021012",
+      "hidden": true
+    },
+    {
+      "wire": "62021013",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021013",
+      "hidden": false
+    },
+    {
+      "wire": "62021014",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021014",
+      "hidden": false
+    },
+    {
+      "wire": "62021015",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021015",
+      "hidden": false
+    },
+    {
+      "wire": "62021016",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021016",
+      "hidden": false
+    },
+    {
+      "wire": "62021017",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021017",
+      "hidden": false
+    },
+    {
+      "wire": "62021018",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021018",
+      "hidden": false
+    },
+    {
+      "wire": "62021019",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021019",
+      "hidden": false
+    },
+    {
+      "wire": "6202101a",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202101a",
+      "hidden": false
+    },
+    {
+      "wire": "6202101b",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202101b",
+      "hidden": false
+    },
+    {
+      "wire": "6202101c",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202101c",
+      "hidden": false
+    },
+    {
+      "wire": "6202101d",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202101d",
+      "hidden": false
+    },
+    {
+      "wire": "6202101e",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202101e",
+      "hidden": true
+    },
+    {
+      "wire": "6202101f",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202101f",
+      "hidden": false
+    },
+    {
+      "wire": "62021020",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021020",
+      "hidden": false
+    },
+    {
+      "wire": "62021022",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021022",
+      "hidden": false
+    },
+    {
+      "wire": "62021023",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021023",
+      "hidden": false
+    },
+    {
+      "wire": "62021024",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021024",
+      "hidden": false
+    },
+    {
+      "wire": "62021025",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021025",
+      "hidden": false
+    },
+    {
+      "wire": "62021027",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021027",
+      "hidden": false
+    },
+    {
+      "wire": "62021028",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021028",
+      "hidden": false
+    },
+    {
+      "wire": "62021029",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "62021029",
+      "hidden": false
+    },
+    {
+      "wire": "6202102a",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202102a",
+      "hidden": false
+    },
+    {
+      "wire": "6202102b",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202102b",
+      "hidden": false
+    },
+    {
+      "wire": "6202102c",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202102c",
+      "hidden": false
+    },
+    {
+      "wire": "6202102d",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202102d",
+      "hidden": false
+    },
+    {
+      "wire": "6202102e",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "6202102e",
+      "hidden": false
+    },
+    {
+      "wire": "9a04060a046202100e",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "9a04060a046202100e",
+      "hidden": false
+    },
+    {
+      "wire": "9a04060a0462021012",
+      "messageType": "text",
+      "mediaType": "",
+      "normalized": "9a04060a0462021012",
+      "hidden": true
     }
   ],
   "hashes": [

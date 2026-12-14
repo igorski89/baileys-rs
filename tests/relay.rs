@@ -140,6 +140,13 @@ fn normalization_types_hashes_identity_and_newsletters_match_upstream() {
             content.as_ref().map(relay::media_type).unwrap_or_default(),
             case["mediaType"]
         );
+        assert_eq!(
+            content
+                .as_ref()
+                .is_some_and(|m| relay::encrypted_attributes(m).contains_key("decrypt-fail")),
+            case["hidden"],
+            "{case}"
+        );
         let normalized = relay::normalize(content.as_ref()).map(|m| m.encode_to_vec());
         assert_eq!(normalized, case["normalized"].as_str().map(hex));
     }

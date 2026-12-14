@@ -458,11 +458,12 @@ fn upstream_media_objects_become_media_requests_and_options_parse() {
     assert!(content_from_json(&json!("text")).is_err());
 
     let options = baileys_rs::socket::SendOptions::from_json(&json!({
-        "quoted":{"key":{"remoteJid":"200@s.whatsapp.net","id":"Q","fromMe":false},"message":{"conversation":"q"}},
+        "quoted":{"key":{"remoteJid":"200@s.whatsapp.net","remoteJidAlt":"900@lid","id":"Q","fromMe":false},"message":{"conversation":"q"}},
         "ephemeralExpiration":"86400","messageId":"ID","timestamp":1_700_000_000_999u64,
         "statusJidList":["200@s.whatsapp.net"],"font":2
     }))
     .unwrap();
+    assert_eq!(options.quoted_remote_jid_alt.as_deref(), Some("900@lid"));
     let quoted = options.quoted.unwrap();
     assert_eq!(quoted.key.unwrap().id.as_deref(), Some("Q"));
     assert_eq!(options.ephemeral_expiration, Some(86400));

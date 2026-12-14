@@ -90,6 +90,7 @@ fn assemblies_match_original_routing_identity_reporting_privacy_and_node_order()
             id: "STANZA-ID",
             message: &message,
             me: "100:7@s.whatsapp.net",
+            me_lid: Some("900:7@lid"),
             options: &options,
             content: case["content"]
                 .as_array()
@@ -148,7 +149,12 @@ fn retry_payload_and_newsletter_bytes_match_original() {
             jid: case["recipient"].as_str().unwrap().into(),
             count: 2,
         };
-        let node = relay::encrypt_retry_with_byte(&retry, &payload, &RetryOracle, 8).unwrap();
+        let attributes = case
+            .get("extraAttrs")
+            .map(|v| serde_json::from_value(v.clone()).unwrap())
+            .unwrap_or_default();
+        let node =
+            relay::encrypt_retry_with_byte(&retry, &payload, &attributes, &RetryOracle, 8).unwrap();
         assert_eq!(
             binary::encode(&node).unwrap(),
             hex(case["node"].as_str().unwrap())
@@ -261,9 +267,11 @@ fn retry_prefers_lid_sender_key_and_retains_corrupt_record_on_warning() {
         relay::encrypted_attributes(&reaction)["decrypt-fail"],
         "hide"
     );
-    // Not upstream's: a vote is hidden on failure, as a phone's votes are.
     let vote = proto::Message {
-        poll_update_message: Some(Default::default()),
+        poll_update_message: Some(proto::message::PollUpdateMessage {
+            vote: Some(Default::default()),
+            ..Default::default()
+        }),
         ..Default::default()
     };
     assert_eq!(relay::encrypted_attributes(&vote)["decrypt-fail"], "hide");
@@ -289,6 +297,7 @@ fn retry_prefers_lid_sender_key_and_retains_corrupt_record_on_warning() {
             id: "id",
             message: &image,
             me: "100@s.whatsapp.net",
+            me_lid: None,
             options: &options,
             content: vec![],
             participants: vec![],

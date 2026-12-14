@@ -12,6 +12,8 @@ pub struct SendOptions {
     pub message_id: Option<String>,
     pub timestamp_seconds: Option<u64>,
     pub quoted: Option<proto::WebMessageInfo>,
+    /// The quoted key's `remoteJidAlt`: the other ID (LID or number) of its chat.
+    pub quoted_remote_jid_alt: Option<String>,
     pub ephemeral_expiration: Option<u32>,
     pub content: generation::ContentOptions,
     pub hooks: Option<generation::GenerationHooks>,
@@ -26,6 +28,7 @@ impl Default for SendOptions {
             message_id: None,
             timestamp_seconds: None,
             quoted: None,
+            quoted_remote_jid_alt: None,
             ephemeral_expiration: None,
             content: Default::default(),
             hooks: None,
@@ -54,6 +57,8 @@ impl SendOptions {
                 proto::WebMessageInfo::from_value(quoted)
                     .map_err(|e| generation::Error::Json(format!("quoted: {e}")))?,
             );
+            result.quoted_remote_jid_alt =
+                quoted["key"]["remoteJidAlt"].as_str().map(str::to_owned);
         }
         if let Some(expiration) = get("ephemeralExpiration") {
             let seconds = match expiration {
@@ -187,6 +192,7 @@ impl Socket {
                 message_id: Some(id),
                 timestamp_seconds: options.timestamp_seconds,
                 quoted: options.quoted,
+                quoted_remote_jid_alt: options.quoted_remote_jid_alt,
                 ephemeral_expiration: options.ephemeral_expiration,
             },
             &socket_hooks,

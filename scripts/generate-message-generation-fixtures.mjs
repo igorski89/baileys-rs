@@ -48,7 +48,7 @@ try {
     }
   }
   forwards.push({input:hex(proto.WebMessageInfo.encode({key:{}}).finish()),force:false,...call(()=>wire(h.generateForwardMessageContent({key:{}},false)))})
-  const wrappers=['ephemeralMessage','viewOnceMessage','documentWithCaptionMessage','viewOnceMessageV2','viewOnceMessageV2Extension','editedMessage','associatedChildMessage','groupStatusMessage','groupStatusMessageV2']
+  const wrappers=['ephemeralMessage','viewOnceMessage','documentWithCaptionMessage','viewOnceMessageV2','viewOnceMessageV2Extension','editedMessage','associatedChildMessage','groupStatusMessage','groupStatusMessageV2','pollCreationOptionImageMessage','audioStickerMessage']
   let deep={imageMessage:{caption:'deep'}}
   const special=[...wrappers.map(w=>({[w]:{message:{imageMessage:{caption:w}}}}))]
   for(let i=0;i<6;i++)deep={ephemeralMessage:{message:deep}}
@@ -62,6 +62,12 @@ try {
   for (const q of quotes) {
     const m=obj({extendedTextMessage:{text:'new',contextInfo:{remoteJid:'retained@g.us',mentionedJid:['500@lid']}}}),quoted=proto.WebMessageInfo.fromObject(q)
     generated.push({input:wire(m),jid:'200@s.whatsapp.net',mode:'both',quote:hex(proto.WebMessageInfo.encode(quoted).finish()),...call(()=>hex(proto.WebMessageInfo.encode(h.generateWAMessageFromContent('200@s.whatsapp.net',m,{userJid:'100:7@s.whatsapp.net',messageId:'GENERATED',timestamp:new Date(1700000000123),quoted,ephemeralExpiration:3600})).finish()))})
+  }
+  // Only a quote from another chat names it (7.2.1, #3091).
+  for (const [jid,remoteJid,alt] of [['200@s.whatsapp.net','200:3@s.whatsapp.net'],['200:3@s.whatsapp.net','200@s.whatsapp.net'],['200@s.whatsapp.net','900@lid','200@s.whatsapp.net'],['900@lid','200@s.whatsapp.net','900:2@lid'],['200@s.whatsapp.net','900@lid'],['200@s.whatsapp.net','900@lid','300@s.whatsapp.net'],['200@s.whatsapp.net','group@g.us'],['200@s.whatsapp.net',''],['200@s.whatsapp.net','200@c.us']]) {
+    const m=obj({extendedTextMessage:{text:'new'}}),quoted=proto.WebMessageInfo.fromObject({key:{remoteJid,id:'Q',fromMe:false},message:{conversation:'quoted'}}),encoded=hex(proto.WebMessageInfo.encode(quoted).finish())
+    if(alt)quoted.key.remoteJidAlt=alt
+    generated.push({input:wire(m),jid,mode:'both',quote:encoded,quoteAlt:alt??null,...call(()=>hex(proto.WebMessageInfo.encode(h.generateWAMessageFromContent(jid,clone(m),{userJid:'100:7@s.whatsapp.net',messageId:'GENERATED',timestamp:new Date(1700000000123),quoted,ephemeralExpiration:3600})).finish()))})
   }
   const extractionInputs=[null,{},...special,...['imageMessage','documentMessage','videoMessage','locationMessage'].flatMap(field=>[{buttonsMessage:{[field]:{},contentText:'buttons'}},{templateMessage:{hydratedFourRowTemplate:{[field]:{},hydratedContentText:'hydrated'}}},{templateMessage:{hydratedTemplate:{[field]:{},hydratedContentText:'other'}}},{templateMessage:{fourRowTemplate:{[field]:{}}}}]),{buttonsMessage:{contentText:'buttons'}},{buttonsMessage:{}},{templateMessage:{hydratedTemplate:{hydratedContentText:'hydrated'}}},{templateMessage:{hydratedFourRowTemplate:{hydratedTitleText:'title'}}},{templateMessage:{fourRowTemplate:{}}},{templateMessage:{hydratedTemplate:{hydratedContentText:'preferred'},fourRowTemplate:{imageMessage:{}}}}]
   for (const input of extractionInputs) {const m=input===null?null:obj(input),out=h.extractMessageContent(m);extracted.push({input:m===null?null:wire(m),output:out===undefined?null:wire(out)})}

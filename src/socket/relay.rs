@@ -471,12 +471,7 @@ impl Socket {
                         me_lid.as_deref(),
                         distribution.bytes.as_deref(),
                     )?;
-                    let mut node = relay::encrypt_retry(participant, &payload, tx)?;
-                    // As on the first send; upstream omits it on retries (see SHORTCOMINGS).
-                    if let Some(hide) = attrs.get("decrypt-fail") {
-                        node.attrs.insert("decrypt-fail".into(), hide.clone());
-                    }
-                    content.push(node);
+                    content.push(relay::encrypt_retry(participant, &payload, &attrs, tx)?);
                 }
                 let (token, sender_timestamp) = if one_to_one {
                     tx.privacy_token(&storage_owned, timestamp)?
@@ -510,6 +505,7 @@ impl Socket {
                     id: &id_owned,
                     message: &message,
                     me: &me,
+                    me_lid: me_lid.as_deref(),
                     options: &options.stanza,
                     content,
                     participants,

@@ -1,6 +1,6 @@
 use super::{
     Error, device_sent_message, enc_media_type, encode_device_identity, encode_newsletter_message,
-    message_type, normalize,
+    is_own_device, message_type, normalize,
 };
 use crate::{
     binary::{BinaryNode, NodeContent},
@@ -81,13 +81,20 @@ pub struct Retry {
 pub fn encrypt_retry(
     recipient: &Retry,
     payload: &proto::Message,
+    attributes: &IndexMap<String, String>,
     repository: &impl super::Encryptor,
 ) -> Result<BinaryNode, Error> {
-    retry_node(recipient, &crate::messages::encode(payload)?, repository)
+    retry_node(
+        recipient,
+        &crate::messages::encode(payload)?,
+        attributes,
+        repository,
+    )
 }
 pub fn encrypt_retry_with_byte(
     recipient: &Retry,
     payload: &proto::Message,
+    attributes: &IndexMap<String, String>,
     repository: &impl super::Encryptor,
     random_byte: u8,
 ) -> Result<BinaryNode, Error> {
@@ -95,16 +102,18 @@ pub fn encrypt_retry_with_byte(
     retry_node(
         recipient,
         &crate::messages::pad_with_byte(&payload.encode_to_vec(), random_byte),
+        attributes,
         repository,
     )
 }
 fn retry_node(
     recipient: &Retry,
     bytes: &[u8],
+    attributes: &IndexMap<String, String>,
     repository: &impl super::Encryptor,
 ) -> Result<BinaryNode, Error> {
     let encrypted = repository.encrypt(&recipient.jid, bytes)?;
-    Ok(BinaryNode::new("enc")
+    let mut node = BinaryNode::new("enc")
         .attr("v", "2")
         .attr(
             "type",
@@ -114,8 +123,14 @@ fn retry_node(
                 "msg"
             },
         )
-        .attr("count", recipient.count.to_string())
-        .with_content(NodeContent::Bytes(encrypted.ciphertext)))
+        .attr("count", recipient.count.to_string());
+    // As on the first send; a phash describes a fan-out, not a resend.
+    for name in ["mediatype", "decrypt-fail"] {
+        if let Some(value) = attributes.get(name) {
+            node = node.attr(name, value);
+        }
+    }
+    Ok(node.with_content(NodeContent::Bytes(encrypted.ciphertext)))
 }
 #[derive(Debug, Clone, Default)]
 pub struct StanzaOptions {
@@ -135,14 +150,13 @@ pub fn direct_recipients(
     me: &str,
     me_lid: Option<&str>,
 ) -> Result<DirectRecipients, Error> {
-    let own = Jid::parse(me).ok_or(Error::Recipient)?;
-    let own_lid = me_lid.and_then(Jid::parse);
     let mut result = DirectRecipients::default();
     for device in devices {
         if device.jid == me || me_lid == Some(device.jid.as_str()) {
             continue;
         }
-        if device.user == own.user || own_lid.as_ref().is_some_and(|me| me.user == device.user) {
+        let jid = Jid::parse(&device.jid).ok_or(Error::Recipient)?;
+        if is_own_device(&jid, me, me_lid)? {
             result.own.push(device.jid.clone());
         } else {
             result.other.push(device.jid.clone());
@@ -151,18 +165,55 @@ pub fn direct_recipients(
     }
     Ok(result)
 }
+/// Whether a recipient that cannot decrypt the message should hide it instead
+/// of showing "waiting for this message", as WhatsApp Web (upstream 7.2.1, #3027).
+fn hides_decrypt_failure(message: &proto::Message) -> bool {
+    use proto::message::{
+        protocol_message::Type as Protocol, secret_encrypted_message::SecretEncType,
+    };
+    let Some(m) = normalize(Some(message)) else {
+        return false;
+    };
+    let welcome = Some(Protocol::RequestWelcomeMessage as i32);
+    m.reaction_message.is_some()
+        || m.enc_reaction_message.is_some()
+        || m.poll_update_message
+            .as_ref()
+            .is_some_and(|update| update.vote.is_some())
+        || m.keep_in_chat_message.is_some()
+        || m.edited_message.is_some()
+        || m.pin_in_chat_message.is_some()
+        || m.bot_invoke_message
+            .as_ref()
+            .and_then(|bot| bot.message.as_ref()?.protocol_message.as_ref())
+            .is_some_and(|protocol| protocol.r#type == welcome)
+        || m.enc_event_response_message.is_some()
+        || m.secret_encrypted_message.as_ref().is_some_and(|secret| {
+            [SecretEncType::EventEdit, SecretEncType::MessageEdit]
+                .iter()
+                .any(|kind| secret.secret_enc_type == Some(*kind as i32))
+        })
+        || m.message_history_notice.is_some()
+        || m.status_notification_message.is_some()
+        || m.protocol_message.as_ref().is_some_and(|protocol| {
+            protocol.edited_message.is_some()
+                || protocol.r#type == welcome
+                || [
+                    Protocol::EphemeralSyncResponse,
+                    Protocol::GroupMemberLabelChange,
+                ]
+                .iter()
+                .any(|kind| protocol.r#type == Some(*kind as i32))
+        })
+}
+/// The attributes a message gives each of its `<enc>` nodes.
 pub fn encrypted_attributes(message: &proto::Message) -> IndexMap<String, String> {
     let mut attributes = IndexMap::new();
     let media = enc_media_type(message);
     if !media.is_empty() {
         attributes.insert("mediatype".into(), media.into());
     }
-    // Poll votes are not upstream's (it sends none); phones hide them too.
-    if normalize(Some(message)).is_some_and(|m| {
-        m.pin_in_chat_message.is_some()
-            || m.reaction_message.is_some()
-            || m.poll_update_message.is_some()
-    }) {
+    if hides_decrypt_failure(message) {
         attributes.insert("decrypt-fail".into(), "hide".into());
     }
     attributes
@@ -200,12 +251,7 @@ pub fn retry_payload(
                 axolotl_sender_key_distribution_message: Some(distribution.to_vec()),
             });
     }
-    let own = if target.is_lid_user() {
-        me_lid
-    } else {
-        Some(me)
-    };
-    if own.is_some_and(|me| jid::are_same_user(recipient, me)) {
+    if is_own_device(&target, me, me_lid)? {
         payload = device_sent_message(destination, &payload);
         payload.message_context_info = None;
     }
@@ -216,6 +262,7 @@ pub struct Stanza<'a> {
     pub id: &'a str,
     pub message: &'a proto::Message,
     pub me: &'a str,
+    pub me_lid: Option<&'a str>,
     pub options: &'a StanzaOptions,
     pub content: Vec<BinaryNode>,
     pub participants: Vec<BinaryNode>,
@@ -263,13 +310,15 @@ pub fn assemble(mut input: Stanza<'_>) -> Result<Assembled, Error> {
         .attr("type", message_type(Some(input.message)));
     node.attrs.extend(attrs);
     if let Some(retry) = &input.options.retry {
-        Jid::parse(&retry.jid).ok_or(Error::Recipient)?;
+        let retry_jid = Jid::parse(&retry.jid).ok_or(Error::Recipient)?;
         if destination.is_group() {
             node.attrs.insert("to".into(), input.destination.into());
             node.attrs.insert("participant".into(), retry.jid.clone());
         } else {
             node.attrs.insert("to".into(), retry.jid.clone());
-            if jid::are_same_user(&retry.jid, input.me) {
+            // Our other devices learn the chat from `recipient`, whether they are
+            // addressed by number or LID.
+            if is_own_device(&retry_jid, input.me, input.me_lid)? {
                 node.attrs
                     .insert("recipient".into(), input.destination.into());
             }
