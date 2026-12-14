@@ -3,6 +3,7 @@ mod actions;
 mod codec;
 mod modify;
 mod network;
+mod page;
 mod sync;
 use crate::{
     auth::{LtHashState, ValueMac},
@@ -13,6 +14,7 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 pub use codec::*;
 pub use modify::*;
 pub use network::*;
+pub use page::{Page, Verification, apply_page};
 use std::collections::BTreeMap;
 pub use sync::*;
 use zeroize::Zeroizing;
@@ -37,6 +39,9 @@ pub enum Error {
     MissingKey(String),
     #[error("invalid app-state {0}")]
     Input(&'static str),
+    /// A patch was missed or repeated: the collection needs a snapshot.
+    #[error("app-state patch has version {got}, expected {expected}")]
+    PatchVersion { expected: u64, got: u64 },
     #[error("app-state {0} MAC verification failed")]
     Mac(&'static str),
     #[error("app-state key lookup failed: {0}")]
