@@ -90,7 +90,7 @@ async fn keys(provider: &KeyProvider, id: &[u8]) -> Result<MutationKeys, Error> 
         .ok_or(Error::MissingKey(id))?;
     MutationKeys::derive(data.key_data.as_deref().ok_or(Error::Input("key data"))?)
 }
-fn equal(left: &[u8], right: &[u8]) -> bool {
+pub(super) fn equal(left: &[u8], right: &[u8]) -> bool {
     bool::from(left.ct_eq(right))
 }
 pub async fn encode_patch(
