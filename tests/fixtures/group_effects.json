@@ -42862,8 +42862,28 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42871,8 +42891,28 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42880,8 +42920,28 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42889,8 +42949,28 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42898,8 +42978,28 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42907,8 +43007,28 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42916,8 +43036,30 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42925,8 +43067,30 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42934,8 +43098,30 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42943,8 +43129,30 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42952,8 +43160,30 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42961,8 +43191,30 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42970,8 +43222,28 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42979,8 +43251,28 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42988,8 +43280,28 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -42997,8 +43309,28 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -43006,8 +43338,28 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -43015,8 +43367,28 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -43024,8 +43396,30 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -43033,8 +43427,30 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -43042,8 +43458,30 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -43051,8 +43489,30 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 0
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -43060,8 +43520,30 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -43069,8 +43551,30 @@
       "metadata": {
         "participantAlt": "300@s.whatsapp.net"
       },
-      "events": [],
-      "bufferedEvents": []
+      "events": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ],
+      "bufferedEvents": [
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "group@g.us",
+            "label": "",
+            "participant": "300:2@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000000
+          }
+        }
+      ]
     },
     {
       "name": "MEMBER_LABEL",
@@ -43791,6 +44295,13 @@
           }
         }
       ]
+    },
+    {
+      "name": "MEMBER_LABEL",
+      "input": "0a210a0a67726f757040672e757310001a084e4f5f4c4142454c2207333030406c696412046202101e1880e2cfaa06",
+      "metadata": {},
+      "events": [],
+      "bufferedEvents": []
     },
     {
       "name": "MALFORMED_REACTION",

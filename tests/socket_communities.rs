@@ -26,22 +26,34 @@ fn fixture() -> Value {
 }
 #[test]
 fn community_metadata_matches_original_parser() {
+    let mut from_groups = 0;
     for case in fixture()["metadata"].as_array().unwrap() {
         let node = binary::decode(&hex(case["wire"].as_str().unwrap())).unwrap();
         match communities::extract_metadata(&node) {
             Ok(metadata) => {
                 assert_eq!(case["error"], false);
+                from_groups += usize::from(node.child("community").is_none());
                 assert_eq!(
                     json_numbers::canonical(&json!(metadata)),
-                    json_numbers::canonical(&case["expected"])
+                    json_numbers::canonical(&with_addressing_mode(&case["expected"]))
                 );
             }
             Err(error) => {
-                assert_eq!(case["error"], true);
-                assert_eq!(error.status_code(), 500);
+                assert_eq!(json!(error.to_string()), case["error"]["message"]);
+                assert_eq!(json!(error.status_code()), case["error"]["status"]);
             }
         }
     }
+    assert_eq!(from_groups, 2);
+}
+// A `<community>` node without an addressing mode: upstream leaves the field
+// undefined, ours is always set, as for groups.
+fn with_addressing_mode(expected: &Value) -> Value {
+    let mut expected = expected.clone();
+    if expected.get("participants").is_some() && expected.get("addressingMode").is_none() {
+        expected["addressingMode"] = json!("pn");
+    }
+    expected
 }
 // Generated IDs are random; check their form, then adopt the fixture's fixed value.
 fn adopt_ids(actual: &mut BinaryNode, expected: &BinaryNode) {
@@ -72,6 +84,9 @@ fn participants(result: Vec<ParticipantResult>) -> Value {
             .into_iter()
             .map(|p| {
                 let mut value = json!({"status": p.status});
+                if let Some(pn) = p.phone_number {
+                    value["phoneNumber"] = json!(pn);
+                }
                 if let Some(jid) = p.jid {
                     value["jid"] = json!(jid);
                 }
@@ -222,7 +237,7 @@ async fn community_operations_match_original_requests_over_encrypted_transport()
         });
         store.save_credentials(&creds).unwrap();
         let operations = fixture()["operations"].as_array().unwrap().clone();
-        assert_eq!(operations.len(), 42);
+        assert_eq!(operations.len(), 47);
         let served = operations.clone();
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
@@ -258,7 +273,13 @@ async fn community_operations_match_original_requests_over_encrypted_transport()
                 "communityCreate" | "communityCreateGroup" if !case["expected"].is_null() => {
                     json!({"id": case["expected"]["id"]})
                 }
-                _ => case["expected"].clone(),
+                "communityFetchAllParticipating" => case["expected"]
+                    .as_object()
+                    .unwrap()
+                    .iter()
+                    .map(|(id, metadata)| (id.clone(), with_addressing_mode(metadata)))
+                    .collect(),
+                _ => with_addressing_mode(&case["expected"]),
             };
             assert_eq!(
                 json_numbers::canonical(&result),

@@ -14052,6 +14052,543 @@
      "id": "N1",
      "from": "group@g.us",
      "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice",
+     "notify": "Alice ☕"
+    },
+    "content": [
+     {
+      "tag": "subject",
+      "attrs": {
+       "subject": "Named"
+      }
+     }
+    ]
+   },
+   "events": [],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a1b0a0a67726f757040672e757310001a024e312207333030406c69641880e2cfaa062a07333030406c69649a0109416c69636520e29895c00115d201054e616d6564"
+    }
+   ],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice",
+     "notify": "Alice ☕"
+    },
+    "content": [
+     {
+      "tag": "created_membership_requests",
+      "attrs": {
+       "request_method": "invite_link"
+      },
+      "content": [
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "700@lid",
+         "phone_number": "700@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "events": [],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a1b0a0a67726f757040672e757310001a024e312207333030406c69641880e2cfaa062a07333030406c69649a0109416c69636520e29895c001ac01d2012b7b226c6964223a22373030406c6964222c22706e223a2237303040732e77686174736170702e6e6574227dd2010763726561746564d2010b696e766974655f6c696e6b"
+    }
+   ],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice",
+     "notify": "Alice ☕"
+    },
+    "content": [
+     {
+      "tag": "create",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "group",
+        "attrs": {
+         "id": "group",
+         "subject": "Subject ☕",
+         "s_t": "1699999999",
+         "creation": "1699999000",
+         "creator": "300@lid",
+         "creator_pn": "300@s.whatsapp.net"
+        },
+        "content": [
+         {
+          "tag": "participant",
+          "attrs": {
+           "jid": "300@lid",
+           "phone_number": "300@s.whatsapp.net",
+           "type": "superadmin"
+          }
+         },
+         {
+          "tag": "participant",
+          "attrs": {
+           "jid": "400@s.whatsapp.net",
+           "lid": "400@lid"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "chats.upsert",
+     "data": [
+      {
+       "id": "group@g.us",
+       "name": "Subject ☕",
+       "conversationTimestamp": 1699999000
+      }
+     ]
+    },
+    {
+     "name": "groups.upsert",
+     "data": [
+      {
+       "id": "group@g.us",
+       "addressingMode": "pn",
+       "subject": "Subject ☕",
+       "subjectTime": 1699999999,
+       "size": 2,
+       "creation": 1699999000,
+       "owner": "300@lid",
+       "ownerPn": "300@s.whatsapp.net",
+       "restrict": false,
+       "announce": false,
+       "isCommunity": false,
+       "isCommunityAnnounce": false,
+       "joinApprovalMode": false,
+       "memberAddMode": false,
+       "participants": [
+        {
+         "id": "300@lid",
+         "phoneNumber": "300@s.whatsapp.net",
+         "admin": "superadmin"
+        },
+        {
+         "id": "400@s.whatsapp.net",
+         "lid": "400@lid",
+         "admin": null
+        }
+       ],
+       "author": "300@lid",
+       "authorPn": "300@s.whatsapp.net",
+       "authorUsername": "alice"
+      }
+     ]
+    }
+   ],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a1b0a0a67726f757040672e757310001a024e312207333030406c69641880e2cfaa062a07333030406c69649a0109416c69636520e29895c00114d2010b5375626a65637420e29895"
+    }
+   ],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice",
+     "notify": "Alice ☕"
+    },
+    "content": [
+     {
+      "tag": "ephemeral",
+      "attrs": {
+       "expiration": "86400"
+      }
+     }
+    ]
+   },
+   "events": [],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a1b0a0a67726f757040672e757310001a024e312207333030406c69641208620610032080a3051880e2cfaa062a07333030406c69649a0109416c69636520e29895"
+    }
+   ],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice",
+     "notify": "Alice ☕"
+    },
+    "content": [
+     {
+      "tag": "unknown",
+      "attrs": {}
+     }
+    ]
+   },
+   "events": [],
+   "upserts": [],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice",
+     "notify": ""
+    },
+    "content": [
+     {
+      "tag": "subject",
+      "attrs": {
+       "subject": "Named"
+      }
+     }
+    ]
+   },
+   "events": [],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a1b0a0a67726f757040672e757310001a024e312207333030406c69641880e2cfaa062a07333030406c6964c00115d201054e616d6564"
+    }
+   ],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice",
+     "notify": ""
+    },
+    "content": [
+     {
+      "tag": "created_membership_requests",
+      "attrs": {
+       "request_method": "invite_link"
+      },
+      "content": [
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "700@lid",
+         "phone_number": "700@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "events": [],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a1b0a0a67726f757040672e757310001a024e312207333030406c69641880e2cfaa062a07333030406c6964c001ac01d2012b7b226c6964223a22373030406c6964222c22706e223a2237303040732e77686174736170702e6e6574227dd2010763726561746564d2010b696e766974655f6c696e6b"
+    }
+   ],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice",
+     "notify": ""
+    },
+    "content": [
+     {
+      "tag": "create",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "group",
+        "attrs": {
+         "id": "group",
+         "subject": "Subject ☕",
+         "s_t": "1699999999",
+         "creation": "1699999000",
+         "creator": "300@lid",
+         "creator_pn": "300@s.whatsapp.net"
+        },
+        "content": [
+         {
+          "tag": "participant",
+          "attrs": {
+           "jid": "300@lid",
+           "phone_number": "300@s.whatsapp.net",
+           "type": "superadmin"
+          }
+         },
+         {
+          "tag": "participant",
+          "attrs": {
+           "jid": "400@s.whatsapp.net",
+           "lid": "400@lid"
+          }
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "chats.upsert",
+     "data": [
+      {
+       "id": "group@g.us",
+       "name": "Subject ☕",
+       "conversationTimestamp": 1699999000
+      }
+     ]
+    },
+    {
+     "name": "groups.upsert",
+     "data": [
+      {
+       "id": "group@g.us",
+       "addressingMode": "pn",
+       "subject": "Subject ☕",
+       "subjectTime": 1699999999,
+       "size": 2,
+       "creation": 1699999000,
+       "owner": "300@lid",
+       "ownerPn": "300@s.whatsapp.net",
+       "restrict": false,
+       "announce": false,
+       "isCommunity": false,
+       "isCommunityAnnounce": false,
+       "joinApprovalMode": false,
+       "memberAddMode": false,
+       "participants": [
+        {
+         "id": "300@lid",
+         "phoneNumber": "300@s.whatsapp.net",
+         "admin": "superadmin"
+        },
+        {
+         "id": "400@s.whatsapp.net",
+         "lid": "400@lid",
+         "admin": null
+        }
+       ],
+       "author": "300@lid",
+       "authorPn": "300@s.whatsapp.net",
+       "authorUsername": "alice"
+      }
+     ]
+    }
+   ],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a1b0a0a67726f757040672e757310001a024e312207333030406c69641880e2cfaa062a07333030406c6964c00114d2010b5375626a65637420e29895"
+    }
+   ],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice",
+     "notify": ""
+    },
+    "content": [
+     {
+      "tag": "ephemeral",
+      "attrs": {
+       "expiration": "86400"
+      }
+     }
+    ]
+   },
+   "events": [],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a1b0a0a67726f757040672e757310001a024e312207333030406c69641208620610032080a3051880e2cfaa062a07333030406c6964"
+    }
+   ],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice",
+     "notify": ""
+    },
+    "content": [
+     {
+      "tag": "unknown",
+      "attrs": {}
+     }
+    ]
+   },
+   "events": [],
+   "upserts": [],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "PN",
+     "from": "group@g.us",
+     "type": "picture",
+     "t": "1700000000",
+     "notify": "Alice"
+    },
+    "content": [
+     {
+      "tag": "set",
+      "attrs": {
+       "id": "1",
+       "jid": "group@g.us",
+       "author": "300@lid"
+      }
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "contacts.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "imgUrl": "changed"
+      }
+     ]
+    }
+   ],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a1b0a0a67726f757040672e757310001a02504e2207333030406c69641880e2cfaa062a07333030406c6964c00116d2010131"
+    }
+   ],
+   "acks": [
+    "PN"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "group@g.us",
+     "type": "w:gp2",
      "participant": "300@lid",
      "participant_pn": "300@s.whatsapp.net",
      "participant_username": "alice"

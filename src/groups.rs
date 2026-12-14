@@ -143,6 +143,10 @@ pub fn extract_metadata(result: &BinaryNode) -> Result<Metadata, Error> {
             node: Box::new(result.clone()),
         });
     };
+    extract_group(group)
+}
+/// Metadata of one `<group>` node.
+pub fn extract_group(group: &BinaryNode) -> Result<Metadata, Error> {
     let id = nonempty(group, "id").ok_or_else(|| Error::Response {
         code: 500,
         text: "Invalid group metadata response: missing group id".into(),
@@ -232,9 +236,7 @@ pub fn extract_participating(result: &BinaryNode) -> Result<IndexMap<String, Met
     let mut groups = IndexMap::new();
     if let Some(node) = result.child("groups") {
         for group in node.children("group") {
-            let metadata = extract_metadata(
-                &BinaryNode::new("result").with_content(NodeContent::Children(vec![group.clone()])),
-            )?;
+            let metadata = extract_group(group)?;
             groups.insert(metadata.id.clone(), metadata);
         }
     }
@@ -357,7 +359,10 @@ pub fn description_node(description: Option<&str>, previous: Option<&str>, id: &
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ParticipantResult {
     pub status: String,
+    /// The participant's LID in a `lid` group.
     pub jid: Option<String>,
+    /// The participant's phone number JID, when the server sends it.
+    pub phone_number: Option<String>,
     pub content: Option<BinaryNode>,
 }
 pub fn participant_results(
@@ -370,6 +375,7 @@ pub fn participant_results(
         .map(|node| ParticipantResult {
             status: nonempty(node, "error").unwrap_or_else(|| "200".into()),
             jid: attr(node, "jid"),
+            phone_number: nonempty(node, "phone_number"),
             content: include_content.then(|| node.clone()),
         })
         .collect()

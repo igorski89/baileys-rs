@@ -63,6 +63,9 @@ try{
  ]
  for(const root of roots)for(const child of children)await run(node('notification',root,[copy(child)]))
  await run(node('notification',roots[0]));await run(node('notification',roots[0],[]))
+ // The author's push name (7.2.1, #3070), also on a picture change, which does not keep it.
+ for(const notify of ['Alice ☕',''])for(const child of [node('subject',{subject:'Named'}),node('created_membership_requests',{request_method:'invite_link'},[p({jid:'700@lid',phone_number:'700@s.whatsapp.net'})]),node('create',{},[groupNode()]),node('ephemeral',{expiration:'86400'}),node('unknown',{})])await run(node('notification',{...roots[0],notify},[child]))
+ await run(node('notification',{id:'PN',from:'group@g.us',type:'picture',t:'1700000000',notify:'Alice'},[node('set',{id:'1',jid:'group@g.us',author:'300@lid'})]))
  for(const t of [undefined,'','bad','-5.25','Infinity','-Infinity','0x10','1.9','18446744073709551616','9007199254740993',' 12 '])await run(node('notification',{...roots[0],t},[node('subject',{subject:'T'})]))
  for(const attrs of [{id:undefined},{from:undefined},{from:'',participant:'300@lid'},{from:'300@s.whatsapp.net'},{from:'group@g.us',participant:'100@s.whatsapp.net'},{from:'100:9@s.whatsapp.net',participant:undefined},{from:'group@g.us',participant:'900:7@lid'}])await run(node('notification',{...roots[0],...attrs},[node('subject',{subject:'K'})]))
  // Picture changes: contacts.update for every chat, plus a stub message for groups.

@@ -31,7 +31,9 @@ known() {
     media.json) echo "generated from a 7.0.2 tree with 7.2.2's change to messages-media.ts (row 6, ported early); differs against older releases" ;;
     proto_json.json) echo "generated with 7.0.2's codec from our schema, which has 7.2.2's types" ;;
     app_state_codec.json | incoming_receipts.json | notification-handlers.json | notifications.json | phone_protocol.json)
-      echo "generated from a 7.0.2 tree with 7.2.2's functions (7.2.1 rows 10-12, 14, 15 and 22, ported early); differs against older releases" ;;
+      echo "generated from a 7.0.2 tree with 7.2.2's functions (7.2.1 rows 10-12, 14, 15, 18 and 22, ported early); differs against older releases" ;;
+    communities.json | group_effects.json | groups.json | newsletters.json | usync.json)
+      echo "generated from a 7.0.2 tree with 7.2.1's changes (rows 16 and 17, ported early); differs against older releases" ;;
     app_state_notifications.json) echo "generated from 7.2.1 (row 4, ported early); differs against older releases" ;;
     message_generation.json) echo "generated from our schema, which has pollResultSnapshotMessageV3 at 115 (071a05a); upstream 7.0.x has 114" ;;
     *) return 1 ;;

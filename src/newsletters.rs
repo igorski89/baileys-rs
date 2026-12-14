@@ -77,6 +77,8 @@ pub enum Error {
     /// Payloads upstream fails on with a JSON syntax or type error.
     #[error("malformed MEX payload")]
     Malformed,
+    #[error("Failed to create newsletter, the response has no id")]
+    MissingId,
 }
 impl Error {
     pub fn status_code(&self) -> u16 {
@@ -90,7 +92,7 @@ impl Error {
                     500
                 }
             }
-            Self::Unexpected(_) => 400,
+            Self::Unexpected(_) | Self::MissingId => 400,
             Self::Malformed => 500,
         }
     }
@@ -116,13 +118,6 @@ fn js_string(value: &Value) -> String {
 fn get<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
     value.as_object()?.get(key)
 }
-// Property read that throws on null and undefined, as plain member access does.
-fn member<'a>(value: Option<&'a Value>, key: &str) -> Result<Option<&'a Value>, Error> {
-    match value {
-        None | Some(Value::Null) => Err(Error::Malformed),
-        Some(value) => Ok(get(value, key)),
-    }
-}
 /// Decimal JS parseInt; NaN without leading digits.
 fn parse_int(text: &str) -> f64 {
     let text = text.trim_start();
@@ -138,9 +133,6 @@ fn parse_int(text: &str) -> f64 {
         return f64::NAN;
     }
     sign * digits[..end].parse::<f64>().unwrap_or(f64::NAN)
-}
-fn parse_int_value(value: Option<&Value>) -> f64 {
-    value.map_or(f64::NAN, |value| parse_int(&js_string(value)))
 }
 // Buffer.from(text, 'binary'): the low byte of every UTF-16 unit.
 fn binary_bytes(text: &str) -> Vec<u8> {
@@ -233,22 +225,27 @@ pub struct Picture {
     #[serde(rename = "directPath", skip_serializing_if = "Option::is_none")]
     pub direct_path: Option<String>,
 }
-/// A created newsletter. Numeric fields are NaN when the server text is not a number.
+/// A created newsletter. Fields the server left out or sent as null are `None`,
+/// such as the picture of a channel created without one. Numeric fields are NaN
+/// when the server text is not a number.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize)]
 pub struct Metadata {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub id: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
-    pub creation_time: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub creation_time: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub description: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub invite: Option<String>,
-    pub subscribers: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subscribers: Option<f64>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub verification: Option<String>,
-    pub picture: Picture,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub picture: Option<Picture>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub mute_state: Option<String>,
 }
@@ -299,22 +296,32 @@ fn text(value: Option<&Value>) -> Option<String> {
     value.and_then(Value::as_str).map(str::to_owned)
 }
 pub fn parse_create_response(response: &Value) -> Result<Metadata, Error> {
-    let thread = member(Some(response), "thread_metadata")?;
-    let viewer = member(Some(response), "viewer_metadata")?;
-    let picture = member(thread, "picture")?;
+    let id = get(response, "id")
+        .filter(|id| truthy(id))
+        .ok_or(Error::MissingId)?;
+    let thread = get(response, "thread_metadata");
+    let field = |key: &str| thread.and_then(|thread| get(thread, key));
+    let nested = |key: &str| text(field(key).and_then(|value| get(value, "text")));
+    let number = |key: &str| {
+        field(key)
+            .filter(|value| truthy(value))
+            .map(|value| parse_int(&js_string(value)))
+    };
     Ok(Metadata {
-        id: text(get(response, "id")),
-        name: text(member(member(thread, "name")?, "text")?),
-        creation_time: parse_int_value(member(thread, "creation_time")?),
-        description: text(member(member(thread, "description")?, "text")?),
-        invite: text(member(thread, "invite")?),
-        subscribers: parse_int_value(member(thread, "subscribers_count")?),
-        verification: text(member(thread, "verification")?),
-        picture: Picture {
-            id: text(member(picture, "id")?),
-            direct_path: text(member(picture, "direct_path")?),
-        },
-        mute_state: text(member(viewer, "mute")?),
+        id: text(Some(id)),
+        name: Some(nested("name").unwrap_or_default()),
+        creation_time: number("creation_time"),
+        description: nested("description"),
+        invite: text(field("invite")),
+        subscribers: number("subscribers_count"),
+        verification: text(field("verification")),
+        picture: field("picture")
+            .filter(|picture| truthy(picture))
+            .map(|picture| Picture {
+                id: text(get(picture, "id")),
+                direct_path: text(get(picture, "direct_path")),
+            }),
+        mute_state: text(get(response, "viewer_metadata").and_then(|viewer| get(viewer, "mute"))),
     })
 }
 /// The server's metadata object, either directly or nested under `result`.

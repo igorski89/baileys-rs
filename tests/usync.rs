@@ -36,7 +36,14 @@ fn query_bytes_and_all_protocol_results_match_upstream() {
     let bot = node(&f, "bot");
     let parsed = Protocol::Bot.parse(&bot).unwrap().unwrap();
     assert_eq!(serde_json::to_value(parsed).unwrap(), f["botParsed"]);
-    assert!(Protocol::Bot.parse(&BinaryNode::new("bot")).is_err());
+    // A bot without a public profile.
+    assert_eq!(f["emptyBotParsed"], serde_json::Value::Null);
+    assert!(
+        Protocol::Bot
+            .parse(&BinaryNode::new("bot"))
+            .unwrap()
+            .is_none()
+    );
 }
 #[test]
 fn device_selection_scopes_the_hosted_domain_per_device_and_filters_own_device() {

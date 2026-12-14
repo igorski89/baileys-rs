@@ -184,12 +184,10 @@ impl Protocol {
                 }))
             }
             Self::Bot => {
-                // This extra nesting follows the upstream parser, even though
-                // its caller dispatches by the outer bot tag.
-                let profile = node
-                    .child("bot")
-                    .and_then(|n| n.child("profile"))
-                    .ok_or(Error::Invalid("missing bot profile"))?;
+                // Empty for a bot without a public profile: no value.
+                let Some(profile) = node.child("profile") else {
+                    return Ok(None);
+                };
                 let commands = profile.child("commands");
                 let prompts = profile.child("prompts");
                 Some(Value::Bot(BotProfile {

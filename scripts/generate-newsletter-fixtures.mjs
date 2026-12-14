@@ -26,7 +26,7 @@ try {
   const newsletter=await read('src/Socket/newsletter.ts'),core=await read('src/Socket/socket.ts'),recv=await read('src/Socket/messages-recv.ts')
   const fetches=core.slice(core.indexOf('\tconst fetchAccountReachoutTimelock = async'),core.indexOf("\treturn {\n\t\ttype: 'md'"))
   if(!fetches.length)throw Error('upstream socket slice not found')
-  await writeFile(join(temp,'newsletter.mjs'),`import {getBinaryNodeChild} from './generic-utils.mjs';import {QueryIds,XWAPaths,ReachoutTimelockEnforcementType} from './types.mjs';import {executeWMexQuery as genericExecuteWMexQuery} from './mex.mjs';const executeWMexQuery=genericExecuteWMexQuery,makeGroupsSocket=c=>c.sock,generateProfilePicture=async()=>({img:Buffer.from('synthetic-jpeg')});`
+  await writeFile(join(temp,'newsletter.mjs'),`import {Boom} from ${boom};import {getBinaryNodeChild} from './generic-utils.mjs';import {QueryIds,XWAPaths,ReachoutTimelockEnforcementType} from './types.mjs';import {executeWMexQuery as genericExecuteWMexQuery} from './mex.mjs';const executeWMexQuery=genericExecuteWMexQuery,makeGroupsSocket=c=>c.sock,generateProfilePicture=async()=>({img:Buffer.from('synthetic-jpeg')});`
     +stripTypeScriptTypes(newsletter.slice(newsletter.indexOf('const parseNewsletterCreateResponse'))+`export function makeCore({query,generateMessageTag,ev}){${fetches}return {fetchAccountReachoutTimelock,fetchNewChatMessageCap}}`))
   const {makeNewsletterSocket,makeCore}=await import(pathToFileURL(join(temp,'newsletter.mjs'))),{encodeBinaryNode}=await import(pathToFileURL(join(temp,'encode.mjs'))),{proto}=await import(pathToFileURL(join(temp,'proto.mjs')))
   const n=(tag,attrs={},content)=>({tag,attrs,...(content===undefined?{}:{content})}),iq=content=>n('iq',{type:'result'},content)
@@ -43,6 +43,9 @@ try {
     ['newsletterCreate',['Name'],[data('xwa2_newsletter_create',thread({name:null}))]],
     ['newsletterCreate',['Name'],[data('xwa2_newsletter_create',thread({picture:null}))]],
     ['newsletterCreate',['Name'],[data('xwa2_newsletter_create',{...created,viewer_metadata:null})]],
+    ['newsletterCreate',['Name'],[data('xwa2_newsletter_create',thread({description:null,picture:null,preview:null}))]],
+    ['newsletterCreate',['Name'],[data('xwa2_newsletter_create',{...created,id:''})]],
+    ['newsletterCreate',['Name'],[data('xwa2_newsletter_create',thread({creation_time:'',subscribers_count:0}))]],
     ['newsletterCreate',['Name'],[data('xwa2_newsletter_create',null)]],
     ['newsletterCreate',['Name'],[gql([{message:'Not allowed',extensions:{error_code:404}},{},{message:'Second'}])]],
     ['newsletterCreate',['Name'],[gql([{message:'Zero code',extensions:{error_code:0}}])]],

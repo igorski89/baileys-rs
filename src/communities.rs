@@ -12,7 +12,7 @@ pub struct Participant {
     pub id: Option<String>,
     pub admin: Option<String>,
 }
-/// Community metadata as upstream's extractCommunityMetadata reports it. Numeric
+/// A `<community>` node as upstream's extractCommunityMetadata reads it. Numeric
 /// fields are None where the source value is NaN or infinite.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -55,15 +55,17 @@ fn number_or_zero(node: &BinaryNode, key: &str) -> Option<f64> {
     let value = nonempty(node, key).map_or(0.0, |s| crate::privacy::number(&s));
     value.is_finite().then_some(value)
 }
-pub fn extract_metadata(result: &BinaryNode) -> Result<Metadata, groups::Error> {
-    // Upstream dereferences the missing node; report it as an invalid response.
-    let community = result
-        .child("community")
-        .ok_or_else(|| groups::Error::Response {
-            code: 500,
-            text: "Invalid community metadata response: missing <community> node".into(),
-            node: Box::new(result.clone()),
-        })?;
+/// Metadata of a community query's response. The server answers with a `<group>`
+/// node (with `<parent/>` for the community itself), which the group parser
+/// reads, as it does `<error>` responses (upstream 7.2.1, #3065).
+pub fn extract_metadata(result: &BinaryNode) -> Result<groups::Metadata, groups::Error> {
+    match result.child("community") {
+        Some(community) => Ok(parse_community(community).into()),
+        None => groups::extract_metadata(result),
+    }
+}
+/// The fields of a `<community>` node.
+pub fn parse_community(community: &BinaryNode) -> Metadata {
     let description = community.child("description");
     let participants: Vec<_> = community
         .children("participant")
@@ -73,7 +75,7 @@ pub fn extract_metadata(result: &BinaryNode) -> Result<Metadata, groups::Error> 
         })
         .collect();
     let id = attr(community, "id");
-    Ok(Metadata {
+    Metadata {
         id: match id {
             Some(id) if id.contains('@') => id,
             id => format!("{}@g.us", id.unwrap_or_default()),
@@ -105,26 +107,30 @@ pub fn extract_metadata(result: &BinaryNode) -> Result<Metadata, groups::Error> 
                 Number(value.is_finite().then_some(value))
             }),
         addressing_mode: community.child_string("addressing_mode"),
-    })
+    }
 }
-/// Every `community` entry of a participating query, keyed by its ID.
+/// Every community of a participating query, keyed by its ID: the `community`
+/// entries of `<communities>`, or else the `<groups>` entries with `<parent/>`.
 pub fn extract_participating(
     result: &BinaryNode,
-) -> Result<indexmap::IndexMap<String, Metadata>, groups::Error> {
+) -> Result<indexmap::IndexMap<String, groups::Metadata>, groups::Error> {
     let mut data = indexmap::IndexMap::new();
     if let Some(communities) = result.child("communities") {
         for community in communities.children("community") {
-            let wrapper =
-                BinaryNode::new("result").with_content(crate::binary::NodeContent::Children(vec![
-                    community.clone(),
-                ]));
-            let metadata = extract_metadata(&wrapper)?;
+            let metadata = groups::Metadata::from(parse_community(community));
             data.insert(metadata.id.clone(), metadata);
+        }
+    } else if let Some(groups) = result.child("groups") {
+        for group in groups.children("group") {
+            if group.child("parent").is_some() {
+                let metadata = groups::extract_group(group)?;
+                data.insert(metadata.id.clone(), metadata);
+            }
         }
     }
     Ok(data)
 }
-/// The groups.update projection upstream emits for fetched communities.
+/// Upstream has one metadata type for both; a missing addressing mode reads as `pn`.
 impl From<Metadata> for groups::Metadata {
     fn from(community: Metadata) -> Self {
         Self {

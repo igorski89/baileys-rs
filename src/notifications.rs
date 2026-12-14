@@ -380,6 +380,11 @@ pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
             message_stub_type: msg.stub_type.map(|kind| kind as i32),
             message_stub_parameters: msg.stub_parameters,
             message: msg.message,
+            // The author's push name, as upstream 7.2.1 (#3070): for a join
+            // request it is the only name the requester comes with.
+            push_name: (node.attrs.get("type").is_some_and(|s| s == "w:gp2"))
+                .then(|| truthy(node, "notify"))
+                .flatten(),
             ..Default::default()
         }
     });

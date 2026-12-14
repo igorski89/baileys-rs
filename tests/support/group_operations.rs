@@ -35,6 +35,9 @@ fn participants(result: Vec<ParticipantResult>) -> Value {
                 if let Some(jid) = p.jid {
                     value["jid"] = json!(jid);
                 }
+                if let Some(pn) = p.phone_number {
+                    value["phoneNumber"] = json!(pn);
+                }
                 if let Some(content) = p.content {
                     value["content"] = source_node(&content);
                 }

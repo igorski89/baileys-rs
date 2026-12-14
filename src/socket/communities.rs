@@ -1,10 +1,10 @@
 use super::{Error, Event, Socket};
 use crate::{
     binary::{BinaryNode, NodeContent},
-    communities::{self, LinkedGroups, Metadata},
+    communities::{self, LinkedGroups},
     groups::{
-        self, JoinApprovalMode, MemberAddMode, ParticipantAction, ParticipantResult, QueryType,
-        RequestAction, Setting,
+        self, JoinApprovalMode, MemberAddMode, Metadata, ParticipantAction, ParticipantResult,
+        QueryType, RequestAction, Setting,
     },
 };
 use indexmap::IndexMap;
@@ -39,9 +39,10 @@ impl Socket {
             )
             .await?;
         let metadata = communities::extract_participating(&result)?;
-        let _ = self.inner.events.send(Event::GroupsUpdated(
-            metadata.values().cloned().map(Into::into).collect(),
-        ));
+        let _ = self
+            .inner
+            .events
+            .send(Event::GroupsUpdated(metadata.values().cloned().collect()));
         Ok(metadata)
     }
     // A created group is reported through its metadata; failures yield no value.

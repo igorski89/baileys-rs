@@ -130,15 +130,12 @@ pub fn process(
     if let Some(protocol) = content.and_then(|m| m.protocol_message.as_deref()) {
         if protocol.r#type
             == Some(proto::message::protocol_message::Type::GroupMemberLabelChange as i32)
-            && let Some(label) = protocol
-                .member_label
-                .as_ref()
-                .and_then(|m| m.label.as_ref())
-                .filter(|s| !s.is_empty())
+            && let Some(change) = &protocol.member_label
         {
             emit(GroupEvent::MemberTag {
                 group_id: chat.id.clone(),
-                label: label.clone(),
+                // Empty when the member removed their tag, as upstream 7.2.1.
+                label: change.label.clone().unwrap_or_default(),
                 participant: key.participant.clone(),
                 participant_alt: metadata.and_then(|m| m.participant_alt.clone()),
                 message_timestamp: message.message_timestamp.unwrap_or(0) as f64,

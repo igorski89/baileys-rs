@@ -538,7 +538,7 @@
         "00f80819045a16ed3311faff8312345f1cf801f80297f802f803050cfaec3303f803050cfaedf903"
       ],
       "responses": [
-        "00f804190414f801f80297f802f803050cfaec3303f805050cfaedf903a8ff82403f"
+        "00f804190414f801f80297f803f803050cfaec3303f805050cfaedf903a8ff82403ff805050cfaed4c76fc0c70686f6e655f6e756d626572fabe03"
       ],
       "expected": [
         {
@@ -559,6 +559,18 @@
             "attrs": {
               "jid": "200@s.whatsapp.net",
               "error": "403"
+            }
+          }
+        },
+        {
+          "status": "200",
+          "jid": "900@lid",
+          "phoneNumber": "300@s.whatsapp.net",
+          "content": {
+            "tag": "participant",
+            "attrs": {
+              "jid": "900@lid",
+              "phone_number": "300@s.whatsapp.net"
             }
           }
         }
@@ -579,7 +591,7 @@
         "00f80819045a16ed3311faff8312345f1cf801f802aff802f803050cfaec3303f803050cfaedf903"
       ],
       "responses": [
-        "00f804190414f801f802aff802f803050cfaec3303f805050cfaedf903a8ff82403f"
+        "00f804190414f801f802aff803f803050cfaec3303f805050cfaedf903a8ff82403ff805050cfaed4c76fc0c70686f6e655f6e756d626572fabe03"
       ],
       "expected": [
         {
@@ -600,6 +612,18 @@
             "attrs": {
               "jid": "200@s.whatsapp.net",
               "error": "403"
+            }
+          }
+        },
+        {
+          "status": "200",
+          "jid": "900@lid",
+          "phoneNumber": "300@s.whatsapp.net",
+          "content": {
+            "tag": "participant",
+            "attrs": {
+              "jid": "900@lid",
+              "phone_number": "300@s.whatsapp.net"
             }
           }
         }
@@ -620,7 +644,7 @@
         "00f80819045a16ed3311faff8312345f1cf801f802fc0770726f6d6f7465f802f803050cfaec3303f803050cfaedf903"
       ],
       "responses": [
-        "00f804190414f801f802fc0770726f6d6f7465f802f803050cfaec3303f805050cfaedf903a8ff82403f"
+        "00f804190414f801f802fc0770726f6d6f7465f803f803050cfaec3303f805050cfaedf903a8ff82403ff805050cfaed4c76fc0c70686f6e655f6e756d626572fabe03"
       ],
       "expected": [
         {
@@ -641,6 +665,18 @@
             "attrs": {
               "jid": "200@s.whatsapp.net",
               "error": "403"
+            }
+          }
+        },
+        {
+          "status": "200",
+          "jid": "900@lid",
+          "phoneNumber": "300@s.whatsapp.net",
+          "content": {
+            "tag": "participant",
+            "attrs": {
+              "jid": "900@lid",
+              "phone_number": "300@s.whatsapp.net"
             }
           }
         }
@@ -661,7 +697,7 @@
         "00f80819045a16ed3311faff8312345f1cf801f802fc0664656d6f7465f802f803050cfaec3303f803050cfaedf903"
       ],
       "responses": [
-        "00f804190414f801f802fc0664656d6f7465f802f803050cfaec3303f805050cfaedf903a8ff82403f"
+        "00f804190414f801f802fc0664656d6f7465f803f803050cfaec3303f805050cfaedf903a8ff82403ff805050cfaed4c76fc0c70686f6e655f6e756d626572fabe03"
       ],
       "expected": [
         {
@@ -682,6 +718,18 @@
             "attrs": {
               "jid": "200@s.whatsapp.net",
               "error": "403"
+            }
+          }
+        },
+        {
+          "status": "200",
+          "jid": "900@lid",
+          "phoneNumber": "300@s.whatsapp.net",
+          "content": {
+            "tag": "participant",
+            "attrs": {
+              "jid": "900@lid",
+              "phone_number": "300@s.whatsapp.net"
             }
           }
         }
@@ -702,7 +750,7 @@
         "00f80819045a16ed3311faff8312345f1cf801f802efdbf802f803050cfaec3303f803050cfaedf903"
       ],
       "responses": [
-        "00f804190414f801f802efdbf802f803050cfaec3303f805050cfaedf903a8ff82403f"
+        "00f804190414f801f802efdbf803f803050cfaec3303f805050cfaedf903a8ff82403ff805050cfaed4c76fc0c70686f6e655f6e756d626572fabe03"
       ],
       "expected": [
         {
@@ -723,6 +771,18 @@
             "attrs": {
               "jid": "200@s.whatsapp.net",
               "error": "403"
+            }
+          }
+        },
+        {
+          "status": "200",
+          "jid": "900@lid",
+          "phoneNumber": "300@s.whatsapp.net",
+          "content": {
+            "tag": "participant",
+            "attrs": {
+              "jid": "900@lid",
+              "phone_number": "300@s.whatsapp.net"
             }
           }
         }

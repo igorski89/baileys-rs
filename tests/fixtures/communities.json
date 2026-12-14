@@ -107,7 +107,117 @@
     {
       "wire": "00f80419041400",
       "expected": null,
-      "error": true
+      "error": {
+        "message": "Invalid group metadata response: missing <group> node",
+        "status": 500
+      }
+    },
+    {
+      "wire": "00f804190414f801f80eecaa08ef7eec7ffc11506172656e742067726f757020f09f929aeceeff0517000000003cff051700000000eca6faedf903fc0f61646472657373696e675f6d6f646576f803f803fc06706172656e74fc2064656661756c745f6d656d626572736869705f617070726f76616c5f6d6f6465fc10726571756573745f7265717569726564f807050cfaed4c76fc0c70686f6e655f6e756d626572faec330304ec94f806b708fc06646573632d311aff051700000004f801f802ed75fc0541626f7574",
+      "expected": {
+        "id": "777@g.us",
+        "addressingMode": "lid",
+        "subject": "Parent group 💚",
+        "subjectTime": 1700000000,
+        "size": 1,
+        "creation": 1700000000,
+        "owner": "200@s.whatsapp.net",
+        "desc": "About",
+        "descId": "desc-1",
+        "descTime": 1700000004,
+        "restrict": false,
+        "announce": false,
+        "isCommunity": true,
+        "isCommunityAnnounce": false,
+        "joinApprovalMode": false,
+        "memberAddMode": false,
+        "participants": [
+          {
+            "id": "900@lid",
+            "phoneNumber": "100@s.whatsapp.net",
+            "admin": "superadmin"
+          }
+        ]
+      },
+      "error": false
+    },
+    {
+      "wire": "00f804190414f801f80aecaa08ff82778fec7ffc0b506c61696e2067726f7570ecee553c45f801f803050cfaec3303",
+      "expected": {
+        "id": "778@g.us",
+        "addressingMode": "pn",
+        "subject": "Plain group",
+        "subjectTime": 1,
+        "size": 1,
+        "creation": 2,
+        "restrict": false,
+        "announce": false,
+        "isCommunity": false,
+        "isCommunityAnnounce": false,
+        "joinApprovalMode": false,
+        "memberAddMode": false,
+        "participants": [
+          {
+            "id": "100@s.whatsapp.net",
+            "admin": null
+          }
+        ]
+      },
+      "error": false
+    },
+    {
+      "wire": "00f804190414f802f80eecaa08ef7eec7ffc11506172656e742067726f757020f09f929aeceeff0517000000003cff051700000000eca6faedf903fc0f61646472657373696e675f6d6f646576f803f803fc06706172656e74fc2064656661756c745f6d656d626572736869705f617070726f76616c5f6d6f6465fc10726571756573745f7265717569726564f807050cfaed4c76fc0c70686f6e655f6e756d626572faec330304ec94f806b708fc06646573632d311aff051700000004f801f802ed75fc0541626f7574f80efc09636f6d6d756e69747908ff8312345fec7ffc1853796e74686574696320636f6d6d756e69747920f09f929aed16f70103ed4ceceeff0517000000013cff051600000000eca6f70102ed4cf80df805050cfaed4c7604ec94f805050cfaedf90304ec56f805050cfabe7604fc00f804b708fc1470726576696f75732d6465736372697074696f6ef801f802ed75fc104465736372697074696f6e20f09f929af803edc8bbff8386400ff803fc0d6c696e6b65645f706172656e740cfafc06706172656e741cf801ed2bf801ed02f801fc06706172656e74f801fc1564656661756c745f7375625f636f6d6d756e697479f801fc186d656d626572736869705f617070726f76616c5f6d6f6465f802ec3cfc0e616c6c5f6d656d6265725f616464f802fc0f61646472657373696e675f6d6f6465fc036c6964",
+      "expected": {
+        "id": "12345@g.us",
+        "subject": "Synthetic community 💚",
+        "subjectOwner": "900:3@lid",
+        "subjectTime": 1700000001,
+        "size": 3,
+        "creation": 1600000000,
+        "owner": "900@lid",
+        "desc": "Description 💚",
+        "descId": "previous-description",
+        "linkedParent": "parent@g.us",
+        "restrict": true,
+        "announce": true,
+        "isCommunity": true,
+        "isCommunityAnnounce": true,
+        "joinApprovalMode": true,
+        "memberAddMode": true,
+        "participants": [
+          {
+            "id": "900@lid",
+            "admin": "superadmin"
+          },
+          {
+            "id": "200@s.whatsapp.net",
+            "admin": "admin"
+          },
+          {
+            "id": "300@lid",
+            "admin": null
+          }
+        ],
+        "ephemeralDuration": 86400,
+        "addressingMode": "lid"
+      },
+      "error": false
+    },
+    {
+      "wire": "00f804190414f801f803ecaaec7ffc056e6f206964",
+      "expected": null,
+      "error": {
+        "message": "Invalid group metadata response: missing group id",
+        "status": 500
+      }
+    },
+    {
+      "wire": "00f804190414f801f805a870ec3538b6",
+      "expected": null,
+      "error": {
+        "message": "item-not-found",
+        "status": 404
+      }
     }
   ],
   "operations": [
@@ -300,6 +410,236 @@
         {
           "event": "groups.update",
           "data": []
+        }
+      ]
+    },
+    {
+      "method": "communityMetadata",
+      "args": [
+        "777@g.us"
+      ],
+      "requests": [
+        "00f80819042916ed3311faef7e1cf801f8036dedc7e5"
+      ],
+      "responses": [
+        "00f804190414f801f80eecaa08ef7eec7ffc11506172656e742067726f757020f09f929aeceeff0517000000003cff051700000000eca6faedf903fc0f61646472657373696e675f6d6f646576f803f803fc06706172656e74fc2064656661756c745f6d656d626572736869705f617070726f76616c5f6d6f6465fc10726571756573745f7265717569726564f807050cfaed4c76fc0c70686f6e655f6e756d626572faec330304ec94f806b708fc06646573632d311aff051700000004f801f802ed75fc0541626f7574"
+      ],
+      "expected": {
+        "id": "777@g.us",
+        "addressingMode": "lid",
+        "subject": "Parent group 💚",
+        "subjectTime": 1700000000,
+        "size": 1,
+        "creation": 1700000000,
+        "owner": "200@s.whatsapp.net",
+        "desc": "About",
+        "descId": "desc-1",
+        "descTime": 1700000004,
+        "restrict": false,
+        "announce": false,
+        "isCommunity": true,
+        "isCommunityAnnounce": false,
+        "joinApprovalMode": false,
+        "memberAddMode": false,
+        "participants": [
+          {
+            "id": "900@lid",
+            "phoneNumber": "100@s.whatsapp.net",
+            "admin": "superadmin"
+          }
+        ]
+      },
+      "error": false,
+      "events": []
+    },
+    {
+      "method": "communityMetadata",
+      "args": [
+        "777@g.us"
+      ],
+      "requests": [
+        "00f80819042916ed3311faef7e1cf801f8036dedc7e5"
+      ],
+      "responses": [
+        "00f804190414f801f805a870ec3538b6"
+      ],
+      "expected": null,
+      "error": true,
+      "events": []
+    },
+    {
+      "method": "communityFetchAllParticipating",
+      "args": [],
+      "requests": [
+        "00f8081911fa001c16ed330429f801f802ed78f802f8016bf801b7"
+      ],
+      "responses": [
+        "00f804190414f801f802ecc0f802f80eecaa08ef7eec7ffc11506172656e742067726f757020f09f929aeceeff0517000000003cff051700000000eca6faedf903fc0f61646472657373696e675f6d6f646576f803f803fc06706172656e74fc2064656661756c745f6d656d626572736869705f617070726f76616c5f6d6f6465fc10726571756573745f7265717569726564f807050cfaed4c76fc0c70686f6e655f6e756d626572faec330304ec94f806b708fc06646573632d311aff051700000004f801f802ed75fc0541626f7574f80aecaa08ff82778fec7ffc0b506c61696e2067726f7570ecee553c45f801f803050cfaec3303"
+      ],
+      "expected": {
+        "777@g.us": {
+          "id": "777@g.us",
+          "addressingMode": "lid",
+          "subject": "Parent group 💚",
+          "subjectTime": 1700000000,
+          "size": 1,
+          "creation": 1700000000,
+          "owner": "200@s.whatsapp.net",
+          "desc": "About",
+          "descId": "desc-1",
+          "descTime": 1700000004,
+          "restrict": false,
+          "announce": false,
+          "isCommunity": true,
+          "isCommunityAnnounce": false,
+          "joinApprovalMode": false,
+          "memberAddMode": false,
+          "participants": [
+            {
+              "id": "900@lid",
+              "phoneNumber": "100@s.whatsapp.net",
+              "admin": "superadmin"
+            }
+          ]
+        }
+      },
+      "error": false,
+      "events": [
+        {
+          "event": "groups.update",
+          "data": [
+            {
+              "id": "777@g.us",
+              "addressingMode": "lid",
+              "subject": "Parent group 💚",
+              "subjectTime": 1700000000,
+              "size": 1,
+              "creation": 1700000000,
+              "owner": "200@s.whatsapp.net",
+              "desc": "About",
+              "descId": "desc-1",
+              "descTime": 1700000004,
+              "restrict": false,
+              "announce": false,
+              "isCommunity": true,
+              "isCommunityAnnounce": false,
+              "joinApprovalMode": false,
+              "memberAddMode": false,
+              "participants": [
+                {
+                  "id": "900@lid",
+                  "phoneNumber": "100@s.whatsapp.net",
+                  "admin": "superadmin"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "method": "communityFetchAllParticipating",
+      "args": [],
+      "requests": [
+        "00f8081911fa001c16ed330429f801f802ed78f802f8016bf801b7"
+      ],
+      "responses": [
+        "00f804190414f801f802ecc0f801f80aecaa08ff82778fec7ffc0b506c61696e2067726f7570ecee553c45f801f803050cfaec3303"
+      ],
+      "expected": {},
+      "error": false,
+      "events": [
+        {
+          "event": "groups.update",
+          "data": []
+        }
+      ]
+    },
+    {
+      "method": "communityFetchAllParticipating",
+      "args": [],
+      "requests": [
+        "00f8081911fa001c16ed330429f801f802ed78f802f8016bf801b7"
+      ],
+      "responses": [
+        "00f804190414f802f802fc0b636f6d6d756e6974696573f801f80efc09636f6d6d756e69747908ff8312345fec7ffc1853796e74686574696320636f6d6d756e69747920f09f929aed16f70103ed4ceceeff0517000000013cff051600000000eca6f70102ed4cf80df805050cfaed4c7604ec94f805050cfaedf90304ec56f805050cfabe7604fc00f804b708fc1470726576696f75732d6465736372697074696f6ef801f802ed75fc104465736372697074696f6e20f09f929af803edc8bbff8386400ff803fc0d6c696e6b65645f706172656e740cfafc06706172656e741cf801ed2bf801ed02f801fc06706172656e74f801fc1564656661756c745f7375625f636f6d6d756e697479f801fc186d656d626572736869705f617070726f76616c5f6d6f6465f802ec3cfc0e616c6c5f6d656d6265725f616464f802fc0f61646472657373696e675f6d6f6465fc036c6964f802ecc0f801f80eecaa08ef7eec7ffc11506172656e742067726f757020f09f929aeceeff0517000000003cff051700000000eca6faedf903fc0f61646472657373696e675f6d6f646576f803f803fc06706172656e74fc2064656661756c745f6d656d626572736869705f617070726f76616c5f6d6f6465fc10726571756573745f7265717569726564f807050cfaed4c76fc0c70686f6e655f6e756d626572faec330304ec94f806b708fc06646573632d311aff051700000004f801f802ed75fc0541626f7574"
+      ],
+      "expected": {
+        "12345@g.us": {
+          "id": "12345@g.us",
+          "subject": "Synthetic community 💚",
+          "subjectOwner": "900:3@lid",
+          "subjectTime": 1700000001,
+          "size": 3,
+          "creation": 1600000000,
+          "owner": "900@lid",
+          "desc": "Description 💚",
+          "descId": "previous-description",
+          "linkedParent": "parent@g.us",
+          "restrict": true,
+          "announce": true,
+          "isCommunity": true,
+          "isCommunityAnnounce": true,
+          "joinApprovalMode": true,
+          "memberAddMode": true,
+          "participants": [
+            {
+              "id": "900@lid",
+              "admin": "superadmin"
+            },
+            {
+              "id": "200@s.whatsapp.net",
+              "admin": "admin"
+            },
+            {
+              "id": "300@lid",
+              "admin": null
+            }
+          ],
+          "ephemeralDuration": 86400,
+          "addressingMode": "lid"
+        }
+      },
+      "error": false,
+      "events": [
+        {
+          "event": "groups.update",
+          "data": [
+            {
+              "id": "12345@g.us",
+              "subject": "Synthetic community 💚",
+              "subjectOwner": "900:3@lid",
+              "subjectTime": 1700000001,
+              "size": 3,
+              "creation": 1600000000,
+              "owner": "900@lid",
+              "desc": "Description 💚",
+              "descId": "previous-description",
+              "linkedParent": "parent@g.us",
+              "restrict": true,
+              "announce": true,
+              "isCommunity": true,
+              "isCommunityAnnounce": true,
+              "joinApprovalMode": true,
+              "memberAddMode": true,
+              "participants": [
+                {
+                  "id": "900@lid",
+                  "admin": "superadmin"
+                },
+                {
+                  "id": "200@s.whatsapp.net",
+                  "admin": "admin"
+                },
+                {
+                  "id": "300@lid",
+                  "admin": null
+                }
+              ],
+              "ephemeralDuration": 86400,
+              "addressingMode": "lid"
+            }
+          ]
         }
       ]
     },

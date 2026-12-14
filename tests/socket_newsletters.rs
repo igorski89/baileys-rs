@@ -259,7 +259,7 @@ async fn newsletter_operations_match_original_requests_over_encrypted_transport(
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let config = config(&listener);
         let operations = fixture()["operations"].as_array().unwrap().clone();
-        assert_eq!(operations.len(), 92);
+        assert_eq!(operations.len(), 95);
         let served = operations.clone();
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
