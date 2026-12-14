@@ -244,7 +244,7 @@ pub(super) fn apply(
             }
             if patch.smart_thumbnail_ts.is_some() || clears.contains(&MediaField::SmartThumbnailTs)
             {
-                target.smart_thumbnail_ts = patch.smart_thumbnail_ts.clone();
+                target.smart_thumbnail_ts = patch.smart_thumbnail_ts;
             }
         }
         Payload::Audio(patch) => {
@@ -470,7 +470,7 @@ pub(super) fn apply(
                 target.media_key_domain = patch.media_key_domain;
             }
             if patch.premium.is_some() || clears.contains(&MediaField::Premium) {
-                target.premium = patch.premium.clone();
+                target.premium = patch.premium;
             }
             if patch.emojis.is_some() || clears.contains(&MediaField::Emojis) {
                 target.emojis = patch.emojis.clone();

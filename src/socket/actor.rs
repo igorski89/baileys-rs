@@ -27,7 +27,7 @@ enum PendingKind {
     /// `companion_hello`, with what it replaced in the credentials.
     PairingCode {
         code: String,
-        me: Option<crate::auth::Contact>,
+        me: Box<Option<crate::auth::Contact>>,
         previous: Box<(Option<crate::auth::Contact>, Option<String>)>,
         reply: oneshot::Sender<Result<String, Error>>,
     },
@@ -686,7 +686,7 @@ impl Actor<'_> {
                             Pending {
                                 kind: PendingKind::PairingCode {
                                     code,
-                                    me: self.credentials.me.clone(),
+                                    me: Box::new(self.credentials.me.clone()),
                                     previous,
                                     reply,
                                 },
