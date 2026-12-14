@@ -148,7 +148,7 @@ async fn key_bundle_digest_check_reuploads_pre_keys_when_the_server_has_no_bundl
             let upload = peer.read().await;
             assert_eq!(upload.attrs["type"], "set");
             assert_eq!(upload.attrs["xmlns"], "encrypt");
-            assert_eq!(upload.child("list").unwrap().all_children().len(), 5);
+            assert_eq!(upload.child("list").unwrap().all_children().len(), 812);
             assert!(upload.child("skey").is_some());
             peer.result(&upload).await;
             // A failed query surfaces its own error without an upload.

@@ -662,7 +662,7 @@ async fn prekeys_are_uploaded_and_acknowledged_before_open() {
             )
             .await;
             let upload = peer.read().await;
-            assert_eq!(upload.child("list").unwrap().all_children().len(), 5);
+            assert_eq!(upload.child("list").unwrap().all_children().len(), 812);
             assert_eq!(upload.child_buffer("type"), Some([5].as_slice()));
             peer.result(&upload).await;
             let active = peer.read().await;
@@ -703,8 +703,8 @@ async fn prekeys_are_uploaded_and_acknowledged_before_open() {
         // The first host becomes the media host before the connection opens.
         assert_eq!(socket.media_host().await, "media-assigned.whatsapp.net");
         let creds = store.load_credentials().unwrap();
-        assert_eq!(creds.next_pre_key_id, 6);
-        assert_eq!(creds.first_unuploaded_pre_key_id, 6);
+        assert_eq!(creds.next_pre_key_id, 813);
+        assert_eq!(creds.first_unuploaded_pre_key_id, 813);
         socket.close().await.unwrap();
         assert_eq!(
             socket.state(),
@@ -1106,10 +1106,11 @@ async fn prekey_retry_reuses_keys_and_missing_digest_uploads_again() {
             let digest = peer.read().await;
             peer.result(&digest).await;
             let fallback = peer.read().await;
-            assert_eq!(fallback.child("list").unwrap().all_children().len(), 5);
+            assert_eq!(fallback.child("list").unwrap().all_children().len(), 812);
             assert_eq!(
                 fallback.child("list").unwrap().all_children()[0].child_buffer("id"),
-                Some([0, 0, 6].as_slice())
+                // 813, after the first batch.
+                Some([0, 3, 45].as_slice())
             );
             peer.result(&fallback).await;
             // A failed media_conn pre-fetch is only logged; the connection opens.
@@ -1128,8 +1129,8 @@ async fn prekey_retry_reuses_keys_and_missing_digest_uploads_again() {
         let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
         socket.wait_for_open(Duration::from_secs(5)).await.unwrap();
         let creds = store.load_credentials().unwrap();
-        assert_eq!(creds.next_pre_key_id, 11);
-        assert_eq!(creds.first_unuploaded_pre_key_id, 11);
+        assert_eq!(creds.next_pre_key_id, 1625);
+        assert_eq!(creds.first_unuploaded_pre_key_id, 1625);
         socket.close().await.unwrap();
         server.await.unwrap();
     })

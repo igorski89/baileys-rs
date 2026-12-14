@@ -316,9 +316,11 @@ async fn removed_devices_delete_their_sessions_before_acknowledgement() {
 fn encrypt(id: &str, from: &str, children: Vec<BinaryNode>) -> BinaryNode {
     notification(id, from, "encrypt", children)
 }
+/// Upstream 7.2.0 (#3011, #3012): any `<count>` uploads a full batch on its
+/// own, so the ack does not wait for it; without a count nothing is uploaded.
 #[tokio::test]
-async fn low_prekey_notifications_upload_keys_before_acknowledgement() {
-    timeout(Duration::from_secs(10), async {
+async fn prekey_count_notifications_are_acked_while_a_full_batch_uploads() {
+    timeout(Duration::from_secs(20), async {
         let temp = tempfile::tempdir().unwrap();
         let (listener, config, store) = setup(&temp).await;
         let before = store.load_credentials().unwrap().next_pre_key_id;
@@ -327,36 +329,47 @@ async fn low_prekey_notifications_upload_keys_before_acknowledgement() {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
             peer.send(BinaryNode::new("success")).await;
             assert!(peer.read().await.child("unified_session").is_some());
-            let count = |value: &str| vec![BinaryNode::new("count").attr("value", value)];
-            // Enough keys, and an unparseable count, upload nothing.
-            for (id, value) in [("ENOUGH", "5"), ("NAN", "many")] {
-                let node = encrypt(id, "@s.whatsapp.net", count(value));
-                peer.send(node.clone()).await;
-                assert_eq!(
-                    peer.read().await,
-                    receipts::acknowledgement(&node, None, None)
-                );
-            }
-            // The source dereferences a missing count; the ACK still follows.
             let node = encrypt("MISSING", "@s.whatsapp.net", vec![]);
             peer.send(node.clone()).await;
             assert_eq!(
                 peer.read().await,
                 receipts::acknowledgement(&node, None, None)
             );
-            // A low count uploads five keys; a failed upload is retried after backoff.
-            let node = encrypt("LOW", "@s.whatsapp.net", count("4"));
-            peer.send(node.clone()).await;
-            let upload = peer.read().await;
-            assert_eq!(upload.tag, "iq");
+            // The value is not read: the server decides when the pool is low.
+            let count = |value: &str| vec![BinaryNode::new("count").attr("value", value)];
+            let plenty = encrypt("PLENTY", "@s.whatsapp.net", count("500"));
+            peer.send(plenty.clone()).await;
+            let mut upload = None;
+            let mut acked = false;
+            while upload.is_none() || !acked {
+                let node = peer.read().await;
+                if node.tag == "iq" {
+                    assert!(upload.replace(node).is_none());
+                } else {
+                    assert_eq!(node, receipts::acknowledgement(&plenty, None, None));
+                    acked = true;
+                }
+            }
+            let upload = upload.unwrap();
             assert_eq!(upload.attrs["xmlns"], "encrypt");
             assert_eq!(upload.attrs["type"], "set");
-            assert_eq!(upload.child("list").unwrap().all_children().len(), 5);
+            assert_eq!(upload.child("list").unwrap().all_children().len(), 812);
             assert!(upload.child("skey").is_some());
+            // While it is in flight, the same notice and another one are acked
+            // and start no second upload.
+            for id in ["PLENTY", "LOW"] {
+                let node = encrypt(id, "@s.whatsapp.net", count("4"));
+                peer.send(node.clone()).await;
+                assert_eq!(
+                    peer.read().await,
+                    receipts::acknowledgement(&node, None, None)
+                );
+            }
             peer.result(&upload).await;
-            assert_eq!(
-                peer.read().await,
-                receipts::acknowledgement(&node, None, None)
+            assert!(
+                timeout(Duration::from_millis(300), peer.read())
+                    .await
+                    .is_err()
             );
             done_tx.send(()).unwrap();
             peer.closed().await;
@@ -365,8 +378,8 @@ async fn low_prekey_notifications_upload_keys_before_acknowledgement() {
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
         done_rx.await.unwrap();
         let creds = store.load_credentials().unwrap();
-        assert_eq!(creds.next_pre_key_id, before + 5);
-        assert_eq!(creds.first_unuploaded_pre_key_id, before + 5);
+        assert_eq!(creds.next_pre_key_id, before + 812);
+        assert_eq!(creds.first_unuploaded_pre_key_id, before + 812);
         socket.close().await.unwrap();
         server.await.unwrap();
     })

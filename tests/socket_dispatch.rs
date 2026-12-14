@@ -174,6 +174,24 @@ async fn ignored_nodes_ack_before_processing_and_do_not_enter_buffers_or_offline
 async fn offline_receipts_wait_for_prior_notification_but_online_receipts_continue() {
     let future = async {
         let (listener, config, store) = setup().await;
+        let contact = SqliteAuthStore::in_memory().unwrap();
+        let keys = contact.load_credentials().unwrap();
+        let public = |key: &[u8; 32]| baileys_rs::crypto::signal_public_key(key).unwrap().to_vec();
+        baileys_rs::signal::direct::Repository::new(store.clone())
+            .inject_session(
+                "300@lid",
+                &baileys_rs::signal::direct::Bundle {
+                    registration_id: keys.registration_id.into(),
+                    identity: public(&keys.signed_identity_key.public),
+                    signed: baileys_rs::signal::direct::PublicPreKey {
+                        id: keys.signed_pre_key.key_id,
+                        public: public(&keys.signed_pre_key.key_pair.public),
+                    },
+                    signature: keys.signed_pre_key.signature.clone(),
+                    pre_key: None,
+                },
+            )
+            .unwrap();
         let (entered, ready) = tokio::sync::oneshot::channel();
         let (release, wait) = tokio::sync::oneshot::channel();
         let (done, complete) = tokio::sync::oneshot::channel();
@@ -182,19 +200,23 @@ async fn offline_receipts_wait_for_prior_notification_but_online_receipts_contin
             peer.send(BinaryNode::new("success").attr("lid", "100@lid"))
                 .await;
             assert_eq!(peer.read().await.tag, "ib");
-            // A low pre-key count holds the notification on the upload query.
-            // (server_sync no longer does: upstream 7.2.1 acks it at once.)
+            // An online identity change holds the notifications on its key query;
+            // the offline one behind it waits. (server_sync and pre-key counts no
+            // longer hold them: since 7.2 they are acked at once.)
+            let identity = BinaryNode::new("notification")
+                .attr("from", "300@lid")
+                .attr("id", "I")
+                .attr("type", "encrypt")
+                .with_content(NodeContent::Children(vec![BinaryNode::new("identity")]));
+            peer.send(identity).await;
+            let query = peer.read().await;
+            assert_eq!(query.attrs["xmlns"], "encrypt");
             let notification = BinaryNode::new("notification")
                 .attr("from", "@s.whatsapp.net")
                 .attr("id", "N")
                 .attr("type", "encrypt")
-                .attr("offline", "1")
-                .with_content(NodeContent::Children(vec![
-                    BinaryNode::new("count").attr("value", "0"),
-                ]));
-            peer.send(notification.clone()).await;
-            let query = peer.read().await;
-            assert_eq!(query.attrs["xmlns"], "encrypt");
+                .attr("offline", "1");
+            peer.send(notification).await;
             for (id, offline) in [("OFFLINE", true), ("ONLINE", false)] {
                 let mut n = BinaryNode::new("receipt")
                     .attr("from", "200@s.whatsapp.net")
@@ -211,6 +233,7 @@ async fn offline_receipts_wait_for_prior_notification_but_online_receipts_contin
             entered.send(()).unwrap();
             wait.await.unwrap();
             peer.result(&query).await;
+            assert_eq!(peer.read().await.attrs["id"], "I");
             assert_eq!(peer.read().await.attrs["id"], "N");
             assert_eq!(peer.read().await.attrs["id"], "OFFLINE");
             done.send(()).unwrap();

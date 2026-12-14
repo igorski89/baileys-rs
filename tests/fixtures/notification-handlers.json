@@ -27,7 +27,8 @@
    "error": false,
    "log": [
     {
-     "call": "uploadPreKeys"
+     "call": "uploadPreKeys",
+     "count": 812
     }
    ],
    "events": [],
@@ -55,7 +56,8 @@
    "error": false,
    "log": [
     {
-     "call": "uploadPreKeys"
+     "call": "uploadPreKeys",
+     "count": 812
     }
    ],
    "events": [],
@@ -81,7 +83,12 @@
    },
    "seed": {},
    "error": false,
-   "log": [],
+   "log": [
+    {
+     "call": "uploadPreKeys",
+     "count": 812
+    }
+   ],
    "events": [],
    "tokens": {}
   },
@@ -105,7 +112,12 @@
    },
    "seed": {},
    "error": false,
-   "log": [],
+   "log": [
+    {
+     "call": "uploadPreKeys",
+     "count": 812
+    }
+   ],
    "events": [],
    "tokens": {}
   },
@@ -131,7 +143,8 @@
    "error": false,
    "log": [
     {
-     "call": "uploadPreKeys"
+     "call": "uploadPreKeys",
+     "count": 812
     }
    ],
    "events": [],
@@ -159,7 +172,8 @@
    "error": false,
    "log": [
     {
-     "call": "uploadPreKeys"
+     "call": "uploadPreKeys",
+     "count": 812
     }
    ],
    "events": [],
@@ -185,7 +199,12 @@
    },
    "seed": {},
    "error": false,
-   "log": [],
+   "log": [
+    {
+     "call": "uploadPreKeys",
+     "count": 812
+    }
+   ],
    "events": [],
    "tokens": {}
   },
@@ -207,7 +226,12 @@
    },
    "seed": {},
    "error": false,
-   "log": [],
+   "log": [
+    {
+     "call": "uploadPreKeys",
+     "count": 812
+    }
+   ],
    "events": [],
    "tokens": {}
   },
@@ -233,7 +257,8 @@
    "error": false,
    "log": [
     {
-     "call": "uploadPreKeys"
+     "call": "uploadPreKeys",
+     "count": 812
     }
    ],
    "events": [],
@@ -261,7 +286,8 @@
    "error": false,
    "log": [
     {
-     "call": "uploadPreKeys"
+     "call": "uploadPreKeys",
+     "count": 812
     }
    ],
    "events": [],
@@ -289,7 +315,8 @@
    "error": false,
    "log": [
     {
-     "call": "uploadPreKeys"
+     "call": "uploadPreKeys",
+     "count": 812
     }
    ],
    "events": [],
@@ -315,7 +342,12 @@
    },
    "seed": {},
    "error": false,
-   "log": [],
+   "log": [
+    {
+     "call": "uploadPreKeys",
+     "count": 812
+    }
+   ],
    "events": [],
    "tokens": {}
   },
@@ -331,7 +363,7 @@
     "content": []
    },
    "seed": {},
-   "error": true,
+   "error": false,
    "log": [],
    "events": [],
    "tokens": {}
@@ -357,7 +389,8 @@
    "error": false,
    "log": [
     {
-     "call": "uploadPreKeys"
+     "call": "uploadPreKeys",
+     "count": 812
     }
    ],
    "events": [],

@@ -33,7 +33,7 @@ try{
  const reasons=block('NACK_REASONS'),codes=block('SERVER_ERROR_CODES')
  const restricted=decode.match(/export const ACCOUNT_RESTRICTED_TEXT = ([^\n]+)/)
  if(!restricted)throw Error('restricted text not found')
- const imports=`import {getBinaryNodeChild,isLidUser,jidNormalizedUser,S_WHATSAPP_NET} from './binary.mjs';import {isTcTokenExpired,resolveIssuanceJid,resolveTcTokenJid,storeTcTokensFromIqResult} from './tokens.mjs';import {handleIdentityChange} from './identity.mjs';const MIN_PREKEY_COUNT = ${constant('MIN_PREKEY_COUNT')};${reasons};${codes};const ACCOUNT_RESTRICTED_TEXT = ${restricted[1]};const WAMessageStatus={ERROR:0};`
+ const imports=`import {getBinaryNodeChild,isLidUser,jidNormalizedUser,S_WHATSAPP_NET} from './binary.mjs';import {isTcTokenExpired,resolveIssuanceJid,resolveTcTokenJid,storeTcTokensFromIqResult} from './tokens.mjs';import {handleIdentityChange} from './identity.mjs';const MIN_PREKEY_COUNT = ${constant('MIN_PREKEY_COUNT')},INITIAL_PREKEY_COUNT = ${constant('INITIAL_PREKEY_COUNT')},runDetached=work=>{work()};${reasons};${codes};const ACCOUNT_RESTRICTED_TEXT = ${restricted[1]};const WAMessageStatus={ERROR:0};`
  const factory=`export function make(seed){const log=[],events=[],store={tctoken:structuredClone(seed.tokens??{})};
  const keys={get:async(type,ids)=>Object.fromEntries(ids.filter(id=>store[type]?.[id]).map(id=>[id,store[type][id]])),set:async data=>{for(const type in data)for(const id in data[type]){store[type]??={};if(data[type][id]===null)delete store[type][id];else store[type][id]=data[type][id]}}};
  const authState={creds:{me:seed.me},keys},logger={debug(){},error(){},info(){},warn(){},trace(){}};
@@ -41,7 +41,7 @@ try{
  const signalRepository={lidMapping,validateSession:async jid=>({exists:(seed.sessions??[]).includes(jid)})};
  const getLIDForPN=lidMapping.getLIDForPN.bind(lidMapping),sock={serverProps:{lidTrustedTokenIssueToLid:!!seed.issueToLid}};
  const assertSessions=async(jids,force)=>{log.push({call:'assertSessions',jids,force});if(seed.assertFails)throw Error('no bundle');return true};
- const uploadPreKeys=async()=>{log.push({call:'uploadPreKeys'})};
+ const uploadPreKeys=async count=>{log.push({call:'uploadPreKeys',...(count===undefined?{}:{count})})};
  const issuePrivacyTokens=async(jids,timestamp)=>{log.push({call:'issuePrivacyTokens',jids,timestamp});if(seed.issueFails)throw Error('rejected');return {tag:'iq',attrs:{type:'result'},content:[{tag:'tokens',attrs:{},content:jids.map(jid=>({tag:'token',attrs:{jid,t:String(${fresh}),type:'trusted_contact'},content:Buffer.from('issued for '+jid)}))}]}};
  const fetchAccountReachoutTimelock=async()=>{log.push({call:'fetchAccountReachoutTimelock'})};
  const trackTcTokenJid=jid=>{log.push({call:'track',jid})};

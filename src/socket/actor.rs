@@ -750,27 +750,7 @@ impl Actor<'_> {
                     full_error_node = %node.to_tree_string(),
                     "stream errored out"
                 );
-                let code = node
-                    .attrs
-                    .get("code")
-                    .and_then(|n| n.parse().ok())
-                    .unwrap_or_else(|| {
-                        if node
-                            .all_children()
-                            .first()
-                            .is_some_and(|n| n.tag == "conflict")
-                        {
-                            440
-                        } else {
-                            500
-                        }
-                    });
-                // getErrorCodeFromStreamError: the first child names the reason.
-                let reason = match node.all_children().first() {
-                    _ if code == 515 => "restart required".to_owned(),
-                    Some(child) => child.tag.clone(),
-                    None => "unknown".to_owned(),
-                };
+                let (code, reason) = connection::stream_error(&node);
                 return Err(self.close(code, format!("Stream Errored ({reason})")));
             }
             "failure" => {
@@ -1139,8 +1119,7 @@ impl Actor<'_> {
                     let missing = last > 0 && !exists;
                     tracing::info!("{count} pre-keys found on server");
                     tracing::info!("Current prekey ID: {last}, exists in storage: {exists}");
-                    let threshold = if count == 0 { 812 } else { 5 };
-                    let low = count <= threshold;
+                    let low = count <= crate::defaults::MIN_PREKEY_COUNT;
                     if low || missing {
                         let mut reasons = Vec::new();
                         if low {
@@ -1150,7 +1129,10 @@ impl Actor<'_> {
                             reasons.push(format!("current prekey {last} missing from storage"));
                         }
                         tracing::info!("Uploading PreKeys due to: {}", reasons.join(", "));
-                        self.upload(threshold, 0, After::Active).await?;
+                        // A full batch, as WhatsApp Web (upstream 7.2.0, #3012); keys
+                        // generated but never uploaded are reused.
+                        self.upload(crate::defaults::INITIAL_PREKEY_COUNT, 0, After::Active)
+                            .await?;
                         return Ok(());
                     }
                     tracing::info!(
@@ -1206,7 +1188,8 @@ impl Actor<'_> {
                     tracing::warn!(?error, "failed to run digest after login");
                 }
                 if valid && node.child("digest").is_none() {
-                    self.upload(5, 0, After::Open).await?;
+                    self.upload(crate::defaults::INITIAL_PREKEY_COUNT, 0, After::Open)
+                        .await?;
                 } else {
                     self.fetch_media_connection().await?;
                 }

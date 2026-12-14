@@ -296,7 +296,10 @@ async fn replay(section: &str, run: Run) {
                     }
                     let xmlns = request.attrs.get("xmlns").map(String::as_str);
                     if xmlns == Some("encrypt") && request.attrs["type"] == "set" {
-                        seen.lock().unwrap().push(json!({"call": "uploadPreKeys"}));
+                        let count = request.child("list").unwrap().all_children().len();
+                        seen.lock()
+                            .unwrap()
+                            .push(json!({"call": "uploadPreKeys", "count": count}));
                         peer.result(&request).await;
                     } else if xmlns == Some("encrypt") {
                         let jids: Vec<_> = request

@@ -203,25 +203,37 @@ impl Socket {
         {
             return Ok(None);
         }
-        let count = node
-            .child("count")
-            .ok_or(notifications::Error::MissingChild)?
-            .attrs
-            .get("value")
-            .map_or(f64::NAN, |s| crate::privacy::number(s));
-        if count < f64::from(crate::defaults::MIN_PREKEY_COUNT) {
-            let _guard = id.map(|id| {
-                if let Ok(mut set) = self.inner.prekey_low.lock() {
-                    set.insert(id.clone());
-                }
-                PreKeyLow {
-                    inner: self.inner.clone(),
-                    id,
-                }
-            });
-            self.upload_pre_keys(crate::defaults::MIN_PREKEY_COUNT)
-                .await?;
-        }
+        // Upstream 7.2.0 (#3011): nothing to do without a <count>.
+        let Some(count) = node.child("count") else {
+            tracing::debug!(?id, "encrypt notification without a count");
+            return Ok(None);
+        };
+        // As WhatsApp Web (upstream 7.2.0, #3012): any <count> uploads a full
+        // batch, because the server decides when the pool is low. It runs on its
+        // own, so this notification's ack and the next ones don't wait for it.
+        tracing::debug!(
+            count = ?count.attrs.get("value"),
+            "recv pre-key count, uploading pre-keys"
+        );
+        let guard = id.map(|id| {
+            if let Ok(mut set) = self.inner.prekey_low.lock() {
+                set.insert(id.clone());
+            }
+            PreKeyLow {
+                inner: self.inner.clone(),
+                id,
+            }
+        });
+        let socket = self.clone();
+        tokio::spawn(async move {
+            let _guard = guard;
+            if let Err(error) = socket
+                .upload_pre_keys(crate::defaults::INITIAL_PREKEY_COUNT)
+                .await
+            {
+                tracing::warn!(?error, "failed to upload pre-keys");
+            }
+        });
         Ok(None)
     }
     /// Generate and upload one-time pre-keys, waiting for an upload already in progress.
@@ -250,7 +262,7 @@ impl Socket {
             )
             .await?;
         if result.child("digest").is_none() {
-            self.upload_pre_keys(crate::defaults::MIN_PREKEY_COUNT)
+            self.upload_pre_keys(crate::defaults::INITIAL_PREKEY_COUNT)
                 .await?;
             return Err(Error::DigestMissing);
         }

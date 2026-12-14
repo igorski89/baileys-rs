@@ -280,3 +280,61 @@ fn registration_sends_a_chosen_history_sync_config() {
     };
     assert_eq!(device_props(&config), chosen);
 }
+
+/// Upstream 7.2.0 (#3013), cases of its `stream-error.test.ts`.
+#[test]
+fn stream_errors_map_to_whatsapp_webs_close_codes() {
+    let error = |code: Option<&str>, children: &[(&str, Option<&str>)]| {
+        let mut node = binary::BinaryNode::new("stream:error");
+        if let Some(code) = code {
+            node = node.attr("code", code);
+        }
+        let children = children
+            .iter()
+            .map(|(tag, kind)| {
+                let child = binary::BinaryNode::new(*tag);
+                match kind {
+                    Some(kind) => child.attr("type", *kind),
+                    None => child,
+                }
+            })
+            .collect();
+        stream_error(&node.with_content(binary::NodeContent::Children(children)))
+    };
+    let replaced = ("conflict", Some("replaced"));
+    let removed = ("conflict", Some("device_removed"));
+    for (code, children, expected, reason) in [
+        (None, vec![replaced], 440, "conflict"),
+        (None, vec![removed], 401, "conflict"),
+        (
+            None,
+            vec![("conflict", Some("something_new"))],
+            401,
+            "conflict",
+        ),
+        (None, vec![("conflict", None)], 401, "conflict"),
+        (Some("401"), vec![removed], 401, "conflict"),
+        (Some("500"), vec![removed], 401, "conflict"),
+        (Some("500"), vec![replaced], 440, "conflict"),
+        (Some("515"), vec![("ack", None), removed], 401, "conflict"),
+        (None, vec![("ack", None)], 408, "ack"),
+        (
+            None,
+            vec![("xml-not-well-formed", None)],
+            408,
+            "xml-not-well-formed",
+        ),
+        (None, vec![("see-other-host", None)], 408, "see-other-host"),
+        (None, vec![], 408, "unknown"),
+        (Some("516"), vec![], 401, "unknown"),
+        (Some("515"), vec![], 515, "restart required"),
+        (Some("500"), vec![], 500, "unknown"),
+        (Some("503"), vec![], 503, "unknown"),
+    ] {
+        assert_eq!(
+            error(code, &children),
+            (expected, reason.to_owned()),
+            "{code:?} {children:?}"
+        );
+    }
+}

@@ -49,6 +49,37 @@ fn os_release() -> String {
             .unwrap_or_default()
     }
 }
+/// The close code and reason of a `<stream:error>`, as WhatsApp Web maps it
+/// (upstream 7.2.0's `getErrorCodeFromStreamError`, #3013):
+/// 1. a `<conflict>` child, wherever it is and whatever `code` says: 440 when
+///    another client took over (`type="replaced"`), else 401, the device was
+///    removed;
+/// 2. the `code` attribute, with 516 as 401;
+/// 3. anything else: 408, the connection was lost and the login is fine.
+pub fn stream_error(node: &BinaryNode) -> (u16, String) {
+    let conflict = node.child("conflict");
+    let code = if let Some(conflict) = conflict {
+        if conflict.attrs.get("type").is_some_and(|t| t == "replaced") {
+            440
+        } else {
+            401
+        }
+    } else {
+        match node.attrs.get("code").and_then(|code| code.parse().ok()) {
+            Some(516) => 401,
+            Some(code) => code,
+            None => 408,
+        }
+    };
+    let reason = if code == 515 {
+        "restart required"
+    } else {
+        conflict
+            .or(node.all_children().first())
+            .map_or("unknown", |child| child.tag.as_str())
+    };
+    (code, reason.to_owned())
+}
 /// Whether a credential platform is one of the WhatsApp Business apps.
 pub fn is_business_platform(platform: &str) -> bool {
     platform == "smbi" || platform == "smba"

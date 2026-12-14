@@ -11,6 +11,8 @@ pub const WA_VERSION: [u32; 3] = [2, 3000, 1058448691];
 pub const DEFAULT_ORIGIN: &str = "https://web.whatsapp.com";
 pub const DEFAULT_WEBSOCKET_URL: &str = "wss://web.whatsapp.com/ws/chat";
 pub const MIN_PREKEY_COUNT: u32 = 5;
+/// A full batch of one-time pre-keys, WhatsApp Web's `UPLOAD_KEYS_COUNT`.
+pub const INITIAL_PREKEY_COUNT: u32 = 812;
 /// Stanzas asked for in each `offline_batch` request during the offline
 /// catch-up (upstream 7.2.1).
 pub const OFFLINE_BATCH_SIZE: u32 = 100;

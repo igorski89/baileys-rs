@@ -8,6 +8,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let mut config = prost_build::Config::new();
     config.boxed(".proto.EmbeddedContent.content.embeddedMessage");
     config.boxed(".proto.EmbeddedContent.content.embeddedMusic");
+    config.boxed(".proto.InteractiveAnnotation.action.sticker");
     // 2 kB that every Message would carry inline, set only on messages with bots.
     config.boxed(".proto.MessageContextInfo.botMetadata");
     // The message fields of the 2026-12 schema. Inline, they would grow Message and
