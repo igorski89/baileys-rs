@@ -170,11 +170,15 @@ impl Drop for Credentials {
         }
     }
 }
+/// 32 random bytes, as the pairing QR and code carry them.
+pub(crate) fn new_adv_secret_key() -> Result<String, Error> {
+    let mut secret = zeroize::Zeroizing::new([0; 32]);
+    getrandom::fill(secret.as_mut()).map_err(|_| crypto::Error::Random)?;
+    Ok(STANDARD.encode(secret.as_slice()))
+}
 impl Credentials {
     pub fn generate() -> Result<Self, Error> {
         let signed_identity_key = KeyPair::generate()?;
-        let mut secret = zeroize::Zeroizing::new([0; 32]);
-        getrandom::fill(secret.as_mut()).map_err(|_| crypto::Error::Random)?;
         let mut registration = [0; 2];
         getrandom::fill(&mut registration).map_err(|_| crypto::Error::Random)?;
         Ok(Self {
@@ -184,7 +188,7 @@ impl Credentials {
             signed_identity_key,
             // Upstream Uint16Array.from(randomBytes(2))[0] reads the first byte.
             registration_id: u16::from(registration[0]),
-            adv_secret_key: STANDARD.encode(secret.as_slice()),
+            adv_secret_key: new_adv_secret_key()?,
             me: None,
             account: None,
             signal_identities: None,

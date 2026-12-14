@@ -857,10 +857,21 @@ async fn shutdown_publishes_the_queued_events_before_returning() {
 /// code per connection would run into WhatsApp's limit on link attempts.
 #[tokio::test]
 async fn one_pairing_code_is_requested_however_often_the_connection_restarts() {
+    one_pairing_code_request(false).await;
+}
+/// A refused request counts towards the limit as well.
+#[tokio::test]
+async fn a_refused_pairing_code_is_not_requested_again() {
+    one_pairing_code_request(true).await;
+}
+async fn one_pairing_code_request(refuse_pairing_code: bool) {
     use baileys_rs::socket::ConnectionState;
     let queues = Queues::start(&[("output", false)]).await;
     let dir = tempfile::tempdir().unwrap();
-    let fake = Arc::new(Fake::default());
+    let fake = Arc::new(Fake {
+        refuse_pairing_code,
+        ..Default::default()
+    });
     let commands = commands(&queues, "output", Some(fake.clone()), &dir);
     let mut settings = Settings::from_env().unwrap();
     settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));

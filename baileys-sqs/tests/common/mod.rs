@@ -137,6 +137,8 @@ pub enum Call {
 #[derive(Default)]
 pub struct Fake {
     pub calls: Mutex<Vec<Call>>,
+    /// Answer a pairing code request as a server that refuses it.
+    pub refuse_pairing_code: bool,
 }
 
 impl WhatsApp for Fake {
@@ -145,7 +147,13 @@ impl WhatsApp for Fake {
             .lock()
             .unwrap()
             .push(Call::PairingCode(phone.into()));
-        Box::pin(async { Ok("ABCD1234".into()) })
+        let refuse = self.refuse_pairing_code;
+        Box::pin(async move {
+            if refuse {
+                return Err("rate-overlimit".into());
+            }
+            Ok("ABCD1234".into())
+        })
     }
     fn user(&self) -> Option<User> {
         Some(User {

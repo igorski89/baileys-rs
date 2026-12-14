@@ -959,6 +959,7 @@ async fn phone_pairing_persists_derived_secret_after_finish_ack() {
                 baileys_rs::crypto::aes_decrypt_ctr(&wrapped[48..], &key, &wrapped[32..48])
                     .unwrap();
             assert_eq!(companion, credentials().pairing_ephemeral_key_pair.public);
+            peer.result(&request).await;
             let fixture: serde_json::Value =
                 serde_json::from_str(include_str!("fixtures/connection.json")).unwrap();
             let mut notification =
@@ -1061,6 +1062,172 @@ async fn phone_pairing_persists_derived_secret_after_finish_ack() {
         );
         socket.close().await.unwrap();
         server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream 7.2.1, #3016: a code the server refuses can never link, so the
+/// request fails and leaves no account behind.
+#[tokio::test]
+async fn a_refused_or_unanswered_pairing_code_request_fails_and_is_taken_back() {
+    timeout(Duration::from_secs(8), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp, false);
+        let (listener, mut config) = listener().await;
+        config.query_timeout = Duration::from_millis(300);
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            let refused = peer.read().await;
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", &refused.attrs["id"])
+                    .attr("type", "error")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("error")
+                            .attr("code", "429")
+                            .attr("text", "rate-overlimit"),
+                    ])),
+            )
+            .await;
+            // The second is answered, the third is not.
+            let accepted = peer.read().await;
+            peer.result(&accepted).await;
+            peer.read().await;
+            // The fourth is open when the connection ends.
+            peer.read().await;
+            peer.send(BinaryNode::new("stream:error").attr("code", "503"))
+                .await;
+            peer.closed().await;
+        });
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+        let state = || {
+            let creds = store.load_credentials().unwrap();
+            (creds.pairing_code.clone(), creds.me.clone().map(|me| me.id))
+        };
+        let error = socket
+            .request_pairing_code("123456789", Some("REFUSED1".into()))
+            .await
+            .unwrap_err();
+        assert_eq!(error.status_code(), Some(429), "{error}");
+        assert_eq!(state(), (None, None));
+        socket
+            .request_pairing_code("123456789", Some("ACCEPTED".into()))
+            .await
+            .unwrap();
+        let accepted = (
+            Some("ACCEPTED".to_owned()),
+            Some("123456789@s.whatsapp.net".to_owned()),
+        );
+        assert_eq!(state(), accepted);
+        // An unanswered request puts the earlier one back.
+        for code in ["TIMEOUT1", "CLOSED01"] {
+            assert!(
+                socket
+                    .request_pairing_code("987654321", Some(code.into()))
+                    .await
+                    .is_err()
+            );
+            assert_eq!(state(), accepted, "{code}");
+        }
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream 7.2.1, #3020.
+#[tokio::test]
+async fn a_registration_refresh_rotates_the_secret_and_shows_the_same_reference() {
+    timeout(Duration::from_secs(8), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp, false);
+        let (listener, config) = listener().await;
+        let refresh = |id: &str, child: &str| {
+            BinaryNode::new("notification")
+                .attr("id", id)
+                .attr("from", "@s.whatsapp.net")
+                .attr("type", "companion_reg_refresh")
+                .with_content(NodeContent::Children(vec![BinaryNode::new(child)]))
+        };
+        let nodes = [
+            refresh("N1", "companion_reg_refresh"),
+            refresh("N2", "pair-device-rotate-qr"),
+            refresh("N3", "other"),
+            refresh("N4", "companion_reg_refresh"),
+        ];
+        let (next, mut step) = tokio::sync::mpsc::channel::<()>(1);
+        let (acked, mut done) = tokio::sync::mpsc::channel::<()>(1);
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", "qr")
+                    .attr("type", "set")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("pair-device").with_content(NodeContent::Children(
+                            ["first", "second"]
+                                .map(|r| {
+                                    BinaryNode::new("ref")
+                                        .with_content(NodeContent::Bytes(r.as_bytes().to_vec()))
+                                })
+                                .to_vec(),
+                        )),
+                    ])),
+            )
+            .await;
+            peer.read().await;
+            for (index, node) in nodes.into_iter().enumerate() {
+                step.recv().await.unwrap();
+                if index == 3 {
+                    let request = peer.read().await;
+                    peer.result(&request).await;
+                    step.recv().await.unwrap();
+                }
+                let id = node.attrs["id"].clone();
+                peer.send(node).await;
+                let ack = peer.read().await;
+                assert_eq!((ack.tag.as_str(), &ack.attrs["id"]), ("ack", &id));
+                assert_eq!(ack.attrs["class"], "notification");
+                acked.send(()).await.unwrap();
+            }
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
+        let secret = || store.load_credentials().unwrap().adv_secret_key.clone();
+        let mut last = secret();
+        let Event::Qr(qr) = event(&mut events, |e| matches!(e, Event::Qr(_))).await else {
+            unreachable!()
+        };
+        assert!(qr.contains("#first,") && qr.contains(&last));
+        for _ in 0..2 {
+            next.send(()).await.unwrap();
+            let Event::Qr(qr) = event(&mut events, |e| matches!(e, Event::Qr(_))).await else {
+                unreachable!()
+            };
+            let rotated = secret();
+            assert_ne!(rotated, last);
+            assert!(qr.contains("#first,") && qr.contains(&rotated));
+            last = rotated;
+            done.recv().await.unwrap();
+        }
+        // Without an expected child, and while a pairing code is pending, it
+        // stays; both are still acknowledged.
+        next.send(()).await.unwrap();
+        done.recv().await.unwrap();
+        next.send(()).await.unwrap();
+        socket
+            .request_pairing_code("123456789", None)
+            .await
+            .unwrap();
+        next.send(()).await.unwrap();
+        done.recv().await.unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
+        assert_eq!(secret(), last);
+        while let Ok(event) = events.try_recv() {
+            assert!(!matches!(event, Event::Qr(_)));
+        }
     })
     .await
     .unwrap();

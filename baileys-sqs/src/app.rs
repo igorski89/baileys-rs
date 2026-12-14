@@ -355,9 +355,11 @@ impl WhatsAppLoop {
         let Some(phone) = &self.settings.phone_number else {
             return true;
         };
+        // Set before the answer: a refused request counts towards WhatsApp's
+        // limit too, so it must not be repeated on the next connection.
+        self.pairing_code_sent.store(true, Ordering::Relaxed);
         match whatsapp.request_pairing_code(phone).await {
             Ok(code) => {
-                self.pairing_code_sent.store(true, Ordering::Relaxed);
                 tracing::info!(code, "Pairing code generated");
                 self.commands
                     .output

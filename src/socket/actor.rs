@@ -24,6 +24,13 @@ enum PendingKind {
     InitDigest,
     InitMediaConn,
     CodeFinish,
+    /// `companion_hello`, with what it replaced in the credentials.
+    PairingCode {
+        code: String,
+        me: Option<crate::auth::Contact>,
+        previous: Box<(Option<crate::auth::Contact>, Option<String>)>,
+        reply: oneshot::Sender<Result<String, Error>>,
+    },
 }
 /// What follows a completed pre-key upload.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -58,6 +65,8 @@ struct Actor<'a> {
     epoch: u64,
     last_recv: Instant,
     qr_refs: VecDeque<String>,
+    /// The reference of the QR code on screen.
+    qr_shown: Option<String>,
     /// The message of upstream's Boom error for the close in progress.
     close_message: Option<String>,
     qr_deadline: Option<Instant>,
@@ -114,6 +123,7 @@ pub(super) async fn run(
         epoch: 0,
         last_recv: Instant::now(),
         qr_refs: VecDeque::new(),
+        qr_shown: None,
         close_message: None,
         qr_deadline: None,
         offline_batches: OfflineCatchUp::default(),
@@ -234,6 +244,25 @@ pub(super) async fn run(
             *privacy = None;
         }
     }
+    // Before the close is announced: a reconnect reads the stored credentials.
+    let unanswered: Vec<_> = actor
+        .pending
+        .extract_if(|_, p| matches!(p.kind, PendingKind::PairingCode { .. }))
+        .collect();
+    for (_, pending) in unanswered {
+        if let PendingKind::PairingCode {
+            code: pairing_code,
+            me,
+            previous,
+            reply,
+        } = pending.kind
+        {
+            if let Err(error) = actor.undo_pairing_code(&pairing_code, &me, *previous).await {
+                tracing::warn!(?error, "failed to take back the pairing code");
+            }
+            let _ = reply.send(Err(Error::Closed(code)));
+        }
+    }
     actor.state.send_replace(ConnectionState::Closed {
         code,
         message: message.clone(),
@@ -296,6 +325,53 @@ impl Actor<'_> {
         save_credentials(self.store.clone(), self.credentials.clone()).await?;
         self.emit(Event::CredentialsUpdated);
         Ok(())
+    }
+    /// Put back what a pairing code request replaced, unless a later request
+    /// has replaced it again. Otherwise the next connection would see an
+    /// account that was never linked.
+    async fn undo_pairing_code(
+        &mut self,
+        code: &str,
+        me: &Option<crate::auth::Contact>,
+        previous: (Option<crate::auth::Contact>, Option<String>),
+    ) -> Result<(), Error> {
+        if self.credentials.pairing_code.as_deref() == Some(code) && self.credentials.me == *me {
+            (self.credentials.me, self.credentials.pairing_code) = previous;
+            self.persist().await?;
+        }
+        Ok(())
+    }
+    /// The server retires the registration material of an unpaired companion.
+    /// WhatsApp Web makes a new adv secret and shows the same reference again
+    /// (upstream 7.2.1, #3020).
+    async fn refresh_registration(&mut self, node: &BinaryNode) -> Result<(), Error> {
+        if node.child("companion_reg_refresh").is_none()
+            && node.child("pair-device-rotate-qr").is_none()
+        {
+            tracing::warn!(attrs = ?node.attrs, "companion_reg_refresh without an expected child, ignoring");
+            return Ok(());
+        }
+        // A linked session, or a pending pairing code, uses the current secret.
+        if self.credentials.me.is_some() {
+            tracing::debug!(
+                "ignoring companion_reg_refresh: pairing already completed or in progress"
+            );
+            return Ok(());
+        }
+        self.credentials.adv_secret_key = crate::auth::new_adv_secret_key()?;
+        self.persist().await?;
+        tracing::info!("rotated adv secret on companion_reg_refresh");
+        self.show_qr();
+        Ok(())
+    }
+    fn show_qr(&self) {
+        if let Some(reference) = &self.qr_shown {
+            self.emit(Event::Qr(connection::pairing_qr(
+                reference,
+                &self.credentials,
+                &self.config.payload.browser,
+            )));
+        }
     }
     async fn internal_query(
         &mut self,
@@ -583,13 +659,14 @@ impl Actor<'_> {
                 let mut credentials = self.credentials.clone();
                 let browser = self.config.payload.browser.clone();
                 let id = self.tag()?;
+                let request_id = id.clone();
                 let result = tokio::task::spawn_blocking(move || {
                     let (code, node) = connection::pairing_code_request(
                         &mut credentials,
                         &phone,
                         code.as_deref(),
                         &browser,
-                        &id,
+                        &request_id,
                     )?;
                     Ok::<_, connection::Error>((credentials, code, node))
                 })
@@ -597,10 +674,27 @@ impl Actor<'_> {
                 .map_err(|_| Error::Task)?;
                 match result {
                     Ok((credentials, code, node)) => {
+                        let previous = Box::new((
+                            self.credentials.me.take(),
+                            self.credentials.pairing_code.take(),
+                        ));
                         self.credentials = credentials;
+                        // Wait for the reply, as WhatsApp Web (upstream 7.2.1,
+                        // #3016): a code the server refused can never link.
+                        self.pending.insert(
+                            id,
+                            Pending {
+                                kind: PendingKind::PairingCode {
+                                    code,
+                                    me: self.credentials.me.clone(),
+                                    previous,
+                                    reply,
+                                },
+                                deadline: Instant::now() + self.config.query_timeout,
+                            },
+                        );
                         self.persist().await?;
                         self.send(&node).await?;
-                        let _ = reply.send(Ok(code));
                     }
                     Err(e) => {
                         let _ = reply.send(Err(e.into()));
@@ -651,6 +745,14 @@ impl Actor<'_> {
             && let Some(pending) = self.pending.remove(id)
         {
             self.response(pending.kind, node.clone()).await?;
+        }
+        if node.tag == "notification"
+            && node
+                .attrs
+                .get("type")
+                .is_some_and(|t| t == "companion_reg_refresh")
+        {
+            self.refresh_registration(&node).await?;
         }
         // The path a stanza is processed on: normally its own tag.
         let kind = super::dispatch::kind(&node);
@@ -770,6 +872,7 @@ impl Actor<'_> {
                 self.initializing = true;
                 self.qr_deadline = None;
                 self.qr_refs.clear();
+                self.qr_shown = None;
                 let me = self.credentials.me.as_mut().ok_or(Error::Closed(500))?;
                 me.lid = node.attrs.get("lid").cloned();
                 self.persist().await?;
@@ -861,6 +964,7 @@ impl Actor<'_> {
                 pairing.apply(&mut self.credentials);
                 self.persist().await?;
                 self.qr_refs.clear();
+                self.qr_shown = None;
                 self.qr_deadline = None;
                 self.emit(Event::PairingComplete);
                 // Upstream's creds.update handler sends a business account's
@@ -1065,6 +1169,21 @@ impl Actor<'_> {
                 if let Err(error) = node.assert_error_free() {
                     tracing::error!(?error, "error in sending keep alive");
                 }
+            }
+            PendingKind::PairingCode {
+                code,
+                me,
+                previous,
+                reply,
+            } => {
+                let result = match node.assert_error_free() {
+                    Ok(()) => Ok(code),
+                    Err(error) => {
+                        self.undo_pairing_code(&code, &me, *previous).await?;
+                        Err(error.into())
+                    }
+                };
+                let _ = reply.send(result);
             }
             PendingKind::CodeFinish => match node.assert_error_free() {
                 Ok(()) => {
@@ -1490,11 +1609,8 @@ impl Actor<'_> {
             self.close_message = Some("QR refs attempts ended".into());
             return Err(Error::Timeout);
         };
-        self.emit(Event::Qr(connection::pairing_qr(
-            &reference,
-            &self.credentials,
-            &self.config.payload.browser,
-        )));
+        self.qr_shown = Some(reference);
+        self.show_qr();
         let duration = self
             .config
             .qr_timeout
@@ -1614,6 +1730,24 @@ impl Actor<'_> {
                             "failed to pre-fetch media_conn on socket open"
                         );
                         self.open().await?
+                    }
+                    PendingKind::PairingCode {
+                        code,
+                        me,
+                        previous,
+                        reply,
+                    } => {
+                        tracing::warn!(msg_id = %id, "timed out waiting for message");
+                        self.undo_pairing_code(&code, &me, *previous).await?;
+                        let _ = reply.send(Err(Error::QueryTimeout {
+                            msg_id: id,
+                            timeout_ms: self
+                                .config
+                                .query_timeout
+                                .as_millis()
+                                .try_into()
+                                .unwrap_or(u64::MAX),
+                        }));
                     }
                     PendingKind::CodeFinish => tracing::error!(
                         error = ?Error::Timeout,
