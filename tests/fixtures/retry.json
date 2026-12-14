@@ -779,6 +779,106 @@
         ]
       },
       "result": false
+    },
+    {
+      "step": {
+        "op": "clear"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "increment",
+        "id": "kept"
+      },
+      "result": 1
+    },
+    {
+      "step": {
+        "op": "failed",
+        "id": "kept"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "count",
+        "id": "kept"
+      },
+      "result": 1
+    },
+    {
+      "step": {
+        "op": "restore",
+        "id": "kept",
+        "count": 3
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "count",
+        "id": "kept"
+      },
+      "result": 3
+    },
+    {
+      "step": {
+        "op": "exceeded",
+        "id": "kept"
+      },
+      "result": true
+    },
+    {
+      "step": {
+        "op": "restore",
+        "id": "kept",
+        "count": 2
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "count",
+        "id": "kept"
+      },
+      "result": 3
+    },
+    {
+      "step": {
+        "op": "failed",
+        "id": "kept"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "advance",
+        "ms": 900001
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "count",
+        "id": "kept"
+      },
+      "result": 0
+    },
+    {
+      "step": {
+        "op": "restore",
+        "id": "unseen",
+        "count": 0
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "count",
+        "id": "unseen"
+      },
+      "result": 0
     }
   ]
 }

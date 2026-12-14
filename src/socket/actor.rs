@@ -453,6 +453,7 @@ impl Actor<'_> {
                 node,
                 count,
                 include_keys,
+                reason,
                 reply,
             } => {
                 let store = self.store.clone();
@@ -488,6 +489,7 @@ impl Actor<'_> {
                             count,
                             &credentials,
                             prekey.as_ref().map(|(id, pair)| (*id, pair)),
+                            reason,
                         )?;
                         binary::encode(&receipt)?;
                         Ok::<_, Error>((receipt, tx.load_credentials()?))

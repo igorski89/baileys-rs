@@ -251,6 +251,7 @@ async fn automatic_failures_nacks_retry_and_newsletter_processing_keep_queries_r
         let auth = store(&temp);
         let (listener, mut config) = listener().await;
         config.retry_request_delay = Duration::from_millis(150);
+        config.max_msg_retry_count = 1;
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
             peer.send(BinaryNode::new("success")).await;
@@ -280,25 +281,30 @@ async fn automatic_failures_nacks_retry_and_newsletter_processing_keep_queries_r
                         .attr("type", "msg")
                         .with_content(NodeContent::Bytes(vec![0])),
                 ]));
-            peer.send(failure).await;
-            let mut ack = false;
+            peer.send(failure.clone()).await;
             let mut query = false;
             let mut retry = false;
-            while !ack || !query || !retry {
+            while !query || !retry {
                 let n = peer.read().await;
                 if n.tag == "iq" {
                     assert!(n.child("probe").is_some());
                     peer.result(&n).await;
                     query = true;
-                } else if n.tag == "receipt" {
-                    assert_eq!(n.attrs["type"], "retry");
-                    retry = true;
                 } else {
-                    assert_eq!(n.tag, "ack");
-                    assert_eq!(n.attrs["error"], "500");
-                    ack = true;
+                    assert_eq!(n.tag, "receipt");
+                    assert_eq!(n.attrs["type"], "retry");
+                    // SignalErrorInvalidMessage
+                    assert_eq!(n.child("retry").unwrap().attrs["error"], "4");
+                    retry = true;
                 }
             }
+            // The receipt was the answer, so the next node is the nack of the
+            // same message past the retry limit, which gets no receipt.
+            peer.send(failure).await;
+            let nack = peer.read().await;
+            assert_eq!(nack.tag, "ack");
+            assert_eq!(nack.attrs["id"], "RETRY");
+            assert_eq!(nack.attrs["error"], "500");
             let news = stanza(
                 "NEWS",
                 "channel@newsletter",
@@ -338,11 +344,13 @@ async fn automatic_failures_nacks_retry_and_newsletter_processing_keep_queries_r
             )
             .await
             .unwrap();
-        let failed = upsert(&mut events).await;
-        assert_eq!(
-            failed.messages[0].message_stub_type,
-            Some(proto::web_message_info::StubType::Ciphertext as i32)
-        );
+        for _ in 0..2 {
+            let failed = upsert(&mut events).await;
+            assert_eq!(
+                failed.messages[0].message_stub_type,
+                Some(proto::web_message_info::StubType::Ciphertext as i32)
+            );
+        }
         let news = upsert(&mut events).await;
         assert_eq!(news.kind, messages::own::UpsertKind::Append);
         assert_eq!(

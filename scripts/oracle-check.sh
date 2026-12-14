@@ -25,6 +25,8 @@ known() {
     direct.json | media_processors.json | migration.json) echo "random keys on every run" ;;
     calls.json) echo "generated from 7.1.1 (rows 5 and 6, ported early); differs against older releases" ;;
     utilities.json) echo "WA version of 7.2.1 (row 1, ported early), hand-edited; differs against older releases" ;;
+    retry.json) echo "generated from 7.2.2 (row 2, ported early); the generator needs its restoreRetryCount" ;;
+    retry_requests.json) echo "generated from 7.2.2's messages-recv.ts in a 7.0.2 tree (rows 2 and 3, ported early); differs against older releases" ;;
     app_state_notifications.json) echo "generated from 7.2.1 (row 4, ported early); differs against older releases" ;;
     message_generation.json) echo "generated from our schema, which has pollResultSnapshotMessageV3 at 115 (071a05a); upstream 7.0.x has 114" ;;
     *) return 1 ;;

@@ -269,6 +269,7 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_charge_each_
                     count,
                     &bob_creds,
                     Some((id, &key)),
+                    None,
                 )
                 .unwrap();
                 let from = receipt.attrs.shift_remove("to").unwrap();

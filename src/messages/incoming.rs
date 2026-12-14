@@ -108,7 +108,7 @@ pub fn plan(envelope: &Envelope, node: &BinaryNode, active: bool, now: u64) -> P
         history,
     }
 }
-fn clean_jid(value: Option<&str>) -> String {
+pub(crate) fn clean_jid(value: Option<&str>) -> String {
     if let Some(j) = value.and_then(jid::Jid::parse)
         && matches!(j.server.as_str(), "hosted" | "hosted.lid")
     {

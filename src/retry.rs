@@ -361,20 +361,28 @@ impl Manager {
     pub fn has_exceeded_max_retries(&self, id: &str) -> Result<bool, Error> {
         Ok(self.get_retry_count(id)? >= self.0.max_retries)
     }
-    pub fn mark_retry_success(&self, id: &str) -> Result<(), Error> {
-        self.finish(id, true)
-    }
-    pub fn mark_retry_failed(&self, id: &str) -> Result<(), Error> {
-        self.finish(id, false)
-    }
-    fn finish(&self, id: &str, success: bool) -> Result<(), Error> {
-        self.work(|s, _| {
-            if success {
-                s.statistics.successful_retries += 1;
-            } else {
-                s.statistics.failed_retries += 1;
+    /// Raises the count to one kept elsewhere, e.g. from before a reconnect;
+    /// never lowers it (upstream 7.2.2's `restoreRetryCount`).
+    pub fn restore_retry_count(&self, id: &str, count: u64) -> Result<(), Error> {
+        self.work(|s, now| {
+            if count > s.counts.get(id, now).unwrap_or(0) {
+                s.counts.set(id.into(), count, now);
             }
+        })
+    }
+    pub fn mark_retry_success(&self, id: &str) -> Result<(), Error> {
+        self.work(|s, _| {
+            s.statistics.successful_retries += 1;
             s.counts.entries.shift_remove(id);
+            s.pending.remove(id);
+            s.remove_recent(id);
+        })
+    }
+    /// The counter stays until it expires, so another delivery of the same
+    /// message does not start over (upstream 7.2.2, #3107).
+    pub fn mark_retry_failed(&self, id: &str) -> Result<(), Error> {
+        self.work(|s, _| {
+            s.statistics.failed_retries += 1;
             s.pending.remove(id);
             s.remove_recent(id);
         })

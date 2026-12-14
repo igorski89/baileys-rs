@@ -740,6 +740,7 @@ enum Command {
         node: BinaryNode,
         count: u64,
         include_keys: bool,
+        reason: Option<crate::retry::Reason>,
         reply: oneshot::Sender<Result<(), Error>>,
     },
     Query {

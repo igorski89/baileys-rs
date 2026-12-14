@@ -27,7 +27,7 @@ fn retry_receipt_keys_and_attributes_match_original_sequences() {
             });
             assert_eq!(
                 binary::encode(
-                    &request::receipt(&node, &node.attrs["id"], count, &credentials, prekey)
+                    &request::receipt(&node, &node.attrs["id"], count, &credentials, prekey, None)
                         .unwrap()
                 )
                 .unwrap(),

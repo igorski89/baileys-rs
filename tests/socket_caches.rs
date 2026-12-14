@@ -122,16 +122,18 @@ async fn caller_supplied_retry_and_placeholder_stores_are_used_and_never_flushed
             counts.entries.lock().unwrap()["RETRIED:200@s.whatsapp.net"],
             1
         );
-        // Over the limit the counter is dropped and nothing is sent; as upstream
-        // 7.1.0 increments first, the over-limit count is stored and deleted.
-        socket.send_retry_request(&incoming, false).await.unwrap();
+        // Over the limit nothing is sent, and the stored count stays, so the
+        // next delivery does not start over (upstream 7.2.2, #3107).
+        for _ in 0..2 {
+            socket.send_retry_request(&incoming, false).await.unwrap();
+        }
         assert_eq!(
             *counts.log.lock().unwrap(),
-            [
-                "set RETRIED:200@s.whatsapp.net",
-                "set RETRIED:200@s.whatsapp.net",
-                "del RETRIED:200@s.whatsapp.net"
-            ]
+            ["set RETRIED:200@s.whatsapp.net"; 3]
+        );
+        assert_eq!(
+            counts.entries.lock().unwrap()["RETRIED:200@s.whatsapp.net"],
+            3
         );
         // A placeholder resolved while the request waits is not sent to the phone.
         let key = proto::MessageKey {
@@ -226,6 +228,73 @@ async fn caller_supplied_retry_and_placeholder_stores_are_used_and_never_flushed
                 .unwrap()
                 .contains(&"flush".to_string())
         );
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream 7.2.2 (#3107): the count in the caller's store carries over to a
+/// new connection's retry manager, and reaching the limit does not reset it.
+#[tokio::test]
+async fn the_retry_limit_holds_across_connections() {
+    timeout(Duration::from_secs(10), async {
+        let counts = Arc::new(Recording::<u64>::default());
+        let store = SqliteAuthStore::in_memory().unwrap();
+        let mut creds = store.load_credentials().unwrap();
+        creds.me = Some(Contact {
+            id: "100:7@s.whatsapp.net".into(),
+            ..Default::default()
+        });
+        creds.account = Some(Default::default());
+        store.save_credentials(&creds).unwrap();
+        let mut receipts = vec![];
+        for attempts in [2, 4] {
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let config = Config {
+                url: format!("ws://{}", listener.local_addr().unwrap()),
+                initialize_session: false,
+                fire_init_queries: false,
+                announce_presence_on_connect: false,
+                enable_recent_message_cache: true,
+                max_msg_retry_count: 3,
+                msg_retry_counter_cache: Some(Cache::from_arc(counts.clone())),
+                noise: baileys_rs::noise::Config {
+                    certificate_public_key: KeyPair::from_private(ROOT_PRIVATE).public,
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            let (done, mut finish) = tokio::sync::oneshot::channel::<()>();
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success")).await;
+                let mut seen = vec![];
+                loop {
+                    tokio::select! {
+                        biased;
+                        node = peer.read() => if node.tag == "receipt" {
+                            seen.push(node.child("retry").unwrap().attrs["count"].clone());
+                        },
+                        _ = &mut finish => break,
+                    }
+                }
+                seen
+            });
+            let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+            let incoming = BinaryNode::new("message")
+                .attr("from", "200@s.whatsapp.net")
+                .attr("id", "FAILING")
+                .attr("t", "1700000000");
+            for _ in 0..attempts {
+                socket.send_retry_request(&incoming, false).await.unwrap();
+            }
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            done.send(()).unwrap();
+            receipts.push(server.await.unwrap());
+            let _ = socket.close().await;
+        }
+        assert_eq!(receipts, [vec!["1", "2"], vec!["3"]]);
     })
     .await
     .unwrap();

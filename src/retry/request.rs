@@ -8,12 +8,15 @@ use crate::{
 fn bytes(tag: &str, bytes: Vec<u8>) -> BinaryNode {
     BinaryNode::new(tag).with_content(NodeContent::Bytes(bytes))
 }
+/// `reason` is why the message could not be decrypted; left out when unknown, as
+/// WhatsApp Web does (upstream 7.2.2, #3113; before, `error` was always 0).
 pub fn receipt(
     node: &BinaryNode,
     id: &str,
     count: u64,
     credentials: &Credentials,
     prekey: Option<(u32, &KeyPair)>,
+    reason: Option<super::Reason>,
 ) -> Result<BinaryNode, relay::Error> {
     let account = credentials.account.as_ref().ok_or(relay::Error::Identity)?;
     let identity = relay::encode_device_identity(account, true);
@@ -23,7 +26,10 @@ pub fn receipt(
             retry.attrs.insert(field.into(), value.clone());
         }
     }
-    retry = retry.attr("v", "1").attr("error", "0");
+    retry = retry.attr("v", "1");
+    if let Some(reason) = reason {
+        retry = retry.attr("error", (reason as u8).to_string());
+    }
     let mut children = vec![
         retry,
         bytes(

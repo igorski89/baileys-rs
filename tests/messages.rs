@@ -594,3 +594,96 @@ fn unwrapping_our_phones_message_keeps_the_wrapper_context() {
     assert_eq!(messages::unwrap_device_sent_message(bare), poll);
     assert_eq!(messages::unwrap_device_sent_message(poll.clone()), poll);
 }
+
+/// Upstream 7.2.2 (#3113): the reason named in a retry receipt.
+#[test]
+fn a_failed_decryption_gives_whatsapp_webs_retry_reason() {
+    use baileys_rs::{crypto, retry::Reason, signal::Error as Signal};
+    struct Failing(
+        Box<dyn Fn() -> Result<Vec<u8>, Error>>,
+        Box<dyn Fn() -> Result<Vec<u8>, Error>>,
+    );
+    impl Decryptor for Failing {
+        fn decrypt_direct(
+            &self,
+            _: &str,
+            _: direct::MessageType,
+            _: &[u8],
+        ) -> Result<Vec<u8>, Error> {
+            (self.0)()
+        }
+        fn decrypt_group(&self, _: &str, _: &str, _: &[u8]) -> Result<Vec<u8>, Error> {
+            (self.1)()
+        }
+        fn process_distribution(
+            &self,
+            _: &str,
+            _: &proto::message::SenderKeyDistributionMessage,
+        ) -> Result<(), Error> {
+            Ok(())
+        }
+    }
+    let reason = |types: &[&str], pairwise: fn() -> Signal, group: fn() -> Signal| {
+        let node = BinaryNode::new("message")
+            .attr("id", "FAILED")
+            .attr("from", "120363000000000001@g.us")
+            .attr("participant", "222:5@lid")
+            .attr("t", "1700000000")
+            .with_content(NodeContent::Children(
+                types
+                    .iter()
+                    .map(|kind| {
+                        BinaryNode::new("enc")
+                            .attr("type", *kind)
+                            .with_content(NodeContent::Bytes(b"ct".to_vec()))
+                    })
+                    .collect(),
+            ));
+        let failing = Failing(
+            Box::new(move || Err(pairwise().into())),
+            Box::new(move || Err(group().into())),
+        );
+        messages::decrypt_node(&node, "200@s.whatsapp.net", "800@lid", &failing)
+            .unwrap()
+            .retry_reason
+    };
+    let no_key: fn() -> Signal = || Signal::NoSession;
+    for (error, expected) in [
+        (
+            (|| Signal::NoSession) as fn() -> Signal,
+            Some(Reason::SignalErrorNoSession),
+        ),
+        (
+            || crypto::Error::PublicKey.into(),
+            Some(Reason::SignalErrorInvalidKey),
+        ),
+        (|| Signal::Mac, Some(Reason::SignalErrorBadMac)),
+        (|| Signal::Future, Some(Reason::SignalErrorFutureMessage)),
+        (
+            || Signal::Signature,
+            Some(Reason::SignalErrorInvalidMessage),
+        ),
+        (|| Signal::Invalid, Some(Reason::SignalErrorInvalidMessage)),
+        (|| Signal::MissingPreKey, None),
+        (|| Signal::Replay, None),
+    ] {
+        assert_eq!(reason(&["msg"], error, no_key), expected, "{:?}", error());
+    }
+    assert_eq!(
+        reason(&["skmsg"], no_key, no_key),
+        Some(Reason::SignalErrorNoSession)
+    );
+    // The pairwise failure, not the missing sender key it causes, even when it
+    // has no reason of its own.
+    let both = &["pkmsg", "skmsg"];
+    assert_eq!(
+        reason(both, || Signal::Mac, no_key),
+        Some(Reason::SignalErrorBadMac)
+    );
+    assert_eq!(reason(both, || Signal::MissingPreKey, no_key), None);
+    // An already used pairwise key is not a failure to report.
+    assert_eq!(
+        reason(both, || Signal::Replay, no_key),
+        Some(Reason::SignalErrorNoSession)
+    );
+}

@@ -11,7 +11,9 @@ use crate::{
     binary::{BinaryNode, NodeContent},
     crypto,
     jid::{self, Jid},
-    proto, signal,
+    proto,
+    retry::Reason,
+    signal,
 };
 use prost::Message as _;
 use serde::{Deserialize, Serialize};
@@ -555,6 +557,9 @@ pub struct Decrypted {
     pub mapping_errors: Vec<Error>,
     /// Each decrypted `Message` protobuf before decoding, unknown fields included.
     pub raw: Vec<Vec<u8>>,
+    /// Why decryption failed, for a retry receipt; `None` also for failures
+    /// WhatsApp Web reports no reason for.
+    pub retry_reason: Option<Reason>,
 }
 
 /// One decrypted `Message` protobuf of a received stanza, exactly as the sender
@@ -578,6 +583,7 @@ pub fn decrypt_node(
     let mut distribution_errors = Vec::new();
     let mut mapping_errors = Vec::new();
     let mut raw = Vec::new();
+    let mut first_failure = None;
     for child in node.all_children() {
         if child.tag == "unavailable" && child.attrs.get("type").is_some_and(|s| s == "view_once") {
             envelope.key_metadata.is_view_once = true;
@@ -686,6 +692,12 @@ pub fn decrypt_node(
             // answered with a retry receipt (a group's old counter is retried).
             let used_key = matches!(kind, "pkmsg" | "msg")
                 && matches!(error, Error::Signal(signal::Error::Replay));
+            // WhatsApp Web stops at a failed pairwise <enc>, so that failure is the
+            // one it reports, not the missing sender key it causes. An already used
+            // message key does not stop it.
+            if !matches!(error, Error::Signal(signal::Error::Replay)) {
+                first_failure.get_or_insert(retry_reason(&error));
+            }
             let reason = if used_key || matches!(error, Error::Signal(signal::Error::MissingPreKey))
             {
                 incoming::MISSING_KEYS.into()
@@ -703,7 +715,35 @@ pub fn decrypt_node(
         distribution_errors,
         mapping_errors,
         raw,
+        retry_reason: first_failure.flatten(),
     })
+}
+/// The reason WhatsApp Web gives for a failed decryption, as upstream 7.2.2's
+/// `toRetryReason`; it has none for the other errors.
+fn retry_reason(error: &Error) -> Option<Reason> {
+    fn signal_reason(error: &signal::Error) -> Option<Reason> {
+        use crate::crypto::Error as Crypto;
+        use signal::Error as E;
+        Some(match error {
+            E::Shared(error) => return signal_reason(error),
+            E::NoSession => Reason::SignalErrorNoSession,
+            E::Crypto(Crypto::PublicKey | Crypto::WeakPublicKey | Crypto::InvalidLength) => {
+                Reason::SignalErrorInvalidKey
+            }
+            E::Mac | E::Crypto(Crypto::Authentication) => Reason::SignalErrorBadMac,
+            E::Future => Reason::SignalErrorFutureMessage,
+            E::Invalid
+            | E::Version
+            | E::Signature
+            | E::Protobuf(_)
+            | E::Crypto(Crypto::Padding) => Reason::SignalErrorInvalidMessage,
+            _ => return None,
+        })
+    }
+    match error {
+        Error::Signal(error) => signal_reason(error),
+        _ => None,
+    }
 }
 fn ciphertext_stub(envelope: &mut Envelope, error: String) {
     envelope.message.message_stub_type = Some(proto::web_message_info::StubType::Ciphertext as i32);

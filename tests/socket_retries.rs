@@ -175,8 +175,9 @@ async fn socket_retry_counts_limits_prekeys_recreation_and_fallback_phone_reques
             }
             if let Some(manager) = socket.message_retry_manager() {
                 let stats = manager.statistics().unwrap();
-                assert_eq!(stats.total_retries, 4);
-                assert_eq!(stats.failed_retries, 1);
+                // Attempts 4 and 5 are past the limit of 3.
+                assert_eq!(stats.total_retries, 3);
+                assert_eq!(stats.failed_retries, 2);
                 assert_eq!(
                     stats.session_recreations,
                     if case["options"]["auto"] == true {
@@ -279,14 +280,15 @@ async fn scheduled_resend_and_resolved_placeholder_and_failed_key_preparation() 
                 .unwrap()
                 .peer_data_operation_request_message
                 .unwrap();
+            // The phone is told the user, not the device (upstream 7.2.2, #3113).
             assert_eq!(
-                request.placeholder_message_resend_request[0]
-                    .message_key
-                    .as_ref()
-                    .unwrap()
-                    .id
-                    .as_deref(),
-                Some("SCHEDULED")
+                request.placeholder_message_resend_request[0].message_key,
+                Some(proto::MessageKey {
+                    remote_jid: Some("200@s.whatsapp.net".into()),
+                    from_me: Some(false),
+                    id: Some("SCHEDULED".into()),
+                    participant: None,
+                })
             );
             delivered_tx.send(()).unwrap();
             let fresh = peer.read().await;

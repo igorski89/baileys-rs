@@ -209,9 +209,21 @@ impl Socket {
                 state.placeholders.del(&expiry_id).await;
             }
         });
+        // Upstream 7.2.2 (#3113): WhatsApp Web names the author by user, never by
+        // device, and leaves them out of our own messages.
+        let mut phone_key = key.clone();
+        for jid in [&mut phone_key.remote_jid, &mut phone_key.participant] {
+            *jid = jid
+                .as_deref()
+                .map(|jid| messages::incoming::clean_jid(Some(jid)))
+                .filter(|jid| !jid.is_empty());
+        }
+        if phone_key.from_me == Some(true) {
+            phone_key.participant = None;
+        }
         let request=proto::message::PeerDataOperationRequestMessage {
             peer_data_operation_request_type:Some(proto::message::PeerDataOperationRequestType::PlaceholderMessageResend as i32),
-            placeholder_message_resend_request:vec![proto::message::peer_data_operation_request_message::PlaceholderMessageResendRequest {message_key:Some(key.clone())}],..Default::default()
+            placeholder_message_resend_request:vec![proto::message::peer_data_operation_request_message::PlaceholderMessageResendRequest {message_key:Some(phone_key)}],..Default::default()
         };
         Ok(Some(
             Box::pin(self.send_peer_data_operation_message(request)).await?,
@@ -244,8 +256,20 @@ impl Socket {
     pub async fn send_retry_request(
         &self,
         node: &crate::binary::BinaryNode,
-        mut force_include_keys: bool,
+        force_include_keys: bool,
     ) -> Result<(), Error> {
+        self.send_retry_receipt(node, force_include_keys, None)
+            .await
+            .map(drop)
+    }
+    /// `send_retry_request` with the reason the message could not be decrypted.
+    /// `false` when the retry limit was reached and no receipt was sent.
+    pub(super) async fn send_retry_receipt(
+        &self,
+        node: &crate::binary::BinaryNode,
+        mut force_include_keys: bool,
+        reason: Option<crate::retry::Reason>,
+    ) -> Result<bool, Error> {
         let _serial = self.inner.retry_requests.serial.lock().await;
         let credentials = load_credentials(self.inner.store.clone()).await?;
         let envelope = messages::decode_node(
@@ -276,24 +300,22 @@ impl Socket {
         let composite = format!("{id}:{participant}");
         let requests = &self.inner.retry_requests;
         let count = if let Some(manager) = &self.inner.retry_manager {
+            // The stored count outlives the manager's, e.g. across a reconnect
+            // (upstream 7.2.2, #3107).
+            manager.restore_retry_count(id, requests.count(&composite).await)?;
             let (proceed, count) = manager.try_increment(id)?;
             if !proceed {
-                tracing::debug!(
-                    id,
-                    count,
-                    "reached retry limit with new retry manager, clearing"
-                );
+                tracing::debug!(id, count, "reached retry limit with new retry manager");
                 manager.mark_retry_failed(id)?;
-                return Ok(());
+                return Ok(false);
             }
             requests.set_count(&composite, count).await;
             count
         } else {
             let count = requests.increment(&composite).await;
             if count > self.inner.max_msg_retry_count {
-                tracing::debug!(retry_count = count, id, "reached retry limit, clearing");
-                requests.counts.del(&composite).await;
-                return Ok(());
+                tracing::debug!(retry_count = count, id, "reached retry limit");
+                return Ok(false);
             }
             count
         };
@@ -370,6 +392,7 @@ impl Socket {
                 node: node.clone(),
                 count,
                 include_keys: count > 1 || force_include_keys,
+                reason,
                 reply,
             })
             .await
@@ -382,6 +405,6 @@ impl Socket {
             retry_count = count,
             "sent retry receipt"
         );
-        Ok(())
+        Ok(true)
     }
 }

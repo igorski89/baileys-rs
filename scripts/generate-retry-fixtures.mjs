@@ -21,7 +21,7 @@ try {
   })
   await writeFile(join(temp,'retry.mjs'),stripTypeScriptTypes(source))
   const {MessageRetryManager}=await import(pathToFileURL(join(temp,'retry.mjs')))
-  const manager=new MessageRetryManager({debug(){},warn(){}},3)
+  const manager=new MessageRetryManager({debug(){},warn(){}},3,{maxMessages:512,ttlMs:300000}) // 7.0.2's recent-message cache; the 256 without a TTL of 7.2 is not ported
   const operations=[
     {op:'parse',values:[null,'',' ','wat','0','4','7foo',' +13tail','14','-1','-0','0x7','1.9','\uFEFF7','999999999999999999999999999','\u00857']},
     {op:'recreate',jid:'x',session:false},{op:'recreate',jid:'x',session:true},{op:'recreate',jid:'x',session:true,error:4},{op:'recreate',jid:'x',session:true,error:7},{op:'advance',ms:3600000},{op:'recreate',jid:'x',session:true},{op:'advance',ms:1},{op:'recreate',jid:'x',session:true},{op:'stats'},
@@ -37,7 +37,9 @@ try {
     {op:'clear'},{op:'clock',ms:0},{op:'recreate',jid:'zero',session:true},{op:'recreate',jid:'zero',session:true},
     {op:'add',to:'A\u0000B',id:'C',text:'first'},{op:'add',to:'A',id:'B\u0000C',text:'second'},{op:'get',to:'A\u0000B',id:'C'},{op:'success',id:'C'},{op:'get',to:'A',id:'B\u0000C'},
     {op:'base',address:'boundary',id:'key',key:[8]},{op:'advance',ms:800000},{op:'sameBase',address:'boundary',id:'key',key:[8]},{op:'advance',ms:100001},{op:'sameBase',address:'boundary',id:'key',key:[8]},
-    {op:'base',address:'normalBoundary',id:'key',key:[8]},{op:'advance',ms:800000},{op:'sameBase',address:'normalBoundary',id:'key',key:[8]},{op:'advance',ms:100001},{op:'sameBase',address:'normalBoundary',id:'key',key:[8]}
+    {op:'base',address:'normalBoundary',id:'key',key:[8]},{op:'advance',ms:800000},{op:'sameBase',address:'normalBoundary',id:'key',key:[8]},{op:'advance',ms:100001},{op:'sameBase',address:'normalBoundary',id:'key',key:[8]},
+    // 7.2.2: a failed retry keeps its counter until it expires, and a stored count is restored, never lowered
+    {op:'clear'},{op:'increment',id:'kept'},{op:'failed',id:'kept'},{op:'count',id:'kept'},{op:'restore',id:'kept',count:3},{op:'count',id:'kept'},{op:'exceeded',id:'kept'},{op:'restore',id:'kept',count:2},{op:'count',id:'kept'},{op:'failed',id:'kept'},{op:'advance',ms:900001},{op:'count',id:'kept'},{op:'restore',id:'unseen',count:0},{op:'count',id:'unseen'}
   ]
   const cases=[]
   for(const step of operations){let result=null
@@ -53,6 +55,7 @@ try {
       case 'count':result=manager.getRetryCount(step.id);break
       case 'exceeded':result=manager.hasExceededMaxRetries(step.id);break
       case 'success':manager.markRetrySuccess(step.id);break
+      case 'restore':manager.restoreRetryCount(step.id,step.count);break
       case 'failed':manager.markRetryFailed(step.id);break
       case 'base':manager.saveBaseKey(step.address,step.id,Uint8Array.from(step.key));break
       case 'sameBase':result=manager.hasSameBaseKey(step.address,step.id,Uint8Array.from(step.key));break

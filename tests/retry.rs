@@ -39,6 +39,7 @@ fn retry_manager_matches_original_cache_counters_recreation_and_base_keys() {
             "count" => result = json!(manager.get_retry_count(&text(step,"id")).unwrap()),
             "exceeded" => result = json!(manager.has_exceeded_max_retries(&text(step,"id")).unwrap()),
             "success" => manager.mark_retry_success(&text(step,"id")).unwrap(),
+            "restore" => manager.restore_retry_count(&text(step,"id"), step["count"].as_u64().unwrap()).unwrap(),
             "failed" => manager.mark_retry_failed(&text(step,"id")).unwrap(),
             "base" => manager.save_base_key(&text(step,"address"), &text(step,"id"), &bytes(step)).unwrap(),
             "sameBase" => result = json!(manager.has_same_base_key(&text(step,"address"), &text(step,"id"), &bytes(step)).unwrap()),

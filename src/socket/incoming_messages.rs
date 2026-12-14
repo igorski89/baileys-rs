@@ -175,19 +175,35 @@ impl Socket {
                 envelope.key_metadata.unavailable_type = Some(fanout.clone());
             }
             Plan::Retry => {
-                if !matches!(
-                    *self.inner.state.borrow(),
-                    super::ConnectionState::Closed { .. }
-                ) && let Err(error) =
-                    Box::pin(self.send_retry_request(node, node.child("enc").is_none())).await
-                {
-                    tracing::error!(?error, "Failed to send retry");
+                let closed = || {
+                    matches!(
+                        *self.inner.state.borrow(),
+                        super::ConnectionState::Closed { .. }
+                    )
+                };
+                let mut sent = false;
+                if !closed() {
+                    match Box::pin(self.send_retry_receipt(
+                        node,
+                        node.child("enc").is_none(),
+                        decrypted.retry_reason,
+                    ))
+                    .await
+                    {
+                        Ok(receipt) => sent = receipt,
+                        Err(error) => tracing::error!(?error, "Failed to send retry"),
+                    }
                 }
                 if !self.inner.retry_request_delay.is_zero() {
                     tokio::time::sleep(self.inner.retry_request_delay).await;
                 }
                 *acked = true;
-                self.send_message_ack(node, Some(500)).await?;
+                // The receipt already answers the stanza: WhatsApp Web sends
+                // nothing after it (upstream 7.2.2, #3113). Without one, a nack
+                // keeps the server from redelivering the message.
+                if !sent && !closed() {
+                    self.send_message_ack(node, Some(500)).await?;
+                }
             }
             Plan::Placeholder => {
                 let socket = self.clone();
