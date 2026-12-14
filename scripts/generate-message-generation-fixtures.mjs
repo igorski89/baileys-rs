@@ -35,6 +35,7 @@ try {
     const ctor = proto.Message[type] ?? proto[type]
     if (ctor && Object.hasOwn(ctor.prototype, 'contextInfo')) inputs.push({[field]:{contextInfo:{forwardingScore:3,isForwarded:false,mentionedJid:['old@lid'],expiration:77,remoteJid:'old@g.us'}}})
   }
+  inputs.push({pollCreationOptionImageMessage:{message:{imageMessage:{caption:'option'}}}}, {viewOnceMessage:{message:{imageMessage:{}}}})
   for (const input of inputs) {
     const m = obj(input)
     classifications.push({input:wire(m),type:h.getContentType(m) ?? null})

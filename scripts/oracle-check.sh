@@ -11,7 +11,8 @@
 # `node_modules`; generators otherwise use `.cache/fixture-tools`.
 #
 # Known differences that are not upstream changes are listed in known() below
-# and reported separately.
+# and reported separately. Against the tree of scripts/oracle-tree.sh, which has
+# the changes ported early, most of them go away.
 set -euo pipefail
 
 upstream=$(cd "${1:?usage: $0 <upstream-src-root> [work-dir]}" && pwd)
@@ -34,6 +35,8 @@ known() {
       echo "generated from a 7.0.2 tree with 7.2.2's functions (7.2.1 rows 10-12, 14, 15, 18 and 22, ported early); differs against older releases" ;;
     relay.json | relay-stanza.json)
       echo "generated from a 7.0.2 tree with 7.2.1's changes (rows 13, 19, 20 and 22, ported early); differs against older releases" ;;
+    media_content.json | media_field_clearing.json | media_metadata.json | media_preparation.json)
+      echo "generated from the tree of scripts/oracle-tree.sh (7.2.1 row 21, ported early); differs against older releases" ;;
     communities.json | group_effects.json | groups.json | newsletters.json | usync.json)
       echo "generated from a 7.0.2 tree with 7.2.1's changes (rows 16 and 17, ported early); differs against older releases" ;;
     app_state_notifications.json) echo "generated from 7.2.1 (row 4, ported early); differs against older releases" ;;

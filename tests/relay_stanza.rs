@@ -176,6 +176,13 @@ fn retry_payload_and_newsletter_bytes_match_original() {
             hex(case["wire"].as_str().unwrap())
         );
     }
+    // As upstream, a device whose JID does not parse is not ours.
+    let odd = [Device {
+        jid: "odd".into(),
+        ..serde_json::from_value(fixture["splits"][1]["devices"][0].clone()).unwrap()
+    }];
+    let recipients = relay::direct_recipients(&odd, "100:7@s.whatsapp.net", None).unwrap();
+    assert_eq!(recipients.other, ["odd"]);
     for case in fixture["splits"].as_array().unwrap() {
         let devices: Vec<Device> = serde_json::from_value(case["devices"].clone()).unwrap();
         let recipients =

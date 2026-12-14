@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Build the upstream tree that fixtures of early ports come from: 7.0.2, plus
+# the later changes this repository has taken (scripts/oracle/ported.patch), with
+# a codec generated from our own schema.
+#
+#   scripts/oracle-tree.sh <Baileys git checkout or bare clone> <new directory>
+#   node scripts/generate-<name>-fixtures.mjs <new directory>
+#
+# Needs the tags v7.0.2 and v7.2.2, and network access for protobufjs-cli.
+# When a port takes another upstream change, apply it to the tree, regenerate,
+# and refresh the patch: diff -ruN between v7.0.2's src (as a/) and the tree's
+# (as b/), without __tests__ and the two files copied from v7.2.2 below.
+# The change that 7.2.2 made to messages-media.ts for ranged downloads is not in
+# the patch, so media.json is not regenerated from this tree.
+set -euo pipefail
+git_dir=${1:?usage: $0 <Baileys git> <new directory>}
+out=${2:?usage: $0 <Baileys git> <new directory>}
+repo=$(cd "$(dirname "$0")/.." && pwd)
+[ ! -e "$out" ] || { echo "$out already exists" >&2; exit 1; }
+mkdir -p "$out"
+out=$(cd "$out" && pwd)
+
+git -C "$git_dir" archive v7.0.2 src WAProto | tar x -C "$out"
+(cd "$out/src" && patch -p1 -s --no-backup-if-mismatch <"$repo/scripts/oracle/ported.patch")
+new=packages/baileys/src
+git -C "$git_dir" show "v7.2.2:$new/Utils/audio-duration.ts" >"$out/src/Utils/audio-duration.ts"
+git -C "$git_dir" show "v7.2.2:$new/Utils/messages-media.ts" >"$out/src/Utils/messages-media-722.ts"
+for helper in audio mp4; do
+  git -C "$git_dir" show "v7.2.2:$new/__tests__/TestUtils/$helper.ts" >"$out/src/__tests__/TestUtils/$helper.ts"
+done
+
+cp "$repo/proto/WAProto.proto" "$out/WAProto/WAProto.proto"
+cd "$out/WAProto"
+npx --yes --package protobufjs@7.5.6 --package protobufjs-cli@1.1.3 -- \
+  pbjs -t static-module --no-beautify -w es6 --no-bundle --no-delimited --no-verify --no-comments \
+  -o index.js WAProto.proto
+node fix-imports.js
+echo "built $out"

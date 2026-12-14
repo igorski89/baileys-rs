@@ -103,7 +103,12 @@ include!("generation_fields.rs");
 
 /// Select the first content field in protobuf schema order, excluding sender-key distribution.
 pub fn content_type(message: Option<&proto::Message>) -> Option<&'static str> {
-    Field::first(message?, true).map(Field::name)
+    let mut message = message?;
+    // The image of a poll option reads as what it wraps (upstream 7.1.1).
+    if message.poll_creation_option_image_message.is_some() {
+        message = relay::normalize(Some(message))?;
+    }
+    Field::first(message, true).map(Field::name)
 }
 
 /// The file extension upstream derives for a media message: the MIME subtype, or `.jpeg`

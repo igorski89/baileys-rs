@@ -299,7 +299,7 @@
     },
     {
       "input": "d20500",
-      "type": "pollCreationOptionImageMessage"
+      "type": null
     },
     {
       "input": "da0500",
@@ -384,6 +384,110 @@
     {
       "input": "9a0700",
       "type": "pollResultSnapshotMessageV3"
+    },
+    {
+      "input": "ba0700",
+      "type": "pollCreationMessageV6"
+    },
+    {
+      "input": "a20700",
+      "type": "newsletterAdminProfileMessage"
+    },
+    {
+      "input": "b20700",
+      "type": "spoilerMessage"
+    },
+    {
+      "input": "c20700",
+      "type": "conditionalRevealMessage"
+    },
+    {
+      "input": "ca0700",
+      "type": "pollAddOptionMessage"
+    },
+    {
+      "input": "d20700",
+      "type": "eventInviteMessage"
+    },
+    {
+      "input": "da0700",
+      "type": null
+    },
+    {
+      "input": "e20700",
+      "type": "paymentReminderMessage"
+    },
+    {
+      "input": "ea0700",
+      "type": "splitPaymentMessage"
+    },
+    {
+      "input": "f20700",
+      "type": "newsletterAdminProfileStatusMessage"
+    },
+    {
+      "input": "fa0700",
+      "type": "rootSecretDistributeMessage"
+    },
+    {
+      "input": "820800",
+      "type": "splitPaymentUpdateMessage"
+    },
+    {
+      "input": "8a0800",
+      "type": "musicMessage"
+    },
+    {
+      "input": "920800",
+      "type": null
+    },
+    {
+      "input": "9a0800",
+      "type": "botPlatformRegistrationSuccessMessage"
+    },
+    {
+      "input": "a20800",
+      "type": "newsletterScheduledMessage"
+    },
+    {
+      "input": "aa0800",
+      "type": "acp2SettingMessage"
+    },
+    {
+      "input": "b20800",
+      "type": "audioStickerMessage"
+    },
+    {
+      "input": "ba0800",
+      "type": "instantImageMessage"
+    },
+    {
+      "input": "c20800",
+      "type": "requestLocationMessage"
+    },
+    {
+      "input": "ca0800",
+      "type": "botGroupParticipantMessage"
+    },
+    {
+      "input": "d20800",
+      "type": "requestLocationUpdateMessage"
+    },
+    {
+      "input": "da0800",
+      "type": "vpcRequestMessage"
+    },
+    {
+      "input": "e20800",
+      "type": "instantVideoMessage"
+    },
+    {
+      "input": "ea0800",
+      "type": "paymentDetailsMessage"
+    },
+    {
+      "input": "f20800",
+      "type": "audioStickerPackMessage"
     },
     {
       "input": "1200321b0a0568656c6c6f8a01110a036f6c647a076f6c64406c6964c80146",
@@ -544,6 +648,46 @@
     {
       "input": "9a071e1a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
       "type": "pollResultSnapshotMessageV3"
+    },
+    {
+      "input": "ba071e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "type": "pollCreationMessageV6"
+    },
+    {
+      "input": "d2071e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "type": "eventInviteMessage"
+    },
+    {
+      "input": "ea071f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "type": "splitPaymentMessage"
+    },
+    {
+      "input": "8a081e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "type": "musicMessage"
+    },
+    {
+      "input": "ba081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "type": "instantImageMessage"
+    },
+    {
+      "input": "c2081e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "type": "requestLocationMessage"
+    },
+    {
+      "input": "e2081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "type": "instantVideoMessage"
+    },
+    {
+      "input": "ea081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "type": "paymentDetailsMessage"
+    },
+    {
+      "input": "d2050c0a0a1a081a066f7074696f6e",
+      "type": "imageMessage"
+    },
+    {
+      "input": "aa02040a021a00",
+      "type": "viewOnceMessage"
     }
   ],
   "forwards": [
@@ -2468,6 +2612,526 @@
       "output": "9a07081a06a80101b00101"
     },
     {
+      "input": "0a0210001203ba0700",
+      "force": false,
+      "output": "ba07082a06a80101b00101"
+    },
+    {
+      "input": "0a0210001203ba0700",
+      "force": true,
+      "output": "ba07082a06a80101b00101"
+    },
+    {
+      "input": "0a0210011203ba0700",
+      "force": false,
+      "output": "ba07022a00"
+    },
+    {
+      "input": "0a0210011203ba0700",
+      "force": true,
+      "output": "ba07082a06a80101b00101"
+    },
+    {
+      "input": "0a0210001203a20700",
+      "force": false,
+      "output": "a20700"
+    },
+    {
+      "input": "0a0210001203a20700",
+      "force": true,
+      "output": "a20700"
+    },
+    {
+      "input": "0a0210011203a20700",
+      "force": false,
+      "output": "a20700"
+    },
+    {
+      "input": "0a0210011203a20700",
+      "force": true,
+      "output": "a20700"
+    },
+    {
+      "input": "0a0210001203b20700",
+      "force": false,
+      "output": "b20700"
+    },
+    {
+      "input": "0a0210001203b20700",
+      "force": true,
+      "output": "b20700"
+    },
+    {
+      "input": "0a0210011203b20700",
+      "force": false,
+      "output": "b20700"
+    },
+    {
+      "input": "0a0210011203b20700",
+      "force": true,
+      "output": "b20700"
+    },
+    {
+      "input": "0a0210001203c20700",
+      "force": false,
+      "output": "c20700"
+    },
+    {
+      "input": "0a0210001203c20700",
+      "force": true,
+      "output": "c20700"
+    },
+    {
+      "input": "0a0210011203c20700",
+      "force": false,
+      "output": "c20700"
+    },
+    {
+      "input": "0a0210011203c20700",
+      "force": true,
+      "output": "c20700"
+    },
+    {
+      "input": "0a0210001203ca0700",
+      "force": false,
+      "output": "ca0700"
+    },
+    {
+      "input": "0a0210001203ca0700",
+      "force": true,
+      "output": "ca0700"
+    },
+    {
+      "input": "0a0210011203ca0700",
+      "force": false,
+      "output": "ca0700"
+    },
+    {
+      "input": "0a0210011203ca0700",
+      "force": true,
+      "output": "ca0700"
+    },
+    {
+      "input": "0a0210001203d20700",
+      "force": false,
+      "output": "d207080a06a80101b00101"
+    },
+    {
+      "input": "0a0210001203d20700",
+      "force": true,
+      "output": "d207080a06a80101b00101"
+    },
+    {
+      "input": "0a0210011203d20700",
+      "force": false,
+      "output": "d207020a00"
+    },
+    {
+      "input": "0a0210011203d20700",
+      "force": true,
+      "output": "d207080a06a80101b00101"
+    },
+    {
+      "input": "0a0210001203da0700",
+      "force": false,
+      "output": "da0700"
+    },
+    {
+      "input": "0a0210001203da0700",
+      "force": true,
+      "output": "da0700"
+    },
+    {
+      "input": "0a0210011203da0700",
+      "force": false,
+      "output": "da0700"
+    },
+    {
+      "input": "0a0210011203da0700",
+      "force": true,
+      "output": "da0700"
+    },
+    {
+      "input": "0a0210001203e20700",
+      "force": false,
+      "output": "e20700"
+    },
+    {
+      "input": "0a0210001203e20700",
+      "force": true,
+      "output": "e20700"
+    },
+    {
+      "input": "0a0210011203e20700",
+      "force": false,
+      "output": "e20700"
+    },
+    {
+      "input": "0a0210011203e20700",
+      "force": true,
+      "output": "e20700"
+    },
+    {
+      "input": "0a0210001203ea0700",
+      "force": false,
+      "output": "ea07098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210001203ea0700",
+      "force": true,
+      "output": "ea07098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210011203ea0700",
+      "force": false,
+      "output": "ea07038a0100"
+    },
+    {
+      "input": "0a0210011203ea0700",
+      "force": true,
+      "output": "ea07098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210001203f20700",
+      "force": false,
+      "output": "f20700"
+    },
+    {
+      "input": "0a0210001203f20700",
+      "force": true,
+      "output": "f20700"
+    },
+    {
+      "input": "0a0210011203f20700",
+      "force": false,
+      "output": "f20700"
+    },
+    {
+      "input": "0a0210011203f20700",
+      "force": true,
+      "output": "f20700"
+    },
+    {
+      "input": "0a0210001203fa0700",
+      "force": false,
+      "output": "fa0700"
+    },
+    {
+      "input": "0a0210001203fa0700",
+      "force": true,
+      "output": "fa0700"
+    },
+    {
+      "input": "0a0210011203fa0700",
+      "force": false,
+      "output": "fa0700"
+    },
+    {
+      "input": "0a0210011203fa0700",
+      "force": true,
+      "output": "fa0700"
+    },
+    {
+      "input": "0a0210001203820800",
+      "force": false,
+      "output": "820800"
+    },
+    {
+      "input": "0a0210001203820800",
+      "force": true,
+      "output": "820800"
+    },
+    {
+      "input": "0a0210011203820800",
+      "force": false,
+      "output": "820800"
+    },
+    {
+      "input": "0a0210011203820800",
+      "force": true,
+      "output": "820800"
+    },
+    {
+      "input": "0a02100012038a0800",
+      "force": false,
+      "output": "8a08082a06a80101b00101"
+    },
+    {
+      "input": "0a02100012038a0800",
+      "force": true,
+      "output": "8a08082a06a80101b00101"
+    },
+    {
+      "input": "0a02100112038a0800",
+      "force": false,
+      "output": "8a08022a00"
+    },
+    {
+      "input": "0a02100112038a0800",
+      "force": true,
+      "output": "8a08082a06a80101b00101"
+    },
+    {
+      "input": "0a0210001203920800",
+      "force": false,
+      "output": "920800"
+    },
+    {
+      "input": "0a0210001203920800",
+      "force": true,
+      "output": "920800"
+    },
+    {
+      "input": "0a0210011203920800",
+      "force": false,
+      "output": "920800"
+    },
+    {
+      "input": "0a0210011203920800",
+      "force": true,
+      "output": "920800"
+    },
+    {
+      "input": "0a02100012039a0800",
+      "force": false,
+      "output": "9a0800"
+    },
+    {
+      "input": "0a02100012039a0800",
+      "force": true,
+      "output": "9a0800"
+    },
+    {
+      "input": "0a02100112039a0800",
+      "force": false,
+      "output": "9a0800"
+    },
+    {
+      "input": "0a02100112039a0800",
+      "force": true,
+      "output": "9a0800"
+    },
+    {
+      "input": "0a0210001203a20800",
+      "force": false,
+      "output": "a20800"
+    },
+    {
+      "input": "0a0210001203a20800",
+      "force": true,
+      "output": "a20800"
+    },
+    {
+      "input": "0a0210011203a20800",
+      "force": false,
+      "output": "a20800"
+    },
+    {
+      "input": "0a0210011203a20800",
+      "force": true,
+      "output": "a20800"
+    },
+    {
+      "input": "0a0210001203aa0800",
+      "force": false,
+      "output": "aa0800"
+    },
+    {
+      "input": "0a0210001203aa0800",
+      "force": true,
+      "output": "aa0800"
+    },
+    {
+      "input": "0a0210011203aa0800",
+      "force": false,
+      "output": "aa0800"
+    },
+    {
+      "input": "0a0210011203aa0800",
+      "force": true,
+      "output": "aa0800"
+    },
+    {
+      "input": "0a0210001203b20800",
+      "force": false,
+      "error": "Cannot read properties of null (reading 'conversation')"
+    },
+    {
+      "input": "0a0210001203b20800",
+      "force": true,
+      "error": "Cannot read properties of null (reading 'conversation')"
+    },
+    {
+      "input": "0a0210011203b20800",
+      "force": false,
+      "error": "Cannot read properties of null (reading 'conversation')"
+    },
+    {
+      "input": "0a0210011203b20800",
+      "force": true,
+      "error": "Cannot read properties of null (reading 'conversation')"
+    },
+    {
+      "input": "0a0210001203ba0800",
+      "force": false,
+      "output": "ba08098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210001203ba0800",
+      "force": true,
+      "output": "ba08098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210011203ba0800",
+      "force": false,
+      "output": "ba08038a0100"
+    },
+    {
+      "input": "0a0210011203ba0800",
+      "force": true,
+      "output": "ba08098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210001203c20800",
+      "force": false,
+      "output": "c208080a06a80101b00101"
+    },
+    {
+      "input": "0a0210001203c20800",
+      "force": true,
+      "output": "c208080a06a80101b00101"
+    },
+    {
+      "input": "0a0210011203c20800",
+      "force": false,
+      "output": "c208020a00"
+    },
+    {
+      "input": "0a0210011203c20800",
+      "force": true,
+      "output": "c208080a06a80101b00101"
+    },
+    {
+      "input": "0a0210001203ca0800",
+      "force": false,
+      "output": "ca0800"
+    },
+    {
+      "input": "0a0210001203ca0800",
+      "force": true,
+      "output": "ca0800"
+    },
+    {
+      "input": "0a0210011203ca0800",
+      "force": false,
+      "output": "ca0800"
+    },
+    {
+      "input": "0a0210011203ca0800",
+      "force": true,
+      "output": "ca0800"
+    },
+    {
+      "input": "0a0210001203d20800",
+      "force": false,
+      "output": "d20800"
+    },
+    {
+      "input": "0a0210001203d20800",
+      "force": true,
+      "output": "d20800"
+    },
+    {
+      "input": "0a0210011203d20800",
+      "force": false,
+      "output": "d20800"
+    },
+    {
+      "input": "0a0210011203d20800",
+      "force": true,
+      "output": "d20800"
+    },
+    {
+      "input": "0a0210001203da0800",
+      "force": false,
+      "output": "da0800"
+    },
+    {
+      "input": "0a0210001203da0800",
+      "force": true,
+      "output": "da0800"
+    },
+    {
+      "input": "0a0210011203da0800",
+      "force": false,
+      "output": "da0800"
+    },
+    {
+      "input": "0a0210011203da0800",
+      "force": true,
+      "output": "da0800"
+    },
+    {
+      "input": "0a0210001203e20800",
+      "force": false,
+      "output": "e208098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210001203e20800",
+      "force": true,
+      "output": "e208098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210011203e20800",
+      "force": false,
+      "output": "e208038a0100"
+    },
+    {
+      "input": "0a0210011203e20800",
+      "force": true,
+      "output": "e208098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210001203ea0800",
+      "force": false,
+      "output": "ea08098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210001203ea0800",
+      "force": true,
+      "output": "ea08098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210011203ea0800",
+      "force": false,
+      "output": "ea08038a0100"
+    },
+    {
+      "input": "0a0210011203ea0800",
+      "force": true,
+      "output": "ea08098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210001203f20800",
+      "force": false,
+      "output": "f20800"
+    },
+    {
+      "input": "0a0210001203f20800",
+      "force": true,
+      "output": "f20800"
+    },
+    {
+      "input": "0a0210011203f20800",
+      "force": false,
+      "output": "f20800"
+    },
+    {
+      "input": "0a0210011203f20800",
+      "force": true,
+      "output": "f20800"
+    },
+    {
       "input": "0a021000121f1200321b0a0568656c6c6f8a01110a036f6c647a076f6c64406c6964c80146",
       "force": false,
       "output": "1200321b0a0568656c6c6f8a01110a036f6c647a076f6c64406c6964c80146"
@@ -3266,6 +3930,206 @@
       "input": "0a02100112219a071e1a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
       "force": true,
       "output": "9a07081a06a80104b00101"
+    },
+    {
+      "input": "0a0210001221ba071e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "ba07082a06a80104b00101"
+    },
+    {
+      "input": "0a0210001221ba071e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "ba07082a06a80104b00101"
+    },
+    {
+      "input": "0a0210011221ba071e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "ba07082a06a80103b00101"
+    },
+    {
+      "input": "0a0210011221ba071e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "ba07082a06a80104b00101"
+    },
+    {
+      "input": "0a0210001221d2071e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "d207080a06a80104b00101"
+    },
+    {
+      "input": "0a0210001221d2071e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "d207080a06a80104b00101"
+    },
+    {
+      "input": "0a0210011221d2071e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "d207080a06a80103b00101"
+    },
+    {
+      "input": "0a0210011221d2071e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "d207080a06a80104b00101"
+    },
+    {
+      "input": "0a0210001222ea071f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "ea07098a0106a80104b00101"
+    },
+    {
+      "input": "0a0210001222ea071f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "ea07098a0106a80104b00101"
+    },
+    {
+      "input": "0a0210011222ea071f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "ea07098a0106a80103b00101"
+    },
+    {
+      "input": "0a0210011222ea071f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "ea07098a0106a80104b00101"
+    },
+    {
+      "input": "0a02100012218a081e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "8a08082a06a80104b00101"
+    },
+    {
+      "input": "0a02100012218a081e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "8a08082a06a80104b00101"
+    },
+    {
+      "input": "0a02100112218a081e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "8a08082a06a80103b00101"
+    },
+    {
+      "input": "0a02100112218a081e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "8a08082a06a80104b00101"
+    },
+    {
+      "input": "0a0210001222ba081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "ba08098a0106a80104b00101"
+    },
+    {
+      "input": "0a0210001222ba081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "ba08098a0106a80104b00101"
+    },
+    {
+      "input": "0a0210011222ba081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "ba08098a0106a80103b00101"
+    },
+    {
+      "input": "0a0210011222ba081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "ba08098a0106a80104b00101"
+    },
+    {
+      "input": "0a0210001221c2081e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "c208080a06a80104b00101"
+    },
+    {
+      "input": "0a0210001221c2081e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "c208080a06a80104b00101"
+    },
+    {
+      "input": "0a0210011221c2081e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "c208080a06a80103b00101"
+    },
+    {
+      "input": "0a0210011221c2081e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "c208080a06a80104b00101"
+    },
+    {
+      "input": "0a0210001222e2081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "e208098a0106a80104b00101"
+    },
+    {
+      "input": "0a0210001222e2081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "e208098a0106a80104b00101"
+    },
+    {
+      "input": "0a0210011222e2081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "e208098a0106a80103b00101"
+    },
+    {
+      "input": "0a0210011222e2081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "e208098a0106a80104b00101"
+    },
+    {
+      "input": "0a0210001222ea081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "ea08098a0106a80104b00101"
+    },
+    {
+      "input": "0a0210001222ea081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "ea08098a0106a80104b00101"
+    },
+    {
+      "input": "0a0210011222ea081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": false,
+      "output": "ea08098a0106a80103b00101"
+    },
+    {
+      "input": "0a0210011222ea081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "force": true,
+      "output": "ea08098a0106a80104b00101"
+    },
+    {
+      "input": "0a021000120fd2050c0a0a1a081a066f7074696f6e",
+      "force": false,
+      "output": "1a111a066f7074696f6e8a0106a80101b00101"
+    },
+    {
+      "input": "0a021000120fd2050c0a0a1a081a066f7074696f6e",
+      "force": true,
+      "output": "1a111a066f7074696f6e8a0106a80101b00101"
+    },
+    {
+      "input": "0a021001120fd2050c0a0a1a081a066f7074696f6e",
+      "force": false,
+      "output": "1a0b1a066f7074696f6e8a0100"
+    },
+    {
+      "input": "0a021001120fd2050c0a0a1a081a066f7074696f6e",
+      "force": true,
+      "output": "1a111a066f7074696f6e8a0106a80101b00101"
+    },
+    {
+      "input": "0a0210001207aa02040a021a00",
+      "force": false,
+      "output": "1a098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210001207aa02040a021a00",
+      "force": true,
+      "output": "1a098a0106a80101b00101"
+    },
+    {
+      "input": "0a0210011207aa02040a021a00",
+      "force": false,
+      "output": "1a038a0100"
+    },
+    {
+      "input": "0a0210011207aa02040a021a00",
+      "force": true,
+      "output": "1a098a0106a80101b00101"
     },
     {
       "input": "0a00",
@@ -5579,6 +6443,630 @@
       "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123d9a073a1a380a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e7573c801901c1880e2cfaa062001"
     },
     {
+      "input": "ba0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ba07001880e2cfaa062001"
+    },
+    {
+      "input": "ba0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441239ba07362a340a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75731880e2cfaa062001"
+    },
+    {
+      "input": "ba0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441209ba07062a04c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ba0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123dba073a2a380a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e7573c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "a20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a207001880e2cfaa062001"
+    },
+    {
+      "input": "a20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a207001880e2cfaa062001"
+    },
+    {
+      "input": "a20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a207001880e2cfaa062001"
+    },
+    {
+      "input": "a20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a207001880e2cfaa062001"
+    },
+    {
+      "input": "b20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203b207001880e2cfaa062001"
+    },
+    {
+      "input": "b20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203b207001880e2cfaa062001"
+    },
+    {
+      "input": "b20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203b207001880e2cfaa062001"
+    },
+    {
+      "input": "b20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203b207001880e2cfaa062001"
+    },
+    {
+      "input": "c20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203c207001880e2cfaa062001"
+    },
+    {
+      "input": "c20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203c207001880e2cfaa062001"
+    },
+    {
+      "input": "c20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203c207001880e2cfaa062001"
+    },
+    {
+      "input": "c20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203c207001880e2cfaa062001"
+    },
+    {
+      "input": "ca0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ca07001880e2cfaa062001"
+    },
+    {
+      "input": "ca0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ca07001880e2cfaa062001"
+    },
+    {
+      "input": "ca0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ca07001880e2cfaa062001"
+    },
+    {
+      "input": "ca0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ca07001880e2cfaa062001"
+    },
+    {
+      "input": "d20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203d207001880e2cfaa062001"
+    },
+    {
+      "input": "d20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441239d207360a340a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75731880e2cfaa062001"
+    },
+    {
+      "input": "d20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441209d207060a04c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "d20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123dd2073a0a380a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e7573c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "da0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203da07001880e2cfaa062001"
+    },
+    {
+      "input": "da0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "error": "Cannot use 'in' operator to search for 'contextInfo' in undefined"
+    },
+    {
+      "input": "da0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "error": "Cannot read properties of undefined (reading 'contextInfo')"
+    },
+    {
+      "input": "da0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "error": "Cannot use 'in' operator to search for 'contextInfo' in undefined"
+    },
+    {
+      "input": "e20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203e207001880e2cfaa062001"
+    },
+    {
+      "input": "e20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203e207001880e2cfaa062001"
+    },
+    {
+      "input": "e20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203e207001880e2cfaa062001"
+    },
+    {
+      "input": "e20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203e207001880e2cfaa062001"
+    },
+    {
+      "input": "ea0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ea07001880e2cfaa062001"
+    },
+    {
+      "input": "ea0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123aea07378a01340a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75731880e2cfaa062001"
+    },
+    {
+      "input": "ea0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544120aea07078a0104c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ea0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123eea073b8a01380a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e7573c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "f20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f207001880e2cfaa062001"
+    },
+    {
+      "input": "f20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f207001880e2cfaa062001"
+    },
+    {
+      "input": "f20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f207001880e2cfaa062001"
+    },
+    {
+      "input": "f20700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f207001880e2cfaa062001"
+    },
+    {
+      "input": "fa0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203fa07001880e2cfaa062001"
+    },
+    {
+      "input": "fa0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203fa07001880e2cfaa062001"
+    },
+    {
+      "input": "fa0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203fa07001880e2cfaa062001"
+    },
+    {
+      "input": "fa0700",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203fa07001880e2cfaa062001"
+    },
+    {
+      "input": "820800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412038208001880e2cfaa062001"
+    },
+    {
+      "input": "820800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412038208001880e2cfaa062001"
+    },
+    {
+      "input": "820800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412038208001880e2cfaa062001"
+    },
+    {
+      "input": "820800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412038208001880e2cfaa062001"
+    },
+    {
+      "input": "8a0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412038a08001880e2cfaa062001"
+    },
+    {
+      "input": "8a0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412398a08362a340a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75731880e2cfaa062001"
+    },
+    {
+      "input": "8a0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412098a08062a04c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "8a0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123d8a083a2a380a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e7573c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "920800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412039208001880e2cfaa062001"
+    },
+    {
+      "input": "920800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "error": "Cannot use 'in' operator to search for 'contextInfo' in undefined"
+    },
+    {
+      "input": "920800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "error": "Cannot read properties of undefined (reading 'contextInfo')"
+    },
+    {
+      "input": "920800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "error": "Cannot use 'in' operator to search for 'contextInfo' in undefined"
+    },
+    {
+      "input": "9a0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412039a08001880e2cfaa062001"
+    },
+    {
+      "input": "9a0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412039a08001880e2cfaa062001"
+    },
+    {
+      "input": "9a0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412039a08001880e2cfaa062001"
+    },
+    {
+      "input": "9a0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412039a08001880e2cfaa062001"
+    },
+    {
+      "input": "a20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a208001880e2cfaa062001"
+    },
+    {
+      "input": "a20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a208001880e2cfaa062001"
+    },
+    {
+      "input": "a20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a208001880e2cfaa062001"
+    },
+    {
+      "input": "a20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a208001880e2cfaa062001"
+    },
+    {
+      "input": "aa0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203aa08001880e2cfaa062001"
+    },
+    {
+      "input": "aa0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203aa08001880e2cfaa062001"
+    },
+    {
+      "input": "aa0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203aa08001880e2cfaa062001"
+    },
+    {
+      "input": "aa0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203aa08001880e2cfaa062001"
+    },
+    {
+      "input": "b20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203b208001880e2cfaa062001"
+    },
+    {
+      "input": "b20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "error": "Cannot read properties of null (reading 'undefined')"
+    },
+    {
+      "input": "b20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "error": "Cannot read properties of null (reading 'undefined')"
+    },
+    {
+      "input": "b20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "error": "Cannot read properties of null (reading 'undefined')"
+    },
+    {
+      "input": "ba0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ba08001880e2cfaa062001"
+    },
+    {
+      "input": "ba0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123aba08378a01340a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75731880e2cfaa062001"
+    },
+    {
+      "input": "ba0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544120aba08078a0104c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ba0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123eba083b8a01380a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e7573c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "c20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203c208001880e2cfaa062001"
+    },
+    {
+      "input": "c20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441239c208360a340a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75731880e2cfaa062001"
+    },
+    {
+      "input": "c20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441209c208060a04c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "c20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123dc2083a0a380a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e7573c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ca0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ca08001880e2cfaa062001"
+    },
+    {
+      "input": "ca0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ca08001880e2cfaa062001"
+    },
+    {
+      "input": "ca0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ca08001880e2cfaa062001"
+    },
+    {
+      "input": "ca0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ca08001880e2cfaa062001"
+    },
+    {
+      "input": "d20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203d208001880e2cfaa062001"
+    },
+    {
+      "input": "d20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203d208001880e2cfaa062001"
+    },
+    {
+      "input": "d20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203d208001880e2cfaa062001"
+    },
+    {
+      "input": "d20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203d208001880e2cfaa062001"
+    },
+    {
+      "input": "da0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203da08001880e2cfaa062001"
+    },
+    {
+      "input": "da0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203da08001880e2cfaa062001"
+    },
+    {
+      "input": "da0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203da08001880e2cfaa062001"
+    },
+    {
+      "input": "da0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203da08001880e2cfaa062001"
+    },
+    {
+      "input": "e20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203e208001880e2cfaa062001"
+    },
+    {
+      "input": "e20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123ae208378a01340a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75731880e2cfaa062001"
+    },
+    {
+      "input": "e20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544120ae208078a0104c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "e20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123ee2083b8a01380a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e7573c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ea0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ea08001880e2cfaa062001"
+    },
+    {
+      "input": "ea0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123aea08378a01340a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75731880e2cfaa062001"
+    },
+    {
+      "input": "ea0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544120aea08078a0104c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ea0800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123eea083b8a01380a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e7573c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "f20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f208001880e2cfaa062001"
+    },
+    {
+      "input": "f20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f208001880e2cfaa062001"
+    },
+    {
+      "input": "f20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f208001880e2cfaa062001"
+    },
+    {
+      "input": "f20800",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f208001880e2cfaa062001"
+    },
+    {
       "input": "1200321b0a0568656c6c6f8a01110a036f6c647a076f6c64406c6964c80146",
       "jid": "200@s.whatsapp.net",
       "mode": "plain",
@@ -6537,6 +8025,246 @@
       "jid": "200@s.whatsapp.net",
       "mode": "both",
       "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124c9a07491a470a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ba071e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441221ba071e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "ba071e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124bba07482a460a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "ba071e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441222ba071f2a1d22086f6c6440672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ba071e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124cba07492a470a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "d2071e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441221d2071e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "d2071e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124bd207480a460a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "d2071e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441222d2071f0a1d22086f6c6440672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "d2071e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124cd207490a470a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ea071f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441222ea071f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "ea071f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124cea07498a01460a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "ea071f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441223ea07208a011d22086f6c6440672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ea071f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124dea074a8a01470a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "8a081e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412218a081e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "8a081e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124b8a08482a460a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "8a081e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412228a081f2a1d22086f6c6440672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "8a081e2a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124c8a08492a470a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ba081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441222ba081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "ba081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124cba08498a01460a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "ba081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441223ba08208a011d22086f6c6440672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ba081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124dba084a8a01470a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "c2081e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441221c2081e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "c2081e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124bc208480a460a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "c2081e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441222c2081f0a1d22086f6c6440672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "c2081e0a1c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124cc208490a470a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "e2081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441222e2081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "e2081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124ce208498a01460a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "e2081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441223e208208a011d22086f6c6440672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "e2081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124de2084a8a01470a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ea081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441222ea081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "ea081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124cea08498a01460a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c8014d1880e2cfaa062001"
+    },
+    {
+      "input": "ea081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441223ea08208a011d22086f6c6440672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "ea081f8a011c22086f6c6440672e75737a076f6c64406c6964a80103b00100c8014d",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124dea084a8a01470a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75737a076f6c64406c6964a80103b00100c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "d2050c0a0a1a081a066f7074696f6e",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544120fd2050c0a0a1a081a066f7074696f6e1880e2cfaa062001"
+    },
+    {
+      "input": "d2050c0a0a1a081a066f7074696f6e",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441246d205430a411a3f1a066f7074696f6e8a01340a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75731880e2cfaa062001"
+    },
+    {
+      "input": "d2050c0a0a1a081a066f7074696f6e",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441216d205130a111a0f1a066f7074696f6e8a0104c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "d2050c0a0a1a081a066f7074696f6e",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544124ad205470a451a431a066f7074696f6e8a01380a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e7573c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "aa02040a021a00",
+      "jid": "200@s.whatsapp.net",
+      "mode": "plain",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441207aa02040a021a001880e2cfaa062001"
+    },
+    {
+      "input": "aa02040a021a00",
+      "jid": "200@s.whatsapp.net",
+      "mode": "quote",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544123eaa023b0a391a378a01340a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e75731880e2cfaa062001"
+    },
+    {
+      "input": "aa02040a021a00",
+      "jid": "200@s.whatsapp.net",
+      "mode": "ephemeral",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e455241544544120eaa020b0a091a078a0104c801901c1880e2cfaa062001"
+    },
+    {
+      "input": "aa02040a021a00",
+      "jid": "200@s.whatsapp.net",
+      "mode": "both",
+      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441242aa023f0a3d1a3b8a01380a0551554f5445121233303040732e77686174736170702e6e65741a0b1a091a0764697363617264220a6f7468657240672e7573c801901c1880e2cfaa062001"
     },
     {
       "input": "c202160a141a121a10657068656d6572616c4d657373616765",

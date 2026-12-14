@@ -90,6 +90,7 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 - No test fetches a real page over TLS.
 
 ### Newsletters and MEX
+- Channel images and videos do not ask the server for thumbnails (upstream 7.2.1, #3069). That needs the channel upload paths of 7.1.1, which are not ported. Their local thumbnails, duration and waveform are sent.
 - The reach-out timelock state is its own event (`ReachoutTimelockUpdated`), not part of the connection event.
 - Newsletter metadata and untyped MEX results are returned as JSON values.
 - `newsletter_update_picture` is tested against a mock server (request shape, 640×640 JPEG); it cannot be replayed byte for byte because the JPEG encoder differs from sharp's.
@@ -101,6 +102,7 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 - A catalog add or edit result without a product is a typed error.
 
 ### Groups and communities
+- Community functions return `groups::Metadata`, as upstream. For a `<community>` node without an addressing mode it says `pn`, where upstream leaves the field out; the server answers with `<group>` nodes, so this is not expected to occur.
 - V4 invite: the account embedded in the stub message is serialized in the native field order.
 - V4 invite: an invite without an expiration is a typed error raised before the request.
 

@@ -97,11 +97,22 @@ fn long_and_hostile_files_are_bounded() {
     let seconds = audio_duration(&mut Cursor::new(file)).unwrap().unwrap();
     assert!((seconds - frames as f64 * 1024.0 / 44100.0).abs() < 1e-3);
 
-    let tiny = b"\0\0\0\x08free".repeat(200_000);
-    let mut file = b"\0\0\0\x08ftyp".to_vec();
-    file.extend(u32::try_from(8 + tiny.len()).unwrap().to_be_bytes());
-    file.extend(b"moov");
-    file.extend(tiny);
-    assert_eq!(audio_duration(&mut Cursor::new(&file)).unwrap(), None);
-    assert_eq!(video_metadata(&mut Cursor::new(&file)).unwrap(), None);
+    // A movie header of 5 seconds behind many empty boxes.
+    let with_tiny_boxes = |count| {
+        let mut header = [0; 108];
+        header[..8].copy_from_slice(b"\0\0\0\x6cmvhd");
+        header[20..24].copy_from_slice(&1000u32.to_be_bytes());
+        header[24..28].copy_from_slice(&5000u32.to_be_bytes());
+        let mut movie = b"\0\0\0\x08free".repeat(count);
+        movie.extend(header);
+        let mut file = b"\0\0\0\x08ftyp".to_vec();
+        file.extend(u32::try_from(8 + movie.len()).unwrap().to_be_bytes());
+        file.extend(b"moov");
+        file.extend(movie);
+        Cursor::new(file)
+    };
+    assert_eq!(audio_duration(&mut with_tiny_boxes(10)).unwrap(), Some(5.0));
+    assert!(video_metadata(&mut with_tiny_boxes(10)).unwrap().is_some());
+    assert_eq!(audio_duration(&mut with_tiny_boxes(100_000)).unwrap(), None);
+    assert_eq!(video_metadata(&mut with_tiny_boxes(100_000)).unwrap(), None);
 }

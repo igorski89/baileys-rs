@@ -155,8 +155,11 @@ pub fn direct_recipients(
         if device.jid == me || me_lid == Some(device.jid.as_str()) {
             continue;
         }
-        let jid = Jid::parse(&device.jid).ok_or(Error::Recipient)?;
-        if is_own_device(&jid, me, me_lid)? {
+        let own = match Jid::parse(&device.jid) {
+            Some(jid) => is_own_device(&jid, me, me_lid)?,
+            None => false,
+        };
+        if own {
             result.own.push(device.jid.clone());
         } else {
             result.other.push(device.jid.clone());
