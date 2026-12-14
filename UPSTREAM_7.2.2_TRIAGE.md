@@ -1,0 +1,43 @@
+# Upstream 7.2.2 triage
+
+Written 2026-12-14 from the diff `v7.2.1..v7.2.2`, upstream's release notes (`docs/release-notes/v7-2-2.mdx`), the security advisories and this repo at `cc8abb8`. Same classes and markers as `UPSTREAM_7.2.1_TRIAGE.md`: **[code]** = read in baileys-rs, **[upstream]** = from upstream's diff or notes, **[open]** = not checked. Nothing here is ported, and no test or fixture generator was run against 7.2.2.
+
+## Security advisory GHSA-gr39-hf76-ppfv (critical): not affected
+
+A forged `<call><offer>` could overwrite the LID to phone number mapping, because `handleCall` stored `call-creator` / `caller_pn` without checking them. Affected upstream: 7.1.1 to 7.2.1. 7.2.2 removes the mapping write.
+
+- baileys-rs never had that write. It is row 7 of `UPSTREAM_7.1.1_TRIAGE.md`, which was held back. `src/calls.rs` only copies `caller_pn` into the event, and `src/socket/calls.rs` stores no mapping **[code]**. The same is true of `1f24f4e` (prod), `4823e57` and `d1285e3`.
+- **Never port 7.1.1 row 7.**
+- `callerPn` in `call` events still comes from the stanza. Callers should not treat it as proof of who is calling.
+
+## Rows
+
+| # | Upstream | Class | What changed | baileys-rs today | Size | Recommendation |
+|---|---|---|---|---|---|---|
+| 1 | #3101 | server | When none of the account's own other devices can be encrypted for, the contact still gets the message. The send fails only if the own devices are the destination | **Affected.** The own and contact fan-outs both propagate `AllEncryptionsFailed` (`src/socket/relay.rs:415-435`, `src/relay.rs:390`), so a broken own device fails the send **[code]**. Completes 7.2.1 row 3 | small | **Port early** |
+| 2 | #3107 | server | The retry limit holds: reaching `maxMsgRetryCount` no longer clears the counter, and the count is restored from `msgRetryCounterCache` after a reconnect | **Affected.** `mark_retry_failed` removes the count (`src/retry.rs:370-379`) and the fallback path deletes it (`src/socket/retries.rs:293-297`), so the next delivery starts over **[code]** | small | **Port early** |
+| 3 | #3113 | server | A retry receipt carries the real reason, or no `error` when unknown, instead of `0`; no nack after a retry receipt went out; the placeholder request to the phone names users, not devices, and leaves out the participant on own messages | **Affected.** `error="0"` is fixed (`src/retry/request.rs:26`), ack 500 always follows the retry (`src/socket/incoming_messages.rs:176-191`), the key is sent as is (`src/socket/retries.rs:214`) **[code]** | medium | **Port early**, together with row 2 |
+| 4 | #3104 | server | Phone-code pairing interrupted by a reconnect registers again instead of logging in with an account that was never linked; link-code notifications other than `primary_hello` are acked and skipped; the nonce is a zero byte, not the text `0` | **Affected.** Requesting a code sets `credentials.me` (`src/connection.rs:532`), and `me` alone selects the login payload (`src/socket/mod.rs:891`) **[code]**. An early notification is logged as an error and acked, so that part is only noise **[code]** | small | **Port early** |
+| 5 | #3127 | caller + server | `<unavailable type="sender_drop">` (Restricted chat): no resend request to the phone; the placeholder is emitted with `sender_drop` in its stub parameters | **Affected.** `sender_drop` is not in the excluded types (`src/messages/incoming.rs:42-50`) **[code]** | small | After it settles |
+| 6 | #3108 | caller | Ranged downloads with only a start return the rest of the file; a short first chunk no longer breaks the IV | The start-only part is **affected**, on purpose until now (`src/media/stream.rs`, "start-only ranges emit no bytes") **[code]**. Short chunk **[open]** | small | After it settles |
+| 7 | #3128 | server | macOS Desktop with full history uses the `WEB_BROWSER` sub-platform; `DARWIN` got a 428 | **Affected** (`src/connection.rs:136-140`) **[code]**. Already documented, with Windows Desktop as the way around it | trivial | After it settles |
+| 8 | #3129 | server | Phone-code pairing with a custom browser name sends an accepted display name | **Affected** for custom names only (`src/connection.rs:525`) **[code]**. The connector uses Chrome on macOS | small | After it settles |
+| 9 | #3130 | server | Product create, update and delete go to Facebook GraphQL; the old IQs time out | **Affected** (`src/business.rs:252-270`) **[code]** | medium | Only if a caller needs catalogs. Upstream has not tested it live |
+| 10 | #3119 | server | Album parent sent as media (`mediatype="collection"`) | `relay::media_type` has no album case **[code]**. Whether groups reject our 7.0.2-shaped stanza: **[open]** | small | Together with 7.2.1 row 8 |
+| 11 | #3106 | server | The default version becomes 2.3000.1058448691; 7.2.1 still connected as 1057620564 | Done in `d4cf91e` **[code]** | none | Done |
+| 12 | #3080 | server | Status handshakes built on the chat session decrypt | Not affected: baileys-rs has no status-scoped sessions (#2904 is not ported) | none | With #2904, if ever |
+| 13 | #3110, #3105 | feature | Business chat assignment; stickers with sound | Not present | medium | Later |
+| 14 | #3102 | feature | Legacy buttons and lists sent as a hosted business | Parked by the user | none | Parked |
+| - | #3058, #3060, #3061, #3098-#3100, #3112, #3120, #3122 and others | js-only | Mutex API, CI, tests, docs | - | none | Nothing to port |
+
+After the tag, `master` has only docs and a `baileys-voip` 0.1.2 release (checked 2026-12-14).
+
+## Calls (`baileys-voip`)
+
+Read from `packages/voip` at v7.2.2 and https://baileys.wiki/calls/overview. Nothing was built or run.
+
+- **What it does:** real calls with media, not only signalling. 1:1 and group calls, call links, voice (16 kHz mono PCM) and video (H.264). It is a separate npm package on top of a Baileys socket (7.2.0 or later).
+- **How:** the engine is Rust already: `whatsapp-rust` / `wacore` (MIT) compiled to WebAssembly. Its host-driven API, `whatsapp_rust::voip::direct`, asks the host for Signal encryption, device lists, the LID mapping, sending nodes and dialing the relay. baileys-rs has an equivalent for each of those except dialing the relay. whatsapp-rust has a native relay transport (`rtc-*` crates), so no Node or WebAssembly would be needed.
+- **Our gaps:** `handle_call` acks and emits `call` events only. A port needs a call stanza hook that decides who sends the ack (#3039), a host adapter and the relay transport.
+- **Risks:** upstream calls it new, with rough edges. `DESIGN.md` says there were no live calls, while the wiki says it was tested on iPhone, Mac, Android and Web. MLow, the voice codec, is a clean-room implementation, and upstream's `DESIGN.md` lists its provenance as an open question. The dependency is a pinned git revision.
+- **Recommendation:** do not port it into the core. If a product needs calls, try it first as an optional crate, `baileys-voip-rs`, on the native API, against lab numbers only. This does not reopen the decision against moving the core to wacore.

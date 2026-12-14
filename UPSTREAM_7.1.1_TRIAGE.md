@@ -18,7 +18,7 @@ Written 2026-12-08 by a helper agent from reading upstream and this repo; the ma
 3. **Row 6, per-call event order.** The race exists in Rust: each call node is its own task.
 
 **Port after it settles** (two weeks unchanged on master, so not before 2026-12-21):
-- Row 7: store the caller's LID↔PN mapping and migrate the session on a call offer. Port it with 7.1.0 rows 1.3 + 3.12 (hosted addressing).
+- Row 7: store the caller's LID↔PN mapping and migrate the session on a call offer. Port it with 7.1.0 rows 1.3 + 3.12 (hosted addressing). **Do not port (2026-12-14):** this is the hole in GHSA-gr39-hf76-ppfv, and 7.2.2 removed it.
 - Rows 8–11: channels (newsletters). Media publishing with upload handles, post metadata, edits and deletes in WA Web's format, and ACK tracking with `server_id`. Upstream's notes say channel media and channel edits and deletes did not work before. If so, they are broken in baileys-rs today too (we match 7.0.2). Not verified live.
 - Row 12: `association` on sends (HD copies, image polls, albums). Large.
 - Row 13: `normalizeMessageContent` unwraps `pollCreationOptionImageMessage`. Small, and it affects received messages.
