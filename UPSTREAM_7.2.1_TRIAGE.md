@@ -8,6 +8,11 @@ Written 2026-12-11 by a helper fork from upstream's diff and release notes (`doc
 - 2026-12-11: the user approved porting rows 1–6 early, on branch `port-7.2.1`, one commit per row. Done: rows 1, 6, 4, 3a, 3, 5, 2 (all six, plus 3a).
 
 - 2026-12-14: the user approved porting the rest without waiting for the settle dates. On branch `port-7.2-rest`: the schema of 7.2.2 (`a3c62db`), rows 7, 8, 9 (with 7.1.0 row 4.5), 10, 11, 12, 14, 15 and the undecodable-record part of row 22. Not merged, not live-checked. Known overlap, as upstream: a retry receipt sent while a pre-key batch uploads uses the batch's first key, so that key can reach two contacts and one of them has to retry.
+- 2026-12-14, later: rows 13 and 16 to 22 ported on `port-7.2-rest` (`60dbf11`, `8c11a3f`, `cde8f99`, `221ee25` and the one after it), with 7.1.1 row 13. Not merged, not live-checked. What is left or differs:
+  - Row 17: catalogs stay as they are (7.2.2 row 9).
+  - Row 21: server-made thumbnails of channel media (#3069) wait for the channel uploads (7.1.1 rows 8 to 11), because only those say that an upload is for a channel. The waveform fix (#3086) is for audio-decode 3, which we don't use.
+  - Row 22: a refused or unanswered pairing code counts as the connector's one code per start.
+- 2026-12-14: **backlog test of `cc8abb8` passed** on mimi's test container (rows 2 and 3). 112 items pending, 110 of them texts; a second batch was asked for after 105. All 110 texts reached the queue once, in order, within a second. A live text 47 s later arrived on the same connection. The 24-hour canary runs until 2026-12-15 20:44 UTC.
 
 ## Summary
 
