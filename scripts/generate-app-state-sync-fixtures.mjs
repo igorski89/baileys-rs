@@ -14,7 +14,9 @@ const url=name=>pathToFileURL(require.resolve(name)).href,core=await import(url(
 const slice=(text,from,to)=>{const i=text.indexOf(from),j=text.indexOf(to,i);if(i<0||j<0)throw Error(`cannot find ${from}`);return text.slice(i,j)}
 try {
   const page=stripTypeScriptTypes(await readFile(join(upstream,'src/Utils/app-state.ts'),'utf8'))
-  const chats=await readFile(join(upstream,'src/Socket/chats.ts'),'utf8')
+  const chats=await readFile(join(upstream,'src/Socket/chats.ts'),'utf8'),utils=await readFile(join(upstream,'src/Utils/chat-utils.ts'),'utf8')
+  // newLTHashState .. isAppStateSyncIrrecoverable: the blank state and the retry rules, as upstream has them.
+  const rules=stripTypeScriptTypes(slice(utils,'export const newLTHashState','export const encodeSyncdPatch')).replaceAll('export const','const')
   // appStateQuery .. resyncAppState, the code under test, unchanged but for one probe on each collection's result.
   const probe='() => syncAppStateCollection(name, isInitialSync, connection))'
   let loop=slice(chats,'\tconst appStateQuery = async','\n\t/**\n\t * fetch the profile picture')
@@ -22,9 +24,8 @@ try {
   loop=loop.replace(probe,'async () => { const r = await syncAppStateCollection(name, isInitialSync, connection); results.push([name, r ? r.version : null]); return r })')
   const harness=`import {processAppStatePatch,processAppStateSnapshot} from ${JSON.stringify(url('baileys-core'))};import {proto} from ${JSON.stringify(url('protococktail'))};
 class Boom extends Error{constructor(t,o){super(t);this.data=o?.data;this.output={statusCode:o?.statusCode??500}}};class LTHashMismatchError extends Error{constructor(n,v){super('LTHash verification failed for patch "'+n+'" at version '+v);this.name='LTHashMismatchError'}};
-const toNumber=v=>typeof v==='object'&&v?v.toNumber():(v??0),decodeSyncActionData=b=>proto.SyncActionData.decode(b),S_WHATSAPP_NET='s.whatsapp.net',MAX_SYNC_ATTEMPTS=2;
-const isMissingKeyError=e=>e?.data?.isMissingKey===true,isAppStateSyncIrrecoverable=(e,a)=>a>=MAX_SYNC_ATTEMPTS||e?.name==='TypeError';
-const newLTHashState=()=>({version:0,hash:Buffer.alloc(128),indexValueMap:{}}),ensureLTHashStateVersion=s=>{if(typeof s.version!=='number'||isNaN(s.version))s.version=0;return s};
+const toNumber=v=>typeof v==='object'&&v?v.toNumber():(v??0),decodeSyncActionData=b=>proto.SyncActionData.decode(b),S_WHATSAPP_NET='s.whatsapp.net';
+${rules}
 const getBinaryNodeChild=(n,t)=>Array.isArray(n?.content)?n.content.find(c=>c.tag===t):undefined,assertNodeErrorFree=n=>{const e=getBinaryNodeChild(n,'error');if(e)throw new Boom(e.attrs.text||'Unknown error',{data:+e.attrs.code})};
 const logger={info(){},warn(){},debug(){},trace(){},error(){}},config={options:{}},getMediaHost=()=>undefined,ev={createBufferedFunction:f=>f};
 const applyAssignments=async()=>({agents:{},chats:{},updates:[]}),missingAfterSnapshot=async()=>[],emitAssignmentUpdate=()=>{},signalRepository={lidMapping:{}};

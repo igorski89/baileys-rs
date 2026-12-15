@@ -427,3 +427,102 @@ async fn unsynchronized_collection_is_409_and_a_collection_error_fails_the_uploa
     .await
     .unwrap();
 }
+/// Upstream 7.2.2 checks the connection before the sync result: a patch whose
+/// connection ends during its sync fails with 428, not 409.
+#[tokio::test]
+async fn patch_whose_connection_ends_during_the_sync_is_428() {
+    timeout(Duration::from_secs(10), async {
+        let (listener, config, store) = setup(true).await;
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let request = peer.read().await;
+            assert!(collection(&request).child("patch").is_none());
+            // Gone without an answer.
+        });
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let closed = socket
+            .chat_modify(
+                ChatModification::Mute(Some(1_900_000_000_000)),
+                "200@s.whatsapp.net",
+            )
+            .await
+            .unwrap_err();
+        assert_eq!(closed.status_code(), Some(428), "{closed}");
+        assert!(
+            store
+                .get(KeyCategory::AppStateSyncVersion, &["regular_high".into()])
+                .unwrap()
+                .is_empty()
+        );
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+/// Rust-only: a caller that stops waiting for a patch does not leave its
+/// upload half done; the patch finishes and its state is saved.
+#[tokio::test]
+async fn a_dropped_patch_still_finishes_its_upload() {
+    timeout(Duration::from_secs(10), async {
+        let (listener, config, store) = setup(true).await;
+        let (upload_seen, uploaded) = tokio::sync::oneshot::channel();
+        let (dropped, dropped_seen) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let request = peer.read().await;
+            assert!(collection(&request).child("patch").is_none());
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", &request.attrs["id"])
+                    .attr("type", "result")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("sync").with_content(NodeContent::Children(vec![
+                            BinaryNode::new("collection")
+                                .attr("name", "regular_high")
+                                .attr("version", "0"),
+                        ])),
+                    ])),
+            )
+            .await;
+            let upload = peer.read().await;
+            assert!(collection(&upload).child("patch").is_some());
+            upload_seen.send(()).unwrap();
+            dropped_seen.await.unwrap();
+            peer.result(&upload).await;
+            peer.closed().await;
+        });
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        tokio::select! {
+            result = socket.chat_modify(
+                ChatModification::Mute(Some(1_900_000_000_000)),
+                "200@s.whatsapp.net",
+            ) => panic!("finished before the upload was answered: {result:?}"),
+            _ = uploaded => {}
+        }
+        dropped.send(()).unwrap();
+        timeout(Duration::from_secs(2), async {
+            loop {
+                let values = store
+                    .get(KeyCategory::AppStateSyncVersion, &["regular_high".into()])
+                    .unwrap();
+                if matches!(values.get("regular_high"), Some(KeyValue::AppStateSyncVersion(s)) if s.version == 1)
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+        })
+        .await
+        .unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

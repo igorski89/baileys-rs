@@ -240,23 +240,32 @@ fn sync_reply(request: &BinaryNode, patch: Option<Vec<u8>>) -> BinaryNode {
             BinaryNode::new("sync").with_content(NodeContent::Children(vec![collection])),
         ]))
 }
-/// A startup sync whose connection ends does not go online (upstream 7.2.2). A
-/// key shared during the startup sync waits for it, as messages are handled
-/// one at a time, and then resyncs the collection the sync had to block;
-/// upstream can take the key during the sync and only unblocks it.
+/// A startup sync whose connection ends does not go online (upstream 7.2.2).
+/// "key": a key shared while the history message is still being handled waits
+/// for it (messages are handled one at a time), and then resyncs the
+/// collection the sync had to block. "key_mid_sync": once a failed history
+/// download has ended that message, a key arrives during the sync; as
+/// upstream, its handler only unblocks the collection, and the key's message
+/// runs the startup sync again.
 #[tokio::test]
-async fn startup_sync_stops_with_the_connection_and_a_key_shared_during_it_resyncs_after() {
+async fn startup_sync_stops_with_the_connection_and_a_key_unblocks_or_resyncs() {
     use prost::Message as _;
     timeout(Duration::from_secs(20), async {
-        for mode in ["key", "close"] {
+        for mode in ["key", "key_mid_sync", "close"] {
             let auth = store(0);
             let (listener, mut config) = setup().await;
-            config.history_downloader = Some(history::Downloader::new(|_| async {
+            config.history_downloader = Some(history::Downloader::new(move |_| async move {
+                if mode == "key_mid_sync" {
+                    return Err(history::Error::Input("synthetic history error"));
+                }
                 Ok(proto::HistorySync {
                     sync_type: 0,
                     ..Default::default()
                 })
             }));
+            let (key_sent, key_wait) = oneshot::channel::<()>();
+            let (key_taken, key_seen) = oneshot::channel::<()>();
+            let (synced, all_synced) = oneshot::channel::<()>();
             let fixtures: serde_json::Value =
                 serde_json::from_str(include_str!("fixtures/app_state_codec.json")).unwrap();
             let good = fixtures["batches"]
@@ -342,6 +351,39 @@ async fn startup_sync_stops_with_the_connection_and_a_key_shared_during_it_resyn
                         ])),
                 )
                 .await;
+                if mode == "key_mid_sync" {
+                    key_sent.send(()).unwrap();
+                    key_seen.await.unwrap();
+                    // As upstream 7.2.2, the key share during the sync runs the
+                    // whole startup sync again, beside the first one; the key's
+                    // handler only clears the blocked set, so "critical_block"
+                    // is asked for once more, by the second sync.
+                    peer.send(sync_reply(&held, None)).await;
+                    let mut asked = std::collections::BTreeMap::<String, usize>::new();
+                    while asked.values().sum::<usize>() < 8 {
+                        let request = read_iq(&mut peer).await;
+                        let wanted = name(&request);
+                        let patch = (wanted == "critical_block").then(|| patch.clone());
+                        peer.send(sync_reply(&request, patch)).await;
+                        *asked.entry(wanted).or_default() += 1;
+                    }
+                    let counts: Vec<_> = asked.iter().map(|(n, c)| (n.as_str(), *c)).collect();
+                    assert_eq!(
+                        counts,
+                        [
+                            ("critical_block", 1),
+                            ("critical_unblock_low", 1),
+                            ("regular", 2),
+                            ("regular_high", 2),
+                            ("regular_low", 2)
+                        ]
+                    );
+                    let extra = timeout(Duration::from_millis(500), read_iq(&mut peer)).await;
+                    assert!(extra.is_err(), "unexpected {:?}", extra.map(|n| name(&n)));
+                    synced.send(()).unwrap();
+                    peer.closed().await;
+                    return;
+                }
                 peer.send(sync_reply(&held, None)).await;
                 for expected in ["regular_high", "regular_low", "regular"] {
                     let request = read_iq(&mut peer).await;
@@ -364,7 +406,43 @@ async fn startup_sync_stops_with_the_connection_and_a_key_shared_during_it_resyn
                         .await
                 })
             };
-            if mode == "key" {
+            if mode == "key_mid_sync" {
+                assert!(startup.await.unwrap().is_err());
+                assert_eq!(socket.initial_sync_phase(), Phase::Syncing);
+                key_wait.await.unwrap();
+                timeout(Duration::from_secs(5), async {
+                    while auth
+                        .load_credentials()
+                        .unwrap()
+                        .my_app_state_key_id
+                        .is_none()
+                    {
+                        tokio::time::sleep(Duration::from_millis(10)).await;
+                    }
+                })
+                .await
+                .unwrap();
+                // Let the key's handler finish.
+                tokio::time::sleep(Duration::from_millis(100)).await;
+                assert_eq!(socket.initial_sync_phase(), Phase::Syncing);
+                assert!(socket.blocked_app_state_collections().await.is_empty());
+                key_taken.send(()).unwrap();
+                all_synced.await.unwrap();
+                timeout(Duration::from_secs(2), async {
+                    while socket.initial_sync_phase() != Phase::Online {
+                        tokio::time::sleep(Duration::from_millis(10)).await;
+                    }
+                })
+                .await
+                .unwrap();
+                let saved = auth
+                    .get(KeyCategory::AppStateSyncVersion, &["critical_block".into()])
+                    .unwrap();
+                assert!(!saved.is_empty());
+                assert!(socket.blocked_app_state_collections().await.is_empty());
+                socket.close().await.unwrap();
+            } else if mode == "key" {
+                drop((key_wait, key_taken, all_synced));
                 startup.await.unwrap().unwrap();
                 counter_updated(&mut events, &auth).await;
                 assert_eq!(socket.initial_sync_phase(), Phase::Online);
@@ -384,6 +462,7 @@ async fn startup_sync_stops_with_the_connection_and_a_key_shared_during_it_resyn
                 assert!(socket.blocked_app_state_collections().await.is_empty());
                 socket.close().await.unwrap();
             } else {
+                drop((key_wait, key_taken, all_synced));
                 let _ = startup.await.unwrap();
                 tokio::time::sleep(Duration::from_millis(200)).await;
                 assert_ne!(socket.initial_sync_phase(), Phase::Online);

@@ -532,3 +532,53 @@ async fn connection_close_clears_parked_app_state_collections() {
     .await
     .unwrap();
 }
+/// Rust-only: a caller that stops waiting for a resync after a page was saved
+/// does not lose that page's actions; the sync goes on and publishes them.
+#[tokio::test]
+async fn a_dropped_resync_still_publishes_the_actions_of_saved_pages() {
+    timeout(Duration::from_secs(8), async {
+        let store = SqliteAuthStore::in_memory().unwrap();
+        put_key(&store);
+        let (listener, config) = setup().await;
+        let patches = patches();
+        let (second_asked, asked) = tokio::sync::oneshot::channel();
+        let (dropped, dropped_seen) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            let first = peer.read().await;
+            verify_request(&first, 0, true);
+            peer.send(response(&first, patches[0].clone(), true)).await;
+            let second = peer.read().await;
+            verify_request(&second, 1, false);
+            second_asked.send(()).unwrap();
+            dropped_seen.await.unwrap();
+            peer.send(response(&second, patches[1].clone(), false)).await;
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
+        let names = ["regular".to_owned()];
+        tokio::select! {
+            result = socket.resync_app_state(&names, false) => {
+                panic!("finished before the second page: ok={}", result.is_ok())
+            }
+            _ = asked => {}
+        }
+        dropped.send(()).unwrap();
+        let mut chats = std::collections::BTreeSet::new();
+        while !(chats.contains("0") && chats.contains("1")) {
+            if let Event::ChatsUpdated(updates) = events.recv().await.unwrap() {
+                chats.extend(updates.into_iter().map(|c| c.id));
+            }
+        }
+        let values = store
+            .get(KeyCategory::AppStateSyncVersion, &["regular".into()])
+            .unwrap();
+        assert!(
+            matches!(values.get("regular"), Some(KeyValue::AppStateSyncVersion(s)) if s.version == 2)
+        );
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
