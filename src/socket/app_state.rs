@@ -87,7 +87,16 @@ impl Socket {
     /// publish the patch's own effects. 428 when the connection ends on the
     /// way, 409 when the collection could not be synced.
     pub async fn app_patch(&self, patch: app_state::PatchCreate) -> Result<(), Error> {
-        self.with_buffered_events(self.app_patch_inner(patch)).await
+        // Rust-only: on its own task, so a caller that stops waiting can't
+        // lose the actions of pages already saved or leave an upload half done.
+        let socket = self.clone();
+        tokio::spawn(async move {
+            socket
+                .with_buffered_events(socket.app_patch_inner(patch))
+                .await
+        })
+        .await
+        .map_err(|_| Error::Task)?
     }
     async fn app_patch_inner(&self, patch: app_state::PatchCreate) -> Result<(), Error> {
         use crate::binary::{BinaryNode, NodeContent};
@@ -140,16 +149,23 @@ impl Socket {
         assert_connection()?;
         sync.save_state(&name, &encoded.state).await?;
         if self.inner.own_messages.is_some() {
-            let mut patches = [crate::proto::SyncdPatch {
-                version: Some(crate::proto::SyncdVersion {
-                    version: Some(encoded.state.version),
-                }),
-                ..encoded.patch
-            }];
-            let decoded =
-                app_state::decode_patches(&mut patches, &name, &initial, &provider, None, true)
-                    .await?;
-            self.apply_app_state_mutations(&decoded.mutations, false)
+            // Upstream builds the event from the patch, round-tripped through
+            // the wire format.
+            let index = serde_json::to_vec(&patch.index).map_err(app_state::Error::from)?;
+            let action = crate::proto::SyncActionData {
+                index: Some(index),
+                value: Some(patch.sync_action),
+                padding: None,
+                version: Some(patch.api_version),
+            };
+            let action = crate::proto::SyncActionData::decode(action.encode_to_vec().as_slice())
+                .map_err(app_state::Error::from)?;
+            let key = serde_json::to_string(&patch.index).map_err(app_state::Error::from)?;
+            let mutation = app_state::ChatMutation {
+                sync_action: action,
+                index: serde_json::json!(patch.index),
+            };
+            self.apply_app_state_mutations(&[(key, mutation)].into_iter().collect(), false)
                 .await?;
         }
         Ok(())
