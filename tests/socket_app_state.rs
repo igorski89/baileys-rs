@@ -242,7 +242,7 @@ fn put_key(store: &SqliteAuthStore) {
         .unwrap();
 }
 #[tokio::test]
-async fn pagination_commits_once_and_keeps_encrypted_queries_responsive() {
+async fn pagination_saves_each_page_and_keeps_encrypted_queries_responsive() {
     timeout(Duration::from_secs(8),async {
         let dir=tempfile::tempdir().unwrap();let store=SqliteAuthStore::open(dir.path()).unwrap();put_key(&store);
         let (listener,config)=setup().await;let (waiting,ready)=tokio::sync::oneshot::channel();let patches=patches();
@@ -257,7 +257,9 @@ async fn pagination_commits_once_and_keeps_encrypted_queries_responsive() {
         });
         let (socket,_events)=Socket::connect(config,store.clone()).await.unwrap();
         let client=socket.clone();let task=tokio::spawn(async move{client.sync_app_state(&["regular".into()]).await});
-        ready.await.unwrap();assert!(store.get(KeyCategory::AppStateSyncVersion,&["regular".into()]).unwrap().is_empty());
+        ready.await.unwrap();
+        // Upstream 7.2.2 saves every page: the first is stored before the second is asked for.
+        assert!(matches!(store.get(KeyCategory::AppStateSyncVersion,&["regular".into()]).unwrap().get("regular"),Some(KeyValue::AppStateSyncVersion(state)) if state.version==1));
         socket.query(BinaryNode::new("iq").attr("xmlns","probe").attr("type","get"),None).await.unwrap();
         let result=task.await.unwrap().unwrap();assert_eq!(result.states["regular"].version,3);assert_eq!(result.mutations.len(),3);assert!(result.blocked.is_empty());
         socket.close().await.unwrap();server.await.unwrap();
