@@ -226,30 +226,34 @@ async fn automatic_notifications_ack_at_once_resync_every_collection_and_keep_qu
             ))
             .await;
             peer.send(notify("N2", vec![collection()])).await;
-            // Both notifications are acked while the first resync is still
+            // Both notifications are acked while the first resyncs are still
             // unanswered (upstream 7.2.1); 7.0.2 held each ack for its resync.
-            let mut held = None;
+            // Different collections sync in parallel (7.2.2's keyed lock).
+            let mut held = std::collections::VecDeque::new();
             let mut acks = vec![];
-            while held.is_none() || acks.len() < 2 {
+            while held.is_empty() || acks.len() < 2 {
                 let node = peer.read().await;
                 match node.tag.as_str() {
                     "ack" => acks.push(node.attrs["id"].clone()),
-                    "iq" if held.is_none() => held = Some(node),
+                    "iq" => held.push_back(node),
                     other => panic!("unexpected {other} while the first resync is held"),
                 }
             }
             assert_eq!(acks, ["N1", "N2"]);
             waiting.send(()).unwrap();
-            let probe = peer.read().await;
-            assert_eq!(probe.attrs["xmlns"], "probe");
-            peer.result(&probe).await;
-            // Collections resync one at a time: "regular" twice (once per
-            // notification, listed twice in N1 but synced once for it) and
-            // "ignored" once.
+            loop {
+                let node = peer.read().await;
+                if node.attrs.get("xmlns").is_some_and(|x| x == "probe") {
+                    peer.result(&node).await;
+                    break;
+                }
+                held.push_back(node);
+            }
+            // "regular" twice (once per notification, listed twice in N1 but
+            // synced once for it), one after the other, and "ignored" once.
             let mut synced = vec![];
-            let mut next = held;
             while synced.len() < 3 {
-                let request = match next.take() {
+                let request = match held.pop_front() {
                     Some(request) => request,
                     None => peer.read().await,
                 };
@@ -281,16 +285,27 @@ async fn automatic_notifications_ack_at_once_resync_every_collection_and_keep_qu
             let ack = pending.iter().find(|n| n.tag == "ack").unwrap();
             assert_eq!(ack.attrs["id"], "N3");
             assert!(!ack.attrs.contains_key("error"));
-            let failed = pending.iter().find(|n| n.tag == "iq").unwrap();
-            peer.send(
-                BinaryNode::new("iq")
-                    .attr("id", &failed.attrs["id"])
-                    .attr("type", "error")
-                    .with_content(NodeContent::Children(vec![
-                        BinaryNode::new("error").attr("code", "503"),
-                    ])),
-            )
-            .await;
+            let failed = pending.iter().find(|n| n.tag == "iq").unwrap().clone();
+            // Upstream 7.2.2 retries a failed page once, from a snapshot, then
+            // gives the collection up.
+            let mut request = failed;
+            for snapshot in ["false", "true"] {
+                let wanted = request.child("sync").unwrap().child("collection").unwrap();
+                assert_eq!(wanted.attrs["version"], "2");
+                assert_eq!(wanted.attrs["return_snapshot"], snapshot);
+                peer.send(
+                    BinaryNode::new("iq")
+                        .attr("id", &request.attrs["id"])
+                        .attr("type", "error")
+                        .with_content(NodeContent::Children(vec![
+                            BinaryNode::new("error").attr("code", "503"),
+                        ])),
+                )
+                .await;
+                if snapshot == "false" {
+                    request = peer.read().await;
+                }
+            }
             peer.send(notify("N4", vec![])).await;
             assert_eq!(peer.read().await.attrs["id"], "N4");
             finished.send(()).unwrap();

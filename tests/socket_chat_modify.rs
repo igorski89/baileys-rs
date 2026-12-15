@@ -212,7 +212,7 @@ async fn chat_modifications_require_an_app_state_key_and_valid_input() {
     .unwrap();
 }
 #[tokio::test]
-async fn rejected_patch_upload_leaves_the_stored_version_and_the_retry_resyncs_again() {
+async fn rejected_patch_upload_keeps_the_synced_version_and_the_retry_continues_from_it() {
     timeout(Duration::from_secs(10), async {
         let (listener, config, store) = setup(true).await;
         let server_store = store.clone();
@@ -238,12 +238,14 @@ async fn rejected_patch_upload_leaves_the_stored_version_and_the_retry_resyncs_a
             let mut patch = remote.patch;
             patch.version = Some(proto::SyncdVersion { version: Some(1) });
             for accept in [false, true] {
-                // The resynced version is not stored before the upload succeeds, so the
-                // second attempt asks from the beginning again.
+                // Upstream 7.2.2 saves the synced page before the upload, so the
+                // second attempt continues from version 1 and gets nothing new.
                 let resync = peer.read().await;
                 let requested = collection(&resync);
-                assert_eq!(requested.attrs["version"], "0");
-                assert_eq!(requested.attrs["return_snapshot"], "true");
+                let first = !accept;
+                assert_eq!(requested.attrs["version"], if first { "0" } else { "1" });
+                assert_eq!(requested.attrs["return_snapshot"], first.to_string());
+                let patches = if first { vec![patch.clone()] } else { vec![] };
                 peer.send(
                     BinaryNode::new("iq")
                         .attr("id", &resync.attrs["id"])
@@ -255,11 +257,18 @@ async fn rejected_patch_upload_leaves_the_stored_version_and_the_retry_resyncs_a
                                     .attr("version", "1")
                                     .with_content(NodeContent::Children(vec![
                                         BinaryNode::new("patches").with_content(
-                                            NodeContent::Children(vec![
-                                                BinaryNode::new("patch").with_content(
-                                                    NodeContent::Bytes(patch.encode_to_vec()),
-                                                ),
-                                            ]),
+                                            NodeContent::Children(
+                                                patches
+                                                    .iter()
+                                                    .map(|patch| {
+                                                        BinaryNode::new("patch").with_content(
+                                                            NodeContent::Bytes(
+                                                                patch.encode_to_vec(),
+                                                            ),
+                                                        )
+                                                    })
+                                                    .collect(),
+                                            ),
                                         ),
                                     ])),
                             ])),
@@ -304,7 +313,7 @@ async fn rejected_patch_upload_leaves_the_stored_version_and_the_retry_resyncs_a
             .await
             .unwrap_err();
         assert_eq!(rejected.status_code(), Some(409));
-        assert_eq!(stored(), None);
+        assert_eq!(stored(), Some(1));
         // Let the failed call's events flush so the two resyncs are not merged.
         tokio::time::sleep(Duration::from_millis(250)).await;
         socket
@@ -312,9 +321,9 @@ async fn rejected_patch_upload_leaves_the_stored_version_and_the_retry_resyncs_a
             .await
             .unwrap();
         assert_eq!(stored(), Some(2));
-        // The other device's mute is published by both resyncs, as upstream re-emits it.
+        // The other device's mute is published once, by the first sync.
         let mut remote = 0;
-        while remote < 2 {
+        while remote < 1 {
             if let Event::ChatsUpdated(updates) = events.recv().await.unwrap() {
                 remote += updates
                     .iter()
@@ -322,6 +331,96 @@ async fn rejected_patch_upload_leaves_the_stored_version_and_the_retry_resyncs_a
                     .count();
             }
         }
+        // ... and not again by the second.
+        while let Ok(event) = events.try_recv() {
+            if let Event::ChatsUpdated(updates) = event {
+                assert!(updates.iter().all(|u| u.id != "300@s.whatsapp.net"));
+            }
+        }
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+/// Upstream 7.2.2's `appStateQuery`: a collection answering `type="error"`
+/// fails the IQ. Two failed syncs give the collection up, and the patch is
+/// refused with 409; a refused upload saves nothing.
+#[tokio::test]
+async fn unsynchronized_collection_is_409_and_a_collection_error_fails_the_upload() {
+    timeout(Duration::from_secs(10), async {
+        let (listener, config, store) = setup(true).await;
+        let errored = |request: &BinaryNode, error: Option<(&str, &str)>| {
+            let mut collection = BinaryNode::new("collection")
+                .attr("name", "regular_high")
+                .attr("type", "error");
+            if let Some((code, text)) = error {
+                collection = collection.with_content(NodeContent::Children(vec![
+                    BinaryNode::new("error")
+                        .attr("code", code)
+                        .attr("text", text),
+                ]));
+            }
+            BinaryNode::new("iq")
+                .attr("id", &request.attrs["id"])
+                .attr("type", "result")
+                .with_content(NodeContent::Children(vec![
+                    BinaryNode::new("sync").with_content(NodeContent::Children(vec![collection])),
+                ]))
+        };
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            // First patch: both sync attempts answer type="error".
+            for _ in 0..2 {
+                let request = peer.read().await;
+                assert!(collection(&request).child("patch").is_none());
+                peer.send(errored(&request, None)).await;
+            }
+            // Second patch: the sync gets an empty collection, the upload an error.
+            let request = peer.read().await;
+            assert!(collection(&request).child("patch").is_none());
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", &request.attrs["id"])
+                    .attr("type", "result")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("sync").with_content(NodeContent::Children(vec![
+                            BinaryNode::new("collection")
+                                .attr("name", "regular_high")
+                                .attr("version", "0"),
+                        ])),
+                    ])),
+            )
+            .await;
+            let upload = peer.read().await;
+            assert!(collection(&upload).child("patch").is_some());
+            assert_eq!(collection(&upload).attrs["version"], "0");
+            peer.send(errored(&upload, Some(("409", "conflict")))).await;
+            peer.closed().await;
+        });
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let stored = || {
+            store
+                .get(KeyCategory::AppStateSyncVersion, &["regular_high".into()])
+                .unwrap()
+                .is_empty()
+        };
+        let jid = "200@s.whatsapp.net";
+        let mute = || ChatModification::Mute(Some(1_900_000_000_000));
+        let unsynced = socket.chat_modify(mute(), jid).await.unwrap_err();
+        assert_eq!(unsynced.status_code(), Some(409));
+        assert_eq!(
+            unsynced.to_string(),
+            "app-state collection is not synchronized"
+        );
+        assert!(stored());
+        let refused = socket.chat_modify(mute(), jid).await.unwrap_err();
+        assert_eq!(refused.status_code(), Some(500));
+        assert!(refused.to_string().contains("conflict"), "{refused}");
+        assert!(stored());
         socket.close().await.unwrap();
         server.await.unwrap();
     })

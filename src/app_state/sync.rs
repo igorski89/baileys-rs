@@ -1,11 +1,13 @@
+//! Upstream 7.2.2's `syncAppStateCollection`: one collection at a time, one
+//! IQ per page, the state saved after every page.
 use super::{
     BlobDownloader, CollectionRequest, CollectionResponse, Error, KeyProvider, MutationMap,
-    decode_patches_with_downloads, decode_snapshot, new_lthash_state,
+    Verification, apply_page, new_lthash_state,
 };
 use crate::auth::{KeyCategory, KeyMutation, KeyStore, KeyValue, LtHashState};
 use futures_util::future::BoxFuture;
 use indexmap::{IndexMap, IndexSet};
-use std::{collections::HashMap, sync::Arc, time::Duration};
+use std::{collections::HashMap, sync::Arc};
 
 pub const ALL_COLLECTIONS: [&str; 5] = [
     "critical_block",
@@ -14,6 +16,8 @@ pub const ALL_COLLECTIONS: [&str; 5] = [
     "regular_low",
     "regular",
 ];
+/// Failed pages in a row before a collection is given up (upstream's
+/// `isAppStateSyncIrrecoverable`; its `TypeError` case is a JavaScript crash).
 pub const MAX_SYNC_ATTEMPTS: usize = 2;
 
 type Query = dyn Fn(
@@ -21,6 +25,8 @@ type Query = dyn Fn(
     ) -> BoxFuture<'static, Result<IndexMap<String, CollectionResponse>, Error>>
     + Send
     + Sync;
+/// Sends one `w:sync:app:state` IQ and returns the collections of its reply.
+/// The synchronizer asks for one collection per IQ.
 #[derive(Clone)]
 pub struct CollectionTransport(Arc<Query>);
 impl CollectionTransport {
@@ -35,40 +41,70 @@ impl CollectionTransport {
     }
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 pub struct SyncOptions {
     pub verify_snapshot: bool,
     pub verify_patch: bool,
-    pub max_commit_attempts: usize,
-    pub commit_retry_delay: Duration,
 }
-impl Default for SyncOptions {
-    fn default() -> Self {
-        Self {
-            verify_snapshot: false,
-            verify_patch: false,
-            max_commit_attempts: 10,
-            commit_retry_delay: Duration::from_secs(3),
-        }
-    }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Outcome {
+    /// The last page arrived; `CollectionSync::state` is the saved state.
+    Synced,
+    /// Gave up on a missing key; retried when a key arrives.
+    Blocked,
+    /// Gave up after `MAX_SYNC_ATTEMPTS` failed pages.
+    Failed,
+    /// The connection ended; nothing more was saved.
+    Interrupted,
 }
+/// One collection's sync. The mutations of every page that was saved are
+/// kept, also when a later page failed, as upstream emits them either way.
+pub struct CollectionSync {
+    pub state: Option<LtHashState>,
+    pub mutations: MutationMap,
+    pub outcome: Outcome,
+    pub attempts: usize,
+}
+#[derive(Default)]
 pub struct SyncResult {
     pub mutations: MutationMap,
+    /// The final state of each collection that finished.
     pub states: IndexMap<String, LtHashState>,
     pub blocked: Vec<String>,
     pub gave_up: Vec<String>,
+    /// Failed pages of each collection that did not finish.
     pub attempts: IndexMap<String, usize>,
+    /// Each collection that was run, in order.
+    pub outcomes: IndexMap<String, Outcome>,
 }
-/// Serialized app-state synchronization with a transaction overlay. Database
-/// writes commit atomically only after all collection requests have completed.
-/// Applying returned sync actions is a separate stage.
+impl SyncResult {
+    pub fn add(&mut self, name: &str, sync: CollectionSync) {
+        self.outcomes.insert(name.into(), sync.outcome);
+        self.mutations.extend(sync.mutations);
+        match sync.outcome {
+            Outcome::Synced => {
+                if let Some(state) = sync.state {
+                    self.states.insert(name.into(), state);
+                }
+            }
+            Outcome::Blocked => self.blocked.push(name.into()),
+            Outcome::Failed => self.gave_up.push(name.into()),
+            Outcome::Interrupted => {}
+        }
+        if sync.attempts > 0 {
+            self.attempts.insert(name.into(), sync.attempts);
+        }
+    }
+}
+
 pub struct Synchronizer {
     store: Arc<dyn KeyStore>,
     keys: KeyProvider,
     downloader: BlobDownloader,
     transport: CollectionTransport,
-    blocked: tokio::sync::Mutex<IndexSet<String>>,
-    run_lock: tokio::sync::Mutex<()>,
+    blocked: std::sync::Mutex<IndexSet<String>>,
+    locks: std::sync::Mutex<HashMap<String, Arc<tokio::sync::Mutex<()>>>>,
 }
 impl Synchronizer {
     pub fn new(
@@ -82,295 +118,215 @@ impl Synchronizer {
             keys,
             downloader,
             transport,
-            blocked: tokio::sync::Mutex::new(IndexSet::new()),
-            run_lock: tokio::sync::Mutex::new(()),
+            blocked: Default::default(),
+            locks: Default::default(),
         }
     }
+    /// The collection's lock (upstream's keyed `appStatePatchMutex`): a sync
+    /// and a patch upload of one collection run one after the other, other
+    /// collections in parallel.
+    pub async fn lock(&self, name: &str) -> tokio::sync::OwnedMutexGuard<()> {
+        let lock = self
+            .locks
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .entry(name.to_owned())
+            .or_default()
+            .clone();
+        lock.lock_owned().await
+    }
+    fn blocked(&self) -> std::sync::MutexGuard<'_, IndexSet<String>> {
+        self.blocked
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
     pub async fn blocked_collections(&self) -> Vec<String> {
-        self.blocked.lock().await.iter().cloned().collect()
+        self.blocked().iter().cloned().collect()
     }
-    /// Remove parked collections for a new-key retry, matching upstream's
-    /// clear-before-resync behavior. The retry uses a fresh per-call key cache.
+    /// Mark collections as blocked on a missing key, as a failed sync does.
+    pub async fn block_collections(&self, names: &[String]) {
+        self.blocked().extend(names.iter().cloned());
+    }
+    /// Empty the blocked set, returning what was in it.
     pub async fn take_blocked_collections(&self) -> Vec<String> {
-        self.blocked.lock().await.drain(..).collect()
+        self.blocked().drain(..).collect()
     }
+    pub async fn read_state(&self, name: &str) -> Result<LtHashState, Error> {
+        let store = self.store.clone();
+        let id = name.to_owned();
+        let value = tokio::task::spawn_blocking(move || {
+            store
+                .get(KeyCategory::AppStateSyncVersion, std::slice::from_ref(&id))
+                .map(|mut values| values.remove(&id))
+        })
+        .await
+        .map_err(|_| Error::Task)??;
+        Ok(match value {
+            Some(KeyValue::AppStateSyncVersion(state)) => state,
+            _ => new_lthash_state(),
+        })
+    }
+    pub async fn save_state(&self, name: &str, state: &LtHashState) -> Result<(), Error> {
+        let store = self.store.clone();
+        let write = [KeyMutation::put(
+            name,
+            KeyValue::AppStateSyncVersion(state.clone()),
+        )];
+        tokio::task::spawn_blocking(move || store.set(&write))
+            .await
+            .map_err(|_| Error::Task)??;
+        Ok(())
+    }
+    /// Sync every named collection in turn, each under its lock, while
+    /// `active` holds (upstream's `resyncAppState` without the events).
     pub async fn resync(
         &self,
         collections: &[String],
         options: &SyncOptions,
+        active: &(dyn Fn() -> bool + Send + Sync),
     ) -> Result<SyncResult, Error> {
-        self.resync_with(collections, options, true).await
+        let mut result = SyncResult::default();
+        let names: IndexSet<&String> = collections.iter().collect();
+        for name in names {
+            if !active() {
+                break;
+            }
+            let _lock = self.lock(name).await;
+            result.add(name, self.sync_collection(name, options, active).await?);
+        }
+        Ok(result)
     }
-    /// Synchronize without persisting the new versions; they are returned in
-    /// `SyncResult::states` for a caller whose own write decides the outcome,
-    /// as a resync nested in an upstream transaction.
-    pub async fn resync_staged(
+    /// Bring one collection up to date. The caller holds [`Self::lock`].
+    /// `active` says whether the connection that started the sync is still
+    /// open; once it is not, nothing more is saved or counted. Only reading the
+    /// saved state can fail; a failed page counts as an attempt.
+    pub async fn sync_collection(
         &self,
-        collections: &[String],
+        name: &str,
         options: &SyncOptions,
-    ) -> Result<SyncResult, Error> {
-        self.resync_with(collections, options, false).await
-    }
-    async fn resync_with(
-        &self,
-        collections: &[String],
-        options: &SyncOptions,
-        commit: bool,
-    ) -> Result<SyncResult, Error> {
-        let _serial = self.run_lock.lock().await;
-        let mut remaining: IndexSet<String> = collections.iter().cloned().collect();
-        let mut cached_states: HashMap<String, Option<LtHashState>> = HashMap::new();
-        let mut initial_versions = HashMap::new();
-        let mut staged = IndexMap::new();
+        active: &(dyn Fn() -> bool + Send + Sync),
+    ) -> Result<CollectionSync, Error> {
+        let saved = self.read_state(name).await?;
+        let minimum = saved.version;
+        let verify = Verification {
+            snapshot: options.verify_snapshot,
+            patch: options.verify_patch,
+        };
+        let mut state = saved;
+        // Upstream's `state === saved` for `regular`: no page saved yet.
+        let mut unchanged = true;
         let mut mutations = MutationMap::new();
-        let mut attempts = IndexMap::new();
-        let mut gave_up = Vec::new();
-        let mut force_snapshot = IndexSet::new();
-        let key_cache = Arc::new(tokio::sync::Mutex::new(HashMap::<
-            String,
-            Option<crate::proto::message::AppStateSyncKeyData>,
-        >::new()));
-        let underlying = self.keys.clone();
-        let keys = KeyProvider::new(move |id| {
-            let cache = key_cache.clone();
-            let provider = underlying.clone();
-            async move {
-                let mut cache = cache.lock().await;
-                if let Some(value) = cache.get(&id) {
-                    return Ok(value.clone());
-                }
-                let value = provider.get(id.clone()).await?;
-                cache.insert(id, value.clone());
-                Ok(value)
-            }
-        });
-        while !remaining.is_empty() {
-            let mut requests = Vec::new();
-            let mut states = HashMap::new();
-            for name in &remaining {
-                if !cached_states.contains_key(name) {
-                    let store = self.store.clone();
-                    let id = name.clone();
-                    let value = tokio::task::spawn_blocking(move || {
-                        Ok::<_, crate::auth::Error>(
-                            match store
-                                .get(KeyCategory::AppStateSyncVersion, std::slice::from_ref(&id))?
-                                .remove(&id)
-                            {
-                                Some(KeyValue::AppStateSyncVersion(state)) => Some(state),
-                                _ => None,
-                            },
-                        )
-                    })
-                    .await
-                    .map_err(|_| Error::Task)??;
-                    cached_states.insert(name.clone(), value);
-                }
-                let state = if let Some(state) = cached_states[name].as_ref() {
-                    initial_versions
-                        .entry(name.clone())
-                        .or_insert(state.version);
-                    state.clone()
-                } else {
-                    new_lthash_state()
-                };
-                let forced = force_snapshot.shift_remove(name);
-                tracing::info!(
-                    "resyncing {name} from v{}{}",
-                    state.version,
-                    if forced { " (forcing snapshot)" } else { "" }
-                );
-                requests.push(CollectionRequest {
-                    name: name.clone(),
-                    version: state.version,
-                    force_snapshot: forced,
-                });
-                states.insert(name.clone(), state);
-            }
-            // Query and snapshot-extraction errors abort the whole overlay,
-            // rather than entering individual collection retry handling.
-            let response = (self.transport.0)(requests).await?;
-            for (name, mut collection) in response {
-                let decoded = async {
-                    if let Some(snapshot) = collection.snapshot {
-                        let decoded = decode_snapshot(
-                            &snapshot,
-                            &name,
-                            &keys,
-                            initial_versions.get(&name).copied(),
-                            options.verify_snapshot,
-                        )
-                        .await?;
-                        tracing::info!(
-                            "restored state of {name} from snapshot to v{} with mutations",
-                            decoded.state.version
-                        );
-                        states.insert(name.clone(), decoded.state.clone());
-                        mutations.extend(decoded.mutations);
-                        cached_states.insert(name.clone(), Some(decoded.state.clone()));
-                        staged.insert(name.clone(), decoded.state);
-                    }
-                    if !collection.patches.is_empty() {
-                        let initial = states
-                            .get(&name)
-                            .ok_or(Error::Input("unrequested collection state"))?;
-                        let decoded = decode_patches_with_downloads(
-                            &mut collection.patches,
-                            &name,
-                            initial,
-                            &keys,
-                            initial_versions.get(&name).copied(),
-                            options.verify_patch,
-                            &self.downloader,
-                        )
-                        .await?;
-                        // Source deliberately does not update states[name] here;
-                        // the next request reloads the staged version instead.
-                        tracing::info!("synced {name} to v{}", decoded.state.version);
-                        crate::metrics::count(
-                            "baileys_app_state_syncs_total",
-                            &[
-                                ("collection", crate::metrics::collection(&name)),
-                                ("result", "ok"),
-                            ],
-                        );
-                        initial_versions.insert(name.clone(), decoded.state.version);
-                        cached_states.insert(name.clone(), Some(decoded.state.clone()));
-                        staged.insert(name.clone(), decoded.state);
-                        mutations.extend(decoded.mutations);
-                    }
-                    Ok::<_, Error>(())
-                }
-                .await;
-                match decoded {
-                    Ok(()) => {
-                        if collection.has_more_patches {
-                            tracing::info!("{name} has more patches...");
-                        } else {
-                            remaining.shift_remove(&name);
-                        }
-                    }
-                    Err(error) => {
-                        // Upstream's failure handler reads states[name].version;
-                        // a failed unsolicited collection therefore aborts the
-                        // transaction rather than retrying an unknown name.
-                        if !states.contains_key(&name) {
-                            return Err(Error::Input("unrequested collection state"));
-                        }
-                        let version = states.get(&name).map_or(0, |state| state.version);
-                        let attempt = attempts.entry(name.clone()).or_insert(0);
-                        *attempt += 1;
-                        if error.is_missing_key() && *attempt >= MAX_SYNC_ATTEMPTS {
-                            self.blocked.lock().await.insert(name.clone());
-                            remaining.shift_remove(&name);
-                            crate::metrics::count(
-                                "baileys_app_state_syncs_total",
-                                &[
-                                    ("collection", crate::metrics::collection(&name)),
-                                    ("result", "blocked"),
-                                ],
-                            );
-                            tracing::warn!(
-                                name,
-                                attempt = *attempt,
-                                version,
-                                ?error,
-                                "{name} blocked on missing key from v{version}, parking after {} attempts",
-                                *attempt
-                            );
-                        } else if error.is_missing_key() {
-                            force_snapshot.insert(name.clone());
-                            crate::metrics::count(
-                                "baileys_app_state_syncs_total",
-                                &[
-                                    ("collection", crate::metrics::collection(&name)),
-                                    ("result", "retry"),
-                                ],
-                            );
-                            tracing::info!(
-                                name,
-                                attempt = *attempt,
-                                version,
-                                ?error,
-                                "{name} blocked on missing key from v{version}, retrying with snapshot"
-                            );
-                        } else if *attempt >= MAX_SYNC_ATTEMPTS || matches!(error, Error::Input(_))
-                        {
-                            gave_up.push(name.clone());
-                            remaining.shift_remove(&name);
-                            crate::metrics::count(
-                                "baileys_app_state_syncs_total",
-                                &[
-                                    ("collection", crate::metrics::collection(&name)),
-                                    ("result", "failed"),
-                                ],
-                            );
-                            tracing::warn!(
-                                name,
-                                attempt = *attempt,
-                                version,
-                                ?error,
-                                "failed to sync {name} from v{version}, giving up"
-                            );
-                        } else {
-                            force_snapshot.insert(name.clone());
-                            crate::metrics::count(
-                                "baileys_app_state_syncs_total",
-                                &[
-                                    ("collection", crate::metrics::collection(&name)),
-                                    ("result", "retry"),
-                                ],
-                            );
-                            tracing::info!(
-                                name,
-                                attempt = *attempt,
-                                version,
-                                ?error,
-                                "failed to sync {name} from v{version}, forcing snapshot retry"
-                            );
-                        }
-                    }
-                }
-            }
-        }
-        if commit && !staged.is_empty() {
-            let writes: Vec<_> = staged
-                .iter()
-                .map(|(name, state)| {
-                    KeyMutation::put(name, KeyValue::AppStateSyncVersion(state.clone()))
-                })
-                .collect();
-            let mut attempt = 0;
-            loop {
-                attempt += 1;
-                let store = self.store.clone();
-                let writes = writes.clone();
-                match tokio::task::spawn_blocking(move || store.set(&writes))
-                    .await
-                    .map_err(|_| Error::Task)?
-                {
-                    Ok(()) => break,
-                    Err(error) if attempt >= options.max_commit_attempts.max(1) => {
-                        tracing::warn!(?error, "failed to commit mutations, retries left=0");
-                        return Err(error.into());
-                    }
-                    Err(error) => {
-                        let retries_left = options.max_commit_attempts.max(1) - attempt;
-                        tracing::warn!(
-                            ?error,
-                            "failed to commit mutations, retries left={retries_left}"
-                        );
-                        tokio::time::sleep(options.commit_retry_delay).await;
-                    }
-                }
-            }
-        }
-        Ok(SyncResult {
+        let mut attempts = 0;
+        let done = |state, mutations, outcome, attempts| CollectionSync {
+            state,
             mutations,
-            states: staged,
-            blocked: self.blocked_collections().await,
-            gave_up,
+            outcome,
             attempts,
-        })
+        };
+        while active() {
+            let page = async {
+                let request = CollectionRequest {
+                    name: name.to_owned(),
+                    version: state.version,
+                    force_snapshot: attempts > 0,
+                };
+                tracing::info!(
+                    "syncing {name} from v{}{}",
+                    state.version,
+                    if attempts > 0 { " (with snapshot)" } else { "" }
+                );
+                let page = (self.transport.0)(vec![request])
+                    .await?
+                    .shift_remove(name)
+                    .ok_or_else(|| Error::Transport {
+                        message: "missing app-state collection in query response".into(),
+                        status_code: Some(502),
+                    })?;
+                let more = page.has_more_patches;
+                let content = page.snapshot.is_some() || !page.patches.is_empty();
+                let next = apply_page(
+                    name,
+                    page,
+                    &state,
+                    &self.keys,
+                    &self.downloader,
+                    verify,
+                    minimum,
+                )
+                .await?;
+                if !active() {
+                    return Ok(None);
+                }
+                if more && next.state.version <= state.version {
+                    return Err(Error::Transport {
+                        message: "app-state pagination did not advance".into(),
+                        status_code: Some(502),
+                    });
+                }
+                // `regular` is saved after an empty page too, unless nothing
+                // changed since a non-blank saved state was read.
+                let save = if name == "regular" {
+                    content || !unchanged || state.version == 0
+                } else {
+                    content
+                };
+                if save {
+                    self.save_state(name, &next.state).await?;
+                    state = next.state;
+                    unchanged = false;
+                }
+                Ok(Some((more, next.mutations)))
+            }
+            .await;
+            match page {
+                Ok(None) => break,
+                Ok(Some((more, page))) => {
+                    mutations.extend(page);
+                    attempts = 0;
+                    if !more {
+                        self.blocked().shift_remove(name);
+                        tracing::info!("synced {name} to v{}", state.version);
+                        count(name, "ok");
+                        return Ok(done(Some(state), mutations, Outcome::Synced, 0));
+                    }
+                }
+                Err(error) => {
+                    if !active() {
+                        break;
+                    }
+                    attempts += 1;
+                    tracing::warn!(
+                        name,
+                        attempts,
+                        version = state.version,
+                        ?error,
+                        "app-state page failed"
+                    );
+                    if attempts < MAX_SYNC_ATTEMPTS {
+                        count(name, "retry");
+                        continue;
+                    }
+                    let outcome = if error.is_missing_key() {
+                        self.blocked().insert(name.to_owned());
+                        count(name, "blocked");
+                        Outcome::Blocked
+                    } else {
+                        count(name, "failed");
+                        Outcome::Failed
+                    };
+                    return Ok(done(None, mutations, outcome, attempts));
+                }
+            }
+        }
+        Ok(done(None, mutations, Outcome::Interrupted, attempts))
     }
+}
+fn count(name: &str, result: &'static str) {
+    crate::metrics::count(
+        "baileys_app_state_syncs_total",
+        &[
+            ("collection", crate::metrics::collection(name)),
+            ("result", result),
+        ],
+    );
 }
