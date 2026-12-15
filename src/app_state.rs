@@ -56,6 +56,10 @@ pub enum Error {
     Modification(&'static str),
     #[error("app-state key worker failed")]
     Task,
+    /// A patch was asked for while its collection could not be brought up to
+    /// date; upstream's 409.
+    #[error("app-state collection is not synchronized")]
+    NotSynchronized,
 }
 #[derive(Clone)]
 pub struct MutationKeys {

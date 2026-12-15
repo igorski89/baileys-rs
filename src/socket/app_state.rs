@@ -11,17 +11,14 @@ impl Socket {
     }
     pub(super) async fn run_admitted_initial_app_state_sync(&self) -> Result<(), Error> {
         let sync = self.app_state_synchronizer().await?;
+        // Every collection is synced, so none stays blocked.
         sync.take_blocked_collections().await;
         tracing::info!("Doing app state sync");
-        let collections = [
-            "critical_block",
-            "critical_unblock_low",
-            "regular_high",
-            "regular_low",
-            "regular",
-        ]
-        .map(str::to_owned);
+        let collections = app_state::ALL_COLLECTIONS.map(str::to_owned);
         self.resync_app_state(&collections, true).await?;
+        if !self.app_state_connection_active() {
+            return Ok(());
+        }
         tracing::info!(
             "App state sync complete, transitioning to Online state and flushing buffer"
         );
@@ -33,6 +30,14 @@ impl Socket {
             .await
             .map_err(|_| Error::Closed(428))?;
         response.await.map_err(|_| Error::Closed(428))?
+    }
+    /// Upstream's `isAppStateConnectionActive`. A socket is one connection, so
+    /// the connection epoch is the socket itself; it is active until it closes.
+    fn app_state_connection_active(&self) -> bool {
+        !matches!(
+            *self.inner.state.borrow(),
+            super::ConnectionState::Closed { .. }
+        )
     }
     async fn app_state_synchronizer(&self) -> Result<&app_state::Synchronizer, Error> {
         self.inner
@@ -76,14 +81,16 @@ impl Socket {
             })
             .await
     }
-    /// Send one app-state patch: resynchronise its collection, encode against the
-    /// resulting version, upload, persist the new version and, when own events are enabled,
-    /// publish the patch's own effects.
+    /// Send one app-state patch, as upstream 7.2.2: under the collection's
+    /// lock, bring the collection up to date, encode the patch against it,
+    /// upload it and save the new state; then, when own events are enabled,
+    /// publish the patch's own effects. 428 when the connection ends on the
+    /// way, 409 when the collection could not be synced.
     pub async fn app_patch(&self, patch: app_state::PatchCreate) -> Result<(), Error> {
-        use crate::{
-            auth::{KeyCategory, KeyMutation, KeyStore, KeyValue},
-            binary::{BinaryNode, NodeContent},
-        };
+        self.with_buffered_events(self.app_patch_inner(patch)).await
+    }
+    async fn app_patch_inner(&self, patch: app_state::PatchCreate) -> Result<(), Error> {
+        use crate::binary::{BinaryNode, NodeContent};
         use prost::Message as _;
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
         let key_id = credentials
@@ -93,94 +100,45 @@ impl Socket {
             .ok_or(app_state::Error::Modification("App state key not present!"))?;
         let name = patch.name.clone();
         let provider = app_state::KeyProvider::from_store(self.inner.store.clone());
-        let (initial, encoded) = {
-            let _serial = self.inner.app_state_patch_lock.lock().await;
-            // Upstream runs the resync and the upload in one key transaction, so the
-            // resynced version is only stored together with the uploaded one; a failed
-            // upload leaves the stored version where it was.
-            let mut synced = self
-                .with_buffered_events(self.resync_app_state_inner(
-                    std::slice::from_ref(&name),
-                    false,
-                    false,
-                ))
-                .await?;
-            let initial = match synced.states.shift_remove(&name) {
-                Some(state) => state,
-                None => {
-                    let store = self.inner.store.clone();
-                    let id = name.clone();
-                    tokio::task::spawn_blocking(move || {
-                        store
-                            .get(KeyCategory::AppStateSyncVersion, std::slice::from_ref(&id))
-                            .map(|mut values| match values.remove(&id) {
-                                Some(KeyValue::AppStateSyncVersion(state)) => state,
-                                _ => app_state::new_lthash_state(),
-                            })
-                    })
-                    .await
-                    .map_err(|_| Error::Task)??
-                }
-            };
-            let encoded = app_state::encode_patch(&patch, &key_id, &initial, &provider).await?;
-            let node = BinaryNode::new("iq")
-                .attr("to", crate::jid::S_WHATSAPP_NET)
-                .attr("type", "set")
-                .attr("xmlns", "w:sync:app:state")
-                .with_content(NodeContent::Children(vec![
-                    BinaryNode::new("sync").with_content(NodeContent::Children(vec![
-                        BinaryNode::new("collection")
-                            .attr("name", &name)
-                            .attr("version", (encoded.state.version - 1).to_string())
-                            .attr("return_snapshot", "false")
-                            .with_content(NodeContent::Children(vec![
-                                BinaryNode::new("patch").with_content(NodeContent::Bytes(
-                                    encoded.patch.encode_to_vec(),
-                                )),
-                            ])),
-                    ])),
-                ]));
-            self.query(node, None).await?;
-            // The transaction commit, with upstream's retries. Versions the resync
-            // staged for collections the server added unasked are part of it.
-            let writes: Vec<_> = synced
-                .states
-                .iter()
-                .map(|(other, state)| {
-                    KeyMutation::put(other, KeyValue::AppStateSyncVersion(state.clone()))
-                })
-                .chain([KeyMutation::put(
-                    &name,
-                    KeyValue::AppStateSyncVersion(encoded.state.clone()),
-                )])
-                .collect();
-            let options = &self.inner.app_state_options;
-            let mut attempt = 0;
-            loop {
-                attempt += 1;
-                let store = self.inner.store.clone();
-                let writes = writes.clone();
-                match tokio::task::spawn_blocking(move || store.set(&writes))
-                    .await
-                    .map_err(|_| Error::Task)?
-                {
-                    Ok(()) => break,
-                    Err(error) if attempt >= options.max_commit_attempts.max(1) => {
-                        tracing::warn!(?error, "failed to commit mutations, retries left=0");
-                        return Err(error.into());
-                    }
-                    Err(error) => {
-                        let retries_left = options.max_commit_attempts.max(1) - attempt;
-                        tracing::warn!(
-                            ?error,
-                            "failed to commit mutations, retries left={retries_left}"
-                        );
-                        tokio::time::sleep(options.commit_retry_delay).await;
-                    }
-                }
+        let sync = self.app_state_synchronizer().await?;
+        let _lock = sync.lock(&name).await;
+        let assert_connection = || {
+            if self.app_state_connection_active() {
+                Ok(())
+            } else {
+                Err(Error::Closed(428))
             }
-            (initial, encoded)
         };
+        let synced = sync
+            .sync_collection(&name, &self.inner.app_state_options, &|| {
+                self.app_state_connection_active()
+            })
+            .await?;
+        self.apply_app_state_mutations(&synced.mutations, false)
+            .await?;
+        assert_connection()?;
+        let initial = synced.state.ok_or(app_state::Error::NotSynchronized)?;
+        let encoded = app_state::encode_patch(&patch, &key_id, &initial, &provider).await?;
+        assert_connection()?;
+        let node = BinaryNode::new("iq")
+            .attr("to", crate::jid::S_WHATSAPP_NET)
+            .attr("type", "set")
+            .attr("xmlns", "w:sync:app:state")
+            .with_content(NodeContent::Children(vec![
+                BinaryNode::new("sync").with_content(NodeContent::Children(vec![
+                    BinaryNode::new("collection")
+                        .attr("name", &name)
+                        .attr("version", initial.version.to_string())
+                        .attr("return_snapshot", "false")
+                        .with_content(NodeContent::Children(vec![
+                            BinaryNode::new("patch")
+                                .with_content(NodeContent::Bytes(encoded.patch.encode_to_vec())),
+                        ])),
+                ])),
+            ]));
+        self.app_state_query(node).await?;
+        assert_connection()?;
+        sync.save_state(&name, &encoded.state).await?;
         if self.inner.own_messages.is_some() {
             let mut patches = [crate::proto::SyncdPatch {
                 version: Some(crate::proto::SyncdVersion {
@@ -195,6 +153,37 @@ impl Socket {
                 .await?;
         }
         Ok(())
+    }
+    /// Upstream's `appStateQuery`: an IQ whose collection answers
+    /// `type="error"` fails, with the code of its `<error>` child if any.
+    async fn app_state_query(
+        &self,
+        node: crate::binary::BinaryNode,
+    ) -> Result<crate::binary::BinaryNode, Error> {
+        let reply = self.query(node, None).await?;
+        if let Some(collection) = reply
+            .child("sync")
+            .and_then(|sync| sync.child("collection"))
+            && collection.attrs.get("type").is_some_and(|t| t == "error")
+        {
+            let (message, status_code) = match collection.child("error") {
+                Some(error) => (
+                    error
+                        .attrs
+                        .get("text")
+                        .cloned()
+                        .unwrap_or_else(|| "Unknown error".into()),
+                    500,
+                ),
+                None => ("app-state collection request failed".into(), 502),
+            };
+            return Err(app_state::Error::Transport {
+                message,
+                status_code: Some(status_code),
+            }
+            .into());
+        }
+        Ok(reply)
     }
     /// Modify a chat or app setting (archive, mute, pin, read state, stars, labels,
     /// contacts, quick replies) through an app-state patch.
@@ -311,47 +300,65 @@ impl Socket {
         )
         .await
     }
-    /// Synchronize and atomically persist collection versions, returning actions
-    /// for the caller to apply. Chat/contact/settings event application is separate.
+    /// Sync the collections without publishing their actions, which are
+    /// returned for the caller to apply.
     pub async fn sync_app_state(
         &self,
         collections: &[String],
     ) -> Result<app_state::SyncResult, Error> {
-        self.sync_app_state_with(collections, true).await
-    }
-    async fn sync_app_state_with(
-        &self,
-        collections: &[String],
-        commit: bool,
-    ) -> Result<app_state::SyncResult, Error> {
         let sync = self.app_state_synchronizer().await?;
-        let options = &self.inner.app_state_options;
-        Ok(if commit {
-            sync.resync(collections, options).await?
-        } else {
-            sync.resync_staged(collections, options).await?
-        })
+        Ok(sync
+            .resync(collections, &self.inner.app_state_options, &|| {
+                self.app_state_connection_active()
+            })
+            .await?)
     }
-    /// Synchronize collection state, then publish chat/contact/settings actions.
+    /// Upstream's `resyncAppState`: sync each collection in turn under its
+    /// lock and publish its actions, also those of the pages saved before a
+    /// failure. A collection that cannot be synced is logged, blocked or given
+    /// up, not an error.
     pub async fn resync_app_state(
         &self,
         collections: &[String],
         initial_sync: bool,
     ) -> Result<app_state::SyncResult, Error> {
-        self.with_buffered_events(self.resync_app_state_inner(collections, initial_sync, true))
-            .await
+        self.with_buffered_events(async {
+            let mut result = app_state::SyncResult::default();
+            for name in collections.iter().collect::<indexmap::IndexSet<_>>() {
+                if !self.app_state_connection_active() {
+                    break;
+                }
+                // Rust-only: the collection runs on its own task, so a caller
+                // that stops waiting can't lose the actions of saved pages.
+                let socket = self.clone();
+                let owned = name.clone();
+                let one =
+                    tokio::spawn(
+                        async move { socket.resync_collection(&owned, initial_sync).await },
+                    )
+                    .await
+                    .map_err(|_| Error::Task)??;
+                result.add(name, one);
+            }
+            Ok(result)
+        })
+        .await
     }
-    async fn resync_app_state_inner(
+    async fn resync_collection(
         &self,
-        collections: &[String],
+        name: &str,
         initial_sync: bool,
-        commit: bool,
-    ) -> Result<app_state::SyncResult, Error> {
-        let _serial = self.inner.app_state_apply_lock.lock().await;
-        let result = self.sync_app_state_with(collections, commit).await?;
-        self.apply_app_state_actions(&result.mutations, initial_sync)
+    ) -> Result<app_state::CollectionSync, Error> {
+        let sync = self.app_state_synchronizer().await?;
+        let _lock = sync.lock(name).await;
+        let one = sync
+            .sync_collection(name, &self.inner.app_state_options, &|| {
+                self.app_state_connection_active()
+            })
             .await?;
-        Ok(result)
+        self.apply_app_state_mutations(&one.mutations, initial_sync)
+            .await?;
+        Ok(one)
     }
     pub async fn apply_app_state_mutations(
         &self,
@@ -453,10 +460,15 @@ impl Socket {
                     .is_some_and(|id| !id.is_empty()) => {}
             _ => return,
         }
-        let collections = sync.take_blocked_collections().await;
-        if collections.is_empty() {
+        if sync.blocked_collections().await.is_empty() {
             return;
         }
+        // The initial sync covers every collection.
+        if self.initial_sync_phase() == super::initial_sync::Phase::Syncing {
+            sync.take_blocked_collections().await;
+            return;
+        }
+        let collections = sync.take_blocked_collections().await;
         tracing::info!(
             ?collections,
             "app state sync key arrived, re-syncing blocked collections"
@@ -476,24 +488,20 @@ impl Socket {
             None => vec![],
         }
     }
-    /// Explicitly retry parked collections after keys arrive. This starts a fresh
-    /// key cache and removes the parked set before retrying, as upstream does.
+    /// Retry the blocked collections now, without publishing their actions.
     pub async fn retry_blocked_app_state(&self) -> Result<app_state::SyncResult, Error> {
         let sync = self.app_state_synchronizer().await?;
         let collections = sync.take_blocked_collections().await;
-        Ok(sync
-            .resync(&collections, &self.inner.app_state_options)
-            .await?)
+        self.sync_app_state(&collections).await
     }
-    /// Fetch collections and download their snapshots. Callers must verify and
-    /// persist state and repeat requests while more patches are available.
+    /// Send one collection IQ and read its reply, snapshots downloaded.
     pub async fn query_app_state_collections(
         &self,
         collections: &[app_state::CollectionRequest],
         options: media::DownloadOptions,
     ) -> Result<IndexMap<String, app_state::CollectionResponse>, Error> {
         let response = self
-            .query(app_state::collection_query(collections), None)
+            .app_state_query(app_state::collection_query(collections))
             .await?;
         let client = self
             .inner
