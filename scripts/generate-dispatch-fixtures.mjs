@@ -13,5 +13,9 @@ try {
  for(const tag of ['message','call','receipt','notification'])for(const from of [null,'','200@s.whatsapp.net','100:3@s.whatsapp.net','100@lid','group@g.us','@s.whatsapp.net','group:bad@g.us','100:bad@s.whatsapp.net','100:70000@lid'])for(const participant of [null,'','100@s.whatsapp.net','200@s.whatsapp.net'])for(const recipient of [null,'300@lid'])for(const offline of [null,'','0','1'])for(const ignored of [false,true]) {
  const node={tag,attrs:{id:'ID',...(from===null?{}:{from}),...(participant===null?{}:{participant}),...(recipient===null?{}:{recipient}),...(offline===null?{}:{offline})}},me={id:'100:2@s.whatsapp.net',lid:'100@lid'}
  cases.push({node,me,ignored,expected:await run(node,me,ignored)})}
+ // 7.2.3 (#3145): own messages are filtered by recipient, peer messages never; LID by the sender's server
+ for(const tag of ['message','receipt'])for(const from of ['100:3@s.whatsapp.net','900@lid','900:4@hosted.lid','100@lid','200@s.whatsapp.net','group@g.us','xlid@s.whatsapp.net'])for(const participant of [null,'100@s.whatsapp.net','900:5@hosted.lid','900@lid'])for(const recipient of [null,'300@lid','','13135550002@bot'])for(const category of [null,'peer']) {
+ const node={tag,attrs:{id:'ID',from,...(participant===null?{}:{participant}),...(recipient===null?{}:{recipient}),...(category===null?{}:{category})}},me={id:'100:2@s.whatsapp.net',lid:'900@lid'}
+ cases.push({node,me,ignored:true,expected:await run(node,me,true)})}
  await writeFile('tests/fixtures/dispatch.json',JSON.stringify({cases},null,2)+'\n');console.log(`Generated ${cases.length} complete original dispatch cases`)
 }finally{await rm(temp,{recursive:true,force:true})}

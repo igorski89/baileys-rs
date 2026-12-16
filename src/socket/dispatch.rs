@@ -31,23 +31,45 @@ fn user(jid: Option<&str>) -> Option<&str> {
             .unwrap_or("")
     })
 }
+/// The JID `should_ignore_jid` is asked about. Upstream 7.2.3 (#3145): one of our
+/// own messages is asked about its recipient (unless a Meta AI bot), our own
+/// `peer` messages never; our own identity is told apart by the sender's server.
 pub fn ignore_target<'a>(node: &'a BinaryNode, me: Option<&Contact>) -> Option<&'a str> {
-    let from = node.attrs.get("from").map(String::as_str);
-    if node.tag == "receipt" && from.is_some_and(|s| !s.is_empty()) {
-        let from = from.unwrap();
-        let identity = if from.contains("lid") {
+    let attr = |name: &str| node.attrs.get(name).map(String::as_str);
+    let from = attr("from");
+    let receipt = node.tag == "receipt";
+    if (receipt || node.tag == "message")
+        && let Some(from) = from.filter(|s| !s.is_empty())
+    {
+        let sender = if receipt {
+            attr("participant")
+                .filter(|s| !s.is_empty())
+                .unwrap_or(from)
+        } else {
+            from
+        };
+        let identity = if sender.ends_with("@lid") || sender.ends_with("@hosted.lid") {
             me.and_then(|m| m.lid.as_deref())
         } else {
             me.map(|m| m.id.as_str())
         };
-        let participant = node
-            .attrs
-            .get("participant")
-            .map(String::as_str)
-            .filter(|s| !s.is_empty())
-            .unwrap_or(from);
-        if user(Some(participant)) == user(identity) && !from.ends_with("@g.us") {
-            return node.attrs.get("recipient").map(String::as_str);
+        let from_me = user(Some(sender)) == user(identity);
+        if receipt {
+            return if !from_me || from.ends_with("@g.us") {
+                Some(from)
+            } else {
+                attr("recipient")
+            };
+        }
+        if from_me {
+            if attr("category") == Some("peer") {
+                return None;
+            }
+            if let Some(recipient) =
+                attr("recipient").filter(|r| !r.is_empty() && !r.ends_with("@bot"))
+            {
+                return Some(recipient);
+            }
         }
     }
     from

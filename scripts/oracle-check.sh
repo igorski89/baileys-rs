@@ -35,6 +35,8 @@ known() {
       echo "generated from a 7.0.2 tree with 7.2.2's functions (7.2.1 rows 10-12, 14, 15, 18 and 22, ported early); differs against older releases" ;;
     notifications.json)
       echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.2's functions and 7.2.3's number changes (7.2.1 rows 10-12, 14, 15, 18 and 22, 7.2.3 row 10); differs against older releases" ;;
+    dispatch.json)
+      echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's shouldIgnoreJid for messages (row 9); differs against older releases" ;;
     incoming_messages.json)
       echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's disappearing timers (row 12); differs against older releases" ;;
     messages.json)
