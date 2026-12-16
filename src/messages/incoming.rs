@@ -6,6 +6,27 @@ pub const NO_MESSAGE: &str = "Message absent from node";
 /// parameter of its placeholder.
 pub const SENDER_DROP: &str = "sender_drop";
 pub const MISSING_KEYS: &str = "Key used already or never filled";
+/// The second stub parameter of a hosted account's message the phone can't send.
+pub const HOSTED: &str = "hosted";
+/// Upstream 7.2.3 (#3142): `<unavailable>` messages the phone is never asked for.
+pub fn excluded_placeholder(node: &BinaryNode) -> bool {
+    node.child("unavailable").is_some_and(|n| {
+        n.attrs.get("type").is_some_and(|t| {
+            matches!(
+                t.as_str(),
+                "sender_drop"
+                    | "bot_unavailable_fanout"
+                    | "hosted_unavailable_fanout"
+                    | "view_once_unavailable_fanout"
+                    | "view_once"
+            )
+        }) || n.attrs.get("hosted").is_some_and(|h| h == "true")
+    })
+}
+/// More than 14 days old; a message without a timestamp is not (upstream 7.2.3).
+pub fn placeholder_too_old(timestamp: u64, now: u64) -> bool {
+    timestamp > 0 && now as i128 - timestamp as i128 > 14 * 86400
+}
 #[derive(Debug, Clone, PartialEq)]
 pub enum Plan {
     Drop {
@@ -14,8 +35,10 @@ pub enum Plan {
     Placeholder,
     /// A "Restricted chat" message (`<unavailable type="sender_drop">`), kept
     /// off linked devices: upserted as a stub that names the reason, without
-    /// asking the phone, which never answers (upstream 7.2.2, #3127).
-    SenderDrop,
+    /// asking the phone, which never answers (upstream 7.2.2, #3127). Messages
+    /// of hosted accounts (`hosted="true"`) are the same, with "hosted"
+    /// (upstream 7.2.3, #3142).
+    SenderDrop(&'static str),
     Retry,
     Newsletter,
     Delivery {
@@ -44,28 +67,24 @@ pub fn plan(envelope: &Envelope, node: &BinaryNode, active: bool, now: u64) -> P
         }
         let age = now as i128 - i128::from(msg.message_timestamp.unwrap_or(0));
         if reason == Some(NO_MESSAGE) {
-            let unavailable = node.child("unavailable").and_then(|n| n.attrs.get("type"));
-            if unavailable.is_some_and(|kind| kind == SENDER_DROP) {
-                return Plan::SenderDrop;
+            let unavailable = node.child("unavailable");
+            if unavailable.is_some_and(|n| n.attrs.get("hosted").is_some_and(|h| h == "true")) {
+                return Plan::SenderDrop(HOSTED);
             }
-            let unavailable = unavailable.filter(|s| {
-                matches!(
-                    s.as_str(),
-                    "bot_unavailable_fanout"
-                        | "hosted_unavailable_fanout"
-                        | "view_once_unavailable_fanout"
-                )
-            });
+            let unavailable = unavailable.and_then(|n| n.attrs.get("type"));
+            if unavailable.is_some_and(|kind| kind == SENDER_DROP) {
+                return Plan::SenderDrop(SENDER_DROP);
+            }
             let id = key.and_then(|k| k.id.as_deref());
-            if let Some(unavailable) = unavailable {
+            if excluded_placeholder(node) {
                 tracing::debug!(
                     msg_id = id,
-                    unavailable_type = unavailable.as_str(),
+                    unavailable_type = unavailable.map(String::as_str),
                     "skipping placeholder resend for excluded unavailable type"
                 );
                 return Plan::Drop { nack: None };
             }
-            if age > 14 * 86400 {
+            if placeholder_too_old(msg.message_timestamp.unwrap_or(0), now) {
                 tracing::debug!(
                     msg_id = id,
                     message_age = age as i64,

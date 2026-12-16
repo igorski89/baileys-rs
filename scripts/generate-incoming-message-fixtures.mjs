@@ -32,12 +32,15 @@ try {
   cleanup.push({input,output:wire(message),error,real:h.isRealMessage(message),unread:h.shouldIncrementChatUnread(message),chat,events:events.map(({name,data})=>({name,data:name==='chats.update'?data.map(c=>({...c,messages:c.messages?.map(v=>wire(v.message))})):name==='messages.reaction'?data.map(v=>({key:hex(proto.MessageKey.encode(v.key).finish()),reaction:hex(proto.Reaction.encode(proto.Reaction.fromObject(v.reaction)).finish())})):data.map(v=>({key:hex(proto.MessageKey.encode(v.key).finish()),...(v.update.message===null?{revoke:true,originalKey:hex(proto.MessageKey.encode(v.update.key).finish())}:{message:hex(proto.Message.encode(v.update.message).finish()),timestamp:typeof v.update.messageTimestamp==='object'?v.update.messageTimestamp.toNumber():v.update.messageTimestamp})}))}))})
  }
  const policies=[]
- for(const remote of ['200@s.whatsapp.net','2000@lid','channel@newsletter','status@broadcast'])for(const fromMe of [false,true])for(const category of [undefined,'peer'])for(const active of [false,true])for(const scenario of ['good','history','bad','keys','absent','oldAbsent','excluded','oldStatus','msmsg']) {
-  const timestamp=scenario==='oldAbsent'?1700000100-1209601:scenario==='oldStatus'?1700000100-86401:1700000000
-  const reason=scenario==='keys'?'Key used already or never filled':scenario.includes('Absent')||scenario==='absent'||scenario==='excluded'?'Message absent from node':'failure'
-  const stub=['bad','keys','absent','oldAbsent','excluded','oldStatus'].includes(scenario)
+ for(const remote of ['200@s.whatsapp.net','2000@lid','channel@newsletter','status@broadcast'])for(const fromMe of [false,true])for(const category of [undefined,'peer'])for(const active of [false,true])for(const scenario of ['good','history','bad','keys','absent','oldAbsent','excluded','oldStatus','msmsg','senderDrop','hosted','viewOnce','noTimestamp']) {
+  // 7.2.3 (#3142): sender_drop and hosted give a placeholder, view_once is excluded, no timestamp isn't too old
+  const absent=['absent','oldAbsent','excluded','senderDrop','hosted','viewOnce','noTimestamp']
+  const timestamp=scenario==='oldAbsent'?1700000100-1209601:scenario==='oldStatus'?1700000100-86401:scenario==='noTimestamp'?0:1700000000
+  const reason=scenario==='keys'?'Key used already or never filled':absent.includes(scenario)?'Message absent from node':'failure'
+  const stub=['bad','keys','oldStatus',...absent].includes(scenario)
+  const unavailable={excluded:{type:'bot_unavailable_fanout'},senderDrop:{type:'sender_drop'},hosted:{type:'other',hosted:'true'},viewOnce:{type:'view_once'}}[scenario]
   const message=proto.WebMessageInfo.fromObject({key:{remoteJid:remote,id:'ID',fromMe,participant:'300:2@s.whatsapp.net'},messageTimestamp:timestamp,...(stub?{messageStubType:2,messageStubParameters:[reason]}:{message:scenario==='history'?{protocolMessage:{type:5,historySyncNotification:{}}}:{conversation:'hello'}})})
-  const node={tag:'message',attrs:{from:remote,id:'ID',t:String(timestamp),offline:fromMe?'1':''},content:[...(scenario==='msmsg'?[{tag:'enc',attrs:{type:'msmsg'}}]:[]),...(scenario==='excluded'?[{tag:'unavailable',attrs:{type:'bot_unavailable_fanout'}}]:[])]}
+  const node={tag:'message',attrs:{from:remote,id:'ID',t:String(timestamp),offline:fromMe?'1':''},content:[...(scenario==='msmsg'?[{tag:'enc',attrs:{type:'msmsg'}}]:[]),...(unavailable?[{tag:'unavailable',attrs:unavailable}]:[])]}
   const input=wire(message),trace=await h.receive(message,node,category,'100:2@lid',active,remote.endsWith('@s.whatsapp.net')&&fromMe?'2000@lid':undefined)
   policies.push({input,node,category,author:'100:2@lid',active,alt:remote.endsWith('@s.whatsapp.net')&&fromMe?'2000@lid':null,trace})
  }

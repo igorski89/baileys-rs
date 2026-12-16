@@ -101,7 +101,9 @@ async fn socket_retry_counts_limits_prekeys_recreation_and_fallback_phone_reques
                 ..Default::default()
             };
             let server_case = case.clone();
-            let fallback = !config.enable_recent_message_cache;
+            // Upstream 7.2.3 (#3142): only on the first retry, and not for every message.
+            let fallback = !config.enable_recent_message_cache
+                && !case["phone"].as_array().unwrap().is_empty();
             let server = tokio::spawn(async move {
                 let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
                 assert_eq!(peer.payload.device, Some(7));
@@ -306,7 +308,9 @@ async fn scheduled_resend_and_resolved_placeholder_and_failed_key_preparation() 
         let mut incoming = BinaryNode::new("message")
             .attr("from", "200:1@s.whatsapp.net")
             .attr("id", "WAIT")
-            .attr("t", "1700000000")
+            // Recent against the real clock: the phone isn't asked for messages
+            // over 14 days old (upstream 7.2.3, #3142).
+            .attr("t", "4000000000")
             .attr("sender_lid", "800@lid");
         let mut data =
             messages::decode_node(&incoming, creds.me_id().unwrap(), "987654:7@lid").unwrap();

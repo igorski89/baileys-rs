@@ -210,9 +210,9 @@ impl Socket {
                     self.send_message_ack(node, Some(500)).await?;
                 }
             }
-            Plan::SenderDrop => {
+            Plan::SenderDrop(reason) => {
                 envelope.message.message_stub_parameters =
-                    vec![incoming::NO_MESSAGE.into(), incoming::SENDER_DROP.into()];
+                    vec![incoming::NO_MESSAGE.into(), reason.into()];
                 *acked = true;
                 self.send_message_ack(node, None).await?;
             }

@@ -281,6 +281,7 @@ impl Socket {
                 .and_then(|m| m.lid.as_deref())
                 .unwrap_or(""),
         )?;
+        let timestamp = envelope.message.message_timestamp.unwrap_or(0);
         let key = envelope
             .message
             .key
@@ -350,7 +351,15 @@ impl Socket {
                 ),
             }
         }
-        if count <= 2 {
+        // Upstream 7.2.3 (#3142): the phone is asked once, on the first retry, and
+        // never for messages it can't send or that are over 14 days old.
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        if count == 1
+            && !messages::incoming::excluded_placeholder(node)
+            && !messages::incoming::placeholder_too_old(timestamp, now)
+        {
             if let Some(manager) = &self.inner.retry_manager {
                 let inner = Arc::downgrade(&self.inner);
                 let key = key.clone();

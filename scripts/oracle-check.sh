@@ -27,7 +27,7 @@ known() {
     calls.json) echo "generated from 7.1.1 (rows 5 and 6, ported early); differs against older releases" ;;
     utilities.json) echo "WA version and poll versions of 7.2.1 (rows 1 and 19, ported early); differs against older releases" ;;
     retry.json) echo "generated from 7.2.3 (7.2.2 row 2 and 7.2.3 row 8, ported early); the generator needs restoreRetryCount and markRetrySuccess's chat" ;;
-    retry_requests.json) echo "generated from 7.2.2's messages-recv.ts in a 7.0.2 tree (rows 2 and 3, ported early); differs against older releases" ;;
+    retry_requests.json) echo "generated from 7.2.3's messages-recv.ts in the tree of scripts/oracle-tree.sh (7.2.2 rows 2 and 3, 7.2.3 row 7, ported early); differs against older releases" ;;
     connection.json) echo "generated from 7.2.2's socket.ts, messages-recv.ts and companion-reg-client-utils.ts in a 7.0.2 tree without its DARWIN entry (rows 4, 7 and 8, ported early); differs against older releases" ;;
     media.json) echo "generated from a 7.0.2 tree with 7.2.2's change to messages-media.ts (row 6, ported early); differs against older releases" ;;
     proto_json.json) echo "generated with 7.0.2's codec from our schema, which has 7.2.2's types" ;;
@@ -38,7 +38,7 @@ known() {
     dispatch.json)
       echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's shouldIgnoreJid for messages (row 9); differs against older releases" ;;
     incoming_messages.json)
-      echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's disappearing timers (row 12); differs against older releases" ;;
+      echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's disappearing timers and placeholder guards (rows 7 and 12); differs against older releases" ;;
     messages.json)
       echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's usernames (row 11) but not 7.1.0's broadcast addressing; differs against older releases" ;;
     relay.json | relay-stanza.json)
