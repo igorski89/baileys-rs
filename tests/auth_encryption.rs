@@ -120,6 +120,24 @@ fn a_plaintext_store_is_encrypted_in_place_and_keeps_its_data_and_other_tables()
         })
         .collect();
     store.set(&many).unwrap();
+    // A store with a history, as a real one: most rows deleted again, some
+    // overwritten, the credentials rewritten, all before secure_delete is on.
+    let deleted: Vec<_> = (0..250)
+        .map(|n| KeyMutation::delete(KeyCategory::DeviceList, format!("{n}@lid")))
+        .collect();
+    store.set(&deleted).unwrap();
+    for n in 250..260 {
+        store
+            .set(&[KeyMutation::put(
+                format!("{n}@lid"),
+                KeyValue::DeviceList(vec![format!("{SECRET_DEVICE}-{n}-new")]),
+            )])
+            .unwrap();
+    }
+    for _ in 0..3 {
+        let credentials = store.load_credentials().unwrap();
+        store.save_credentials(&credentials).unwrap();
+    }
     let credentials = serde_json::to_value(store.load_credentials().unwrap()).unwrap();
     let exported = temp.path().join("plain-export");
     let plain_ids = store.export_baileys_folder(&exported).unwrap();
@@ -316,4 +334,78 @@ fn every_write_uses_a_fresh_nonce() {
     let first = read();
     store.save_credentials(&credentials).unwrap();
     assert_ne!(read(), first);
+}
+
+/// A scrub that didn't finish (another reader, an error) is retried by the next
+/// keyed open, and the marker of a finished one is gone.
+#[test]
+fn an_unfinished_scrub_is_retried_on_the_next_open() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("auth.sqlite3");
+    let store = SqliteAuthStore::open_file(&path).unwrap();
+    store.set(&keys()).unwrap();
+    drop(store);
+    drop(SqliteAuthStore::open_file_with_key(&path, &KEY).unwrap());
+    let pending = |path: &Path| -> i64 {
+        Connection::open(path)
+            .unwrap()
+            .query_row(
+                "SELECT COUNT(*) FROM store_meta WHERE name='scrub pending'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap()
+    };
+    assert_eq!(pending(&path), 0);
+    // As if the first scrub had been interrupted, with plaintext left behind.
+    let raw = Connection::open(&path).unwrap();
+    raw.execute_batch(
+        "INSERT INTO store_meta (name,value) VALUES ('scrub pending',x'01');
+         CREATE TABLE leftover (data TEXT); INSERT INTO leftover VALUES ('secret-device-marker'); DELETE FROM leftover;",
+    )
+    .unwrap();
+    drop(raw);
+    let store = SqliteAuthStore::open_file_with_key(&path, &KEY).unwrap();
+    assert_eq!(pending(&path), 0);
+    assert_eq!(plaintext_left(&path), Vec::<String>::new());
+    drop(store);
+}
+
+/// A reader that keeps the write-ahead log from being emptied leaves the scrub
+/// pending; the next keyed open finishes it.
+#[test]
+fn a_scrub_blocked_by_a_reader_stays_pending() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("auth.sqlite3");
+    let store = SqliteAuthStore::open_file(&path).unwrap();
+    store.set(&keys()).unwrap();
+    drop(store);
+    let pending = |path: &Path| -> i64 {
+        Connection::open(path)
+            .unwrap()
+            .query_row(
+                "SELECT COUNT(*) FROM store_meta WHERE name='scrub pending'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap()
+    };
+    let mut reader = Connection::open(&path).unwrap();
+    let snapshot = reader.transaction().unwrap();
+    let _: i64 = snapshot
+        .query_row("SELECT COUNT(*) FROM signal_keys", [], |r| r.get(0))
+        .unwrap();
+    let store = SqliteAuthStore::open_file_with_key(&path, &KEY).unwrap();
+    assert_eq!(
+        device_list(&store, SECRET_ID),
+        Some(vec![SECRET_DEVICE.into()])
+    );
+    drop(store);
+    snapshot.finish().unwrap();
+    drop(reader);
+    assert_eq!(pending(&path), 1);
+    let store = SqliteAuthStore::open_file_with_key(&path, &KEY).unwrap();
+    assert_eq!(pending(&path), 0);
+    assert_eq!(plaintext_left(&path), Vec::<String>::new());
+    drop(store);
 }

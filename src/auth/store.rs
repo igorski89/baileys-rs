@@ -224,9 +224,9 @@ impl SqliteAuthStore {
     /// before anything is written. Older versions of this crate fail on an
     /// encrypted store too, without changing it.
     pub fn open_file_with_key(path: impl AsRef<Path>, key: &[u8; 32]) -> Result<Self, Error> {
-        Self::open_path(path.as_ref(), Some(StoreCipher::new(key)))
+        Self::open_path(path.as_ref(), Some(key))
     }
-    fn open_path(path: &Path, cipher: Option<StoreCipher>) -> Result<Self, Error> {
+    fn open_path(path: &Path, key: Option<&[u8; 32]>) -> Result<Self, Error> {
         if let Some(folder) = path.parent().filter(|f| !f.as_os_str().is_empty())
             && !folder.exists()
         {
@@ -255,7 +255,7 @@ impl SqliteAuthStore {
             }
             Err(e) => return Err(e.into()),
         }
-        Self::initialize(Connection::open(path)?, Some(path.to_owned()), cipher)
+        Self::initialize(Connection::open(path)?, Some(path.to_owned()), key)
     }
     pub fn in_memory() -> Result<Self, Error> {
         Self::initialize(Connection::open_in_memory()?, None, None)
@@ -263,17 +263,20 @@ impl SqliteAuthStore {
     fn initialize(
         mut connection: Connection,
         path: Option<PathBuf>,
-        cipher: Option<StoreCipher>,
+        key: Option<&[u8; 32]>,
     ) -> Result<Self, Error> {
         connection.busy_timeout(Duration::from_secs(30))?;
         // Whether the store is encrypted, and with this key, is read before
         // anything is written, so a missing or wrong key changes nothing.
         let marker = read_marker(&connection)?;
-        match (&marker, &cipher) {
+        let cipher = match (&marker, key) {
             (Some(_), None) => return Err(Error::Encrypted),
-            (Some(marker), Some(cipher)) if !cipher.opens(marker) => return Err(Error::WrongKey),
-            _ => {}
-        }
+            (Some(marker), Some(key)) => {
+                Some(StoreCipher::for_marker(key, marker).ok_or(Error::WrongKey)?)
+            }
+            (None, Some(key)) => Some(StoreCipher::fresh(key)?),
+            (None, None) => None,
+        };
         let migrate = cipher.is_some() && marker.is_none();
         if cipher.is_some() {
             // Freed pages are zeroed, so encrypting in place leaves no plaintext.
@@ -319,14 +322,17 @@ impl SqliteAuthStore {
                 "CREATE TABLE IF NOT EXISTS store_meta (name TEXT PRIMARY KEY, value BLOB NOT NULL)",
             )?;
             tx.execute(
-                "INSERT INTO store_meta (name,value) VALUES (?1,?2)",
-                params![encryption::META_NAME, cipher.marker()],
+                "INSERT INTO store_meta (name,value) VALUES (?1,?2),(?3,x'01')",
+                params![
+                    encryption::META_NAME,
+                    cipher.marker(),
+                    encryption::SCRUB_NAME
+                ],
             )?;
         }
         tx.commit()?;
-        if migrate {
-            // The write-ahead log may still hold the plaintext pages.
-            connection.pragma_update(None, "wal_checkpoint", "TRUNCATE")?;
+        if cipher.is_some() && scrub_pending(&connection)? {
+            scrub(&connection);
         }
         Ok(Self {
             connection: Arc::new(Mutex::new(connection)),
@@ -505,6 +511,53 @@ fn private_write(path: &Path, data: &[u8]) -> Result<(), Error> {
     file.write_all(data)?;
     file.sync_all()?;
     Ok(())
+}
+/// Whether a store encrypted in place may still hold plaintext pages.
+fn scrub_pending(connection: &Connection) -> Result<bool, Error> {
+    Ok(connection
+        .query_row(
+            "SELECT 1 FROM store_meta WHERE name=?1",
+            [encryption::SCRUB_NAME],
+            |_| Ok(()),
+        )
+        .optional()?
+        .is_some())
+}
+/// Rewrite the file from its live records and empty the write-ahead log, so
+/// plaintext from before the encryption (deleted rows, old versions of
+/// records, free pages) is gone. Tried again on the next keyed open until it
+/// succeeds; the store is usable meanwhile.
+fn scrub(connection: &Connection) {
+    let result = (|| -> Result<bool, Error> {
+        connection.execute_batch("VACUUM")?;
+        // (busy, log frames, checkpointed frames): busy means a reader kept
+        // the log from being emptied. Not worth holding up the open for long:
+        // the next keyed open tries again.
+        connection.busy_timeout(Duration::from_secs(1))?;
+        let busy = connection.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |r| {
+            r.get::<_, i64>(0)
+        });
+        connection.busy_timeout(Duration::from_secs(30))?;
+        let busy = busy?;
+        if busy != 0 {
+            return Ok(false);
+        }
+        connection.execute(
+            "DELETE FROM store_meta WHERE name=?1",
+            [encryption::SCRUB_NAME],
+        )?;
+        Ok(true)
+    })();
+    match result {
+        Ok(true) => {}
+        Ok(false) => tracing::warn!(
+            "encrypted auth store: another connection kept old pages in the write-ahead log; retrying on the next open"
+        ),
+        Err(error) => tracing::warn!(
+            ?error,
+            "encrypted auth store: removing old plaintext pages failed; retrying on the next open"
+        ),
+    }
 }
 /// The `store_meta` marker of an encrypted store, read without writing.
 fn read_marker(connection: &Connection) -> Result<Option<Vec<u8>>, Error> {
