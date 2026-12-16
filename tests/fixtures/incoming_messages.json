@@ -35907,6 +35907,6862 @@
           "wire": "0a2c0a107374617475734062726f61646361737410011a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
         }
       ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "inactive"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "inactive"
+        },
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 487
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d2010b73656e6465725f64726f70"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d20106686f73746564"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "0",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": null
+        },
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 487
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d2010b73656e6465725f64726f70"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d20106686f73746564"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "0",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "0",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410001a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "0",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "100:2@lid",
+          "ids": [
+            "ID"
+          ],
+          "type": "sender"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "100:2@lid",
+          "ids": [
+            "ID"
+          ],
+          "type": "sender"
+        },
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 487
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d2010b73656e6465725f64726f70"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d20106686f73746564"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "0",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "100:2@lid",
+          "ids": [
+            "ID"
+          ],
+          "type": "sender"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "100:2@lid",
+          "ids": [
+            "ID"
+          ],
+          "type": "sender"
+        },
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 487
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d2010b73656e6465725f64726f70"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d20106686f73746564"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "0",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "0",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a300a1232303140732e77686174736170702e6e657410011a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "201@s.whatsapp.net",
+          "id": "ID",
+          "t": "0",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "201@s.whatsapp.net",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303140732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "inactive"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "inactive"
+        },
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 487
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d2010b73656e6465725f64726f70"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d20106686f73746564"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "0",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": null
+        },
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 487
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d2010b73656e6465725f64726f70"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d20106686f73746564"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "0",
+          "offline": ""
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "0",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": ""
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410001a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "0",
+          "offline": ""
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "notify",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410001a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "100:2@lid",
+          "ids": [
+            "ID"
+          ],
+          "type": "sender"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "100:2@lid",
+          "ids": [
+            "ID"
+          ],
+          "type": "sender"
+        },
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 487
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d2010b73656e6465725f64726f70"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d20106686f73746564"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "0",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "100:2@lid",
+          "ids": [
+            "ID"
+          ],
+          "type": "sender"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "100:2@lid",
+          "ids": [
+            "ID"
+          ],
+          "type": "sender"
+        },
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 487
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "retry"
+        },
+        {
+          "kind": "ack",
+          "nack": 500
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d2010b73656e6465725f64726f70"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465d20106686f73746564"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": null
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "0",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "placeholder"
+        },
+        {
+          "kind": "ack",
+          "nack": null
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "0",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": false,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657412066204100532001880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": null,
+          "ids": [
+            "ID"
+          ],
+          "type": "hist_sync"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657412066204100532001880e2cfaa06"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201204b6579207573656420616c7265616479206f72206e657665722066696c6c6564"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1698790499",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657418e3f885aa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "bot_unavailable_fanout"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1699913699",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e657418e3bfcaaa06c00102d201076661696c757265"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e657412070a0568656c6c6f1880e2cfaa06",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "enc",
+            "attrs": {
+              "type": "msmsg"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "ack",
+          "nack": 495
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "sender_drop"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "other",
+              "hosted": "true"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "1700000000",
+          "offline": "1"
+        },
+        "content": [
+          {
+            "tag": "unavailable",
+            "attrs": {
+              "type": "view_once"
+            }
+          }
+        ]
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741880e2cfaa06c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
+    },
+    {
+      "input": "0a280a0a32303240686f7374656410011a02494422143330303a3240732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465",
+      "node": {
+        "tag": "message",
+        "attrs": {
+          "from": "202@hosted",
+          "id": "ID",
+          "t": "0",
+          "offline": "1"
+        },
+        "content": []
+      },
+      "category": "peer",
+      "author": "100:2@lid",
+      "active": true,
+      "alt": null,
+      "trace": [
+        {
+          "kind": "receipt",
+          "jid": "202@hosted",
+          "participant": "300:2@s.whatsapp.net",
+          "ids": [
+            "ID"
+          ],
+          "type": "peer_msg"
+        },
+        {
+          "kind": "upsert",
+          "type": "append",
+          "wire": "0a2e0a1232303240732e77686174736170702e6e657410011a024944221233303040732e77686174736170702e6e65741800c00102d201184d65737361676520616273656e742066726f6d206e6f6465"
+        }
+      ]
     }
   ]
 }

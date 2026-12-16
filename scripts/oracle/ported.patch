@@ -1,12 +1,12 @@
 diff --color -ruN a/Defaults/baileys-version.json b/Defaults/baileys-version.json
---- a/Defaults/baileys-version.json	2026-12-16 19:34:06
-+++ b/Defaults/baileys-version.json	2026-12-16 19:34:06
+--- a/Defaults/baileys-version.json	2026-12-16 19:46:11
++++ b/Defaults/baileys-version.json	2026-12-16 19:46:11
 @@ -1 +1 @@
 -{"version":[2,3000,1056491763]}
 +{"version":[2,3000,1058448691]}
 diff --color -ruN a/Defaults/index.ts b/Defaults/index.ts
---- a/Defaults/index.ts	2026-12-16 19:34:06
-+++ b/Defaults/index.ts	2026-12-16 19:34:06
+--- a/Defaults/index.ts	2026-12-16 19:46:11
++++ b/Defaults/index.ts	2026-12-16 19:46:11
 @@ -4,7 +4,7 @@
  import { Browsers } from '../Utils/browser-utils'
  import logger from '../Utils/logger'
@@ -17,8 +17,8 @@ diff --color -ruN a/Defaults/index.ts b/Defaults/index.ts
  export const UNAUTHORIZED_CODES = [401, 403, 419]
  
 diff --color -ruN a/Socket/communities.ts b/Socket/communities.ts
---- a/Socket/communities.ts	2026-12-16 19:34:06
-+++ b/Socket/communities.ts	2026-12-16 19:34:06
+--- a/Socket/communities.ts	2026-12-16 19:46:11
++++ b/Socket/communities.ts	2026-12-16 19:46:11
 @@ -18,6 +18,7 @@
  	jidNormalizedUser
  } from '../WABinary'
@@ -61,8 +61,8 @@ diff --color -ruN a/Socket/communities.ts b/Socket/communities.ts
  	let desc: string | undefined
  	let descId: string | undefined
 diff --color -ruN a/Socket/groups.ts b/Socket/groups.ts
---- a/Socket/groups.ts	2026-12-16 19:34:06
-+++ b/Socket/groups.ts	2026-12-16 19:34:06
+--- a/Socket/groups.ts	2026-12-16 19:46:11
++++ b/Socket/groups.ts	2026-12-16 19:46:11
 @@ -170,8 +170,15 @@
  			])
  			const node = getBinaryNodeChild(result, action)
@@ -81,8 +81,8 @@ diff --color -ruN a/Socket/groups.ts b/Socket/groups.ts
  		},
  		groupUpdateDescription: async (jid: string, description?: string) => {
 diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
---- a/Socket/messages-recv.ts	2026-12-16 19:34:06
-+++ b/Socket/messages-recv.ts	2026-12-16 19:34:06
+--- a/Socket/messages-recv.ts	2026-12-16 19:46:11
++++ b/Socket/messages-recv.ts	2026-12-16 19:46:11
 @@ -634,7 +634,29 @@
  			}
  		}
@@ -319,7 +319,27 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  							logger.debug({ msgId: msg.key.id, messageAge }, 'skipping placeholder resend for old message')
  							acked = true
  							return sendMessageAck(node)
-@@ -1972,14 +2078,20 @@
+@@ -1747,9 +1853,16 @@
+ 						} else if (msg.key.fromMe) {
+ 							// message was sent by us from a different device
+ 							type = 'sender'
+-							// need to specially handle this case
+-							if (isLidUser(msg.key.remoteJid!) || isLidUser(msg.key.remoteJidAlt)) {
+-								participant = author // TODO: investigate sending receipts to LIDs and not PNs
++							// WA Web (WAWebSendDeliveryReceiptJob): 1:1 sender receipts go to the sending device (author),
++							// with the chat peer as `recipient`
++							const remoteJid = msg.key.remoteJid ?? undefined
++							if (
++								isPnUser(remoteJid) ||
++								isLidUser(remoteJid) ||
++								isHostedPnUser(remoteJid) ||
++								isHostedLidUser(remoteJid)
++							) {
++								participant = author
+ 							}
+ 						} else if (!sendActiveReceipts) {
+ 							type = 'inactive'
+@@ -1972,14 +2085,20 @@
  		// Fast path: ack and drop ignored JIDs before entering the buffer/queue
  		const from = node.attrs.from
  		let ignoreJid = from
@@ -348,8 +368,8 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  
  		if (ignoreJid && ignoreJid !== S_WHATSAPP_NET && shouldIgnoreJid(ignoreJid)) {
 diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
---- a/Socket/messages-send.ts	2026-12-16 19:34:06
-+++ b/Socket/messages-send.ts	2026-12-16 19:34:06
+--- a/Socket/messages-send.ts	2026-12-16 19:46:11
++++ b/Socket/messages-send.ts	2026-12-16 19:46:11
 @@ -70,6 +70,48 @@
  import { USyncQuery, USyncUser } from '../WAUSync'
  import { makeNewsletterSocket } from './newsletter'
@@ -517,8 +537,8 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  		) {
  			return 'poll'
 diff --color -ruN a/Socket/newsletter.ts b/Socket/newsletter.ts
---- a/Socket/newsletter.ts	2026-12-16 19:34:06
-+++ b/Socket/newsletter.ts	2026-12-16 19:34:06
+--- a/Socket/newsletter.ts	2026-12-16 19:46:11
++++ b/Socket/newsletter.ts	2026-12-16 19:46:11
 @@ -1,3 +1,4 @@
 +import { Boom } from '@hapi/boom'
  import type { NewsletterCreateResponse, SocketConfig, WAMediaUpload } from '../Types'
@@ -577,8 +597,8 @@ diff --color -ruN a/Socket/newsletter.ts b/Socket/newsletter.ts
  				QueryIds.CREATE,
  				XWAPaths.xwa2_newsletter_create
 diff --color -ruN a/Types/Mex.ts b/Types/Mex.ts
---- a/Types/Mex.ts	2026-12-16 19:34:06
-+++ b/Types/Mex.ts	2026-12-16 19:34:06
+--- a/Types/Mex.ts	2026-12-16 19:46:11
++++ b/Types/Mex.ts	2026-12-16 19:46:11
 @@ -43,36 +43,17 @@
  	state: { type: string }
  	thread_metadata: {
@@ -621,8 +641,8 @@ diff --color -ruN a/Types/Mex.ts b/Types/Mex.ts
  	}
  }
 diff --color -ruN a/Utils/chat-utils.ts b/Utils/chat-utils.ts
---- a/Utils/chat-utils.ts	2026-12-16 19:34:06
-+++ b/Utils/chat-utils.ts	2026-12-16 19:34:06
+--- a/Utils/chat-utils.ts	2026-12-16 19:46:11
++++ b/Utils/chat-utils.ts	2026-12-16 19:46:11
 @@ -275,7 +275,21 @@
  			continue
  		}
@@ -647,8 +667,8 @@ diff --color -ruN a/Utils/chat-utils.ts b/Utils/chat-utils.ts
  		if (validateMacs) {
  			const hmac = hmacSign(syncAction.index!, key.indexKey)
 diff --color -ruN a/Utils/decode-wa-message.ts b/Utils/decode-wa-message.ts
---- a/Utils/decode-wa-message.ts	2026-12-16 19:34:06
-+++ b/Utils/decode-wa-message.ts	2026-12-16 19:34:06
+--- a/Utils/decode-wa-message.ts	2026-12-16 19:46:11
++++ b/Utils/decode-wa-message.ts	2026-12-16 19:46:11
 @@ -230,14 +230,23 @@
  	const key: WAMessageKey = {
  		remoteJid: chatId,
@@ -678,8 +698,8 @@ diff --color -ruN a/Utils/decode-wa-message.ts b/Utils/decode-wa-message.ts
  		...(msgType === 'newsletter' && stanza.attrs.server_id ? { server_id: stanza.attrs.server_id } : {})
  	}
 diff --color -ruN a/Utils/generics.ts b/Utils/generics.ts
---- a/Utils/generics.ts	2026-12-16 19:34:06
-+++ b/Utils/generics.ts	2026-12-16 19:34:06
+--- a/Utils/generics.ts	2026-12-16 19:46:11
++++ b/Utils/generics.ts	2026-12-16 19:46:11
 @@ -2,7 +2,7 @@
  import { createHash, randomBytes } from 'crypto'
  import type Long from 'long'
@@ -690,8 +710,8 @@ diff --color -ruN a/Utils/generics.ts b/Utils/generics.ts
  	BaileysEventEmitter,
  	BaileysEventMap,
 diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
---- a/Utils/messages.ts	2026-12-16 19:34:06
-+++ b/Utils/messages.ts	2026-12-16 19:34:06
+--- a/Utils/messages.ts	2026-12-16 19:46:11
++++ b/Utils/messages.ts	2026-12-16 19:46:11
 @@ -174,6 +174,82 @@
  	}
  
@@ -908,8 +928,8 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	const voteHashMap = opts.reduce(
  		(acc, opt) => {
 diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
---- a/Utils/process-message.ts	2026-12-16 19:34:06
-+++ b/Utils/process-message.ts	2026-12-16 19:34:06
+--- a/Utils/process-message.ts	2026-12-16 19:46:11
++++ b/Utils/process-message.ts	2026-12-16 19:46:11
 @@ -24,6 +24,8 @@
  	isHostedLidUser,
  	isHostedPnUser,
@@ -1033,8 +1053,8 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  	} else if (content?.reactionMessage) {
  		const reaction: proto.IReaction = {
 diff --color -ruN a/WAUSync/Protocols/UsyncBotProfileProtocol.ts b/WAUSync/Protocols/UsyncBotProfileProtocol.ts
---- a/WAUSync/Protocols/UsyncBotProfileProtocol.ts	2026-12-16 19:34:06
-+++ b/WAUSync/Protocols/UsyncBotProfileProtocol.ts	2026-12-16 19:34:06
+--- a/WAUSync/Protocols/UsyncBotProfileProtocol.ts	2026-12-16 19:46:11
++++ b/WAUSync/Protocols/UsyncBotProfileProtocol.ts	2026-12-16 19:46:11
 @@ -39,9 +39,19 @@
  		}
  	}

@@ -446,10 +446,7 @@ impl Socket {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0, |d| d.as_secs());
-        if count == 1
-            && !messages::incoming::excluded_placeholder(node)
-            && !messages::incoming::placeholder_too_old(timestamp, now)
-        {
+        if messages::incoming::retry_asks_phone(count, node, timestamp, now) {
             if let Some(manager) = &self.inner.retry_manager {
                 let inner = Arc::downgrade(&self.inner);
                 let key = key.clone();

@@ -27,6 +27,11 @@ pub fn excluded_placeholder(node: &BinaryNode) -> bool {
 pub fn placeholder_too_old(timestamp: u64, now: u64) -> bool {
     timestamp > 0 && now as i128 - timestamp as i128 > 14 * 86400
 }
+/// Whether a retry receipt also asks the phone for the message: only the first,
+/// and not for messages it can't send or over 14 days old (upstream 7.2.3, #3142).
+pub fn retry_asks_phone(count: u64, node: &BinaryNode, timestamp: u64, now: u64) -> bool {
+    count == 1 && !excluded_placeholder(node) && !placeholder_too_old(timestamp, now)
+}
 #[derive(Debug, Clone, PartialEq)]
 pub enum Plan {
     Drop {

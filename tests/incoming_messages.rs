@@ -174,3 +174,55 @@ fn incoming_receive_decisions_and_cleaned_upserts_match_original_handler() {
         assert_eq!(json!(expected), case["trace"], "{case}");
     }
 }
+
+/// Upstream 7.2.3 (#3142): a retry asks the phone only the first time, not for
+/// messages it can't send, and not for messages over 14 days old.
+#[test]
+fn only_the_first_retry_of_a_recent_sendable_message_asks_the_phone() {
+    use baileys_rs::binary::BinaryNode;
+    let now = 1_700_000_000;
+    let plain = BinaryNode::new("message");
+    let unavailable = |attrs: &[(&str, &str)]| {
+        let mut child = BinaryNode::new("unavailable");
+        for (name, value) in attrs {
+            child = child.attr(*name, *value);
+        }
+        BinaryNode::new("message")
+            .with_content(baileys_rs::binary::NodeContent::Children(vec![child]))
+    };
+    assert!(incoming::retry_asks_phone(1, &plain, now - 60, now));
+    assert!(!incoming::retry_asks_phone(2, &plain, now - 60, now));
+    assert!(!incoming::retry_asks_phone(0, &plain, now - 60, now));
+    assert!(incoming::retry_asks_phone(1, &plain, 0, now));
+    assert!(incoming::retry_asks_phone(1, &plain, now - 14 * 86400, now));
+    assert!(!incoming::retry_asks_phone(
+        1,
+        &plain,
+        now - 14 * 86400 - 1,
+        now
+    ));
+    for kind in [
+        "sender_drop",
+        "bot_unavailable_fanout",
+        "hosted_unavailable_fanout",
+        "view_once_unavailable_fanout",
+        "view_once",
+    ] {
+        assert!(
+            !incoming::retry_asks_phone(1, &unavailable(&[("type", kind)]), now, now),
+            "{kind}"
+        );
+    }
+    assert!(!incoming::retry_asks_phone(
+        1,
+        &unavailable(&[("type", "other"), ("hosted", "true")]),
+        now,
+        now
+    ));
+    assert!(incoming::retry_asks_phone(
+        1,
+        &unavailable(&[("type", "other")]),
+        now,
+        now
+    ));
+}
