@@ -382,7 +382,7 @@ impl Socket {
             )?;
             for event in events {
                 let outgoing = match event {
-                    ActionEvent::Chat(chat) => Event::ChatsUpdated(vec![chat]),
+                    ActionEvent::Chat(chat) => Event::ChatsUpdated(vec![*chat]),
                     ActionEvent::DeleteMessages(keys) => Event::MessagesDeleted(keys),
                     ActionEvent::Contacts(contacts) => Event::ContactsUpserted(contacts),
                     ActionEvent::Stars(updates) => Event::MessagesStarred(updates),

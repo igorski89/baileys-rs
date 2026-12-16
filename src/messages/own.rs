@@ -112,7 +112,7 @@ pub struct ChatUpdate {
     /// None means unchanged; Some(None) disables expiration.
     pub ephemeral_expiration: Option<Option<u32>>,
     /// A 1:1 chat's disappearing mode (upstream 7.2.3, #3153).
-    pub disappearing_mode: Option<proto::DisappearingMode>,
+    pub disappearing_mode: Option<Box<proto::DisappearingMode>>,
     /// Extension fields and runtime values outside the native field ranges.
     pub runtime_fields: Option<Box<serde_json::Map<String, serde_json::Value>>>,
 }
@@ -249,7 +249,9 @@ impl crate::proto_json::JsonField for ChatUpdate {
         );
         field!(unread_count, "unreadCount", serde_json::Value::as_i64);
         field!(disappearing_mode, "disappearingMode", |v| {
-            crate::proto_json::parse::<proto::DisappearingMode>(v).ok()
+            crate::proto_json::parse::<proto::DisappearingMode>(v)
+                .ok()
+                .map(Box::new)
         });
         if result.unread_count.is_none()
             && let Some(n) = fields
@@ -370,7 +372,7 @@ pub fn effects_received(
             chat.ephemeral_setting_timestamp = Some(timestamp as f64);
         }
         if let Some(mode) = &context.disappearing_mode {
-            chat.disappearing_mode = Some(mode.clone());
+            chat.disappearing_mode = Some(Box::new(mode.clone()));
         }
     }
     if unarchive
@@ -434,7 +436,7 @@ pub fn effects_received(
                 );
                 chat.ephemeral_expiration = Some(protocol.ephemeral_expiration.filter(|v| *v != 0));
                 if let Some(mode) = &protocol.disappearing_mode {
-                    chat.disappearing_mode = Some(mode.clone());
+                    chat.disappearing_mode = Some(Box::new(mode.clone()));
                 }
             }
             _ => {}

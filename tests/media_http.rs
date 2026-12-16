@@ -481,11 +481,15 @@ async fn a_stalled_host_is_given_up_but_a_slow_one_is_not() {
             // The second keeps reading, for longer than the limit in all.
             let (mut slow, _) = listener.accept().await.unwrap();
             let mut read = 0;
+            let mut pause_at = 1024 * 1024;
             let mut buffer = vec![0; 1024 * 1024];
             while read < length {
                 read += slow.read(&mut buffer).await.unwrap();
-                if read % (1024 * 1024) < 64 * 1024 {
+                // A pause at every megabyte crossed: 16 of 40 ms each, so the whole
+                // upload outlasts the limit while no single silence reaches it.
+                while read >= pause_at {
                     tokio::time::sleep(Duration::from_millis(40)).await;
+                    pause_at += 1024 * 1024;
                 }
             }
             let body = br#"{"url":"done"}"#;

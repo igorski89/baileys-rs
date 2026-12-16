@@ -70,7 +70,8 @@ pub enum SettingUpdate {
 }
 #[derive(Debug, Clone, PartialEq)]
 pub enum ActionEvent {
-    Chat(ChatUpdate),
+    /// Boxed: a chat update is several times the size of the other events.
+    Chat(Box<ChatUpdate>),
     DeleteMessages(Vec<proto::MessageKey>),
     Contacts(Vec<Contact>),
     PushName(String),
@@ -80,7 +81,10 @@ pub enum ActionEvent {
     LabelEdit(LabelEdit),
     LabelAssociation(LabelAssociation),
     Setting(SettingUpdate),
-    LidMapping { lid: Option<String>, pn: String },
+    LidMapping {
+        lid: Option<String>,
+        pn: String,
+    },
     Lock(ChatLock),
 }
 pub struct ActionContext<'a> {
@@ -129,7 +133,7 @@ pub fn process_action(
         })
     };
     if let Some(mute) = a.and_then(|a| a.mute_action) {
-        return Ok(vec![ActionEvent::Chat(ChatUpdate {
+        return Ok(vec![ActionEvent::Chat(Box::new(ChatUpdate {
             id: required_id()?,
             mute_end_time: Some(
                 mute.muted
@@ -138,7 +142,7 @@ pub fn process_action(
             ),
             conditional: condition(None),
             ..Default::default()
-        })]);
+        }))]);
     }
     if a.is_some_and(|a| a.archive_chat_action.is_some())
         || matches!(kind.as_deref(), Some("archive" | "unarchive"))
@@ -154,23 +158,23 @@ pub fn process_action(
             .as_ref()
             .filter(|s| s.unarchive_chats)
             .and_then(|_| archive.and_then(|a| a.message_range.clone()));
-        return Ok(vec![ActionEvent::Chat(ChatUpdate {
+        return Ok(vec![ActionEvent::Chat(Box::new(ChatUpdate {
             id: required_id()?,
             archived,
             clear_archived: archive.is_some_and(|a| a.archived.is_none()),
             conditional: condition(range),
             ..Default::default()
-        })]);
+        }))]);
     }
     if let Some(read) = a.and_then(|a| a.mark_chat_as_read_action.as_ref()) {
         let clear = context.initial_sync && read.read.unwrap_or(false);
-        return Ok(vec![ActionEvent::Chat(ChatUpdate {
+        return Ok(vec![ActionEvent::Chat(Box::new(ChatUpdate {
             id: required_id()?,
             unread_count: (!clear).then_some(if read.read.unwrap_or(false) { 0 } else { -1 }),
             clear_unread_count: clear,
             conditional: condition(read.message_range.clone()),
             ..Default::default()
-        })]);
+        }))]);
     }
     if a.is_some_and(|a| a.delete_message_for_me_action.is_some())
         || kind.as_deref() == Some("deleteMessageForMe")
@@ -227,7 +231,7 @@ pub fn process_action(
         return Ok(vec![]);
     }
     if let Some(pin) = a.and_then(|a| a.pin_action) {
-        return Ok(vec![ActionEvent::Chat(ChatUpdate {
+        return Ok(vec![ActionEvent::Chat(Box::new(ChatUpdate {
             id: required_id()?,
             pinned: Some(
                 pin.pinned
@@ -236,7 +240,7 @@ pub fn process_action(
             ),
             conditional: condition(None),
             ..Default::default()
-        })]);
+        }))]);
     }
     if let Some(setting) = a.and_then(|a| a.unarchive_chats_setting) {
         let value = setting.unarchive_chats.unwrap_or(false);
