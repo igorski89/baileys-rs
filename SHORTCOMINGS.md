@@ -110,6 +110,11 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 - Typed chat modifications cannot express an empty or unknown modification object, or NaN timestamps.
 - A changed push name is sent to the server as `<presence name="…"/>`, as upstream does, only when the name really changes. Upstream compares the stored name with `update.me?.name` on every `creds.update`, so an update without `me` (pre-key uploads, sync counters) sends a bare `<presence/>` once a name is known; that is not copied.
 
+### Encryption at rest (an addition)
+- `SqliteAuthStore::open_file_with_key(path, &key)` (2026-12-16, asked for by chalet-chat): the `data` of `credentials` and `signal_keys` is sealed with AES-256-GCM under a key derived (HKDF-SHA256) from the caller's 32-byte key, with a random nonce per write and the table, category and stored id as associated data. Key ids are stored as an HMAC-SHA256 of category and id; the real id is inside the sealed record, which is checked against its row as well. Categories stay readable. A `store_meta` table (created only by this) holds a key check value; `user_version` stays 1, and other tables in the file are not touched. Plain SQLite, no SQLCipher.
+- Opening a plaintext store with a key encrypts it in place in one transaction, with `secure_delete` on and the write-ahead log checkpointed and truncated after, so no plaintext pages are left in the file or its log. An encrypted store opened without a key (`open`, `open_file`) or with another key fails with `Error::Encrypted` or `Error::WrongKey` before anything is written. Versions without encryption fail on such a store too, reading its credentials as JSON, and roll back without writing. A record that was altered or moved to another row fails with `Error::Sealed`.
+- Not covered: changing the key (open with the old key, write with a new one), and `in_memory` stores with a key. Each of the two checks that tie a record to its row stops a swap on its own; the tests catch only the removal of both.
+
 ### Keys and sessions
 - Privacy tokens are pruned once a day when coming online, as upstream does, but the index of tracked JIDs is written with each token rather than on a debounce timer.
 - Signed-prekey rotation and the key-bundle digest check have mock-server tests only (upstream never calls rotation itself).
