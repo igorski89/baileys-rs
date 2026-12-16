@@ -1887,3 +1887,61 @@ async fn an_interrupted_phone_pairing_registers_again() {
     .await
     .unwrap();
 }
+
+/// Upstream 7.2.3 (#3146): a ping must be answered within the interval plus 5 s,
+/// even while other frames keep arriving, and one is sent every interval.
+#[tokio::test]
+async fn an_unanswered_ping_closes_the_connection_while_other_frames_arrive() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp, true);
+        let (listener, mut config) = listener().await;
+        config.keep_alive_interval = Duration::from_millis(100);
+        let counted = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let pings = counted.clone();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            let mut filler = 0;
+            loop {
+                match timeout(Duration::from_millis(40), peer.read()).await {
+                    Ok(node) if node.child("ping").is_some() => {
+                        pings.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                    }
+                    Ok(_) => {}
+                    Err(_) => {
+                        filler += 1;
+                        let result = BinaryNode::new("iq")
+                            .attr("id", format!("filler-{filler}"))
+                            .attr("type", "result");
+                        let send = timeout(Duration::from_millis(200), peer.send(result));
+                        if send.await.is_err() {
+                            break;
+                        }
+                    }
+                }
+            }
+        });
+        let started = tokio::time::Instant::now();
+        let (_socket, mut events) = Socket::connect(config, store).await.unwrap();
+        timeout(Duration::from_secs(8), async {
+            loop {
+                if let Event::Connection(ConnectionState::Closed { code, message }) =
+                    events.recv().await.unwrap()
+                {
+                    assert_eq!((code, message.as_str()), (408, "Connection was lost"));
+                    break;
+                }
+            }
+        })
+        .await
+        .unwrap();
+        let elapsed = started.elapsed();
+        assert!(elapsed >= Duration::from_secs(5), "{elapsed:?}");
+        // A ping every interval, not one at a time.
+        assert!(counted.load(std::sync::atomic::Ordering::SeqCst) > 10);
+        server.abort();
+    })
+    .await
+    .unwrap();
+}

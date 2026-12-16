@@ -824,16 +824,7 @@ impl Socket {
             return Err(Error::Config);
         }
         let credentials = load_credentials(store.clone()).await?;
-        let mut url = url::Url::parse(&config.url).map_err(|_| Error::Config)?;
-        if !matches!(url.scheme(), "ws" | "wss") {
-            return Err(Error::Config);
-        }
-        if url.scheme() == "wss"
-            && let Some(routing) = &credentials.routing_info
-        {
-            url.query_pairs_mut()
-                .append_pair("ED", &URL_SAFE_NO_PAD.encode(routing));
-        }
+        let url = websocket_url(&config.url, credentials.routing_info.as_deref())?;
         let mut request = url.as_str().into_client_request()?;
         request
             .headers_mut()
@@ -1742,4 +1733,45 @@ pub fn callback_names(node: &BinaryNode) -> Vec<String> {
     names.push(format!("CB:{},,{child}", node.tag));
     names.push(format!("CB:{}", node.tag));
     names
+}
+
+/// The WebSocket address. Upstream 7.2.3 (#3137): only the default endpoint gets
+/// the account's routing data; custom URLs are left as they are.
+fn websocket_url(address: &str, routing: Option<&[u8]>) -> Result<url::Url, Error> {
+    let mut url = url::Url::parse(address).map_err(|_| Error::Config)?;
+    if !matches!(url.scheme(), "ws" | "wss") {
+        return Err(Error::Config);
+    }
+    if url.as_str() == defaults::DEFAULT_WEBSOCKET_URL
+        && let Some(routing) = routing.filter(|r| !r.is_empty())
+    {
+        url.query_pairs_mut()
+            .append_pair("ED", &URL_SAFE_NO_PAD.encode(routing));
+    }
+    Ok(url)
+}
+#[cfg(test)]
+mod websocket_url_tests {
+    use super::*;
+    #[test]
+    fn routing_goes_only_to_the_default_endpoint() {
+        let url = |a: &str, r: Option<&[u8]>| websocket_url(a, r).unwrap().to_string();
+        assert_eq!(
+            url(defaults::DEFAULT_WEBSOCKET_URL, Some(b"route")),
+            "wss://web.whatsapp.com/ws/chat?ED=cm91dGU"
+        );
+        assert_eq!(
+            url(defaults::DEFAULT_WEBSOCKET_URL, Some(b"")),
+            defaults::DEFAULT_WEBSOCKET_URL
+        );
+        assert_eq!(
+            url(defaults::DEFAULT_WEBSOCKET_URL, None),
+            defaults::DEFAULT_WEBSOCKET_URL
+        );
+        assert_eq!(
+            url("wss://proxy.example/ws/chat", Some(b"route")),
+            "wss://proxy.example/ws/chat"
+        );
+        assert!(websocket_url("tcp://web.whatsapp.com", None).is_err());
+    }
 }

@@ -190,12 +190,14 @@ pub(super) async fn run(
                         crate::metrics::count("baileys_keepalive_timeouts_total", &[]);
                         return Err(actor.close(408, "Connection was lost"));
                     }
-                    if !actor.pending.values().any(|p| matches!(p.kind, PendingKind::Heartbeat)) {
-                        actor.internal_query(
-                            BinaryNode::new("iq").attr("to", "@s.whatsapp.net").attr("type", "get").attr("xmlns", "w:p")
-                                .with_content(NodeContent::Children(vec![BinaryNode::new("ping")])),
-                            PendingKind::Heartbeat,
-                        ).await?;
+                    // Upstream 7.2.3 (#3146): a ping every interval; any reply to it,
+                    // an error one too, must come within the interval plus 5 s.
+                    let ping = BinaryNode::new("iq").attr("to", "@s.whatsapp.net").attr("type", "get").attr("xmlns", "w:p")
+                        .with_content(NodeContent::Children(vec![BinaryNode::new("ping")]));
+                    let deadline = actor.config.keep_alive_interval + Duration::from_secs(5);
+                    if let Err(error) = actor.internal_query_within(ping, PendingKind::Heartbeat, deadline).await {
+                        tracing::error!(?error, "error in sending keep alive");
+                        return Err(actor.close(408, "Connection was lost"));
                     }
                 },
             }
@@ -373,10 +375,15 @@ impl Actor<'_> {
             )));
         }
     }
-    async fn internal_query(
+    async fn internal_query(&mut self, node: BinaryNode, kind: PendingKind) -> Result<(), Error> {
+        let within = self.config.query_timeout;
+        self.internal_query_within(node, kind, within).await
+    }
+    async fn internal_query_within(
         &mut self,
         mut node: BinaryNode,
         kind: PendingKind,
+        within: Duration,
     ) -> Result<(), Error> {
         let id = self.tag()?;
         node.attrs.insert("id".into(), id.clone());
@@ -384,7 +391,7 @@ impl Actor<'_> {
             id,
             Pending {
                 kind,
-                deadline: Instant::now() + self.config.query_timeout,
+                deadline: Instant::now() + within,
             },
         );
         self.send(&node).await
@@ -1165,11 +1172,8 @@ impl Actor<'_> {
                 let result = node.assert_error_free().map(|()| node).map_err(Error::from);
                 let _ = reply.send(result);
             }
-            PendingKind::Heartbeat => {
-                if let Err(error) = node.assert_error_free() {
-                    tracing::error!(?error, "error in sending keep alive");
-                }
-            }
+            // Any reply shows the connection works (upstream 7.2.3 waits for the id).
+            PendingKind::Heartbeat => {}
             PendingKind::PairingCode {
                 code,
                 me,
@@ -1754,7 +1758,9 @@ impl Actor<'_> {
                         "unexpected error in 'handling notification'"
                     ),
                     PendingKind::Heartbeat => {
-                        tracing::error!(error = ?Error::Timeout, "error in sending keep alive")
+                        tracing::error!(error = ?Error::Timeout, "error in sending keep alive");
+                        crate::metrics::count("baileys_keepalive_timeouts_total", &[]);
+                        return Err(self.close(408, "Connection was lost"));
                     }
                 }
             }
