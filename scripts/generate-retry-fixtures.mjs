@@ -15,6 +15,8 @@ const temp=await mkdtemp(join(tmpdir(),'baileys-retry-'))
 try {
   let source=await readFile(join(upstream,'src/Utils/message-retry-manager.ts'),'utf8')
   source=source.replace("import { LRUCache } from 'lru-cache'",'const LRUCache=globalThis.RetryFixtureLRU')
+  // 7.2.3 (#3124) imports isJidGroup.
+  source=source.replace("import { isJidGroup } from '../WABinary'","const isJidGroup=jid=>jid?.endsWith('@g.us')")
   source=source.replace('private logger: ILogger','logger: ILogger').replace('this.maxMsgRetryCount = maxMsgRetryCount','this.logger = logger; this.maxMsgRetryCount = maxMsgRetryCount')
   source=source.replace(/export enum RetryReason \{([\s\S]*?)\n\}/,(_,body)=>{
     const entries=[...body.matchAll(/(\w+)\s*=\s*(\d+)/g)].flatMap(([,name,num])=>[`${name}:${num}`,`${num}:'${name}'`]);return `export const RetryReason={${entries.join(',')}}`
@@ -39,7 +41,12 @@ try {
     {op:'base',address:'boundary',id:'key',key:[8]},{op:'advance',ms:800000},{op:'sameBase',address:'boundary',id:'key',key:[8]},{op:'advance',ms:100001},{op:'sameBase',address:'boundary',id:'key',key:[8]},
     {op:'base',address:'normalBoundary',id:'key',key:[8]},{op:'advance',ms:800000},{op:'sameBase',address:'normalBoundary',id:'key',key:[8]},{op:'advance',ms:100001},{op:'sameBase',address:'normalBoundary',id:'key',key:[8]},
     // 7.2.2: a failed retry keeps its counter until it expires, and a stored count is restored, never lowered
-    {op:'clear'},{op:'increment',id:'kept'},{op:'failed',id:'kept'},{op:'count',id:'kept'},{op:'restore',id:'kept',count:3},{op:'count',id:'kept'},{op:'exceeded',id:'kept'},{op:'restore',id:'kept',count:2},{op:'count',id:'kept'},{op:'failed',id:'kept'},{op:'advance',ms:900001},{op:'count',id:'kept'},{op:'restore',id:'unseen',count:0},{op:'count',id:'unseen'}
+    {op:'clear'},{op:'increment',id:'kept'},{op:'failed',id:'kept'},{op:'count',id:'kept'},{op:'restore',id:'kept',count:3},{op:'count',id:'kept'},{op:'exceeded',id:'kept'},{op:'restore',id:'kept',count:2},{op:'count',id:'kept'},{op:'failed',id:'kept'},{op:'advance',ms:900001},{op:'count',id:'kept'},{op:'restore',id:'unseen',count:0},{op:'count',id:'unseen'},
+    // 7.2.3 (#3124): a success names its chat; a group keeps the message, a 1:1 chat drops only its own entry
+    {op:'clear'},{op:'add',to:'G@g.us',id:'g',text:'group'},{op:'success',id:'g',to:'G@g.us'},{op:'get',to:'G@g.us',id:'g'},{op:'success',id:'g'},{op:'get',to:'G@g.us',id:'g'},
+    {op:'add',to:'A',id:'d',text:'direct'},{op:'success',id:'d',to:'A'},{op:'get',to:'A',id:'d'},
+    {op:'add',to:'A',id:'x',text:'A'},{op:'add',to:'B',id:'x',text:'B'},{op:'success',id:'x',to:'A'},{op:'get',to:'A',id:'x'},{op:'get',to:'B',id:'x'},{op:'success',id:'x'},{op:'get',to:'B',id:'x'},
+    {op:'add',to:'C',id:'y',text:'C'},{op:'success',id:'y',to:'D'},{op:'get',to:'C',id:'y'},{op:'success',id:'y'},{op:'get',to:'C',id:'y'},{op:'stats'}
   ]
   const cases=[]
   for(const step of operations){let result=null
@@ -54,7 +61,7 @@ try {
       case 'increment':result=manager.incrementRetryCount(step.id);break
       case 'count':result=manager.getRetryCount(step.id);break
       case 'exceeded':result=manager.hasExceededMaxRetries(step.id);break
-      case 'success':manager.markRetrySuccess(step.id);break
+      case 'success':manager.markRetrySuccess(step.id,step.to);break
       case 'restore':manager.restoreRetryCount(step.id,step.count);break
       case 'failed':manager.markRetryFailed(step.id);break
       case 'base':manager.saveBaseKey(step.address,step.id,Uint8Array.from(step.key));break

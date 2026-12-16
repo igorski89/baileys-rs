@@ -123,7 +123,7 @@ impl Socket {
             if message.is_some()
                 && let (Some(manager), Some(id)) = (&self.inner.retry_manager, id)
             {
-                manager.mark_retry_success(id)?;
+                manager.mark_retry_success(id, Some(remote))?;
             }
             messages.push(message);
         }

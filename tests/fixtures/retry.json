@@ -879,6 +879,207 @@
         "id": "unseen"
       },
       "result": 0
+    },
+    {
+      "step": {
+        "op": "clear"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "add",
+        "to": "G@g.us",
+        "id": "g",
+        "text": "group"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "success",
+        "id": "g",
+        "to": "G@g.us"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "get",
+        "to": "G@g.us",
+        "id": "g"
+      },
+      "result": {
+        "message": {
+          "conversation": "group"
+        },
+        "timestamp": 2700003
+      }
+    },
+    {
+      "step": {
+        "op": "success",
+        "id": "g"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "get",
+        "to": "G@g.us",
+        "id": "g"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "add",
+        "to": "A",
+        "id": "d",
+        "text": "direct"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "success",
+        "id": "d",
+        "to": "A"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "get",
+        "to": "A",
+        "id": "d"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "add",
+        "to": "A",
+        "id": "x",
+        "text": "A"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "add",
+        "to": "B",
+        "id": "x",
+        "text": "B"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "success",
+        "id": "x",
+        "to": "A"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "get",
+        "to": "A",
+        "id": "x"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "get",
+        "to": "B",
+        "id": "x"
+      },
+      "result": {
+        "message": {
+          "conversation": "B"
+        },
+        "timestamp": 2700003
+      }
+    },
+    {
+      "step": {
+        "op": "success",
+        "id": "x"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "get",
+        "to": "B",
+        "id": "x"
+      },
+      "result": {
+        "message": {
+          "conversation": "B"
+        },
+        "timestamp": 2700003
+      }
+    },
+    {
+      "step": {
+        "op": "add",
+        "to": "C",
+        "id": "y",
+        "text": "C"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "success",
+        "id": "y",
+        "to": "D"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "get",
+        "to": "C",
+        "id": "y"
+      },
+      "result": {
+        "message": {
+          "conversation": "C"
+        },
+        "timestamp": 2700003
+      }
+    },
+    {
+      "step": {
+        "op": "success",
+        "id": "y"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "get",
+        "to": "C",
+        "id": "y"
+      },
+      "result": null
+    },
+    {
+      "step": {
+        "op": "stats"
+      },
+      "result": {
+        "totalRetries": 0,
+        "successfulRetries": 7,
+        "failedRetries": 0,
+        "mediaRetries": 0,
+        "sessionRecreations": 0,
+        "phoneRequests": 0
+      }
     }
   ]
 }

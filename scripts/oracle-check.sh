@@ -26,7 +26,7 @@ known() {
     direct.json | media_processors.json | migration.json) echo "random keys on every run" ;;
     calls.json) echo "generated from 7.1.1 (rows 5 and 6, ported early); differs against older releases" ;;
     utilities.json) echo "WA version and poll versions of 7.2.1 (rows 1 and 19, ported early); differs against older releases" ;;
-    retry.json) echo "generated from 7.2.2 (row 2, ported early); the generator needs its restoreRetryCount" ;;
+    retry.json) echo "generated from 7.2.3 (7.2.2 row 2 and 7.2.3 row 8, ported early); the generator needs restoreRetryCount and markRetrySuccess's chat" ;;
     retry_requests.json) echo "generated from 7.2.2's messages-recv.ts in a 7.0.2 tree (rows 2 and 3, ported early); differs against older releases" ;;
     connection.json) echo "generated from 7.2.2's socket.ts, messages-recv.ts and companion-reg-client-utils.ts in a 7.0.2 tree without its DARWIN entry (rows 4, 7 and 8, ported early); differs against older releases" ;;
     media.json) echo "generated from a 7.0.2 tree with 7.2.2's change to messages-media.ts (row 6, ported early); differs against older releases" ;;

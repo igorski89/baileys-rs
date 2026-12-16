@@ -38,7 +38,7 @@ fn retry_manager_matches_original_cache_counters_recreation_and_base_keys() {
             "increment" => result = json!(manager.increment_retry_count(&text(step,"id")).unwrap()),
             "count" => result = json!(manager.get_retry_count(&text(step,"id")).unwrap()),
             "exceeded" => result = json!(manager.has_exceeded_max_retries(&text(step,"id")).unwrap()),
-            "success" => manager.mark_retry_success(&text(step,"id")).unwrap(),
+            "success" => manager.mark_retry_success(&text(step,"id"), step["to"].as_str()).unwrap(),
             "restore" => manager.restore_retry_count(&text(step,"id"), step["count"].as_u64().unwrap()).unwrap(),
             "failed" => manager.mark_retry_failed(&text(step,"id")).unwrap(),
             "base" => manager.save_base_key(&text(step,"address"), &text(step,"id"), &bytes(step)).unwrap(),
@@ -101,7 +101,7 @@ async fn phone_requests_replace_cancel_clear_and_finish_without_holding_state_lo
             .unwrap();
         match finish {
             0 => manager.cancel_pending_phone_request(id).unwrap(),
-            1 => manager.mark_retry_success(id).unwrap(),
+            1 => manager.mark_retry_success(id, None).unwrap(),
             _ => manager.mark_retry_failed(id).unwrap(),
         }
         assert!(timeout(Duration::from_secs(2), rx).await.unwrap().is_err());

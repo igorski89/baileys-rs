@@ -191,6 +191,17 @@ impl State {
         self.counts.purge(now);
         self.base.purge(now);
     }
+    /// upstream's deleteRecentMessage; the cache's dispose drops the id's index
+    /// entry even when it pointed to another chat's copy.
+    fn delete_recent(&mut self, to: &str, id: &str) {
+        let key = format!("{to}\0{id}");
+        if self.recent.entries.shift_remove(&key).is_some() {
+            self.dispose(vec![key.clone()]);
+        }
+        if self.index.get(id) == Some(&key) {
+            self.index.remove(id);
+        }
+    }
     fn remove_recent(&mut self, id: &str) {
         if let Some(key) = self.index.remove(id) {
             self.recent.entries.shift_remove(&key);
@@ -370,12 +381,18 @@ impl Manager {
             }
         })
     }
-    pub fn mark_retry_success(&self, id: &str) -> Result<(), Error> {
+    /// Upstream 7.2.3 (#3124): with the chat named, a group keeps the message, since
+    /// its other devices may ask for the same resend; a 1:1 chat drops only its entry.
+    pub fn mark_retry_success(&self, id: &str, destination: Option<&str>) -> Result<(), Error> {
         self.work(|s, _| {
             s.statistics.successful_retries += 1;
             s.counts.entries.shift_remove(id);
             s.pending.remove(id);
-            s.remove_recent(id);
+            match destination {
+                None => s.remove_recent(id),
+                Some(to) if to.ends_with("@g.us") => {}
+                Some(to) => s.delete_recent(to, id),
+            }
         })
     }
     /// The counter stays until it expires, so another delivery of the same
