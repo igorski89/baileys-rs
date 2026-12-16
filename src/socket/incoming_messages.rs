@@ -18,6 +18,10 @@ impl Socket {
     pub fn set_active_receipts(&self, active: bool) {
         self.inner.active_receipts.store(active, Ordering::Relaxed);
     }
+    /// Upstream's `ws.isOpen`: the connection hasn't closed.
+    fn connection_open(&self) -> bool {
+        !matches!(self.state(), super::ConnectionState::Closed { .. })
+    }
     /// Decrypt and process a stanza once. Disable Config::process_messages when
     /// dispatching raw Node events manually; explicit decryption consumes counters.
     pub async fn handle_message(&self, node: &BinaryNode) -> Result<(), Error> {
@@ -29,6 +33,7 @@ impl Socket {
         }
         if result.is_err()
             && !acked
+            && self.connection_open()
             && let Err(error) = self.send_message_ack(node, Some(500)).await
         {
             tracing::error!(?error, "failed to ack message after error");
@@ -257,16 +262,30 @@ impl Socket {
                     manager.cancel_pending_phone_request(id)?;
                 }
                 *acked = true;
-                self.send_receipt(remote, participant.as_deref(), &[id.into()], kind)
-                    .await?;
-                if history {
-                    self.send_receipt(
-                        &jid::normalized_user(remote),
-                        None,
-                        &[id.into()],
-                        Some(crate::receipts::Type::HistorySync),
-                    )
-                    .await?;
+                // Upstream 7.2.3 (#3143): a failed receipt never drops a message that
+                // decrypted; the same ciphertext can't be decrypted again.
+                if let Err(error) = self
+                    .send_receipt(remote, participant.as_deref(), &[id.into()], kind)
+                    .await
+                {
+                    tracing::error!(?error, msg_id = id, "failed to send delivery receipt");
+                    if self.connection_open()
+                        && let Err(error) = self.send_message_ack(node, None).await
+                    {
+                        tracing::error!(?error, "failed to ack message without receipt");
+                    }
+                }
+                if history
+                    && let Err(error) = self
+                        .send_receipt(
+                            &jid::normalized_user(remote),
+                            None,
+                            &[id.into()],
+                            Some(crate::receipts::Type::HistorySync),
+                        )
+                        .await
+                {
+                    tracing::error!(?error, msg_id = id, "failed to send history sync receipt");
                 }
             }
         }

@@ -594,3 +594,54 @@ async fn status_stanzas_are_received_receipted_and_acked() {
     .await
     .unwrap();
 }
+/// Upstream 7.2.3 (#3143): a decrypted message is published even when its delivery
+/// receipt can't be sent, here because the connection closed first.
+#[tokio::test]
+async fn a_message_whose_receipt_fails_is_still_published() {
+    timeout(Duration::from_secs(8), async {
+        let temp = tempfile::tempdir().unwrap();
+        let auth = store(&temp);
+        let (listener, mut config) = listener().await;
+        config.process_messages = false;
+        let node = stanza(
+            "LATE",
+            "200@s.whatsapp.net",
+            proto::Message {
+                conversation: Some("receipt fails".into()),
+                ..Default::default()
+            },
+        );
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert_eq!(peer.read().await.tag, "ib");
+            peer.send(node).await;
+            // The connection ends before the message is handled.
+        });
+        let (socket, mut events) = Socket::connect(config, auth).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let node = loop {
+            if let Event::Node(node) = events.recv().await.unwrap()
+                && node.tag == "message"
+            {
+                break node;
+            }
+        };
+        server.await.unwrap();
+        loop {
+            if let Event::Connection(baileys_rs::socket::ConnectionState::Closed { .. }) =
+                events.recv().await.unwrap()
+            {
+                break;
+            }
+        }
+        socket.handle_message(&node).await.unwrap();
+        let received = upsert(&mut events).await;
+        assert_eq!(
+            received.messages[0].key.as_ref().unwrap().id.as_deref(),
+            Some("LATE")
+        );
+    })
+    .await
+    .unwrap();
+}
