@@ -41,6 +41,8 @@ known() {
       echo "generated from a 7.0.2 tree with 7.2.1's changes (rows 16 and 17, ported early); differs against older releases" ;;
     app_state_notifications.json) echo "generated from 7.2.1 (row 4, ported early); differs against older releases" ;;
     message_generation.json) echo "generated from our schema and a 7.0.2 tree with 7.2.1's rows 19 and 20 (ported early); upstream 7.0.x has pollResultSnapshotMessageV3 at 114, not 115" ;;
+    receipts.json | offline.json | chat_operations.json)
+      echo "generated from 7.2.3 (rows 1, 3 and 6, ported early); differs against older releases" ;;
     *) return 1 ;;
   esac
 }

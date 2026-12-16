@@ -93,9 +93,29 @@ async fn dirty_bits_and_profile_block_and_lookup_operations_use_original_stanzas
             let with_id = |expected: BinaryNode, actual: &BinaryNode| {
                 assert_eq!(&expected.attr("id", &actual.attrs["id"]), actual);
             };
+            // The About goes through MEX and needs SUCCESS (upstream 7.2.3, #3151).
             let request = peer.read().await;
-            with_id(chats::profile_status_query("Busy"), &request);
-            peer.result(&request).await;
+            with_id(
+                baileys_rs::newsletters::query(
+                    &chats::profile_status_variables("Busy"),
+                    chats::UPDATE_TEXT_STATUS_QUERY_ID,
+                ),
+                &request,
+            );
+            let mex = |request: &BinaryNode, result: &str| {
+                BinaryNode::new("iq")
+                    .attr("id", &request.attrs["id"])
+                    .attr("type", "result")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("result").with_content(NodeContent::Bytes(
+                            format!(r#"{{"data":{{"xwa2_update_text_status":{{"result":"{result}"}}}}}}"#)
+                                .into_bytes(),
+                        )),
+                    ]))
+            };
+            peer.send(mex(&request, "SUCCESS")).await;
+            let request = peer.read().await;
+            peer.send(mex(&request, "FAILED")).await;
             let request = peer.read().await;
             with_id(
                 chats::profile_picture_update_query(Some("group@g.us"), None),
@@ -198,6 +218,14 @@ async fn dirty_bits_and_profile_block_and_lookup_operations_use_original_stanzas
             Some(1700000002)
         );
         socket.update_profile_status("Busy").await.unwrap();
+        assert_eq!(
+            socket
+                .update_profile_status("Away")
+                .await
+                .unwrap_err()
+                .to_string(),
+            "Failed to update profile status"
+        );
         socket.remove_profile_picture("group@g.us").await.unwrap();
         socket
             .remove_profile_picture("100@s.whatsapp.net")

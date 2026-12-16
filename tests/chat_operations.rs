@@ -23,7 +23,7 @@ struct Outcome {
     queries: Vec<BinaryNode>,
     sent: Vec<BinaryNode>,
     result: Value,
-    error: Option<chats::Error>,
+    error: Option<(String, u16)>,
     events: Vec<Value>,
 }
 // Runs one operation as the socket composes these helpers, with the harness's canned I/O.
@@ -61,10 +61,24 @@ fn run(case: &Value, me: &str, lid: &str) -> Outcome {
                         image,
                     ));
                 }
-                Err(error) => out.error = Some(error),
+                Err(error) => out.error = Some((error.to_string(), error.status_code())),
             }
         }
-        "updateProfileStatus" => out.queries.push(chats::profile_status_query(text(0))),
+        "updateProfileStatus" => {
+            let query = baileys_rs::newsletters::query(
+                &chats::profile_status_variables(text(0)),
+                chats::UPDATE_TEXT_STATUS_QUERY_ID,
+            );
+            out.queries.push(query.attr("id", "TAG-1"));
+            match baileys_rs::newsletters::response(&response, chats::UPDATE_TEXT_STATUS_PATH) {
+                Ok(value) => {
+                    if let Err(error) = chats::check_profile_status(&value) {
+                        out.error = Some((error.to_string(), error.status_code()));
+                    }
+                }
+                Err(error) => out.error = Some((error.to_string(), error.status_code())),
+            }
+        }
         "fetchBlocklist" => {
             out.queries
                 .push(baileys_rs::socket::startup::blocklist_query());
@@ -84,7 +98,7 @@ fn run(case: &Value, me: &str, lid: &str) -> Outcome {
             });
             match built {
                 Ok(query) => out.queries.push(query),
-                Err(error) => out.error = Some(error),
+                Err(error) => out.error = Some((error.to_string(), error.status_code())),
             }
         }
         "getBusinessProfile" => {
@@ -155,7 +169,7 @@ fn chat_operations_match_original_stanzas_results_and_errors() {
         fixture["lid"].as_str().unwrap(),
     );
     let cases = fixture["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 190);
+    assert_eq!(cases.len(), 196);
     let mut compared = 0;
     for case in cases {
         // USync status/disappearing lookups and the push-name modification reuse
@@ -170,9 +184,9 @@ fn chat_operations_match_original_stanzas_results_and_errors() {
         let out = run(case, me, lid);
         match (&case["error"], &out.error) {
             (Value::Null, None) => (),
-            (expected, Some(error)) => {
-                assert_eq!(expected["message"], error.to_string(), "{case}");
-                assert_eq!(expected["status"], error.status_code(), "{case}");
+            (expected, Some((message, status))) => {
+                assert_eq!(expected["message"], *message, "{case}");
+                assert_eq!(expected["status"], *status, "{case}");
             }
             _ => panic!("error mismatch for {case}"),
         }
@@ -196,5 +210,5 @@ fn chat_operations_match_original_stanzas_results_and_errors() {
             "{case}"
         );
     }
-    assert_eq!(compared, 182);
+    assert_eq!(compared, 188);
 }

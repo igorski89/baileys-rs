@@ -1283,23 +1283,43 @@
    "args": [
     "Busy ☕"
    ],
-   "opts": {},
+   "opts": {
+    "responses": [
+     {
+      "tag": "iq",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "result",
+        "attrs": {},
+        "content": {
+         "type": "Buffer",
+         "data": "eyJkYXRhIjp7Inh3YTJfdXBkYXRlX3RleHRfc3RhdHVzIjp7InJlc3VsdCI6IlNVQ0NFU1MifX19"
+        }
+       }
+      ]
+     }
+    ]
+   },
    "queries": [
     {
      "node": {
       "tag": "iq",
       "attrs": {
+       "id": "TAG-1",
+       "type": "get",
        "to": "@s.whatsapp.net",
-       "type": "set",
-       "xmlns": "status"
+       "xmlns": "w:mex"
       },
       "content": [
        {
-        "tag": "status",
-        "attrs": {},
+        "tag": "query",
+        "attrs": {
+         "query_id": "9152604461510864"
+        },
         "content": {
          "type": "Buffer",
-         "data": "QnVzeSDimJU="
+         "data": "eyJ2YXJpYWJsZXMiOnsiaW5wdXQiOnsidGV4dCI6IkJ1c3kg4piVIiwiZXBoZW1lcmFsX2R1cmF0aW9uX3NlYyI6LTF9fX0="
         }
        }
       ]
@@ -1319,23 +1339,43 @@
    "args": [
     ""
    ],
-   "opts": {},
+   "opts": {
+    "responses": [
+     {
+      "tag": "iq",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "result",
+        "attrs": {},
+        "content": {
+         "type": "Buffer",
+         "data": "eyJkYXRhIjp7Inh3YTJfdXBkYXRlX3RleHRfc3RhdHVzIjp7InJlc3VsdCI6IlNVQ0NFU1MifX19"
+        }
+       }
+      ]
+     }
+    ]
+   },
    "queries": [
     {
      "node": {
       "tag": "iq",
       "attrs": {
+       "id": "TAG-1",
+       "type": "get",
        "to": "@s.whatsapp.net",
-       "type": "set",
-       "xmlns": "status"
+       "xmlns": "w:mex"
       },
       "content": [
        {
-        "tag": "status",
-        "attrs": {},
+        "tag": "query",
+        "attrs": {
+         "query_id": "9152604461510864"
+        },
         "content": {
          "type": "Buffer",
-         "data": ""
+         "data": "eyJ2YXJpYWJsZXMiOnsiaW5wdXQiOnsidGV4dCI6bnVsbCwiZXBoZW1lcmFsX2R1cmF0aW9uX3NlYyI6MH19fQ=="
         }
        }
       ]
@@ -1355,23 +1395,43 @@
    "args": [
     " spaced "
    ],
-   "opts": {},
+   "opts": {
+    "responses": [
+     {
+      "tag": "iq",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "result",
+        "attrs": {},
+        "content": {
+         "type": "Buffer",
+         "data": "eyJkYXRhIjp7Inh3YTJfdXBkYXRlX3RleHRfc3RhdHVzIjp7InJlc3VsdCI6IlNVQ0NFU1MifX19"
+        }
+       }
+      ]
+     }
+    ]
+   },
    "queries": [
     {
      "node": {
       "tag": "iq",
       "attrs": {
+       "id": "TAG-1",
+       "type": "get",
        "to": "@s.whatsapp.net",
-       "type": "set",
-       "xmlns": "status"
+       "xmlns": "w:mex"
       },
       "content": [
        {
-        "tag": "status",
-        "attrs": {},
+        "tag": "query",
+        "attrs": {
+         "query_id": "9152604461510864"
+        },
         "content": {
          "type": "Buffer",
-         "data": "IHNwYWNlZCA="
+         "data": "eyJ2YXJpYWJsZXMiOnsiaW5wdXQiOnsidGV4dCI6IiBzcGFjZWQgIiwiZXBoZW1lcmFsX2R1cmF0aW9uX3NlYyI6LTF9fX0="
         }
        }
       ]
@@ -1385,6 +1445,350 @@
    "usync": [],
    "result": null,
    "error": null
+  },
+  {
+   "op": "updateProfileStatus",
+   "args": [
+    "Busy"
+   ],
+   "opts": {
+    "responses": [
+     {
+      "tag": "iq",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "result",
+        "attrs": {},
+        "content": {
+         "type": "Buffer",
+         "data": "eyJkYXRhIjp7Inh3YTJfdXBkYXRlX3RleHRfc3RhdHVzIjp7InJlc3VsdCI6IkZBSUxFRCJ9fX0="
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "queries": [
+    {
+     "node": {
+      "tag": "iq",
+      "attrs": {
+       "id": "TAG-1",
+       "type": "get",
+       "to": "@s.whatsapp.net",
+       "xmlns": "w:mex"
+      },
+      "content": [
+       {
+        "tag": "query",
+        "attrs": {
+         "query_id": "9152604461510864"
+        },
+        "content": {
+         "type": "Buffer",
+         "data": "eyJ2YXJpYWJsZXMiOnsiaW5wdXQiOnsidGV4dCI6IkJ1c3kiLCJlcGhlbWVyYWxfZHVyYXRpb25fc2VjIjotMX19fQ=="
+        }
+       }
+      ]
+     },
+     "timeout": null
+    }
+   ],
+   "sent": [],
+   "events": [],
+   "mods": [],
+   "usync": [],
+   "result": null,
+   "error": {
+    "message": "Failed to update profile status",
+    "status": 400
+   }
+  },
+  {
+   "op": "updateProfileStatus",
+   "args": [
+    "Busy"
+   ],
+   "opts": {
+    "responses": [
+     {
+      "tag": "iq",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "result",
+        "attrs": {},
+        "content": {
+         "type": "Buffer",
+         "data": "eyJkYXRhIjp7Inh3YTJfdXBkYXRlX3RleHRfc3RhdHVzIjpudWxsfX0="
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "queries": [
+    {
+     "node": {
+      "tag": "iq",
+      "attrs": {
+       "id": "TAG-1",
+       "type": "get",
+       "to": "@s.whatsapp.net",
+       "xmlns": "w:mex"
+      },
+      "content": [
+       {
+        "tag": "query",
+        "attrs": {
+         "query_id": "9152604461510864"
+        },
+        "content": {
+         "type": "Buffer",
+         "data": "eyJ2YXJpYWJsZXMiOnsiaW5wdXQiOnsidGV4dCI6IkJ1c3kiLCJlcGhlbWVyYWxfZHVyYXRpb25fc2VjIjotMX19fQ=="
+        }
+       }
+      ]
+     },
+     "timeout": null
+    }
+   ],
+   "sent": [],
+   "events": [],
+   "mods": [],
+   "usync": [],
+   "result": null,
+   "error": {
+    "message": "Failed to update profile status",
+    "status": 400
+   }
+  },
+  {
+   "op": "updateProfileStatus",
+   "args": [
+    "Busy"
+   ],
+   "opts": {
+    "responses": [
+     {
+      "tag": "iq",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "result",
+        "attrs": {},
+        "content": {
+         "type": "Buffer",
+         "data": "eyJkYXRhIjp7Inh3YTJfdXBkYXRlX3RleHRfc3RhdHVzIjp7fX19"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "queries": [
+    {
+     "node": {
+      "tag": "iq",
+      "attrs": {
+       "id": "TAG-1",
+       "type": "get",
+       "to": "@s.whatsapp.net",
+       "xmlns": "w:mex"
+      },
+      "content": [
+       {
+        "tag": "query",
+        "attrs": {
+         "query_id": "9152604461510864"
+        },
+        "content": {
+         "type": "Buffer",
+         "data": "eyJ2YXJpYWJsZXMiOnsiaW5wdXQiOnsidGV4dCI6IkJ1c3kiLCJlcGhlbWVyYWxfZHVyYXRpb25fc2VjIjotMX19fQ=="
+        }
+       }
+      ]
+     },
+     "timeout": null
+    }
+   ],
+   "sent": [],
+   "events": [],
+   "mods": [],
+   "usync": [],
+   "result": null,
+   "error": {
+    "message": "Failed to update profile status",
+    "status": 400
+   }
+  },
+  {
+   "op": "updateProfileStatus",
+   "args": [
+    "Busy"
+   ],
+   "opts": {
+    "responses": [
+     {
+      "tag": "iq",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "result",
+        "attrs": {},
+        "content": {
+         "type": "Buffer",
+         "data": "eyJkYXRhIjp7fX0="
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "queries": [
+    {
+     "node": {
+      "tag": "iq",
+      "attrs": {
+       "id": "TAG-1",
+       "type": "get",
+       "to": "@s.whatsapp.net",
+       "xmlns": "w:mex"
+      },
+      "content": [
+       {
+        "tag": "query",
+        "attrs": {
+         "query_id": "9152604461510864"
+        },
+        "content": {
+         "type": "Buffer",
+         "data": "eyJ2YXJpYWJsZXMiOnsiaW5wdXQiOnsidGV4dCI6IkJ1c3kiLCJlcGhlbWVyYWxfZHVyYXRpb25fc2VjIjotMX19fQ=="
+        }
+       }
+      ]
+     },
+     "timeout": null
+    }
+   ],
+   "sent": [],
+   "events": [],
+   "mods": [],
+   "usync": [],
+   "result": null,
+   "error": {
+    "message": "Failed to update text status, unexpected response structure.",
+    "status": 400
+   }
+  },
+  {
+   "op": "updateProfileStatus",
+   "args": [
+    "Busy"
+   ],
+   "opts": {
+    "responses": [
+     {
+      "tag": "iq",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "result",
+        "attrs": {},
+        "content": {
+         "type": "Buffer",
+         "data": "eyJlcnJvcnMiOlt7Im1lc3NhZ2UiOiJub3BlIiwiZXh0ZW5zaW9ucyI6eyJlcnJvcl9jb2RlIjo0MDN9fV19"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "queries": [
+    {
+     "node": {
+      "tag": "iq",
+      "attrs": {
+       "id": "TAG-1",
+       "type": "get",
+       "to": "@s.whatsapp.net",
+       "xmlns": "w:mex"
+      },
+      "content": [
+       {
+        "tag": "query",
+        "attrs": {
+         "query_id": "9152604461510864"
+        },
+        "content": {
+         "type": "Buffer",
+         "data": "eyJ2YXJpYWJsZXMiOnsiaW5wdXQiOnsidGV4dCI6IkJ1c3kiLCJlcGhlbWVyYWxfZHVyYXRpb25fc2VjIjotMX19fQ=="
+        }
+       }
+      ]
+     },
+     "timeout": null
+    }
+   ],
+   "sent": [],
+   "events": [],
+   "mods": [],
+   "usync": [],
+   "result": null,
+   "error": {
+    "message": "GraphQL server error: nope",
+    "status": 403
+   }
+  },
+  {
+   "op": "updateProfileStatus",
+   "args": [
+    "Busy"
+   ],
+   "opts": {
+    "responses": [
+     {
+      "tag": "iq",
+      "attrs": {}
+     }
+    ]
+   },
+   "queries": [
+    {
+     "node": {
+      "tag": "iq",
+      "attrs": {
+       "id": "TAG-1",
+       "type": "get",
+       "to": "@s.whatsapp.net",
+       "xmlns": "w:mex"
+      },
+      "content": [
+       {
+        "tag": "query",
+        "attrs": {
+         "query_id": "9152604461510864"
+        },
+        "content": {
+         "type": "Buffer",
+         "data": "eyJ2YXJpYWJsZXMiOnsiaW5wdXQiOnsidGV4dCI6IkJ1c3kiLCJlcGhlbWVyYWxfZHVyYXRpb25fc2VjIjotMX19fQ=="
+        }
+       }
+      ]
+     },
+     "timeout": null
+    }
+   ],
+   "sent": [],
+   "events": [],
+   "mods": [],
+   "usync": [],
+   "result": null,
+   "error": {
+    "message": "Failed to update text status, unexpected response structure.",
+    "status": 400
+   }
   },
   {
    "op": "updateProfileName",

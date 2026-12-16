@@ -15,6 +15,9 @@ try{
  const chats=await readFile(join(upstream,'src/Socket/chats.ts'),'utf8')
  const slice=(from,to)=>{const a=chats.indexOf(from),b=chats.indexOf(to,a);if(a<0||b<0)throw Error('upstream slice not found: '+from);return chats.slice(a,b)}
  const content=slice('export const buildProfilePictureQueryContent','export const makeChatsSocket').replace('export const','const')
+ // 7.2.3 (#3151): the About goes through MEX, with constants above buildProfilePictureQueryContent.
+ const constants=chats.includes('const UPDATE_TEXT_STATUS_QUERY_ID')?slice('const UPDATE_TEXT_STATUS_QUERY_ID','export const buildProfilePictureQueryContent'):''
+ const mex=chats.includes("from './mex'")?(await readFile(join(upstream,'src/Socket/mex.ts'),'utf8')).replace(/^import[^\n]*\n/gm,'').replace(/export const/g,'const').replaceAll('S_WHATSAPP_NET',"'@s.whatsapp.net'"):''
  const operations=slice('const updateDefaultDisappearingMode','const newAppStateChunkHandler')
  const picture=slice('const profilePictureUrl','const sendPresenceUpdate')
  const dirty=slice("ws.on('CB:ib,,dirty'","ev.on('connection.update'")
@@ -27,7 +30,7 @@ try{
  class USyncUser{withId(id){this.id=id;return this}}
  const sock={executeUSyncQuery:async q=>{usync.push({protocols:q.protocols,users:q.users});return opts.usyncResult}},ev={emit:(name,data)=>events.push({name,data})},handlers={},ws={on:(key,fn)=>{handlers[key]=fn}};
  `
- await writeFile(join(temp,'ops.mjs'),`import {getBinaryNodeChild,getBinaryNodeChildren} from './generic-utils.mjs';import {isHostedLidUser,isHostedPnUser,isLidUser,isPnUser,jidNormalizedUser} from './jid-utils.mjs';class Boom extends Error{constructor(message,options){super(message);this.output={statusCode:options?.statusCode??500}}}`+stripTypeScriptTypes(content+factory+operations+picture+dirty+`return {ops:{updateDefaultDisappearingMode,getBotListV2,fetchStatus,fetchDisappearingDuration,updateProfilePicture,removeProfilePicture,updateProfileStatus,updateProfileName,fetchBlocklist,updateBlockStatus,getBusinessProfile,cleanDirtyBits,profilePictureUrl,createCallLink,dirty:handlers['CB:ib,,dirty']},queries,sent,events,mods,usync}}`))
+ await writeFile(join(temp,'ops.mjs'),`import {getBinaryNodeChild,getBinaryNodeChildren} from './generic-utils.mjs';import {isHostedLidUser,isHostedPnUser,isLidUser,isPnUser,jidNormalizedUser} from './jid-utils.mjs';class Boom extends Error{constructor(message,options){super(message);this.output={statusCode:options?.statusCode??500}}}`+stripTypeScriptTypes(constants+mex+content+factory+operations+picture+dirty+`return {ops:{updateDefaultDisappearingMode,getBotListV2,fetchStatus,fetchDisappearingDuration,updateProfilePicture,removeProfilePicture,updateProfileStatus,updateProfileName,fetchBlocklist,updateBlockStatus,getBusinessProfile,cleanDirtyBits,profilePictureUrl,createCallLink,dirty:handlers['CB:ib,,dirty']},queries,sent,events,mods,usync}}`))
  const {make}=await import(pathToFileURL(join(temp,'ops.mjs')))
  const node=(tag,attrs={},content)=>({tag,attrs,...(content===undefined?{}:{content})}),cases=[]
  const wire=n=>n===undefined?null:({tag:n.tag,attrs:Object.fromEntries(Object.entries(n.attrs).filter(([,v])=>v!==undefined)),...(n.content===undefined?{}:{content:Array.isArray(n.content)?n.content.map(wire):Buffer.isBuffer(n.content)?{type:'Buffer',data:n.content.toString('base64')}:n.content})})
@@ -40,7 +43,9 @@ try{
  await run('getBotListV2',[],{responses:[node('iq',{})]});await run('getBotListV2',[],{responses:[node('iq',{},[node('bot',{})])]})
  for(const op of ['fetchStatus','fetchDisappearingDuration']){await run(op,['200@s.whatsapp.net','300@lid'],{usyncResult:{list:[{id:'200@s.whatsapp.net'}],sideList:[]}});await run(op,[]);await run(op,['200@s.whatsapp.net'])}
  for(const jid of ['100:7@s.whatsapp.net','100@s.whatsapp.net','100@c.us','900@lid','group@g.us','200:3@s.whatsapp.net','','invalid']){await run('updateProfilePicture',[jid,'photo']);await run('updateProfilePicture',[jid,'photo',{width:96,height:96}]);await run('removeProfilePicture',[jid])}
- for(const status of ['Busy ☕','',' spaced '])await run('updateProfileStatus',[status])
+ const mexResult=data=>node('iq',{},[node('result',{},Buffer.from(JSON.stringify(data)))])
+ for(const status of ['Busy ☕','',' spaced '])await run('updateProfileStatus',[status],{responses:[mexResult({data:{xwa2_update_text_status:{result:'SUCCESS'}}})]})
+ for(const response of [mexResult({data:{xwa2_update_text_status:{result:'FAILED'}}}),mexResult({data:{xwa2_update_text_status:null}}),mexResult({data:{xwa2_update_text_status:{}}}),mexResult({data:{}}),mexResult({errors:[{message:'nope',extensions:{error_code:403}}]}),node('iq',{})])await run('updateProfileStatus',['Busy'],{responses:[response]})
  for(const name of ['Name ☕',''])await run('updateProfileName',[name])
  for(const response of [node('iq',{},[node('list',{},[node('item',{jid:'200@s.whatsapp.net'}),node('item',{}),node('other',{jid:'x'}),node('item',{jid:'201@lid'})])]),node('iq',{}),node('iq',{},[node('list',{})])])await run('fetchBlocklist',[],{responses:[response]})
  const maps={pn:{'201@lid':'201:5@s.whatsapp.net','401@hosted.lid':'401@hosted'},lid:{'200@s.whatsapp.net':'2000@lid','400@hosted':'4000@hosted.lid'}}

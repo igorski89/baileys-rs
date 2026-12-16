@@ -91,10 +91,16 @@ impl Socket {
         Ok(())
     }
     /// Update the account's "about" status.
+    /// Set the About (upstream 7.2.3, #3151): an empty string clears it.
     pub async fn update_profile_status(&self, status: &str) -> Result<(), Error> {
-        self.query(chats::profile_status_query(status), None)
+        let response = self
+            .execute_mex_query(
+                chats::profile_status_variables(status),
+                chats::UPDATE_TEXT_STATUS_QUERY_ID,
+                chats::UPDATE_TEXT_STATUS_PATH,
+            )
             .await?;
-        Ok(())
+        Ok(chats::check_profile_status(&response)?)
     }
     pub async fn update_profile_name(&self, name: &str) -> Result<(), Error> {
         self.chat_modify(

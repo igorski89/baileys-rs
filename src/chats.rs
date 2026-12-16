@@ -17,6 +17,9 @@ pub enum Error {
     UnresolvedLid(String),
     #[error("Invalid jid: {0}")]
     InvalidJid(String),
+    /// The server didn't answer `SUCCESS` to an About change; holds its answer.
+    #[error("Failed to update profile status")]
+    ProfileStatus(Box<serde_json::Value>),
 }
 impl Error {
     pub fn status_code(&self) -> u16 {
@@ -102,10 +105,25 @@ pub fn profile_picture_update_query(target: Option<&str>, image: Option<Vec<u8>>
         None => node,
     }
 }
-pub fn profile_status_query(status: &str) -> BinaryNode {
-    iq("status", "set").with_content(NodeContent::Children(vec![
-        BinaryNode::new("status").with_content(NodeContent::Bytes(status.as_bytes().to_vec())),
-    ]))
+/// WAWebMexUpdateTextStatusJobMutation (upstream 7.2.3, #3151).
+pub const UPDATE_TEXT_STATUS_QUERY_ID: &str = "9152604461510864";
+pub const UPDATE_TEXT_STATUS_PATH: &str = "xwa2_update_text_status";
+/// MEX variables of an About change: an empty text clears it, any other stays
+/// until it is changed (WAWebTextStatusUtils.TEXT_STATUS_DURATION_INFINITE).
+pub fn profile_status_variables(status: &str) -> serde_json::Value {
+    if status.is_empty() {
+        serde_json::json!({"input": {"text": null, "ephemeral_duration_sec": 0}})
+    } else {
+        serde_json::json!({"input": {"text": status, "ephemeral_duration_sec": -1}})
+    }
+}
+/// The About change worked only when the server answers `result: "SUCCESS"`.
+pub fn check_profile_status(response: &serde_json::Value) -> Result<(), Error> {
+    if response.get("result").and_then(serde_json::Value::as_str) == Some("SUCCESS") {
+        Ok(())
+    } else {
+        Err(Error::ProfileStatus(Box::new(response.clone())))
+    }
 }
 /// Which stored mapping a block-list update needs before its stanza can be built.
 #[derive(Debug, Clone, PartialEq, Eq)]
