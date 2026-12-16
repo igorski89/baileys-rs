@@ -216,6 +216,171 @@
     {
       "wire": "00f8071308fb82abcf06faff82123f5e1aff051700000000",
       "error": "Unknown message type"
+    },
+    {
+      "wire": "00f80d1308fb82abcf06faedf9031aff051700000000fc08757365726e616d65fc03626f62fc17706565725f726563697069656e745f757365726e616d65ee78fc12726563697069656e745f757365726e616d65fc03726563",
+      "message": "0a1b0a1232303040732e77686174736170702e6e657410001a034142431880e2cfaa06900100",
+      "metadata": {
+        "remoteJidAlt": null,
+        "remoteJidUsername": "bob",
+        "participantAlt": null,
+        "participantUsername": null,
+        "addressingMode": "pn",
+        "isViewOnce": false,
+        "serverId": null
+      },
+      "author": "200@s.whatsapp.net",
+      "sender": "200@s.whatsapp.net"
+    },
+    {
+      "wire": "00f80b1308fb82abcf06faedf9031aff051700000000fc08757365726e616d65fc00fc12726563697069656e745f757365726e616d65fc00",
+      "message": "0a1b0a1232303040732e77686174736170702e6e657410001a034142431880e2cfaa06900100",
+      "metadata": {
+        "remoteJidAlt": null,
+        "remoteJidUsername": "",
+        "participantAlt": null,
+        "participantUsername": null,
+        "addressingMode": "pn",
+        "isViewOnce": false,
+        "serverId": null
+      },
+      "author": "200@s.whatsapp.net",
+      "sender": "200@s.whatsapp.net"
+    },
+    {
+      "wire": "00f80b1308fb82abcf06faedf9031aff051700000000fc17706565725f726563697069656e745f757365726e616d65fc00fc12726563697069656e745f757365726e616d65fc03726563",
+      "message": "0a1b0a1232303040732e77686174736170702e6e657410001a034142431880e2cfaa06900100",
+      "metadata": {
+        "remoteJidAlt": null,
+        "remoteJidUsername": "rec",
+        "participantAlt": null,
+        "participantUsername": null,
+        "addressingMode": "pn",
+        "isViewOnce": false,
+        "serverId": null
+      },
+      "author": "200@s.whatsapp.net",
+      "sender": "200@s.whatsapp.net"
+    },
+    {
+      "wire": "00f80d1308fb82abcf06f70002ec331aff05170000000094faedf903fc08757365726e616d65fc026d65fc12726563697069656e745f757365726e616d65fc03726563",
+      "message": "0a1b0a1232303040732e77686174736170702e6e657410011a034142431880e2cfaa062002900100",
+      "metadata": {
+        "remoteJidAlt": null,
+        "remoteJidUsername": "rec",
+        "participantAlt": null,
+        "participantUsername": null,
+        "addressingMode": "pn",
+        "isViewOnce": false,
+        "serverId": null
+      },
+      "author": "100:2@s.whatsapp.net",
+      "sender": "100:2@s.whatsapp.net"
+    },
+    {
+      "wire": "00f8091308fb82abcf06faff82800f761aff051700000000fc08757365726e616d65fc026c75",
+      "message": "0a100a07383030406c696410001a034142431880e2cfaa06900100",
+      "metadata": {
+        "remoteJidAlt": null,
+        "remoteJidUsername": "lu",
+        "participantAlt": null,
+        "participantUsername": null,
+        "addressingMode": "lid",
+        "isViewOnce": false,
+        "serverId": null
+      },
+      "author": "800@lid",
+      "sender": "800@lid"
+    },
+    {
+      "wire": "00f80b1308fb82abcf06fa0b0d1aff05170000000005faedf903fc08757365726e616d65fc027375",
+      "message": "0a2d0a107374617475734062726f61646361737410001a03414243221232303040732e77686174736170702e6e65741880e2cfaa06900101",
+      "metadata": {
+        "remoteJidAlt": null,
+        "remoteJidUsername": null,
+        "participantAlt": null,
+        "participantUsername": "su",
+        "addressingMode": "pn",
+        "isViewOnce": false,
+        "serverId": null
+      },
+      "author": "200@s.whatsapp.net",
+      "sender": "status@broadcast"
+    },
+    {
+      "wire": "00f80d1308fb82abcf06fa0b0d1aff05170000000005faedf903fc147061727469636970616e745f757365726e616d65fc00fc08757365726e616d65fc027375",
+      "message": "0a2d0a107374617475734062726f61646361737410001a03414243221232303040732e77686174736170702e6e65741880e2cfaa06900101",
+      "metadata": {
+        "remoteJidAlt": null,
+        "remoteJidUsername": null,
+        "participantAlt": null,
+        "participantUsername": "su",
+        "addressingMode": "pn",
+        "isViewOnce": false,
+        "serverId": null
+      },
+      "author": "200@s.whatsapp.net",
+      "sender": "status@broadcast"
+    },
+    {
+      "wire": "00f80b1308fb82abcf06fa0b0d1aff05170000000005f70002ec33fc08757365726e616d65fc046d696e65",
+      "message": "0a2f0a107374617475734062726f61646361737410011a0341424322143130303a3240732e77686174736170702e6e65741880e2cfaa062002900101",
+      "metadata": {
+        "remoteJidAlt": null,
+        "remoteJidUsername": null,
+        "participantAlt": null,
+        "participantUsername": null,
+        "addressingMode": "pn",
+        "isViewOnce": false,
+        "serverId": null
+      },
+      "author": "100:2@s.whatsapp.net",
+      "sender": "status@broadcast"
+    },
+    {
+      "wire": "00f80d1308fb82abcf06fa0b0d1aff05170000000005faedf903fc147061727469636970616e745f757365726e616d65fc027075fc08757365726e616d65fc027375",
+      "message": "0a2d0a107374617475734062726f61646361737410001a03414243221232303040732e77686174736170702e6e65741880e2cfaa06900101",
+      "metadata": {
+        "remoteJidAlt": null,
+        "remoteJidUsername": null,
+        "participantAlt": null,
+        "participantUsername": "pu",
+        "addressingMode": "pn",
+        "isViewOnce": false,
+        "serverId": null
+      },
+      "author": "200@s.whatsapp.net",
+      "sender": "status@broadcast"
+    },
+    {
+      "wire": "00f80d1308fb82abcf06faff82123f0d1aff05170000000005faedf903fc08757365726e616d65fc026275fc12726563697069656e745f757365726e616d65fc03726563",
+      "message": "0a2a0a0d3132334062726f61646361737410001a03414243221232303040732e77686174736170702e6e65741880e2cfaa06900101",
+      "metadata": {
+        "remoteJidAlt": null,
+        "remoteJidUsername": null,
+        "participantAlt": null,
+        "participantUsername": null,
+        "addressingMode": "pn",
+        "isViewOnce": false,
+        "serverId": null
+      },
+      "author": "200@s.whatsapp.net",
+      "sender": "123@broadcast"
+    },
+    {
+      "wire": "00f80d1308fb82abcf06faff82123f1c1aff05170000000005faedf903fc147061727469636970616e745f757365726e616d65fc00fc08757365726e616d65fc026775",
+      "message": "0a250a0831323340672e757310001a03414243221232303040732e77686174736170702e6e65741880e2cfaa06900100",
+      "metadata": {
+        "remoteJidAlt": null,
+        "remoteJidUsername": null,
+        "participantAlt": null,
+        "participantUsername": null,
+        "addressingMode": "pn",
+        "isViewOnce": false,
+        "serverId": null
+      },
+      "author": "200@s.whatsapp.net",
+      "sender": "123@g.us"
     }
   ],
   "decryptions": [

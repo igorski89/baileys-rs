@@ -35,6 +35,8 @@ known() {
       echo "generated from a 7.0.2 tree with 7.2.2's functions (7.2.1 rows 10-12, 14, 15, 18 and 22, ported early); differs against older releases" ;;
     notifications.json)
       echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.2's functions and 7.2.3's number changes (7.2.1 rows 10-12, 14, 15, 18 and 22, 7.2.3 row 10); differs against older releases" ;;
+    messages.json)
+      echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's usernames (row 11) but not 7.1.0's broadcast addressing; differs against older releases" ;;
     relay.json | relay-stanza.json)
       echo "generated from a 7.0.2 tree with 7.2.1's changes (rows 13, 19, 20 and 22, ported early); differs against older releases" ;;
     media_content.json | media_field_clearing.json | media_metadata.json | media_preparation.json)

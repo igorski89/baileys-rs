@@ -308,6 +308,7 @@ pub fn decode_node(node: &BinaryNode, me: &str, me_lid: &str) -> Result<Envelope
     };
     let context = addressing_context(node);
     let group = Jid::parse(&chat).is_some_and(|j| j.is_group());
+    let broadcast = Jid::parse(&chat).is_some_and(|j| j.is_broadcast());
     // Rust's uint64 protobuf timestamp cannot represent JavaScript NaN/negative values.
     let timestamp = node
         .attrs
@@ -317,17 +318,31 @@ pub fn decode_node(node: &BinaryNode, me: &str, me_lid: &str) -> Result<Envelope
         .map_err(|_| Error::Envelope("invalid timestamp"))?;
     let key_metadata = KeyMetadata {
         remote_jid_alt: (!group).then(|| context.sender_alt.clone()).flatten(),
-        remote_jid_username: (!group)
+        // Upstream 7.2.3 (#3155): incoming 1:1 messages name the sender in `username`;
+        // our own carry the recipient's in `peer_recipient_username` / `recipient_username`.
+        remote_jid_username: (!group && !broadcast)
             .then(|| {
-                truthy_attr(node, "peer_recipient_username")
-                    .or_else(|| attr(node, "recipient_username"))
+                if from_me {
+                    truthy_attr(node, "peer_recipient_username")
+                        .or_else(|| attr(node, "recipient_username"))
+                } else {
+                    truthy_attr(node, "username")
+                        .or_else(|| truthy_attr(node, "peer_recipient_username"))
+                        .or_else(|| attr(node, "recipient_username"))
+                }
             })
             .flatten(),
         participant_alt: group.then_some(context.sender_alt).flatten(),
         participant_username: participant
             .as_ref()
             .filter(|s| !s.is_empty())
-            .and_then(|_| attr(node, "participant_username")),
+            .and_then(|_| {
+                truthy_attr(node, "participant_username").or_else(|| {
+                    (chat == "status@broadcast" && !from_me)
+                        .then(|| attr(node, "username"))
+                        .flatten()
+                })
+            }),
         addressing_mode: context.addressing_mode,
         server_id: jid
             .is_newsletter()
