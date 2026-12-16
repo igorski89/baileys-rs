@@ -112,7 +112,9 @@ async fn caller_supplied_retry_and_placeholder_stores_are_used_and_never_flushed
         let incoming = BinaryNode::new("message")
             .attr("from", "200@s.whatsapp.net")
             .attr("id", "RETRIED")
-            .attr("t", "1700000000");
+            // Recent against the real clock: the phone is never asked for messages
+            // over 14 days old (upstream 7.2.3, #3142).
+            .attr("t", "4000000000");
         // Without the recent-message cache the phone is asked for the message, which
         // fails here for want of a session; the count has been stored by then.
         assert!(socket.send_retry_request(&incoming, false).await.is_err());
