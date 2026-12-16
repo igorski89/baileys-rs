@@ -73,7 +73,7 @@ fn events(effects: &[Effect]) -> Vec<Value> {
 fn group_picture_and_account_notifications_match_original_handler() {
     let fixture: Value = serde_json::from_str(include_str!("fixtures/notifications.json")).unwrap();
     let cases = fixture["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 521);
+    assert_eq!(cases.len(), 526);
     for case in cases {
         let input = node(&case["node"]);
         let result = notifications::process(&input, fixture["me"].as_str().unwrap());

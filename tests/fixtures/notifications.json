@@ -573,7 +573,7 @@
    "upserts": [
     {
      "kind": "append",
-     "wire": "0a1b0a0a67726f757040672e757310001a024e312207333030406c69641880e2cfaa062a07333030406c6964c00121d2011233303040732e77686174736170702e6e6574d2011233303140732e77686174736170702e6e6574"
+     "wire": "0a1b0a0a67726f757040672e757310001a024e312207333030406c69641880e2cfaa062a07333030406c6964c00121d2011b7b226964223a2233303040732e77686174736170702e6e6574227dd2011b7b226964223a2233303140732e77686174736170702e6e6574227d"
     }
    ],
    "acks": [
@@ -641,7 +641,75 @@
    "upserts": [
     {
      "kind": "append",
-     "wire": "0a1b0a0a67726f757040672e757310001a024e312207333030406c69641880e2cfaa062a07333030406c6964c00121d20109756e646566696e6564"
+     "wire": "0a1b0a0a67726f757040672e757310001a024e312207333030406c69641880e2cfaa062a07333030406c6964c00121d201027b7d"
+    }
+   ],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice"
+    },
+    "content": [
+     {
+      "tag": "modify",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "302@lid",
+         "phone_number": "302@s.whatsapp.net",
+         "lid": "9@lid",
+         "username": "u"
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "303@s.whatsapp.net",
+         "lid": "303@lid",
+         "phone_number": "3@s.whatsapp.net",
+         "participant_username": "pu",
+         "username": "u"
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "304@lid",
+         "phone_number": "304@lid",
+         "username": ""
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "305@s.whatsapp.net",
+         "lid": "305@s.whatsapp.net",
+         "participant_username": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "events": [],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a1b0a0a67726f757040672e757310001a024e312207333030406c69641880e2cfaa062a07333030406c6964c00121d201427b226964223a22333032406c6964222c2270686f6e654e756d626572223a2233303240732e77686174736170702e6e6574222c22757365726e616d65223a2275227dd2013b7b226964223a2233303340732e77686174736170702e6e6574222c226c6964223a22333033406c6964222c22757365726e616d65223a227075227dd201107b226964223a22333034406c6964227dd2011b7b226964223a2233303540732e77686174736170702e6e6574227d"
     }
    ],
    "acks": [
@@ -3377,7 +3445,7 @@
    "upserts": [
     {
      "kind": "append",
-     "wire": "0a120a0a67726f757040672e757310001a024e321881e2cfaa06c00121d2011233303040732e77686174736170702e6e6574d2011233303140732e77686174736170702e6e6574"
+     "wire": "0a120a0a67726f757040672e757310001a024e321881e2cfaa06c00121d2011b7b226964223a2233303040732e77686174736170702e6e6574227dd2011b7b226964223a2233303140732e77686174736170702e6e6574227d"
     }
    ],
    "acks": [
@@ -3439,7 +3507,72 @@
    "upserts": [
     {
      "kind": "append",
-     "wire": "0a120a0a67726f757040672e757310001a024e321881e2cfaa06c00121d20109756e646566696e6564"
+     "wire": "0a120a0a67726f757040672e757310001a024e321881e2cfaa06c00121d201027b7d"
+    }
+   ],
+   "acks": [
+    "N2"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N2",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000001"
+    },
+    "content": [
+     {
+      "tag": "modify",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "302@lid",
+         "phone_number": "302@s.whatsapp.net",
+         "lid": "9@lid",
+         "username": "u"
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "303@s.whatsapp.net",
+         "lid": "303@lid",
+         "phone_number": "3@s.whatsapp.net",
+         "participant_username": "pu",
+         "username": "u"
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "304@lid",
+         "phone_number": "304@lid",
+         "username": ""
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "305@s.whatsapp.net",
+         "lid": "305@s.whatsapp.net",
+         "participant_username": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "events": [],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a120a0a67726f757040672e757310001a024e321881e2cfaa06c00121d201427b226964223a22333032406c6964222c2270686f6e654e756d626572223a2233303240732e77686174736170702e6e6574222c22757365726e616d65223a2275227dd2013b7b226964223a2233303340732e77686174736170702e6e6574222c226c6964223a22333033406c6964222c22757365726e616d65223a227075227dd201107b226964223a22333034406c6964227dd2011b7b226964223a2233303540732e77686174736170702e6e6574227d"
     }
    ],
    "acks": [
@@ -6037,7 +6170,7 @@
    "upserts": [
     {
      "kind": "append",
-     "wire": "0a280a0a67726f757040672e757310011a024e3322143130303a3340732e77686174736170702e6e65741882e2cfaa062a143130303a3340732e77686174736170702e6e6574c00121d2011233303040732e77686174736170702e6e6574d2011233303140732e77686174736170702e6e6574"
+     "wire": "0a280a0a67726f757040672e757310011a024e3322143130303a3340732e77686174736170702e6e65741882e2cfaa062a143130303a3340732e77686174736170702e6e6574c00121d2011b7b226964223a2233303040732e77686174736170702e6e6574227dd2011b7b226964223a2233303140732e77686174736170702e6e6574227d"
     }
    ],
    "acks": [
@@ -6105,7 +6238,75 @@
    "upserts": [
     {
      "kind": "append",
-     "wire": "0a280a0a67726f757040672e757310011a024e3322143130303a3340732e77686174736170702e6e65741882e2cfaa062a143130303a3340732e77686174736170702e6e6574c00121d20109756e646566696e6564"
+     "wire": "0a280a0a67726f757040672e757310011a024e3322143130303a3340732e77686174736170702e6e65741882e2cfaa062a143130303a3340732e77686174736170702e6e6574c00121d201027b7d"
+    }
+   ],
+   "acks": [
+    "N3"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N3",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000002",
+     "participant": "100:3@s.whatsapp.net",
+     "participant_lid": "900@lid",
+     "addressing_mode": "pn"
+    },
+    "content": [
+     {
+      "tag": "modify",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "302@lid",
+         "phone_number": "302@s.whatsapp.net",
+         "lid": "9@lid",
+         "username": "u"
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "303@s.whatsapp.net",
+         "lid": "303@lid",
+         "phone_number": "3@s.whatsapp.net",
+         "participant_username": "pu",
+         "username": "u"
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "304@lid",
+         "phone_number": "304@lid",
+         "username": ""
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "305@s.whatsapp.net",
+         "lid": "305@s.whatsapp.net",
+         "participant_username": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "events": [],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a280a0a67726f757040672e757310011a024e3322143130303a3340732e77686174736170702e6e65741882e2cfaa062a143130303a3340732e77686174736170702e6e6574c00121d201427b226964223a22333032406c6964222c2270686f6e654e756d626572223a2233303240732e77686174736170702e6e6574222c22757365726e616d65223a2275227dd2013b7b226964223a2233303340732e77686174736170702e6e6574222c226c6964223a22333033406c6964222c22757365726e616d65223a227075227dd201107b226964223a22333034406c6964227dd2011b7b226964223a2233303540732e77686174736170702e6e6574227d"
     }
    ],
    "acks": [
@@ -8868,7 +9069,7 @@
    "upserts": [
     {
      "kind": "append",
-     "wire": "0a260a0a67726f757040672e757310001a024e34221233303040732e77686174736170702e6e65741883e2cfaa062a1233303040732e77686174736170702e6e6574c00121d2011233303040732e77686174736170702e6e6574d2011233303140732e77686174736170702e6e6574"
+     "wire": "0a260a0a67726f757040672e757310001a024e34221233303040732e77686174736170702e6e65741883e2cfaa062a1233303040732e77686174736170702e6e6574c00121d2011b7b226964223a2233303040732e77686174736170702e6e6574227dd2011b7b226964223a2233303140732e77686174736170702e6e6574227d"
     }
    ],
    "acks": [
@@ -8934,7 +9135,74 @@
    "upserts": [
     {
      "kind": "append",
-     "wire": "0a260a0a67726f757040672e757310001a024e34221233303040732e77686174736170702e6e65741883e2cfaa062a1233303040732e77686174736170702e6e6574c00121d20109756e646566696e6564"
+     "wire": "0a260a0a67726f757040672e757310001a024e34221233303040732e77686174736170702e6e65741883e2cfaa062a1233303040732e77686174736170702e6e6574c00121d201027b7d"
+    }
+   ],
+   "acks": [
+    "N4"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N4",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000003",
+     "participant": "300@s.whatsapp.net",
+     "participant_lid": "300@lid"
+    },
+    "content": [
+     {
+      "tag": "modify",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "302@lid",
+         "phone_number": "302@s.whatsapp.net",
+         "lid": "9@lid",
+         "username": "u"
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "303@s.whatsapp.net",
+         "lid": "303@lid",
+         "phone_number": "3@s.whatsapp.net",
+         "participant_username": "pu",
+         "username": "u"
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "304@lid",
+         "phone_number": "304@lid",
+         "username": ""
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "305@s.whatsapp.net",
+         "lid": "305@s.whatsapp.net",
+         "participant_username": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "events": [],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a260a0a67726f757040672e757310001a024e34221233303040732e77686174736170702e6e65741883e2cfaa062a1233303040732e77686174736170702e6e6574c00121d201427b226964223a22333032406c6964222c2270686f6e654e756d626572223a2233303240732e77686174736170702e6e6574222c22757365726e616d65223a2275227dd2013b7b226964223a2233303340732e77686174736170702e6e6574222c226c6964223a22333033406c6964222c22757365726e616d65223a227075227dd201107b226964223a22333034406c6964227dd2011b7b226964223a2233303540732e77686174736170702e6e6574227d"
     }
    ],
    "acks": [
@@ -11665,7 +11933,7 @@
    "upserts": [
     {
      "kind": "append",
-     "wire": "0a140a0a67726f757040672e757310001a024e3522001884e2cfaa062a00c00121d2011233303040732e77686174736170702e6e6574d2011233303140732e77686174736170702e6e6574"
+     "wire": "0a140a0a67726f757040672e757310001a024e3522001884e2cfaa062a00c00121d2011b7b226964223a2233303040732e77686174736170702e6e6574227dd2011b7b226964223a2233303140732e77686174736170702e6e6574227d"
     }
    ],
    "acks": [
@@ -11735,7 +12003,76 @@
    "upserts": [
     {
      "kind": "append",
-     "wire": "0a140a0a67726f757040672e757310001a024e3522001884e2cfaa062a00c00121d20109756e646566696e6564"
+     "wire": "0a140a0a67726f757040672e757310001a024e3522001884e2cfaa062a00c00121d201027b7d"
+    }
+   ],
+   "acks": [
+    "N5"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N5",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000004",
+     "participant": "",
+     "participant_pn": "300@s.whatsapp.net",
+     "sender_pn": "301@s.whatsapp.net",
+     "addressing_mode": "lid"
+    },
+    "content": [
+     {
+      "tag": "modify",
+      "attrs": {},
+      "content": [
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "302@lid",
+         "phone_number": "302@s.whatsapp.net",
+         "lid": "9@lid",
+         "username": "u"
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "303@s.whatsapp.net",
+         "lid": "303@lid",
+         "phone_number": "3@s.whatsapp.net",
+         "participant_username": "pu",
+         "username": "u"
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "304@lid",
+         "phone_number": "304@lid",
+         "username": ""
+        }
+       },
+       {
+        "tag": "participant",
+        "attrs": {
+         "jid": "305@s.whatsapp.net",
+         "lid": "305@s.whatsapp.net",
+         "participant_username": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "events": [],
+   "upserts": [
+    {
+     "kind": "append",
+     "wire": "0a140a0a67726f757040672e757310001a024e3522001884e2cfaa062a00c00121d201427b226964223a22333032406c6964222c2270686f6e654e756d626572223a2233303240732e77686174736170702e6e6574222c22757365726e616d65223a2275227dd2013b7b226964223a2233303340732e77686174736170702e6e6574222c226c6964223a22333033406c6964222c22757365726e616d65223a227075227dd201107b226964223a22333034406c6964227dd2011b7b226964223a2233303540732e77686174736170702e6e6574227d"
     }
    ],
    "acks": [

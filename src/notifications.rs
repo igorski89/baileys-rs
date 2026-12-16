@@ -71,6 +71,31 @@ fn truthy(node: &BinaryNode, name: &str) -> Option<String> {
 fn string(value: Option<String>) -> String {
     value.unwrap_or_else(|| "undefined".into())
 }
+/// A participant as the stub parameters of group changes carry it.
+fn participant_json(p: &BinaryNode, admin: bool) -> String {
+    let id = attr(p, "jid");
+    let lid_user = |v: &Option<String>| v.as_ref().is_some_and(|s| s.ends_with("@lid"));
+    let pn_user = |v: &Option<String>| v.as_ref().is_some_and(|s| s.ends_with("@s.whatsapp.net"));
+    let phone = attr(p, "phone_number");
+    let lid = attr(p, "lid");
+    let mut value = serde_json::Map::new();
+    if let Some(id) = &id {
+        value.insert("id".into(), id.clone().into());
+    }
+    if lid_user(&id) && pn_user(&phone) {
+        value.insert("phoneNumber".into(), phone.into());
+    }
+    if pn_user(&id) && lid_user(&lid) {
+        value.insert("lid".into(), lid.into());
+    }
+    if let Some(username) = truthy(p, "participant_username").or_else(|| truthy(p, "username")) {
+        value.insert("username".into(), username.into());
+    }
+    if admin {
+        value.insert("admin".into(), truthy(p, "type").into());
+    }
+    serde_json::Value::Object(value).to_string()
+}
 fn same_user(first: Option<&str>, second: Option<&str>) -> bool {
     let user = |value: Option<&str>| value.and_then(jid::Jid::parse).map(|jid| jid.user);
     user(first) == user(second)
@@ -157,11 +182,12 @@ fn group(
                 ..Default::default()
             });
         }
+        // Upstream 7.2.3 (#3123): JSON like the other participant changes, without admin.
         "modify" => msg.stub(
             StubType::GroupParticipantChangeNumber,
             child
                 .children("participant")
-                .map(|p| string(attr(p, "jid")))
+                .map(|p| participant_json(p, false))
                 .collect(),
         ),
         "promote" | "demote" | "remove" | "add" | "leave" => {
@@ -186,33 +212,7 @@ fn group(
             }
             let parameters = participants
                 .into_iter()
-                .map(|p| {
-                    let id = attr(p, "jid");
-                    let lid_user =
-                        |v: &Option<String>| v.as_ref().is_some_and(|s| s.ends_with("@lid"));
-                    let pn_user = |v: &Option<String>| {
-                        v.as_ref().is_some_and(|s| s.ends_with("@s.whatsapp.net"))
-                    };
-                    let phone = attr(p, "phone_number");
-                    let lid = attr(p, "lid");
-                    let mut value = serde_json::Map::new();
-                    if let Some(id) = &id {
-                        value.insert("id".into(), id.clone().into());
-                    }
-                    if lid_user(&id) && pn_user(&phone) {
-                        value.insert("phoneNumber".into(), phone.into());
-                    }
-                    if pn_user(&id) && lid_user(&lid) {
-                        value.insert("lid".into(), lid.into());
-                    }
-                    if let Some(username) =
-                        truthy(p, "participant_username").or_else(|| truthy(p, "username"))
-                    {
-                        value.insert("username".into(), username.into());
-                    }
-                    value.insert("admin".into(), truthy(p, "type").into());
-                    serde_json::Value::Object(value).to_string()
-                })
+                .map(|p| participant_json(p, true))
                 .collect();
             msg.stub(kind, parameters);
         }

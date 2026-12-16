@@ -31,8 +31,10 @@ known() {
     connection.json) echo "generated from 7.2.2's socket.ts, messages-recv.ts and companion-reg-client-utils.ts in a 7.0.2 tree without its DARWIN entry (rows 4, 7 and 8, ported early); differs against older releases" ;;
     media.json) echo "generated from a 7.0.2 tree with 7.2.2's change to messages-media.ts (row 6, ported early); differs against older releases" ;;
     proto_json.json) echo "generated with 7.0.2's codec from our schema, which has 7.2.2's types" ;;
-    app_state_codec.json | incoming_receipts.json | notification-handlers.json | notifications.json | phone_protocol.json)
+    app_state_codec.json | incoming_receipts.json | notification-handlers.json | phone_protocol.json)
       echo "generated from a 7.0.2 tree with 7.2.2's functions (7.2.1 rows 10-12, 14, 15, 18 and 22, ported early); differs against older releases" ;;
+    notifications.json)
+      echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.2's functions and 7.2.3's number changes (7.2.1 rows 10-12, 14, 15, 18 and 22, 7.2.3 row 10); differs against older releases" ;;
     relay.json | relay-stanza.json)
       echo "generated from a 7.0.2 tree with 7.2.1's changes (rows 13, 19, 20 and 22, ported early); differs against older releases" ;;
     media_content.json | media_field_clearing.json | media_metadata.json | media_preparation.json)

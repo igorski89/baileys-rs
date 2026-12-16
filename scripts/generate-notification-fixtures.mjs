@@ -44,6 +44,8 @@ try{
   node('create',{},[groupNode({id:'other@g.us',creator:'300@s.whatsapp.net',creator_pn:undefined},[p({jid:'300@s.whatsapp.net'})])]),
   node('ephemeral',{expiration:'86400'}),node('ephemeral',{}),node('ephemeral',{expiration:'-1'}),node('ephemeral',{expiration:'1.9'}),node('ephemeral',{expiration:'bad'}),node('ephemeral',{expiration:'4294967296'}),node('not_ephemeral',{}),node('not_ephemeral',{expiration:'7'}),
   node('modify',{},[p({jid:'300@s.whatsapp.net'}),p({jid:'301@s.whatsapp.net'})]),node('modify',{}),node('modify',{},[p({})]),
+  // 7.2.3 (#3123): number changes carry JSON with the other address and the username
+  node('modify',{},[p({jid:'302@lid',phone_number:'302@s.whatsapp.net',lid:'9@lid',username:'u'}),p({jid:'303@s.whatsapp.net',lid:'303@lid',phone_number:'3@s.whatsapp.net',participant_username:'pu',username:'u'}),p({jid:'304@lid',phone_number:'304@lid',username:''}),p({jid:'305@s.whatsapp.net',lid:'305@s.whatsapp.net',participant_username:''})]),
   ...['promote','demote','remove','add','leave'].flatMap(tag=>[
    node(tag,{},[p({jid:'300@lid',phone_number:'300@s.whatsapp.net',type:'admin'})]),
    node(tag,{},[p({jid:'400@s.whatsapp.net',lid:'400@lid',participant_username:'bob',username:'ignored'}),p({jid:'500@lid',phone_number:'500@lid',username:'carol',type:''})]),
