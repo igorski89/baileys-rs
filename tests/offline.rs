@@ -88,16 +88,21 @@ async fn offline_fifo_errors_batches_and_reopening_match_original_streams() {
                 if let Some(is_open) = phase["open"].as_bool() {
                     open.store(is_open, Ordering::SeqCst);
                 }
+                let failed_yields = || {
+                    trace
+                        .lock()
+                        .unwrap()
+                        .iter()
+                        .filter(|v| v[0] == "error" && v[1] == "processing offline nodes")
+                        .count()
+                };
+                let before = failed_yields();
                 for item in phase["items"].as_array().unwrap() {
                     processor.enqueue(item["type"].as_str().unwrap(), node(&item["node"]));
                 }
                 loop {
-                    let stuck = trace
-                        .lock()
-                        .unwrap()
-                        .iter()
-                        .any(|v| v[0] == "error" && v[1] == "processing offline nodes");
-                    if !processor.is_processing() || stuck {
+                    // A failed yield ends the processing task.
+                    if !processor.is_processing() || failed_yields() > before {
                         break;
                     }
                     tokio::task::yield_now().await;
@@ -148,4 +153,42 @@ async fn enqueues_during_a_stalled_handler_share_one_processor() {
         assert_eq!(*ids.lock().unwrap(), vec!["first", "second", "third"]);
     };
     timeout(Duration::from_secs(5), future).await.unwrap();
+}
+/// Rust-only: a handler that panics ends its task, and the next enqueue starts a
+/// new one, as upstream 7.2.3's finally (#3148) does after a throw.
+#[tokio::test]
+async fn a_panicking_handler_does_not_stop_later_nodes() {
+    let handled = Arc::new(Mutex::new(Vec::<String>::new()));
+    let seen = handled.clone();
+    let mut handlers: HashMap<String, offline::Handler<String>> = HashMap::new();
+    handlers.insert(
+        "message".into(),
+        Arc::new(move |n| {
+            let seen = seen.clone();
+            Box::pin(async move {
+                let id = n.attrs["id"].clone();
+                assert_ne!(id, "boom", "handler panic");
+                seen.lock().unwrap().push(id);
+                Ok(())
+            })
+        }),
+    );
+    let processor = Processor::new(handlers, Dependencies::new(|| true, |_, _| {}));
+    processor.enqueue("message", BinaryNode::new("message").attr("id", "boom"));
+    timeout(Duration::from_secs(2), async {
+        while processor.is_processing() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    processor.enqueue("message", BinaryNode::new("message").attr("id", "after"));
+    timeout(Duration::from_secs(2), async {
+        while handled.lock().unwrap().is_empty() {
+            tokio::task::yield_now().await;
+        }
+    })
+    .await
+    .unwrap();
+    assert_eq!(*handled.lock().unwrap(), ["after"]);
 }

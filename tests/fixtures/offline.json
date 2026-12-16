@@ -12650,6 +12650,19 @@
             "error",
             "processing offline nodes",
             "yield failure"
+          ],
+          [
+            "handle",
+            "receipt",
+            "b"
+          ],
+          [
+            "yield"
+          ],
+          [
+            "error",
+            "processing offline nodes",
+            "yield failure"
           ]
         ]
       ]
@@ -12927,6 +12940,16 @@
             "error",
             "processing offline nodes",
             "yield failure"
+          ],
+          [
+            "handle",
+            "notification",
+            "d"
+          ],
+          [
+            "handle",
+            "message",
+            "e"
           ]
         ]
       ]

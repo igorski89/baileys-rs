@@ -100,6 +100,9 @@ impl<E: Send + 'static> Processor<E> {
 }
 impl<E: Send + 'static> Shared<E> {
     async fn run(&self) {
+        // Rust-only: a panicking handler ends this task; the next enqueue starts
+        // a new one instead of only queueing behind a flag nothing clears.
+        let _reset = ResetOnPanic(&self.state);
         let mut processed = 0;
         loop {
             {
@@ -137,7 +140,8 @@ impl<E: Send + 'static> Shared<E> {
             if processed >= self.batch_size {
                 processed = 0;
                 if let Err(error) = (self.deps.yield_to_event_loop)().await {
-                    // The source's outer catch leaves its processing guard set on a failed yield.
+                    // Upstream 7.2.3 (#3148) clears the flag on every exit.
+                    self.state.lock().expect("offline queue mutex").processing = false;
                     (self.deps.on_unexpected_error)(
                         Failure::Error(error),
                         "processing offline nodes",
@@ -145,6 +149,17 @@ impl<E: Send + 'static> Shared<E> {
                     return;
                 }
             }
+        }
+    }
+}
+struct ResetOnPanic<'a>(&'a Mutex<State>);
+impl Drop for ResetOnPanic<'_> {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            self.0
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner())
+                .processing = false;
         }
     }
 }
