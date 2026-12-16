@@ -133,6 +133,15 @@ fn update_projection_distinguishes_missing_null_and_runtime_extensions() {
         Some("body")
     );
     assert_eq!(update.to_value(), value);
+    // Upstream 7.2.3 (#3153): a 1:1 chat's disappearing mode survives the projection.
+    let mode = json!({"id":"200@s.whatsapp.net","ephemeralExpiration":86400,"disappearingMode":{"initiator":1,"trigger":2}});
+    let update = ChatUpdate::from_value(&mode).unwrap();
+    assert_eq!(
+        update.disappearing_mode.as_ref().and_then(|m| m.initiator),
+        Some(1)
+    );
+    assert!(update.runtime_fields.is_none());
+    assert_eq!(update.to_value(), mode);
     let empty = ChatUpdate::from_value(&json!({"id":"200@s.whatsapp.net"})).unwrap();
     assert_eq!(empty.name, None);
     assert!(!empty.clear_unread_count);

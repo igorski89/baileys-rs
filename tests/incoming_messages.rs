@@ -102,6 +102,11 @@ fn cleaned_keys_classifiers_and_common_receive_effects_match_original() {
             if let Some(v) = chat.ephemeral_expiration {
                 value["ephemeralExpiration"] = json!(v);
             }
+            if let Some(mode) = chat.disappearing_mode {
+                use baileys_rs::proto_json::{self, JsonField};
+                value["disappearingMode"] =
+                    proto_json::with_upstream_json(|| proto_json::protobuf(|| mode.to_value()));
+            }
             events.push(json!({"name":"chats.update","data":[value]}));
         }
         assert_eq!(json!(events), case["events"], "{case}");

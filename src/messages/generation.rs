@@ -111,6 +111,19 @@ pub fn content_type(message: Option<&proto::Message>) -> Option<&'static str> {
     Field::first(message, true).map(Field::name)
 }
 
+/// The `contextInfo` of the message's content field, as upstream's
+/// `content[getContentType(content)].contextInfo`.
+pub(crate) fn content_context_info(
+    message: Option<&proto::Message>,
+) -> Option<&proto::ContextInfo> {
+    let message = message?;
+    // A poll option's image names its inner type, which the outer message lacks.
+    if message.poll_creation_option_image_message.is_some() {
+        return None;
+    }
+    Field::first(message, true)?.context(message)
+}
+
 /// The file extension upstream derives for a media message: the MIME subtype, or `.jpeg`
 /// (with the dot, as upstream has it) for location and product thumbnails.
 pub fn media_extension(message: &proto::Message) -> Option<String> {

@@ -1,12 +1,12 @@
 diff --color -ruN a/Defaults/baileys-version.json b/Defaults/baileys-version.json
---- a/Defaults/baileys-version.json	2026-12-16 18:55:09
-+++ b/Defaults/baileys-version.json	2026-12-16 18:55:09
+--- a/Defaults/baileys-version.json	2026-12-16 19:02:14
++++ b/Defaults/baileys-version.json	2026-12-16 19:02:15
 @@ -1 +1 @@
 -{"version":[2,3000,1056491763]}
 +{"version":[2,3000,1058448691]}
 diff --color -ruN a/Defaults/index.ts b/Defaults/index.ts
---- a/Defaults/index.ts	2026-12-16 18:55:09
-+++ b/Defaults/index.ts	2026-12-16 18:55:09
+--- a/Defaults/index.ts	2026-12-16 19:02:14
++++ b/Defaults/index.ts	2026-12-16 19:02:15
 @@ -4,7 +4,7 @@
  import { Browsers } from '../Utils/browser-utils'
  import logger from '../Utils/logger'
@@ -17,8 +17,8 @@ diff --color -ruN a/Defaults/index.ts b/Defaults/index.ts
  export const UNAUTHORIZED_CODES = [401, 403, 419]
  
 diff --color -ruN a/Socket/communities.ts b/Socket/communities.ts
---- a/Socket/communities.ts	2026-12-16 18:55:09
-+++ b/Socket/communities.ts	2026-12-16 18:55:09
+--- a/Socket/communities.ts	2026-12-16 19:02:14
++++ b/Socket/communities.ts	2026-12-16 19:02:15
 @@ -18,6 +18,7 @@
  	jidNormalizedUser
  } from '../WABinary'
@@ -61,8 +61,8 @@ diff --color -ruN a/Socket/communities.ts b/Socket/communities.ts
  	let desc: string | undefined
  	let descId: string | undefined
 diff --color -ruN a/Socket/groups.ts b/Socket/groups.ts
---- a/Socket/groups.ts	2026-12-16 18:55:09
-+++ b/Socket/groups.ts	2026-12-16 18:55:09
+--- a/Socket/groups.ts	2026-12-16 19:02:14
++++ b/Socket/groups.ts	2026-12-16 19:02:15
 @@ -170,8 +170,15 @@
  			])
  			const node = getBinaryNodeChild(result, action)
@@ -81,8 +81,8 @@ diff --color -ruN a/Socket/groups.ts b/Socket/groups.ts
  		},
  		groupUpdateDescription: async (jid: string, description?: string) => {
 diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
---- a/Socket/messages-recv.ts	2026-12-16 18:55:09
-+++ b/Socket/messages-recv.ts	2026-12-16 18:55:09
+--- a/Socket/messages-recv.ts	2026-12-16 19:02:14
++++ b/Socket/messages-recv.ts	2026-12-16 19:02:15
 @@ -769,18 +769,30 @@
  			}
  
@@ -225,8 +225,8 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  					}
  
 diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
---- a/Socket/messages-send.ts	2026-12-16 18:55:09
-+++ b/Socket/messages-send.ts	2026-12-16 18:55:09
+--- a/Socket/messages-send.ts	2026-12-16 19:02:14
++++ b/Socket/messages-send.ts	2026-12-16 19:02:15
 @@ -70,6 +70,48 @@
  import { USyncQuery, USyncUser } from '../WAUSync'
  import { makeNewsletterSocket } from './newsletter'
@@ -394,8 +394,8 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  		) {
  			return 'poll'
 diff --color -ruN a/Socket/newsletter.ts b/Socket/newsletter.ts
---- a/Socket/newsletter.ts	2026-12-16 18:55:09
-+++ b/Socket/newsletter.ts	2026-12-16 18:55:09
+--- a/Socket/newsletter.ts	2026-12-16 19:02:14
++++ b/Socket/newsletter.ts	2026-12-16 19:02:15
 @@ -1,3 +1,4 @@
 +import { Boom } from '@hapi/boom'
  import type { NewsletterCreateResponse, SocketConfig, WAMediaUpload } from '../Types'
@@ -454,8 +454,8 @@ diff --color -ruN a/Socket/newsletter.ts b/Socket/newsletter.ts
  				QueryIds.CREATE,
  				XWAPaths.xwa2_newsletter_create
 diff --color -ruN a/Types/Mex.ts b/Types/Mex.ts
---- a/Types/Mex.ts	2026-12-16 18:55:09
-+++ b/Types/Mex.ts	2026-12-16 18:55:09
+--- a/Types/Mex.ts	2026-12-16 19:02:14
++++ b/Types/Mex.ts	2026-12-16 19:02:14
 @@ -43,36 +43,17 @@
  	state: { type: string }
  	thread_metadata: {
@@ -498,8 +498,8 @@ diff --color -ruN a/Types/Mex.ts b/Types/Mex.ts
  	}
  }
 diff --color -ruN a/Utils/chat-utils.ts b/Utils/chat-utils.ts
---- a/Utils/chat-utils.ts	2026-12-16 18:55:09
-+++ b/Utils/chat-utils.ts	2026-12-16 18:55:09
+--- a/Utils/chat-utils.ts	2026-12-16 19:02:14
++++ b/Utils/chat-utils.ts	2026-12-16 19:02:15
 @@ -275,7 +275,21 @@
  			continue
  		}
@@ -524,8 +524,8 @@ diff --color -ruN a/Utils/chat-utils.ts b/Utils/chat-utils.ts
  		if (validateMacs) {
  			const hmac = hmacSign(syncAction.index!, key.indexKey)
 diff --color -ruN a/Utils/decode-wa-message.ts b/Utils/decode-wa-message.ts
---- a/Utils/decode-wa-message.ts	2026-12-16 18:55:09
-+++ b/Utils/decode-wa-message.ts	2026-12-16 18:55:09
+--- a/Utils/decode-wa-message.ts	2026-12-16 19:02:14
++++ b/Utils/decode-wa-message.ts	2026-12-16 19:02:14
 @@ -230,14 +230,23 @@
  	const key: WAMessageKey = {
  		remoteJid: chatId,
@@ -555,8 +555,8 @@ diff --color -ruN a/Utils/decode-wa-message.ts b/Utils/decode-wa-message.ts
  		...(msgType === 'newsletter' && stanza.attrs.server_id ? { server_id: stanza.attrs.server_id } : {})
  	}
 diff --color -ruN a/Utils/generics.ts b/Utils/generics.ts
---- a/Utils/generics.ts	2026-12-16 18:55:09
-+++ b/Utils/generics.ts	2026-12-16 18:55:09
+--- a/Utils/generics.ts	2026-12-16 19:02:14
++++ b/Utils/generics.ts	2026-12-16 19:02:14
 @@ -2,7 +2,7 @@
  import { createHash, randomBytes } from 'crypto'
  import type Long from 'long'
@@ -567,8 +567,8 @@ diff --color -ruN a/Utils/generics.ts b/Utils/generics.ts
  	BaileysEventEmitter,
  	BaileysEventMap,
 diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
---- a/Utils/messages.ts	2026-12-16 18:55:09
-+++ b/Utils/messages.ts	2026-12-16 18:55:09
+--- a/Utils/messages.ts	2026-12-16 19:02:14
++++ b/Utils/messages.ts	2026-12-16 19:02:15
 @@ -174,6 +174,82 @@
  	}
  
@@ -785,9 +785,76 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	const voteHashMap = opts.reduce(
  		(acc, opt) => {
 diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
---- a/Utils/process-message.ts	2026-12-16 18:55:09
-+++ b/Utils/process-message.ts	2026-12-16 18:55:09
-@@ -530,10 +530,10 @@
+--- a/Utils/process-message.ts	2026-12-16 19:02:14
++++ b/Utils/process-message.ts	2026-12-16 19:02:15
+@@ -24,6 +24,8 @@
+ 	isHostedLidUser,
+ 	isHostedPnUser,
+ 	isJidBroadcast,
++	isJidGroup,
++	isJidNewsletter,
+ 	isJidStatusBroadcast,
+ 	isLidUser,
+ 	jidDecode,
+@@ -321,6 +323,39 @@
+ 
+ 	const content = normalizeMessageContent(message.message)
+ 
++	// Mirror WAWebEphemeralSyncResponse.syncEphemeralSetting for 1:1 chats:
++	// propagate disappearing settings carried on incoming message contextInfo.
++	if (isRealMsg && chat.id && !isJidGroup(chat.id) && !isJidBroadcast(chat.id) && !isJidNewsletter(chat.id)) {
++		const contentType = getContentType(content)
++		const msgContent = contentType ? content?.[contentType] : undefined
++		const contextInfo =
++			typeof msgContent === 'object' && msgContent !== null && 'contextInfo' in msgContent
++				? msgContent.contextInfo
++				: undefined
++		if (contextInfo) {
++			// Use own-property checks so protobufjs prototype defaults (expiration: 0)
++			// on plain replies without ephemeral fields do not emit a false update.
++			const hasExpiration =
++				Object.prototype.hasOwnProperty.call(contextInfo, 'expiration') &&
++				contextInfo.expiration !== undefined &&
++				contextInfo.expiration !== null
++			const hasSettingTs =
++				Object.prototype.hasOwnProperty.call(contextInfo, 'ephemeralSettingTimestamp') &&
++				contextInfo.ephemeralSettingTimestamp !== undefined &&
++				contextInfo.ephemeralSettingTimestamp !== null
++			if ((hasExpiration && contextInfo.expiration! > 0) || hasSettingTs) {
++				chat.ephemeralExpiration = contextInfo.expiration || null
++				if (hasSettingTs) {
++					chat.ephemeralSettingTimestamp = toNumber(contextInfo.ephemeralSettingTimestamp)
++				}
++
++				if (Object.prototype.hasOwnProperty.call(contextInfo, 'disappearingMode') && contextInfo.disappearingMode) {
++					chat.disappearingMode = contextInfo.disappearingMode
++				}
++			}
++		}
++	}
++
+ 	// unarchive chat if it's a real message, or someone reacted to our message
+ 	// and we've the unarchive chats setting on
+ 	if ((isRealMsg || content?.reactionMessage?.key?.fromMe) && accountSettings?.unarchiveChats) {
+@@ -457,6 +492,17 @@
+ 					ephemeralExpiration: protocolMsg.ephemeralExpiration || null
+ 				})
+ 				break
++			case proto.Message.ProtocolMessage.Type.EPHEMERAL_SYNC_RESPONSE:
++				// WAWebEphemeralSyncResponse only applies ESR to 1:1 chats, not groups.
++				if (chat.id && !isJidGroup(chat.id)) {
++					Object.assign(chat, {
++						ephemeralSettingTimestamp: toNumber(protocolMsg.ephemeralSettingTimestamp || message.messageTimestamp),
++						ephemeralExpiration: protocolMsg.ephemeralExpiration || null,
++						...(protocolMsg.disappearingMode ? { disappearingMode: protocolMsg.disappearingMode } : {})
++					})
++				}
++
++				break
+ 			case proto.Message.ProtocolMessage.Type.PEER_DATA_OPERATION_REQUEST_RESPONSE_MESSAGE:
+ 				const response = protocolMsg.peerDataOperationRequestResponseMessage!
+ 				if (response) {
+@@ -530,10 +576,10 @@
  				break
  			case proto.Message.ProtocolMessage.Type.GROUP_MEMBER_LABEL_CHANGE:
  				const labelAssociationMsg = protocolMsg.memberLabel
@@ -800,7 +867,7 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  						participant: message.key.participant!,
  						participantAlt: message.key.participantAlt!,
  						messageTimestamp: Number(message.messageTimestamp)
-@@ -542,22 +542,9 @@
+@@ -542,22 +588,9 @@
  
  				break
  			case proto.Message.ProtocolMessage.Type.LID_MIGRATION_MAPPING_SYNC:
@@ -827,8 +894,8 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  	} else if (content?.reactionMessage) {
  		const reaction: proto.IReaction = {
 diff --color -ruN a/WAUSync/Protocols/UsyncBotProfileProtocol.ts b/WAUSync/Protocols/UsyncBotProfileProtocol.ts
---- a/WAUSync/Protocols/UsyncBotProfileProtocol.ts	2026-12-16 18:55:09
-+++ b/WAUSync/Protocols/UsyncBotProfileProtocol.ts	2026-12-16 18:55:09
+--- a/WAUSync/Protocols/UsyncBotProfileProtocol.ts	2026-12-16 19:02:14
++++ b/WAUSync/Protocols/UsyncBotProfileProtocol.ts	2026-12-16 19:02:15
 @@ -39,9 +39,19 @@
  		}
  	}

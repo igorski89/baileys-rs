@@ -111,6 +111,8 @@ pub struct ChatUpdate {
     pub ephemeral_setting_timestamp: Option<f64>,
     /// None means unchanged; Some(None) disables expiration.
     pub ephemeral_expiration: Option<Option<u32>>,
+    /// A 1:1 chat's disappearing mode (upstream 7.2.3, #3153).
+    pub disappearing_mode: Option<proto::DisappearingMode>,
     /// Extension fields and runtime values outside the native field ranges.
     pub runtime_fields: Option<Box<serde_json::Map<String, serde_json::Value>>>,
 }
@@ -153,6 +155,12 @@ impl crate::proto_json::JsonField for ChatUpdate {
         field!(read_only, "readOnly");
         field!(ephemeral_setting_timestamp, "ephemeralSettingTimestamp");
         field!(ephemeral_expiration, "ephemeralExpiration");
+        if let Some(mode) = &self.disappearing_mode {
+            fields.insert(
+                "disappearingMode".into(),
+                crate::proto_json::protobuf(|| mode.to_value()),
+            );
+        }
         if let Some(messages) = &self.messages {
             fields.insert(
                 "messages".into(),
@@ -240,6 +248,9 @@ impl crate::proto_json::JsonField for ChatUpdate {
             }
         );
         field!(unread_count, "unreadCount", serde_json::Value::as_i64);
+        field!(disappearing_mode, "disappearingMode", |v| {
+            crate::proto_json::parse::<proto::DisappearingMode>(v).ok()
+        });
         if result.unread_count.is_none()
             && let Some(n) = fields
                 .get("unreadCount")
@@ -340,6 +351,28 @@ pub fn effects_received(
             chat.unread_count = Some(1);
         }
     }
+    // Upstream 7.2.3 (#3153), WAWebEphemeralSyncResponse.syncEphemeralSetting: a
+    // 1:1 message's contextInfo carries the chat's disappearing setting.
+    let chat_jid = jid::Jid::parse(&chat.id);
+    let group = chat_jid.as_ref().is_some_and(|j| j.is_group());
+    if real
+        && !chat.id.is_empty()
+        && !group
+        && !chat_jid
+            .as_ref()
+            .is_some_and(|j| j.is_broadcast() || j.is_newsletter())
+        && let Some(context) = messages::generation::content_context_info(content)
+        && (context.expiration.is_some_and(|e| e > 0)
+            || context.ephemeral_setting_timestamp.is_some())
+    {
+        chat.ephemeral_expiration = Some(context.expiration.filter(|e| *e != 0));
+        if let Some(timestamp) = context.ephemeral_setting_timestamp {
+            chat.ephemeral_setting_timestamp = Some(timestamp as f64);
+        }
+        if let Some(mode) = &context.disappearing_mode {
+            chat.disappearing_mode = Some(mode.clone());
+        }
+    }
     if unarchive
         && (real
             || content
@@ -390,6 +423,19 @@ pub fn effects_received(
             Some(Type::EphemeralSetting) => {
                 chat.ephemeral_setting_timestamp = Some(timestamp);
                 chat.ephemeral_expiration = Some(protocol.ephemeral_expiration.filter(|v| *v != 0));
+            }
+            // Upstream 7.2.3 (#3153): WhatsApp Web applies it to every chat but groups.
+            // An explicit zero timestamp is a truthy protobufjs Long, so it is kept.
+            Some(Type::EphemeralSyncResponse) if !chat.id.is_empty() && !group => {
+                chat.ephemeral_setting_timestamp = Some(
+                    protocol
+                        .ephemeral_setting_timestamp
+                        .map_or(timestamp, |t| t as f64),
+                );
+                chat.ephemeral_expiration = Some(protocol.ephemeral_expiration.filter(|v| *v != 0));
+                if let Some(mode) = &protocol.disappearing_mode {
+                    chat.disappearing_mode = Some(mode.clone());
+                }
             }
             _ => {}
         }
