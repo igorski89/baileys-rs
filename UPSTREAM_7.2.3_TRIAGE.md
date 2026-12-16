@@ -13,6 +13,9 @@ Upstream: nothing in the public API removed or changed; 7.2.2 auth state works w
 - Outside `packages/baileys/src` only version numbers changed: no proto, core or dependency update **[upstream]**.
 - Merging and images need the user's OK as always. Rows 13 and 14 change what the connector emits: tell mimi-app-01.
 - Row 1 is upstream's guess for `Stream Errored (ack)` closes; our recent closes were 503 and 428, so it is not expected to change those.
+- **Ported 2026-12-16 on `port-7.2.3`:** rows 1-14 (row 7 in two commits), not merged, no image, nothing checked live. Each row's fixtures were regenerated from 7.2.3's own code: raw 7.2.3 where our generators run on it (receipts, offline, chat operations, retry manager, event buffer), otherwise the tree of `scripts/oracle-tree.sh` with 7.2.3's change applied and added to its patch (notifications, messages, incoming messages, dispatch, phone protocol), or 7.2.3's `messages-recv.ts` in that tree (retry requests). A rebuilt tree reproduces every fixture it is the source of. Each new test was checked by breaking the code it covers; the gaps are listed in `SHORTCOMINGS.md`.
+- Rows 18-20 need nothing (row 18 confirmed by reading `src/socket/retries.rs`).
+- **Before an image:** count "error in sending keep alive" in the logs of production and the test container: each is a connection row 4 would have closed with 408. Row 1 needs a message sent from the phone in a 1:1 chat during a live check.
 
 ## Rows
 
