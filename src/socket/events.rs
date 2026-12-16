@@ -386,11 +386,19 @@ mod tests {
         Event::MessagesUpserted(own::Upsert {
             messages: vec![message(id)],
             kind,
-            request_id: Some("request".into()),
+            request_id: None,
             metadata: metadata.into_iter().collect(),
             metadata_indices: vec![],
             runtime_fields: vec![],
         })
+    }
+    /// A message the phone sent back for a placeholder resend.
+    fn recovered(event: Event) -> Event {
+        let Event::MessagesUpserted(mut upsert) = event else {
+            unreachable!()
+        };
+        upsert.request_id = Some("request".into());
+        Event::MessagesUpserted(upsert)
     }
     fn metadata() -> messages::EnvelopeMetadata {
         messages::EnvelopeMetadata {
@@ -590,7 +598,11 @@ mod tests {
     async fn failed_and_cancelled_scopes_flush_and_unbuffered_events_keep_native_data() {
         let (emitter, mut receiver) = Emitter::new(32);
         emitter
-            .send(upsert("M", own::UpsertKind::Notify, Some(metadata())))
+            .send(recovered(upsert(
+                "M",
+                own::UpsertKind::Notify,
+                Some(metadata()),
+            )))
             .unwrap();
         let Event::MessagesUpserted(first) = receiver.try_recv().unwrap() else {
             panic!()
@@ -614,6 +626,40 @@ mod tests {
             Event::MessagesUpserted(_)
         ));
         assert!(!emitter.is_buffering());
+    }
+    /// Upstream 7.2.3 (#3156): a message the phone sent back goes out at once,
+    /// keeping its request id and what reached the buffered placeholder.
+    #[tokio::test]
+    async fn a_recovered_message_skips_the_buffer_with_the_placeholders_changes() {
+        let (emitter, mut receiver) = Emitter::new(64);
+        emitter.buffer();
+        emitter
+            .send(upsert("M", own::UpsertKind::Notify, None))
+            .unwrap();
+        emitter
+            .send(Event::MessagesStarred(vec![crate::app_state::StarUpdate {
+                key: key("M"),
+                starred: true,
+            }]))
+            .unwrap();
+        emitter
+            .send(recovered(upsert(
+                "M",
+                own::UpsertKind::Notify,
+                Some(metadata()),
+            )))
+            .unwrap();
+        let Event::MessagesUpserted(recovered) = receiver.try_recv().unwrap() else {
+            panic!("expected the recovered message at once")
+        };
+        assert_eq!(recovered.request_id.as_deref(), Some("request"));
+        assert_eq!(recovered.messages[0].starred, Some(true));
+        assert_eq!(recovered.metadata_for(0), Some(&metadata()));
+        emitter.flush().unwrap();
+        // The superseded placeholder is not delivered after it.
+        while let Ok(event) = receiver.try_recv() {
+            assert!(!matches!(event, Event::MessagesUpserted(_)), "{event:?}");
+        }
     }
     #[tokio::test]
     async fn message_absorption_keeps_sparse_metadata_complete_payload_and_read_counters() {

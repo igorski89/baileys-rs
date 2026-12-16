@@ -20,12 +20,19 @@ pub fn restore_placeholder(
         protobuf: cached.protobuf,
     };
     let original = cached.message;
+    // An empty cached name stays when the phone has none either.
+    let original_push_name_fallback = original.push_name.clone();
     (
         proto::WebMessageInfo {
             key: original.key,
             message: decoded.message,
             message_timestamp: decoded.message_timestamp.or(original.message_timestamp),
-            push_name: original.push_name,
+            // Upstream 7.2.3 (#3156): the phone's push name fills an empty cached one.
+            push_name: original
+                .push_name
+                .filter(|name| !name.is_empty())
+                .or(decoded.push_name.filter(|name| !name.is_empty()))
+                .or(original_push_name_fallback),
             participant: original.participant,
             verified_biz_name: original.verified_biz_name,
             ..Default::default()

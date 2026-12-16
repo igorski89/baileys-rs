@@ -31,10 +31,13 @@ known() {
     connection.json) echo "generated from 7.2.2's socket.ts, messages-recv.ts and companion-reg-client-utils.ts in a 7.0.2 tree without its DARWIN entry (rows 4, 7 and 8, ported early); differs against older releases" ;;
     media.json) echo "generated from a 7.0.2 tree with 7.2.2's change to messages-media.ts (row 6, ported early); differs against older releases" ;;
     proto_json.json) echo "generated with 7.0.2's codec from our schema, which has 7.2.2's types" ;;
-    app_state_codec.json | incoming_receipts.json | notification-handlers.json | phone_protocol.json)
+    app_state_codec.json | incoming_receipts.json | notification-handlers.json)
       echo "generated from a 7.0.2 tree with 7.2.2's functions (7.2.1 rows 10-12, 14, 15, 18 and 22, ported early); differs against older releases" ;;
     notifications.json)
       echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.2's functions and 7.2.3's number changes (7.2.1 rows 10-12, 14, 15, 18 and 22, 7.2.3 row 10); differs against older releases" ;;
+    event_buffer.json) echo "generated from 7.2.3, whose event buffer the tree of scripts/oracle-tree.sh also copies (rows 13 and 14); differs against older releases" ;;
+    phone_protocol.json)
+      echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's event buffer and placeholder restore (rows 13 and 14); differs against older releases" ;;
     dispatch.json)
       echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's shouldIgnoreJid for messages (row 9); differs against older releases" ;;
     incoming_messages.json)

@@ -156,7 +156,16 @@
         {
           "buffering": false,
           "result": true,
-          "emitted": []
+          "emitted": [
+            {
+              "chats.update": [
+                {
+                  "id": "200@s.whatsapp.net",
+                  "pinned": 9
+                }
+              ]
+            }
+          ]
         },
         {
           "buffering": true,
@@ -290,10 +299,6 @@
         },
         {
           "buffering": true,
-          "emitted": []
-        },
-        {
-          "buffering": true,
           "emitted": [
             {
               "messages.upsert": {
@@ -310,10 +315,15 @@
                     "messageTimestamp": 10
                   }
                 ],
-                "type": "append"
+                "type": "append",
+                "requestId": "ignored"
               }
             }
           ]
+        },
+        {
+          "buffering": true,
+          "emitted": []
         },
         {
           "buffering": false,
@@ -497,7 +507,8 @@
             {
               "chats.upsert": [
                 {
-                  "id": "200@s.whatsapp.net"
+                  "id": "200@s.whatsapp.net",
+                  "unreadCount": -1
                 }
               ]
             }
@@ -1673,6 +1684,1354 @@
                   }
                 ],
                 "type": "notify"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "pinned": 1700000000
+            }
+          ],
+          "conditions": [
+            {
+              "kind": "chat",
+              "last": 10
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "muteEndTime": -1
+            }
+          ],
+          "conditions": [
+            {
+              "kind": "chat",
+              "last": 10
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [
+              {
+                "id": "200@s.whatsapp.net",
+                "pinned": 0,
+                "muteEndTime": null,
+                "lastMessageRecvTimestamp": 5
+              }
+            ],
+            "messages": [],
+            "contacts": []
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messaging-history.set": {
+                "chats": [
+                  {
+                    "id": "200@s.whatsapp.net",
+                    "pinned": 1700000000,
+                    "muteEndTime": -1,
+                    "lastMessageRecvTimestamp": 5
+                  }
+                ],
+                "messages": [],
+                "contacts": [],
+                "isLatest": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "pinned": 1700000000
+            }
+          ],
+          "conditions": [
+            {
+              "kind": "chat",
+              "last": 10
+            }
+          ]
+        },
+        {
+          "op": "flush"
+        },
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "archived": true
+            }
+          ],
+          "conditions": [
+            {
+              "kind": "chat",
+              "last": 10
+            }
+          ]
+        },
+        {
+          "op": "flush"
+        },
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.upsert",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "lastMessageRecvTimestamp": 3,
+              "pinned": 0
+            }
+          ]
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "chats.upsert": [
+                {
+                  "id": "200@s.whatsapp.net",
+                  "lastMessageRecvTimestamp": 3,
+                  "pinned": 1700000000,
+                  "archived": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "pinned": 1700000000,
+              "archived": false
+            }
+          ],
+          "conditions": [
+            {
+              "kind": "chat",
+              "last": 10
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "muteEndTime": 7
+            }
+          ],
+          "conditions": [
+            {
+              "kind": "chat",
+              "last": 10
+            }
+          ]
+        },
+        {
+          "op": "flush"
+        },
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "pinned": null,
+              "unreadCount": 2,
+              "conversationTimestamp": 9
+            }
+          ]
+        },
+        {
+          "op": "flush"
+        },
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [
+              {
+                "id": "200@s.whatsapp.net",
+                "pinned": 5,
+                "lastMessageRecvTimestamp": 4
+              }
+            ],
+            "messages": [],
+            "contacts": []
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "chats.update": [
+                {
+                  "id": "200@s.whatsapp.net",
+                  "pinned": null,
+                  "unreadCount": 2,
+                  "conversationTimestamp": 9
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messaging-history.set": {
+                "chats": [
+                  {
+                    "id": "200@s.whatsapp.net",
+                    "pinned": null,
+                    "lastMessageRecvTimestamp": 4,
+                    "archived": false,
+                    "muteEndTime": 7
+                  }
+                ],
+                "messages": [],
+                "contacts": [],
+                "isLatest": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "pinned": 1
+            }
+          ],
+          "conditions": [
+            {
+              "kind": "chat",
+              "last": 10
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "archived": true
+            }
+          ],
+          "conditions": [
+            {
+              "kind": "chat",
+              "last": 2
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "muteEndTime": 3
+            }
+          ],
+          "conditions": [
+            {
+              "kind": "missing"
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [
+              {
+                "id": "200@s.whatsapp.net",
+                "lastMessageRecvTimestamp": 5
+              }
+            ],
+            "messages": [],
+            "contacts": []
+          }
+        },
+        {
+          "op": "flush"
+        },
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.upsert",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net"
+            }
+          ]
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messaging-history.set": {
+                "chats": [
+                  {
+                    "id": "200@s.whatsapp.net",
+                    "lastMessageRecvTimestamp": 5,
+                    "pinned": 1
+                  }
+                ],
+                "messages": [],
+                "contacts": [],
+                "isLatest": false
+              }
+            }
+          ]
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "chats.upsert": [
+                {
+                  "id": "200@s.whatsapp.net"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "pinned": 1
+            }
+          ],
+          "conditions": [
+            {
+              "kind": "chat",
+              "last": 10
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "pinned": 2
+            }
+          ],
+          "conditions": [
+            {
+              "kind": "chat",
+              "last": 10
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "chats.upsert",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "lastMessageRecvTimestamp": 5
+            }
+          ]
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "chats.upsert": [
+                {
+                  "id": "200@s.whatsapp.net",
+                  "lastMessageRecvTimestamp": 5,
+                  "pinned": 2
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "pinned": 1
+            }
+          ],
+          "conditions": [
+            {
+              "kind": "chat",
+              "last": 10
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "chats.delete",
+          "data": [
+            "200@s.whatsapp.net"
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "chats.upsert",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "lastMessageRecvTimestamp": 5
+            }
+          ]
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "chats.upsert": [
+                {
+                  "id": "200@s.whatsapp.net",
+                  "lastMessageRecvTimestamp": 5
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "archived": true,
+              "conversationTimestamp": 3,
+              "unreadCount": 1
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [
+              {
+                "id": "200@s.whatsapp.net",
+                "conversationTimestamp": 10,
+                "unreadCount": 2,
+                "archived": false
+              }
+            ],
+            "messages": [],
+            "contacts": []
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messaging-history.set": {
+                "chats": [
+                  {
+                    "id": "200@s.whatsapp.net",
+                    "conversationTimestamp": 10,
+                    "unreadCount": 3,
+                    "archived": true
+                  }
+                ],
+                "messages": [],
+                "contacts": [],
+                "isLatest": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.update",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "archived": true,
+              "conversationTimestamp": 12
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [
+              {
+                "id": "200@s.whatsapp.net",
+                "conversationTimestamp": 10
+              }
+            ],
+            "messages": [],
+            "contacts": []
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messaging-history.set": {
+                "chats": [
+                  {
+                    "id": "200@s.whatsapp.net",
+                    "conversationTimestamp": 12,
+                    "archived": true
+                  }
+                ],
+                "messages": [],
+                "contacts": [],
+                "isLatest": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.upsert",
+          "data": [
+            {
+              "id": "200@s.whatsapp.net",
+              "unreadCount": 2
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10,
+                "messageStubType": 2
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "starred": true
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.reaction",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "reaction": {
+                "key": {
+                  "remoteJid": "300@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "text": "👍"
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "message-receipt.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "receipt": {
+                "userJid": "reader",
+                "readTimestamp": 5
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "type": "notify",
+            "requestId": "R1"
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10,
+                    "starred": true,
+                    "reactions": [
+                      {
+                        "key": {
+                          "remoteJid": "300@s.whatsapp.net",
+                          "fromMe": false
+                        },
+                        "text": "👍"
+                      }
+                    ],
+                    "userReceipt": [
+                      {
+                        "userJid": "reader",
+                        "readTimestamp": 5
+                      }
+                    ]
+                  }
+                ],
+                "type": "notify",
+                "requestId": "R1"
+              }
+            }
+          ]
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "chats.upsert": [
+                {
+                  "id": "200@s.whatsapp.net",
+                  "unreadCount": 1
+                }
+              ],
+              "messages.update": [
+                {
+                  "key": {
+                    "id": "M",
+                    "remoteJid": "200@s.whatsapp.net",
+                    "fromMe": false
+                  },
+                  "update": {
+                    "status": 4
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "P",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "message": null,
+                "messageStubType": 1
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [],
+            "messages": [
+              {
+                "key": {
+                  "id": "Q",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "contacts": []
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "P",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              },
+              {
+                "key": {
+                  "id": "Q",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "type": "append",
+            "requestId": "R2"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "P",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": null,
+                    "messageTimestamp": 10,
+                    "messageStubType": 1
+                  },
+                  {
+                    "key": {
+                      "id": "Q",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10
+                  }
+                ],
+                "type": "append",
+                "requestId": "R2"
+              }
+            }
+          ]
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messaging-history.set": {
+                "chats": [],
+                "messages": [],
+                "contacts": [],
+                "isLatest": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "starred": true
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.delete",
+          "data": {
+            "keys": [
+              {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              }
+            ]
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "type": "notify",
+            "requestId": "R3"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10
+                  }
+                ],
+                "type": "notify",
+                "requestId": "R3"
+              }
+            }
+          ]
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messages.delete": {
+                "keys": [
+                  {
+                    "id": "M",
+                    "remoteJid": "200@s.whatsapp.net",
+                    "fromMe": false
+                  }
+                ]
               }
             }
           ]
@@ -7758,8 +9117,9 @@
                 "chats": [
                   {
                     "id": "201@lid",
-                    "unreadCount": 3,
-                    "lastMessageRecvTimestamp": 6
+                    "unreadCount": -1,
+                    "lastMessageRecvTimestamp": 6,
+                    "archived": true
                   },
                   {
                     "id": "200@s.whatsapp.net",
@@ -11693,7 +13053,7 @@
                 "chats": [
                   {
                     "id": "201@lid",
-                    "unreadCount": 3,
+                    "unreadCount": null,
                     "lastMessageRecvTimestamp": 6,
                     "archived": false
                   },
@@ -12375,7 +13735,7 @@
                 "chats": [
                   {
                     "id": "201@lid",
-                    "unreadCount": 1,
+                    "unreadCount": 0,
                     "lastMessageRecvTimestamp": 12,
                     "archived": true
                   }
@@ -12910,6 +14270,13 @@
                 "progress": 79,
                 "isLatest": false
               },
+              "chats.update": [
+                {
+                  "id": "200@s.whatsapp.net",
+                  "unreadCount": -1,
+                  "archived": true
+                }
+              ],
               "chats.delete": [
                 "g@g.us"
               ],
@@ -12994,6 +14361,13 @@
                   "id": "g@g.us",
                   "unreadCount": 3,
                   "archived": false
+                }
+              ],
+              "chats.update": [
+                {
+                  "id": "200@s.whatsapp.net",
+                  "unreadCount": 2,
+                  "archived": true
                 }
               ],
               "messages.upsert": {
@@ -18142,8 +19516,8 @@
               "chats.upsert": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "unreadCount": 0,
-                  "archived": true
+                  "unreadCount": null,
+                  "archived": false
                 }
               ],
               "chats.delete": [
@@ -19495,6 +20869,13 @@
                 {
                   "id": "200@s.whatsapp.net",
                   "unreadCount": -1,
+                  "archived": true
+                }
+              ],
+              "chats.update": [
+                {
+                  "id": "201@lid",
+                  "unreadCount": 0,
                   "archived": true
                 }
               ],
@@ -21458,7 +22839,7 @@
                 "chats": [
                   {
                     "id": "201@lid",
-                    "unreadCount": 0,
+                    "unreadCount": null,
                     "lastMessageRecvTimestamp": 7,
                     "archived": false
                   }
@@ -22579,7 +23960,7 @@
                 },
                 {
                   "id": "200@s.whatsapp.net",
-                  "unreadCount": 0,
+                  "unreadCount": null,
                   "archived": true
                 }
               ],
@@ -23168,9 +24549,9 @@
                 "chats": [
                   {
                     "id": "201@lid",
-                    "unreadCount": 1,
+                    "unreadCount": null,
                     "lastMessageRecvTimestamp": 7,
-                    "archived": false
+                    "archived": true
                   }
                 ],
                 "messages": [
@@ -29508,7 +30889,7 @@
                 {
                   "id": "g@g.us",
                   "unreadCount": 4,
-                  "archived": false
+                  "archived": true
                 }
               ],
               "messages.upsert": {
@@ -30712,7 +32093,7 @@
                 "chats": [
                   {
                     "id": "g@g.us",
-                    "unreadCount": 0,
+                    "unreadCount": null,
                     "lastMessageRecvTimestamp": 3,
                     "archived": true
                   }
@@ -33267,6 +34648,13 @@
                 {
                   "id": "201@lid",
                   "unreadCount": 3,
+                  "archived": true
+                }
+              ],
+              "chats.update": [
+                {
+                  "id": "g@g.us",
+                  "unreadCount": 1,
                   "archived": true
                 }
               ],
@@ -45725,6 +47113,13 @@
                   "archived": false
                 }
               ],
+              "chats.update": [
+                {
+                  "id": "g@g.us",
+                  "unreadCount": 3,
+                  "archived": true
+                }
+              ],
               "messages.update": [
                 {
                   "key": {
@@ -49339,7 +50734,7 @@
                 {
                   "id": "200@s.whatsapp.net",
                   "unreadCount": 4,
-                  "archived": true
+                  "archived": false
                 }
               ],
               "chats.delete": [
@@ -49874,7 +51269,7 @@
                 "chats": [
                   {
                     "id": "200@s.whatsapp.net",
-                    "unreadCount": 1,
+                    "unreadCount": null,
                     "lastMessageRecvTimestamp": 8,
                     "archived": false
                   }
@@ -50504,7 +51899,7 @@
               "chats.upsert": [
                 {
                   "id": "g@g.us",
-                  "unreadCount": -1,
+                  "unreadCount": 3,
                   "archived": false
                 }
               ],
@@ -58978,8 +60373,9 @@
                   },
                   {
                     "id": "201@lid",
-                    "unreadCount": 0,
-                    "lastMessageRecvTimestamp": 15
+                    "unreadCount": -1,
+                    "lastMessageRecvTimestamp": 15,
+                    "archived": true
                   }
                 ],
                 "messages": [
@@ -70593,7 +71989,7 @@
                 "chats": [
                   {
                     "id": "g@g.us",
-                    "unreadCount": 2,
+                    "unreadCount": -1,
                     "lastMessageRecvTimestamp": 5,
                     "archived": false
                   }
@@ -77812,6 +79208,13 @@
                 "progress": 82,
                 "isLatest": true
               },
+              "chats.update": [
+                {
+                  "id": "201@lid",
+                  "unreadCount": 1,
+                  "archived": true
+                }
+              ],
               "messages.update": [
                 {
                   "key": {
@@ -83298,7 +84701,7 @@
                 {
                   "id": "201@lid",
                   "unreadCount": 4,
-                  "archived": false
+                  "archived": true
                 }
               ],
               "chats.update": [
@@ -85666,6 +87069,13 @@
                 {
                   "id": "g@g.us",
                   "unreadCount": -1,
+                  "archived": true
+                }
+              ],
+              "chats.update": [
+                {
+                  "id": "200@s.whatsapp.net",
+                  "unreadCount": 0,
                   "archived": true
                 }
               ],
@@ -89340,7 +90750,7 @@
                 {
                   "id": "g@g.us",
                   "unreadCount": 5,
-                  "archived": false
+                  "archived": true
                 }
               ],
               "chats.delete": [
@@ -90696,7 +92106,7 @@
                 "chats": [
                   {
                     "id": "g@g.us",
-                    "unreadCount": 0,
+                    "unreadCount": -1,
                     "lastMessageRecvTimestamp": 3,
                     "archived": false
                   }
@@ -93060,8 +94470,8 @@
                 },
                 {
                   "id": "g@g.us",
-                  "unreadCount": 2,
-                  "archived": true
+                  "unreadCount": 4,
+                  "archived": false
                 }
               ],
               "messages.delete": {
@@ -93754,7 +95164,7 @@
                 "chats": [
                   {
                     "id": "201@lid",
-                    "unreadCount": 1,
+                    "unreadCount": null,
                     "lastMessageRecvTimestamp": 4,
                     "archived": false
                   }
@@ -100967,6 +102377,13 @@
                 "progress": 92,
                 "isLatest": true
               },
+              "chats.update": [
+                {
+                  "id": "200@s.whatsapp.net",
+                  "unreadCount": 1,
+                  "archived": true
+                }
+              ],
               "messages.upsert": {
                 "messages": [
                   {
@@ -107264,7 +108681,7 @@
                 "chats": [
                   {
                     "id": "201@lid",
-                    "unreadCount": 0,
+                    "unreadCount": -1,
                     "lastMessageRecvTimestamp": 3,
                     "archived": false
                   },
@@ -107275,7 +108692,7 @@
                   },
                   {
                     "id": "g@g.us",
-                    "unreadCount": 3,
+                    "unreadCount": -1,
                     "lastMessageRecvTimestamp": 6,
                     "archived": false
                   }
@@ -108000,7 +109417,7 @@
                 {
                   "id": "g@g.us",
                   "unreadCount": 2,
-                  "archived": true
+                  "archived": false
                 }
               ],
               "chats.delete": [
@@ -110839,7 +112256,7 @@
                 "chats": [
                   {
                     "id": "g@g.us",
-                    "unreadCount": 2,
+                    "unreadCount": null,
                     "lastMessageRecvTimestamp": 1,
                     "archived": false
                   }
@@ -112003,7 +113420,7 @@
                   },
                   {
                     "id": "200@s.whatsapp.net",
-                    "unreadCount": 3,
+                    "unreadCount": -1,
                     "lastMessageRecvTimestamp": 6,
                     "archived": true
                   }
@@ -114576,8 +115993,8 @@
               "chats.upsert": [
                 {
                   "id": "g@g.us",
-                  "unreadCount": -1,
-                  "archived": false
+                  "unreadCount": 2,
+                  "archived": true
                 }
               ],
               "chats.delete": [
@@ -116867,6 +118284,13 @@
                 "progress": 74,
                 "isLatest": true
               },
+              "chats.update": [
+                {
+                  "id": "201@lid",
+                  "unreadCount": null,
+                  "archived": true
+                }
+              ],
               "chats.delete": [
                 "200@s.whatsapp.net",
                 "g@g.us"
@@ -118176,7 +119600,7 @@
                 {
                   "id": "g@g.us",
                   "unreadCount": 4,
-                  "archived": false
+                  "archived": true
                 }
               ],
               "messages.upsert": {
@@ -121149,6 +122573,13 @@
                   "archived": true
                 }
               ],
+              "chats.update": [
+                {
+                  "id": "201@lid",
+                  "unreadCount": null,
+                  "archived": true
+                }
+              ],
               "messages.upsert": {
                 "messages": [
                   {
@@ -123452,7 +124883,7 @@
                 "chats": [
                   {
                     "id": "200@s.whatsapp.net",
-                    "unreadCount": 1,
+                    "unreadCount": null,
                     "lastMessageRecvTimestamp": 4,
                     "archived": true
                   },
@@ -125545,7 +126976,7 @@
                 "chats": [
                   {
                     "id": "201@lid",
-                    "unreadCount": 2,
+                    "unreadCount": null,
                     "lastMessageRecvTimestamp": 1,
                     "archived": false
                   }
@@ -126004,8 +127435,9 @@
                   },
                   {
                     "id": "200@s.whatsapp.net",
-                    "unreadCount": 3,
-                    "lastMessageRecvTimestamp": 18
+                    "unreadCount": -1,
+                    "lastMessageRecvTimestamp": 18,
+                    "archived": true
                   }
                 ],
                 "messages": [
@@ -126049,7 +127481,7 @@
                 {
                   "id": "201@lid",
                   "unreadCount": 4,
-                  "archived": false
+                  "archived": true
                 }
               ],
               "contacts.upsert": [
@@ -130861,7 +132293,7 @@
                 {
                   "id": "201@lid",
                   "unreadCount": 3,
-                  "archived": true
+                  "archived": false
                 }
               ],
               "chats.delete": [
@@ -135209,7 +136641,7 @@
                 {
                   "id": "200@s.whatsapp.net",
                   "unreadCount": 3,
-                  "archived": false
+                  "archived": true
                 }
               ],
               "messages.upsert": {
@@ -138269,6 +139701,13 @@
                   "archived": true
                 }
               ],
+              "chats.update": [
+                {
+                  "id": "g@g.us",
+                  "unreadCount": null,
+                  "archived": true
+                }
+              ],
               "message-receipt.update": [
                 {
                   "key": {
@@ -138346,6 +139785,13 @@
           "result": true,
           "emitted": [
             {
+              "chats.update": [
+                {
+                  "id": "g@g.us",
+                  "unreadCount": 1,
+                  "archived": true
+                }
+              ],
               "chats.delete": [
                 "200@s.whatsapp.net"
               ],
@@ -142508,8 +143954,8 @@
               "chats.upsert": [
                 {
                   "id": "g@g.us",
-                  "unreadCount": 1,
-                  "archived": true
+                  "unreadCount": null,
+                  "archived": false
                 }
               ],
               "messages.update": [
@@ -144364,6 +145810,13 @@
           "result": true,
           "emitted": [
             {
+              "chats.update": [
+                {
+                  "id": "g@g.us",
+                  "unreadCount": -1,
+                  "archived": true
+                }
+              ],
               "message-receipt.update": [
                 {
                   "key": {
@@ -144468,13 +145921,13 @@
                 "chats": [
                   {
                     "id": "200@s.whatsapp.net",
-                    "unreadCount": 3,
+                    "unreadCount": null,
                     "lastMessageRecvTimestamp": 14,
                     "archived": true
                   },
                   {
                     "id": "g@g.us",
-                    "unreadCount": 3,
+                    "unreadCount": 4,
                     "lastMessageRecvTimestamp": 6,
                     "archived": true
                   }
@@ -147577,7 +149030,7 @@
                 },
                 {
                   "id": "200@s.whatsapp.net",
-                  "unreadCount": 3,
+                  "unreadCount": 0,
                   "archived": true
                 }
               ],
@@ -149069,6 +150522,11 @@
                 {
                   "id": "200@s.whatsapp.net",
                   "unreadCount": 2,
+                  "archived": true
+                },
+                {
+                  "id": "g@g.us",
+                  "unreadCount": -1,
                   "archived": true
                 }
               ],

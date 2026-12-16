@@ -6,10 +6,10 @@
 #   scripts/oracle-tree.sh <Baileys git checkout or bare clone> <new directory>
 #   node scripts/generate-<name>-fixtures.mjs <new directory>
 #
-# Needs the tags v7.0.2 and v7.2.2, and network access for protobufjs-cli.
+# Needs the tags v7.0.2, v7.2.2 and v7.2.3, and network access for protobufjs-cli.
 # When a port takes another upstream change, apply it to the tree, regenerate,
 # and refresh the patch: diff -ruN between v7.0.2's src (as a/) and the tree's
-# (as b/), without __tests__ and the two files copied from v7.2.2 below.
+# (as b/), without __tests__ and the files copied from v7.2.2 and v7.2.3 below.
 # The change that 7.2.2 made to messages-media.ts for ranged downloads is not in
 # the patch, so media.json is not regenerated from this tree.
 set -euo pipefail
@@ -25,6 +25,8 @@ git -C "$git_dir" archive v7.0.2 src WAProto | tar x -C "$out"
 new=packages/baileys/src
 git -C "$git_dir" show "v7.2.2:$new/Utils/audio-duration.ts" >"$out/src/Utils/audio-duration.ts"
 git -C "$git_dir" show "v7.2.2:$new/Utils/messages-media.ts" >"$out/src/Utils/messages-media-722.ts"
+# 7.2.3's event buffer as a whole (rows 13 and 14 of UPSTREAM_7.2.3_TRIAGE.md).
+git -C "$git_dir" show "v7.2.3:$new/Utils/event-buffer.ts" >"$out/src/Utils/event-buffer.ts"
 for helper in audio mp4; do
   git -C "$git_dir" show "v7.2.2:$new/__tests__/TestUtils/$helper.ts" >"$out/src/__tests__/TestUtils/$helper.ts"
 done

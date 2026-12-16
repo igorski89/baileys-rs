@@ -106,11 +106,26 @@ struct Timer {
     at: Duration,
     kind: TimerKind,
 }
+/// Updates, reactions and receipts merged into a buffered message, so a recovered
+/// copy of it can keep them (upstream 7.2.3, #3156).
+#[derive(Debug, Default)]
+struct Absorbed {
+    update: serde_json::Map<String, Value>,
+    reactions: Vec<Value>,
+    receipts: Vec<Value>,
+}
 #[derive(Debug, Default)]
 pub struct Buffer {
     failed_emissions: Vec<Batch>,
     data: Data,
     history_cache: IndexSet<String>,
+    /// Initial-sync app state updates (pin, mute, archive, read) for chats history
+    /// hasn't delivered yet: per chat in arrival order, kept across flushes, and
+    /// applied on top of the chat once it arrives (upstream 7.2.3, #3152).
+    pending_chat_updates: IndexMap<String, Vec<ChatUpdate>>,
+    absorbed: IndexMap<String, Absorbed>,
+    /// Recovered messages that replaced a buffered one, by key, until the flush.
+    recovered: IndexMap<String, Value>,
     active: bool,
     count: usize,
     timers: Vec<Timer>,
@@ -214,22 +229,11 @@ impl Buffer {
         if self.history_cache.len() > 10000 {
             self.history_cache.clear();
         }
-        let mut next = Data::default();
-        let retained: Vec<_> = self
-            .data
-            .chat_updates
-            .iter()
-            .filter(|(_, u)| u.condition.is_some())
-            .map(|(k, _)| k.clone())
-            .collect();
-        for id in retained {
-            next.chat_updates.insert(
-                id.clone(),
-                self.data.chat_updates.shift_remove(&id).unwrap(),
-            );
-        }
+        // Conditional chat updates wait in their own queue, which a flush keeps.
         let batch = consolidate(&self.data);
-        self.data = next;
+        self.data = Data::default();
+        self.absorbed.clear();
+        self.recovered.clear();
         (
             true,
             if batch.is_empty() {
@@ -248,12 +252,18 @@ impl Buffer {
         self.auto = None;
         self.pending = None;
         self.history_cache.clear();
+        self.pending_chat_updates.clear();
         self.failed_emissions.clear();
         self.data = Data::default();
+        self.absorbed.clear();
+        self.recovered.clear();
         self.active = false;
         self.count = 0;
     }
     pub fn emit(&mut self, event: &str, payload: Value) -> Result<Vec<Batch>, Error> {
+        if event == "messages.upsert" && truth(&payload["requestId"]) {
+            return self.recovered_upsert(payload);
+        }
         let mut output = vec![];
         if event == "messages.upsert"
             && let Some(first) = self.data.message_upserts.first().map(|(_, v)| v)
@@ -280,6 +290,42 @@ impl Buffer {
             output.push(single(event, payload));
         }
         Ok(output)
+    }
+    /// Messages the phone sent back for a request (placeholder resend) carry its
+    /// `requestId`. They go out at once as their own event, so they keep it and
+    /// never mix with buffered messages (upstream 7.2.3, #3156).
+    fn recovered_upsert(&mut self, mut payload: Value) -> Result<Vec<Batch>, Error> {
+        let messages = payload
+            .get_mut("messages")
+            .and_then(Value::as_array_mut)
+            .ok_or(Error::Input("array"))?;
+        for message in messages {
+            let key = message_key(&message["key"])?;
+            // What reached the buffered placeholder after it, not its content.
+            if let Some(absorbed) = self.absorbed.shift_remove(&key) {
+                merge(message, &Value::Object(absorbed.update))?;
+                for reaction in &absorbed.reactions {
+                    update_list(message, reaction, true)?;
+                }
+                for receipt in &absorbed.receipts {
+                    update_list(message, receipt, false)?;
+                }
+            }
+            // An update still waiting for the message (e.g. a revoke) is newer.
+            if let Some(update) = self.data.message_updates.shift_remove(&key) {
+                merge(message, &update["update"])?;
+            }
+            // The buffered placeholder is superseded. Its unread increment stays,
+            // now for the recovered message, so a read of it must still undo that.
+            if self.data.message_upserts.shift_remove(&key).is_some() {
+                self.recovered.insert(key.clone(), message.clone());
+            }
+            self.data.history_messages.shift_remove(&key);
+        }
+        Ok(vec![single("messages.upsert", payload)])
+    }
+    fn absorbed(&mut self, key: &str) -> &mut Absorbed {
+        self.absorbed.entry(key.to_owned()).or_default()
     }
     pub fn emit_chat_updates(&mut self, updates: Vec<ChatUpdate>) -> Result<Vec<Batch>, Error> {
         if !self.active {
@@ -323,6 +369,7 @@ impl Buffer {
             Some(true) => {
                 update.condition = None;
                 object_mut(&mut update.data)?.remove("conditional");
+                self.supersede_pending(&id, &update.data)?;
                 if let Some(chat) = self
                     .data
                     .history_chats
@@ -338,34 +385,95 @@ impl Buffer {
                     self.data.chat_updates.insert(id.clone(), update);
                 }
             }
-            None => {
-                self.data.chat_updates.insert(id.clone(), update);
-            }
+            // The condition is yet to be met: queued, so later updates for the
+            // same chat don't replace it (upstream 7.2.3, #3152).
+            None => self
+                .pending_chat_updates
+                .entry(id.clone())
+                .or_default()
+                .push(update),
             Some(false) => {}
         }
         self.data.chat_deletes.shift_remove(&id);
         Ok(())
     }
+    /// App state is the source of truth for a chat's settings, so its updates go on
+    /// top of what history says about the chat: the queued initial-sync ones first,
+    /// in arrival order, then the live ones (upstream 7.2.3, #3152).
     fn absorb(&mut self, id: &str, history: bool) -> Result<(), Error> {
-        let Some(update) = self.data.chat_updates.get(id) else {
+        fn map(data: &mut Data, history: bool) -> &mut IndexMap<String, Value> {
+            if history {
+                &mut data.history_chats
+            } else {
+                &mut data.chat_upserts
+            }
+        }
+        if let Some(pending) = self.pending_chat_updates.shift_remove(id) {
+            let mut remaining = vec![];
+            for mut update in pending {
+                let matches = update
+                    .condition
+                    .as_ref()
+                    .map_or(Ok(Some(true)), |c| c.evaluate(&self.data))?;
+                match matches {
+                    Some(true) => {
+                        object_mut(&mut update.data)?.remove("conditional");
+                        if let Some(chat) = map(&mut self.data, history).get_mut(id) {
+                            *chat = concat(chat.clone(), update.data)?;
+                        }
+                    }
+                    Some(false) => {}
+                    None => remaining.push(update),
+                }
+            }
+            if !remaining.is_empty() {
+                self.pending_chat_updates.insert(id.to_owned(), remaining);
+            }
+        }
+        if let Some(update) = self.data.chat_updates.shift_remove(id)
+            && let Some(chat) = map(&mut self.data, history).get_mut(id)
+        {
+            let mut update = update.data;
+            // History may already have a newer last message than the buffered one.
+            let older = truth(&update["conversationTimestamp"])
+                && truth(&chat["conversationTimestamp"])
+                && number(&update["conversationTimestamp"])
+                    < number(&chat["conversationTimestamp"]);
+            if older {
+                let rest = object_mut(&mut update)?;
+                rest.remove("messages");
+                rest.remove("conversationTimestamp");
+            }
+            *chat = concat(chat.clone(), update)?;
+        }
+        Ok(())
+    }
+    /// A newer update for a chat is carried into its queued initial-sync updates,
+    /// so the replay ends on the newest value rather than an older or history one.
+    /// Only settings: the unread count adds up and the last message is handled when
+    /// the chat arrives.
+    fn supersede_pending(&mut self, id: &str, update: &Value) -> Result<(), Error> {
+        let Some(pending) = self
+            .pending_chat_updates
+            .get_mut(id)
+            .filter(|p| !p.is_empty())
+        else {
             return Ok(());
         };
-        let matches = update
-            .condition
-            .as_ref()
-            .map_or(Ok(Some(true)), |c| c.evaluate(&self.data))?;
-        if matches == Some(true) {
-            let update = self.data.chat_updates.shift_remove(id).unwrap();
-            let map = if history {
-                &mut self.data.history_chats
-            } else {
-                &mut self.data.chat_upserts
-            };
-            if let Some(chat) = map.get_mut(id) {
-                *chat = concat(update.data, chat.clone())?;
+        for (field, value) in object(update)? {
+            if matches!(
+                field.as_str(),
+                "id" | "unreadCount" | "messages" | "conversationTimestamp" | "conditional"
+            ) {
+                continue;
             }
-        } else if matches == Some(false) {
-            self.data.chat_updates.shift_remove(id);
+            let last = pending.len() - 1;
+            for (index, queued) in pending.iter_mut().enumerate() {
+                let queued = object_mut(&mut queued.data)?;
+                if index == last || queued.contains_key(field) {
+                    queued.insert(field.clone(), value.clone());
+                }
+            }
         }
         Ok(())
     }
@@ -528,6 +636,7 @@ impl Buffer {
                     let id = property(Some(id));
                     self.data.chat_deletes.insert(id.clone());
                     self.data.chat_updates.shift_remove(&id);
+                    self.pending_chat_updates.shift_remove(&id);
                     self.data.chat_upserts.shift_remove(&id);
                     self.data.history_chats.shift_remove(&id);
                 }
@@ -589,6 +698,9 @@ impl Buffer {
                     }
                     if let Some(update) = self.data.message_updates.shift_remove(&id) {
                         merge(&mut message, &update["update"])?;
+                        self.absorbed(&id)
+                            .update
+                            .extend(object(&update["update"])?.clone());
                     }
                     if self.data.history_messages.contains_key(&id) {
                         self.data.history_messages.insert(id, message);
@@ -623,12 +735,23 @@ impl Buffer {
                     if let Some(existing) = existing {
                         merge(existing, &update["update"])?;
                         let message = existing.clone();
+                        self.absorbed(&id)
+                            .update
+                            .extend(object(&update["update"])?.clone());
                         if update["update"]["status"].as_f64() == Some(4.0)
                             && !truth(&key["fromMe"])
                         {
                             self.decrement(&message)?;
                         }
                     } else {
+                        // A recovered message's unread increment can be undone once.
+                        if let Some(recovered) = self.recovered.get(&id).cloned()
+                            && update["update"]["status"].as_f64() == Some(4.0)
+                            && !truth(&key["fromMe"])
+                            && self.decrement(&recovered)?
+                        {
+                            self.recovered.shift_remove(&id);
+                        }
                         let prior = self
                             .data
                             .message_updates
@@ -648,6 +771,7 @@ impl Buffer {
                             .or_insert(key.clone());
                         self.data.message_upserts.shift_remove(&id);
                         self.data.message_updates.shift_remove(&id);
+                        self.absorbed.shift_remove(&id);
                     }
                 }
             }
@@ -657,9 +781,17 @@ impl Buffer {
                     let reaction = event == "messages.reaction";
                     let field = if reaction { "reactions" } else { "userReceipt" };
                     let update = &entry[if reaction { "reaction" } else { "receipt" }];
-                    let message = if let Some(message) = self.data.message_upserts.get_mut(&id) {
-                        message
-                            .get_mut("message")
+                    let message = if self.data.message_upserts.contains_key(&id) {
+                        let absorbed = self.absorbed(&id);
+                        if reaction {
+                            absorbed.reactions.push(update.clone());
+                        } else {
+                            absorbed.receipts.push(update.clone());
+                        }
+                        self.data
+                            .message_upserts
+                            .get_mut(&id)
+                            .and_then(|message| message.get_mut("message"))
                             .ok_or(Error::Input("upsert message"))?
                     } else {
                         let map = if reaction {
@@ -684,7 +816,7 @@ impl Buffer {
         }
         Ok(())
     }
-    fn decrement(&mut self, message: &Value) -> Result<(), Error> {
+    fn decrement(&mut self, message: &Value) -> Result<bool, Error> {
         let id = property(message["key"].get("remoteJid"));
         let chat = self
             .data
@@ -703,8 +835,9 @@ impl Buffer {
             } else {
                 chat["unreadCount"] = json!(count - 1.0);
             }
+            return Ok(true);
         }
-        Ok(())
+        Ok(false)
     }
 }
 fn single(event: &str, data: Value) -> Batch {

@@ -213,7 +213,7 @@ impl Socket {
                     else {
                         continue;
                     };
-                    let decoded = match proto::WebMessageInfo::decode(bytes) {
+                    let mut decoded = match proto::WebMessageInfo::decode(bytes) {
                         Ok(message) => message,
                         Err(error) => {
                             tracing::warn!(?error,request_id=?response.stanza_id,"failed to decode placeholder response");
@@ -230,6 +230,24 @@ impl Socket {
                     } else {
                         None
                     };
+                    // Upstream 7.2.3 (#3156): a message nothing was cached for is
+                    // cleaned like any received one.
+                    if cached.is_none() {
+                        let credentials = super::load_credentials(self.inner.store.clone()).await?;
+                        // Upstream skips a result it can't handle, as one it can't decode.
+                        if let Err(error) = messages::incoming::clean(
+                            &mut decoded,
+                            credentials.me_id()?,
+                            credentials
+                                .me
+                                .as_ref()
+                                .and_then(|me| me.lid.as_deref())
+                                .unwrap_or(""),
+                        ) {
+                            tracing::warn!(?error, stanza_id = ?response.stanza_id, "failed to decode placeholder resend response");
+                            continue;
+                        }
+                    }
                     let (message, metadata) =
                         messages::protocol::restore_placeholder(decoded, cached);
                     let _ = self.inner.events.send(Event::MessagesUpserted(own::Upsert {
