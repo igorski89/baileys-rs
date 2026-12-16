@@ -36,6 +36,10 @@ impl<T> Cache<T> {
     pub fn flush_all(&self) -> BoxFuture<'_, ()> {
         self.0.flush_all()
     }
+    /// Which store this is: clones of one cache share it.
+    pub(crate) fn identity(&self) -> usize {
+        Arc::as_ptr(&self.0) as *const () as usize
+    }
 }
 impl<T> Clone for Cache<T> {
     fn clone(&self) -> Self {

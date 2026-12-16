@@ -447,3 +447,186 @@ async fn scheduled_resend_and_resolved_placeholder_and_failed_key_preparation() 
     .await
     .unwrap();
 }
+
+/// Upstream 7.2.3 (#3142): a message that arrives while its placeholder request
+/// waits cancels the request; one of our own `peer` messages doesn't.
+#[tokio::test]
+async fn an_arriving_message_cancels_its_pending_placeholder_request() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let creds = store.load_credentials().unwrap();
+        let me = creds.me_id().unwrap().to_owned();
+        let own = jid::Jid::parse(&me).unwrap().normalized();
+        let (_phone, bundle) = receiver();
+        let sending = direct::Repository::new(store.clone());
+        sending
+            .lid_mapping()
+            .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                pn: own.clone(),
+                lid: "987654@lid".into(),
+            }])
+            .unwrap();
+        sending.inject_session("987654@lid", &bundle).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = Config {
+            fire_init_queries: false,
+            announce_presence_on_connect: false,
+            url: format!("ws://{}", listener.local_addr().unwrap()),
+            noise: baileys_rs::noise::Config {
+                certificate_public_key: KeyPair::from_private(ROOT_PRIVATE).public,
+                ..Default::default()
+            },
+            initialize_session: false,
+            query_timeout: Duration::from_secs(2),
+            ..Default::default()
+        };
+        let plaintext = |id: &str, from: &str| {
+            BinaryNode::new("message")
+                .attr("id", id)
+                .attr("from", from)
+                .attr("t", "4000000000")
+                .with_content(binary::NodeContent::Children(vec![
+                    BinaryNode::new("plaintext").with_content(binary::NodeContent::Bytes(
+                        proto::Message {
+                            conversation: Some("here".into()),
+                            ..Default::default()
+                        }
+                        .encode_to_vec(),
+                    )),
+                ]))
+        };
+        let own_device = jid::encode(
+            &jid::Jid::parse(&me).unwrap().user,
+            "s.whatsapp.net",
+            Some(3),
+            None,
+        );
+        let (peer_tx, peer_rx) = tokio::sync::oneshot::channel::<()>();
+        let (late_tx, late_rx) = tokio::sync::oneshot::channel::<()>();
+        let (done_tx, done_rx) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            peer_rx.await.unwrap();
+            peer.send(plaintext("PEER", &own_device).attr("category", "peer"))
+                .await;
+            let receipt = peer.read().await;
+            assert_eq!(receipt.attrs["type"], "peer_msg");
+            // Our own peer message leaves the request alone: the phone is asked.
+            let pdo = peer.read().await;
+            assert_eq!(pdo.attrs["category"], "peer");
+            assert!(pdo.child("enc").is_some());
+            late_rx.await.unwrap();
+            peer.send(plaintext("LATE", "200@s.whatsapp.net")).await;
+            let receipt = peer.read().await;
+            assert_eq!(receipt.tag, "receipt");
+            assert_eq!(receipt.attrs["id"], "LATE");
+            // The contact's message cancels it: nothing more is sent.
+            assert!(timeout(Duration::from_secs(3), peer.read()).await.is_err());
+            done_tx.send(()).unwrap();
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let key = |id: &str| proto::MessageKey {
+            remote_jid: Some("200@s.whatsapp.net".into()),
+            from_me: Some(false),
+            id: Some(id.into()),
+            participant: None,
+        };
+        let request = {
+            let socket = socket.clone();
+            let key = key("PEER");
+            tokio::spawn(async move { socket.request_placeholder_resend(&key, None).await })
+        };
+        tokio::task::yield_now().await;
+        peer_tx.send(()).unwrap();
+        let sent = request.await.unwrap().unwrap();
+        assert!(sent.is_some_and(|id| id != "RESOLVED"));
+        let request = {
+            let socket = socket.clone();
+            let key = key("LATE");
+            tokio::spawn(async move { socket.request_placeholder_resend(&key, None).await })
+        };
+        while !socket.has_pending_placeholder_resend("LATE").await.unwrap() {
+            tokio::task::yield_now().await;
+        }
+        late_tx.send(()).unwrap();
+        assert_eq!(request.await.unwrap().unwrap().as_deref(), Some("RESOLVED"));
+        // The cancelled request's cache entry goes too.
+        timeout(Duration::from_secs(1), async {
+            while socket.has_pending_placeholder_resend("LATE").await.unwrap() {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        done_rx.await.unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream 7.2.3 (#3142): a cache the caller passed in can outlive the socket, so
+/// closing it cancels pending placeholder requests and clears their entries.
+#[tokio::test]
+async fn closing_the_socket_clears_pending_requests_from_a_callers_cache() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let cache = baileys_rs::cache::Cache::new(baileys_rs::cache::MemoryStore::new(
+            Duration::from_secs(3600),
+        ));
+        let config = Config {
+            fire_init_queries: false,
+            announce_presence_on_connect: false,
+            url: format!("ws://{}", listener.local_addr().unwrap()),
+            noise: baileys_rs::noise::Config {
+                certificate_public_key: KeyPair::from_private(ROOT_PRIVATE).public,
+                ..Default::default()
+            },
+            initialize_session: false,
+            placeholder_resend_cache: Some(cache.clone()),
+            ..Default::default()
+        };
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let request = {
+            let socket = socket.clone();
+            let key = proto::MessageKey {
+                remote_jid: Some("200@s.whatsapp.net".into()),
+                from_me: Some(false),
+                id: Some("OPEN".into()),
+                participant: None,
+            };
+            tokio::spawn(async move { socket.request_placeholder_resend(&key, None).await })
+        };
+        while cache.get("OPEN").await.is_none() {
+            tokio::task::yield_now().await;
+        }
+        socket.close().await.unwrap();
+        server.await.unwrap();
+        timeout(Duration::from_secs(1), async {
+            while cache.get("OPEN").await.is_some() {
+                tokio::task::yield_now().await;
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!(request.await.unwrap().unwrap().as_deref(), Some("RESOLVED"));
+    })
+    .await
+    .unwrap();
+}

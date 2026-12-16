@@ -18,6 +18,22 @@ impl Socket {
     pub fn set_active_receipts(&self, active: bool) {
         self.inner.active_receipts.store(active, Ordering::Relaxed);
     }
+    /// A decrypted message is here: its pending phone requests are cancelled, our
+    /// own `peer` messages excepted (upstream 7.2.3, #3142).
+    fn message_arrived(&self, id: &str, category: Option<&str>) -> Result<(), Error> {
+        if category == Some("peer") {
+            return Ok(());
+        }
+        if let Some(manager) = &self.inner.retry_manager {
+            manager.cancel_pending_phone_request(id)?;
+        }
+        let requests = &self.inner.retry_requests;
+        if requests.has_pending_placeholder(id) {
+            // The message is here, so its delivery never waits for the cache.
+            requests.cancel_placeholder(id);
+        }
+        Ok(())
+    }
     /// Upstream's `ws.isOpen`: the connection hasn't closed.
     fn connection_open(&self) -> bool {
         !matches!(self.state(), super::ConnectionState::Closed { .. })
@@ -247,9 +263,7 @@ impl Socket {
                 self.send_message_ack(node, None).await?;
             }
             Plan::Newsletter => {
-                if let Some(manager) = &self.inner.retry_manager {
-                    manager.cancel_pending_phone_request(id)?;
-                }
+                self.message_arrived(id, envelope.category.as_deref())?;
                 *acked = true;
                 self.send_message_ack(node, None).await?;
             }
@@ -258,9 +272,7 @@ impl Socket {
                 participant,
                 history,
             } => {
-                if let Some(manager) = &self.inner.retry_manager {
-                    manager.cancel_pending_phone_request(id)?;
-                }
+                self.message_arrived(id, envelope.category.as_deref())?;
                 *acked = true;
                 // Upstream 7.2.3 (#3143): a failed receipt never drops a message that
                 // decrypted; the same ciphertext can't be decrypted again.

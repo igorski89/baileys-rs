@@ -12,7 +12,13 @@ pub(super) struct RetryRequests {
     pub serial: tokio::sync::Mutex<()>,
     /// Makes a placeholder request's check and record one step, so two
     /// requests for one id can't both find nothing and both ask the phone.
-    placeholder_claim: tokio::sync::Mutex<()>,
+    /// Shared by every socket given the same cache (upstream 7.2.3, #3142).
+    placeholder_claim: Arc<tokio::sync::Mutex<()>>,
+    /// Ids whose placeholder request is still in its delay, each with the token
+    /// of the request that owns it. A decrypted message removes its id to cancel
+    /// the request; a newer request replaces the token (upstream 7.2.3, #3142).
+    pending_placeholders: std::sync::Mutex<std::collections::HashMap<String, u64>>,
+    next_placeholder_token: std::sync::atomic::AtomicU64,
     /// Makes each counter update a read and write no other update interleaves
     /// with (upstream 7.1.0's retry locks, H9).
     count_lock: tokio::sync::Mutex<()>,
@@ -28,6 +34,10 @@ impl RetryRequests {
         let own_placeholders = placeholders
             .is_none()
             .then(|| Arc::new(MemoryStore::new(ttl)));
+        let placeholder_claim = match &placeholders {
+            Some(cache) => shared_claim(cache.identity()),
+            None => Default::default(),
+        };
         Self {
             counts: counts
                 .or_else(|| own_counts.clone().map(|store| Cache::from_arc(store)))
@@ -38,7 +48,9 @@ impl RetryRequests {
             own_counts,
             own_placeholders,
             serial: Default::default(),
-            placeholder_claim: Default::default(),
+            placeholder_claim,
+            pending_placeholders: Default::default(),
+            next_placeholder_token: Default::default(),
             count_lock: Default::default(),
         }
     }
@@ -48,6 +60,36 @@ impl RetryRequests {
         }
         if let Some(store) = &self.own_placeholders {
             store.clear();
+        }
+    }
+    fn pending(&self) -> std::sync::MutexGuard<'_, std::collections::HashMap<String, u64>> {
+        self.pending_placeholders
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+    pub(super) fn has_pending_placeholder(&self, id: &str) -> bool {
+        self.pending().contains_key(id)
+    }
+    /// Cancels a pending placeholder request at once: it checks its marker before
+    /// asking the phone. The cache entry is cleared afterwards, under the claim,
+    /// unless a newer request took it (upstream's cancelPlaceholderResend).
+    pub(super) fn cancel_placeholder(self: &Arc<Self>, id: &str) {
+        self.pending().remove(id);
+        let requests = self.clone();
+        let id = id.to_owned();
+        tokio::spawn(async move {
+            let _claim = requests.placeholder_claim.lock().await;
+            if !requests.has_pending_placeholder(&id) {
+                requests.placeholders.del(&id).await;
+            }
+        });
+    }
+    /// A caller's cache can outlive this socket: cancel every pending request so
+    /// its entries don't block later ones.
+    pub(super) fn cancel_all_placeholders(self: &Arc<Self>) {
+        let ids: Vec<_> = self.pending().keys().cloned().collect();
+        for id in ids {
+            self.cancel_placeholder(&id);
         }
     }
     pub(super) async fn count(&self, key: &str) -> u64 {
@@ -65,6 +107,23 @@ impl RetryRequests {
         let _lock = self.count_lock.lock().await;
         self.counts.set(key, count).await;
     }
+}
+/// One claim lock per caller-supplied placeholder cache, shared by the sockets
+/// using it, so a closing socket can't clear an entry a replacement wrote.
+fn shared_claim(cache: usize) -> Arc<tokio::sync::Mutex<()>> {
+    use std::sync::{LazyLock, Mutex, Weak};
+    static CLAIMS: LazyLock<Mutex<std::collections::HashMap<usize, Weak<tokio::sync::Mutex<()>>>>> =
+        LazyLock::new(Default::default);
+    let mut claims = CLAIMS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    claims.retain(|_, claim| claim.strong_count() > 0);
+    if let Some(claim) = claims.get(&cache).and_then(Weak::upgrade) {
+        return claim;
+    }
+    let claim = Arc::new(tokio::sync::Mutex::new(()));
+    claims.insert(cache, Arc::downgrade(&claim));
+    claim
 }
 impl Socket {
     pub async fn send_peer_data_operation_message(
@@ -181,16 +240,47 @@ impl Socket {
             .ok_or(messages::Error::Envelope("missing id"))?
             .to_owned();
         let requests = &self.inner.retry_requests;
+        // Upstream 7.2.3 (#3142): marked before the first cache read, so a message
+        // arriving meanwhile still cancels this request; an earlier request's
+        // marker is left alone, and only our own is released.
+        let token = requests
+            .next_placeholder_token
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let owns = || requests.pending().get(&id) == Some(&token);
+        let release = || {
+            let mut pending = requests.pending();
+            if pending.get(&id) == Some(&token) {
+                pending.remove(&id);
+            }
+        };
+        let marked_early = {
+            let mut pending = requests.pending();
+            let free = !pending.contains_key(&id);
+            if free {
+                pending.insert(id.clone(), token);
+            }
+            free
+        };
         {
             let _claim = requests.placeholder_claim.lock().await;
             if requests.placeholders.get(&id).await.is_some() {
                 tracing::debug!(?key, "already requested resend");
+                release();
                 return Ok(None);
             }
+            if marked_early && !owns() {
+                tracing::debug!(?key, "message received while resend requested");
+                release();
+                return Ok(None);
+            }
+            requests.pending().insert(id.clone(), token);
             requests.placeholders.set(&id, data).await;
         }
         tokio::time::sleep(Duration::from_secs(2)).await;
-        if !self.has_pending_placeholder_resend(&id).await? {
+        // The marker is checked on both sides of the cache read.
+        let send = owns() && requests.placeholders.get(&id).await.is_some() && owns();
+        release();
+        if !send {
             tracing::debug!(?key, "message received while resend requested");
             return Ok(Some("RESOLVED".into()));
         }

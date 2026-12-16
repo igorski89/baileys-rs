@@ -236,6 +236,7 @@ pub(super) async fn run(
     {
         tracing::debug!(?error, "retry state cleanup failed");
     }
+    retry_requests.cancel_all_placeholders();
     retry_requests.clear();
     if let Some(inner) = socket_inner.upgrade() {
         inner.active_receipts.store(false, Ordering::Relaxed);
