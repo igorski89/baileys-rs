@@ -94,6 +94,19 @@
     },
     {
       "config": {
+        "jid": "200@hosted.lid",
+        "participant": "800:1@lid",
+        "ids": [
+          "ONE",
+          "TWO",
+          "TWO"
+        ],
+        "type": null
+      },
+      "wire": "00f8080708fc034f4e4511faedf9fc0a686f737465642e6c696405f70101ff82800ff801f80271f802f8033f08fc0354574ff8033f08fc0354574f"
+    },
+    {
+      "config": {
         "jid": "200@s.whatsapp.net",
         "participant": "800:1@lid",
         "ids": [
@@ -182,6 +195,19 @@
         "type": "read"
       },
       "wire": "00f80c0708fc034f4e451aff05170000000011f78063edf905f70101ff82800f042af801f80271f802f8033f08fc0354574ff8033f08fc0354574f"
+    },
+    {
+      "config": {
+        "jid": "200@hosted.lid",
+        "participant": "800:1@lid",
+        "ids": [
+          "ONE",
+          "TWO",
+          "TWO"
+        ],
+        "type": "read"
+      },
+      "wire": "00f80c0708fc034f4e451aff05170000000011faedf9fc0a686f737465642e6c696405f70101ff82800f042af801f80271f802f8033f08fc0354574ff8033f08fc0354574f"
     },
     {
       "config": {
@@ -276,6 +302,19 @@
     },
     {
       "config": {
+        "jid": "200@hosted.lid",
+        "participant": "800:1@lid",
+        "ids": [
+          "ONE",
+          "TWO",
+          "TWO"
+        ],
+        "type": "read-self"
+      },
+      "wire": "00f80c0708fc034f4e451aff05170000000011faedf9fc0a686f737465642e6c696405f70101ff82800f04ec00f801f80271f802f8033f08fc0354574ff8033f08fc0354574f"
+    },
+    {
+      "config": {
         "jid": "200@s.whatsapp.net",
         "participant": "800:1@lid",
         "ids": [
@@ -364,6 +403,19 @@
         "type": "hist_sync"
       },
       "wire": "00f80a0708fc034f4e4511f78063edf905f70101ff82800f04ed63f801f80271f802f8033f08fc0354574ff8033f08fc0354574f"
+    },
+    {
+      "config": {
+        "jid": "200@hosted.lid",
+        "participant": "800:1@lid",
+        "ids": [
+          "ONE",
+          "TWO",
+          "TWO"
+        ],
+        "type": "hist_sync"
+      },
+      "wire": "00f80a0708fc034f4e4511faedf9fc0a686f737465642e6c696405f70101ff82800f04ed63f801f80271f802f8033f08fc0354574ff8033f08fc0354574f"
     },
     {
       "config": {
@@ -458,6 +510,19 @@
     },
     {
       "config": {
+        "jid": "200@hosted.lid",
+        "participant": "800:1@lid",
+        "ids": [
+          "ONE",
+          "TWO",
+          "TWO"
+        ],
+        "type": "peer_msg"
+      },
+      "wire": "00f80a0708fc034f4e4511faedf9fc0a686f737465642e6c696405f70101ff82800f04ed1bf801f80271f802f8033f08fc0354574ff8033f08fc0354574f"
+    },
+    {
+      "config": {
         "jid": "200@s.whatsapp.net",
         "participant": "800:1@lid",
         "ids": [
@@ -545,7 +610,20 @@
         ],
         "type": "sender"
       },
-      "wire": "00f80a0708fc034f4e4511f78063edf905f70101ff82800f04ec25f801f80271f802f8033f08fc0354574ff8033f08fc0354574f"
+      "wire": "00f80a0708fc034f4e4594faedf9fc06686f7374656411f70101ff82800f04ec25f801f80271f802f8033f08fc0354574ff8033f08fc0354574f"
+    },
+    {
+      "config": {
+        "jid": "200@hosted.lid",
+        "participant": "800:1@lid",
+        "ids": [
+          "ONE",
+          "TWO",
+          "TWO"
+        ],
+        "type": "sender"
+      },
+      "wire": "00f80a0708fc034f4e4594faedf9fc0a686f737465642e6c696411f70101ff82800f04ec25f801f80271f802f8033f08fc0354574ff8033f08fc0354574f"
     },
     {
       "config": {
@@ -640,6 +718,19 @@
     },
     {
       "config": {
+        "jid": "200@hosted.lid",
+        "participant": "800:1@lid",
+        "ids": [
+          "ONE",
+          "TWO",
+          "TWO"
+        ],
+        "type": "inactive"
+      },
+      "wire": "00f80a0708fc034f4e4511faedf9fc0a686f737465642e6c696405f70101ff82800f04c6f801f80271f802f8033f08fc0354574ff8033f08fc0354574f"
+    },
+    {
+      "config": {
         "jid": "200@s.whatsapp.net",
         "participant": "800:1@lid",
         "ids": [
@@ -728,6 +819,19 @@
         "type": "played"
       },
       "wire": "00f80a0708fc034f4e4511f78063edf905f70101ff82800f04caf801f80271f802f8033f08fc0354574ff8033f08fc0354574f"
+    },
+    {
+      "config": {
+        "jid": "200@hosted.lid",
+        "participant": "800:1@lid",
+        "ids": [
+          "ONE",
+          "TWO",
+          "TWO"
+        ],
+        "type": "played"
+      },
+      "wire": "00f80a0708fc034f4e4511faedf9fc0a686f737465642e6c696405f70101ff82800f04caf801f80271f802f8033f08fc0354574ff8033f08fc0354574f"
     },
     {
       "config": {

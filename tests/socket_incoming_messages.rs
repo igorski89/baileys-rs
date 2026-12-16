@@ -388,6 +388,7 @@ async fn manual_dispatch_and_self_pushname_updates_use_persistent_actor_credenti
         .attr("recipient", "200@s.whatsapp.net")
         .attr("sender_lid", "2000@lid")
         .attr("notify", "New Name");
+        let device = from.clone();
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
             peer.send(BinaryNode::new("success")).await;
@@ -404,6 +405,9 @@ async fn manual_dispatch_and_self_pushname_updates_use_persistent_actor_credenti
             assert_eq!(sent[0].attrs.len(), 1);
             assert_eq!(sent[1].tag, "receipt");
             assert_eq!(sent[1].attrs["type"], "sender");
+            // Upstream 7.2.3 (#3140): a PN chat's sender receipt also names the device.
+            assert_eq!(sent[1].attrs["to"], device);
+            assert_eq!(sent[1].attrs["recipient"], "200@s.whatsapp.net");
             peer.closed().await;
         });
         let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();

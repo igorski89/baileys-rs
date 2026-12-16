@@ -84,15 +84,9 @@ pub fn plan(envelope: &Envelope, node: &BinaryNode, active: bool, now: u64) -> P
         return Plan::Newsletter;
     }
     let from_me = key.and_then(|k| k.from_me) == Some(true);
-    let participant = if !peer
-        && from_me
-        && (remote.ends_with("@lid")
-            || envelope
-                .key_metadata
-                .remote_jid_alt
-                .as_deref()
-                .is_some_and(|s| s.ends_with("@lid")))
-    {
+    // Upstream 7.2.3 (#3140, WAWebSendDeliveryReceiptJob): a 1:1 sender receipt
+    // goes to the sending device, with the chat as `recipient`.
+    let participant = if !peer && from_me && is_one_to_one(remote) {
         Some(envelope.author.clone())
     } else {
         key.and_then(|k| k.participant.clone())
@@ -217,4 +211,11 @@ pub fn increments_unread(message: &proto::WebMessageInfo) -> bool {
 pub struct StubUpdate {
     pub key: proto::MessageKey,
     pub parameters: Vec<String>,
+}
+
+/// A 1:1 chat as upstream's isPnUser || isLidUser || isHostedPnUser || isHostedLidUser.
+pub(crate) fn is_one_to_one(jid: &str) -> bool {
+    ["@s.whatsapp.net", "@lid", "@hosted", "@hosted.lid"]
+        .iter()
+        .any(|server| jid.ends_with(server))
 }

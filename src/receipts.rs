@@ -78,10 +78,11 @@ pub fn receipt(group: &Group, kind: Option<Type>, timestamp: u64) -> Result<Bina
         && group
             .jid
             .as_deref()
-            .is_some_and(|jid| jid.ends_with("@s.whatsapp.net") || jid.ends_with("@lid"))
+            .is_some_and(crate::messages::incoming::is_one_to_one)
     {
         if let Some(jid) = &group.jid {
-            node.attrs.insert("recipient".into(), jid.clone());
+            node.attrs
+                .insert("recipient".into(), crate::jid::normalized_user(jid));
         }
         if let Some(participant) = &group.participant {
             node.attrs.insert("to".into(), participant.clone());
