@@ -409,3 +409,55 @@ fn a_scrub_blocked_by_a_reader_stays_pending() {
     assert_eq!(plaintext_left(&path), Vec::<String>::new());
     drop(store);
 }
+
+/// Stores opened without a key (every deployment that doesn't ask for
+/// encryption) stay as they were: nothing is encrypted or added, so older
+/// versions keep reading them.
+#[test]
+fn a_plaintext_store_opened_without_a_key_is_left_as_it_was() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("auth.sqlite3");
+    let store = SqliteAuthStore::open_file(&path).unwrap();
+    store.set(&keys()).unwrap();
+    drop(store);
+    let before = files(&path);
+    let store = SqliteAuthStore::open_file(&path).unwrap();
+    assert_eq!(
+        device_list(&store, SECRET_ID),
+        Some(vec![SECRET_DEVICE.into()])
+    );
+    drop(store);
+    drop(SqliteAuthStore::open(temp.path()).unwrap());
+    // Every byte but SQLite's change counter, which any committed
+    // transaction bumps (opening a store always ran one).
+    let without_counter = |mut files: Vec<(String, Option<Vec<u8>>)>| {
+        if let Some(main) = files[0].1.as_mut() {
+            main[24..28].fill(0);
+            main[92..96].fill(0);
+        }
+        files
+    };
+    assert_eq!(without_counter(files(&path)), without_counter(before));
+    // What older versions read: plain JSON credentials and plain key ids.
+    let raw = Connection::open(&path).unwrap();
+    let tables: i64 = raw
+        .query_row(
+            "SELECT count(*) FROM sqlite_master WHERE name='store_meta'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(tables, 0);
+    let data: Vec<u8> = raw
+        .query_row("SELECT data FROM credentials WHERE id=1", [], |r| r.get(0))
+        .unwrap();
+    serde_json::from_slice::<Credentials>(&data).unwrap();
+    let ids: i64 = raw
+        .query_row(
+            "SELECT count(*) FROM signal_keys WHERE id=?1",
+            params![SECRET_ID],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(ids, 1);
+}
