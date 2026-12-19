@@ -1,4 +1,7 @@
-use super::{Credentials, Error};
+use super::{
+    Credentials, Error,
+    encryption::{self, StoreCipher},
+};
 use crate::{crypto::KeyPair, proto};
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
@@ -196,6 +199,8 @@ pub trait KeyStore: Send + Sync {
 pub struct SqliteAuthStore {
     connection: Arc<Mutex<Connection>>,
     path: Option<PathBuf>,
+    /// Set for a store opened with a key (`open_file_with_key`).
+    cipher: Option<Arc<StoreCipher>>,
 }
 impl SqliteAuthStore {
     /// Create auth.sqlite3 under a private directory, or resume existing state.
@@ -206,7 +211,22 @@ impl SqliteAuthStore {
     /// Create or resume the database at `path`, creating a missing parent
     /// directory privately as `open` does.
     pub fn open_file(path: impl AsRef<Path>) -> Result<Self, Error> {
-        let path = path.as_ref();
+        Self::open_path(path.as_ref(), None)
+    }
+    /// `open_file` for a store encrypted at rest with `key` (a baileys-rs
+    /// addition): the `data` of credentials and keys is sealed with AES-256-GCM,
+    /// each record bound to its table, category and id, and key ids are stored
+    /// as an HMAC of themselves. Other tables in the file are left alone.
+    ///
+    /// A store that isn't encrypted yet is encrypted in place, in one
+    /// transaction. An encrypted store opened without its key (`open_file`) or
+    /// with another key fails with [`Error::Encrypted`] or [`Error::WrongKey`]
+    /// before anything is written. Older versions of this crate fail on an
+    /// encrypted store too, without changing it.
+    pub fn open_file_with_key(path: impl AsRef<Path>, key: &[u8; 32]) -> Result<Self, Error> {
+        Self::open_path(path.as_ref(), Some(key))
+    }
+    fn open_path(path: &Path, key: Option<&[u8; 32]>) -> Result<Self, Error> {
         if let Some(folder) = path.parent().filter(|f| !f.as_os_str().is_empty())
             && !folder.exists()
         {
@@ -235,13 +255,33 @@ impl SqliteAuthStore {
             }
             Err(e) => return Err(e.into()),
         }
-        Self::initialize(Connection::open(path)?, Some(path.to_owned()))
+        Self::initialize(Connection::open(path)?, Some(path.to_owned()), key)
     }
     pub fn in_memory() -> Result<Self, Error> {
-        Self::initialize(Connection::open_in_memory()?, None)
+        Self::initialize(Connection::open_in_memory()?, None, None)
     }
-    fn initialize(mut connection: Connection, path: Option<PathBuf>) -> Result<Self, Error> {
+    fn initialize(
+        mut connection: Connection,
+        path: Option<PathBuf>,
+        key: Option<&[u8; 32]>,
+    ) -> Result<Self, Error> {
         connection.busy_timeout(Duration::from_secs(30))?;
+        // Whether the store is encrypted, and with this key, is read before
+        // anything is written, so a missing or wrong key changes nothing.
+        let marker = read_marker(&connection)?;
+        let cipher = match (&marker, key) {
+            (Some(_), None) => return Err(Error::Encrypted),
+            (Some(marker), Some(key)) => {
+                Some(StoreCipher::for_marker(key, marker).ok_or(Error::WrongKey)?)
+            }
+            (None, Some(key)) => Some(StoreCipher::fresh(key)?),
+            (None, None) => None,
+        };
+        let migrate = cipher.is_some() && marker.is_none();
+        if cipher.is_some() {
+            // Freed pages are zeroed, so encrypting in place leaves no plaintext.
+            connection.pragma_update(None, "secure_delete", "ON")?;
+        }
         // Write-ahead logging lets readers and the writer (and other
         // connections to the file) proceed together; with full
         // synchronization a committed write still survives a power loss.
@@ -259,19 +299,45 @@ impl SqliteAuthStore {
             .query_row("SELECT data FROM credentials WHERE id=1", [], |r| r.get(0))
             .optional()?;
         if let Some(data) = existing {
-            let credentials: Credentials = serde_json::from_slice(&Zeroizing::new(data))?;
-            credentials.validate()?;
+            if migrate {
+                // A plaintext store opened with a key: encrypt every record.
+                let credentials = open_credentials(None, data)?;
+                encrypt_store(
+                    &tx,
+                    cipher.as_ref().expect("migrating with a key"),
+                    &credentials,
+                )?;
+            } else {
+                open_credentials(cipher.as_ref(), data)?;
+            }
         } else {
-            let data = Zeroizing::new(serde_json::to_vec(&Credentials::generate()?)?);
+            let data = seal_credentials(cipher.as_ref(), &Credentials::generate()?)?;
             tx.execute(
                 "INSERT INTO credentials (id,data) VALUES (1,?1)",
                 [data.as_slice()],
             )?;
         }
+        if let Some(cipher) = cipher.as_ref().filter(|_| migrate) {
+            tx.execute_batch(
+                "CREATE TABLE IF NOT EXISTS store_meta (name TEXT PRIMARY KEY, value BLOB NOT NULL)",
+            )?;
+            tx.execute(
+                "INSERT INTO store_meta (name,value) VALUES (?1,?2),(?3,x'01')",
+                params![
+                    encryption::META_NAME,
+                    cipher.marker(),
+                    encryption::SCRUB_NAME
+                ],
+            )?;
+        }
         tx.commit()?;
+        if cipher.is_some() && scrub_pending(&connection)? {
+            scrub(&connection);
+        }
         Ok(Self {
             connection: Arc::new(Mutex::new(connection)),
             path,
+            cipher: cipher.map(Arc::new),
         })
     }
     pub fn path(&self) -> Option<&Path> {
@@ -279,7 +345,7 @@ impl SqliteAuthStore {
     }
     pub fn load_credentials(&self) -> Result<Credentials, Error> {
         let connection = self.connection.lock().map_err(|_| Error::Poisoned)?;
-        read_credentials(&connection)
+        read_credentials(&connection, self.cipher.as_deref())
     }
     pub fn save_credentials(&self, credentials: &Credentials) -> Result<(), Error> {
         self.transaction(|tx| tx.save_credentials(credentials))
@@ -305,6 +371,7 @@ impl SqliteAuthStore {
         let mut tx = AuthTransaction {
             sql,
             cache: BTreeMap::new(),
+            cipher: self.cipher.clone(),
         };
         let result = work(&mut tx)
             .and_then(|result| {
@@ -392,12 +459,14 @@ impl SqliteAuthStore {
             let mut keys = Vec::new();
             for row in rows {
                 let (category, id, data) = row?;
-                let value: KeyValue = serde_json::from_slice(&Zeroizing::new(data))?;
+                let (id, value) = open_key(tx.cipher.as_deref(), &category, &id, data)?;
                 if value.category().as_str() != category {
                     return Err(Error::CategoryMismatch);
                 }
                 keys.push((category, id, value));
             }
+            // Stored ids of an encrypted store are HMACs: order by the real ones.
+            keys.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
             Ok((credentials, keys))
         })?;
         let mut id_map = BTreeMap::new();
@@ -443,27 +512,159 @@ fn private_write(path: &Path, data: &[u8]) -> Result<(), Error> {
     file.sync_all()?;
     Ok(())
 }
-fn read_credentials(connection: &Connection) -> Result<Credentials, Error> {
-    let data: Vec<u8> =
-        connection.query_row("SELECT data FROM credentials WHERE id=1", [], |r| r.get(0))?;
-    let credentials: Credentials = serde_json::from_slice(&Zeroizing::new(data))?;
+/// Whether a store encrypted in place may still hold plaintext pages.
+fn scrub_pending(connection: &Connection) -> Result<bool, Error> {
+    Ok(connection
+        .query_row(
+            "SELECT 1 FROM store_meta WHERE name=?1",
+            [encryption::SCRUB_NAME],
+            |_| Ok(()),
+        )
+        .optional()?
+        .is_some())
+}
+/// Rewrite the file from its live records and empty the write-ahead log, so
+/// plaintext from before the encryption (deleted rows, old versions of
+/// records, free pages) is gone. Tried again on the next keyed open until it
+/// succeeds; the store is usable meanwhile.
+fn scrub(connection: &Connection) {
+    let result = (|| -> Result<bool, Error> {
+        connection.execute_batch("VACUUM")?;
+        // (busy, log frames, checkpointed frames): busy means a reader kept
+        // the log from being emptied. Not worth holding up the open for long:
+        // the next keyed open tries again.
+        connection.busy_timeout(Duration::from_secs(1))?;
+        let busy = connection.query_row("PRAGMA wal_checkpoint(TRUNCATE)", [], |r| {
+            r.get::<_, i64>(0)
+        });
+        connection.busy_timeout(Duration::from_secs(30))?;
+        let busy = busy?;
+        if busy != 0 {
+            return Ok(false);
+        }
+        connection.execute(
+            "DELETE FROM store_meta WHERE name=?1",
+            [encryption::SCRUB_NAME],
+        )?;
+        Ok(true)
+    })();
+    match result {
+        Ok(true) => {}
+        Ok(false) => tracing::warn!(
+            "encrypted auth store: another connection kept old pages in the write-ahead log; retrying on the next open"
+        ),
+        Err(error) => tracing::warn!(
+            ?error,
+            "encrypted auth store: removing old plaintext pages failed; retrying on the next open"
+        ),
+    }
+}
+/// The `store_meta` marker of an encrypted store, read without writing.
+fn read_marker(connection: &Connection) -> Result<Option<Vec<u8>>, Error> {
+    let table: Option<i64> = connection
+        .query_row(
+            "SELECT 1 FROM sqlite_master WHERE type='table' AND name='store_meta'",
+            [],
+            |r| r.get(0),
+        )
+        .optional()?;
+    if table.is_none() {
+        return Ok(None);
+    }
+    Ok(connection
+        .query_row(
+            "SELECT value FROM store_meta WHERE name=?1",
+            [encryption::META_NAME],
+            |r| r.get(0),
+        )
+        .optional()?)
+}
+const CREDENTIALS_AAD: (&str, &str, &str) = ("credentials", "", "1");
+fn seal_credentials(
+    cipher: Option<&StoreCipher>,
+    credentials: &Credentials,
+) -> Result<Zeroizing<Vec<u8>>, Error> {
+    let json = Zeroizing::new(serde_json::to_vec(credentials)?);
+    let Some(cipher) = cipher else {
+        return Ok(json);
+    };
+    let (table, category, id) = CREDENTIALS_AAD;
+    Ok(Zeroizing::new(
+        cipher.seal(&encryption::aad(table, category, id), &json)?,
+    ))
+}
+fn open_credentials(cipher: Option<&StoreCipher>, data: Vec<u8>) -> Result<Credentials, Error> {
+    let data = Zeroizing::new(data);
+    let json = match cipher {
+        Some(cipher) => {
+            let (table, category, id) = CREDENTIALS_AAD;
+            cipher.open(&encryption::aad(table, category, id), &data)?
+        }
+        None => data,
+    };
+    let credentials: Credentials = serde_json::from_slice(&json)?;
     credentials.validate()?;
     Ok(credentials)
 }
+fn read_credentials(
+    connection: &Connection,
+    cipher: Option<&StoreCipher>,
+) -> Result<Credentials, Error> {
+    let data: Vec<u8> =
+        connection.query_row("SELECT data FROM credentials WHERE id=1", [], |r| r.get(0))?;
+    open_credentials(cipher, data)
+}
+/// A key as an encrypted store seals it: the real id travels with the value.
+#[derive(Serialize)]
+struct SealedKeyRef<'a> {
+    id: &'a str,
+    value: &'a KeyValue,
+}
+#[derive(Deserialize)]
+struct SealedKey {
+    id: String,
+    value: KeyValue,
+}
+/// A row's real id and value; for an encrypted store, `stored_id` is the HMAC.
+fn open_key(
+    cipher: Option<&StoreCipher>,
+    category: &str,
+    stored_id: &str,
+    data: Vec<u8>,
+) -> Result<(String, KeyValue), Error> {
+    let data = Zeroizing::new(data);
+    let Some(cipher) = cipher else {
+        return Ok((stored_id.to_owned(), serde_json::from_slice(&data)?));
+    };
+    let json = cipher.open(&encryption::aad("signal_keys", category, stored_id), &data)?;
+    let sealed: SealedKey = serde_json::from_slice(&json)?;
+    if cipher.stored_id(category, &sealed.id) != stored_id {
+        return Err(Error::Sealed("a record's id does not match its row"));
+    }
+    Ok((sealed.id, sealed.value))
+}
+fn stored_id(cipher: Option<&StoreCipher>, category: KeyCategory, id: &str) -> String {
+    match cipher {
+        Some(cipher) => cipher.stored_id(category.as_str(), id),
+        None => id.to_owned(),
+    }
+}
 fn read_key(
     connection: &Connection,
+    cipher: Option<&StoreCipher>,
     category: KeyCategory,
     id: &str,
 ) -> Result<Option<KeyValue>, Error> {
+    let stored = stored_id(cipher, category, id);
     let data: Option<Vec<u8>> = connection
         .query_row(
             "SELECT data FROM signal_keys WHERE category=?1 AND id=?2",
-            params![category.as_str(), id],
+            params![category.as_str(), stored],
             |r| r.get(0),
         )
         .optional()?;
     data.map(|data| {
-        let value: KeyValue = serde_json::from_slice(&Zeroizing::new(data))?;
+        let (_, value) = open_key(cipher, category.as_str(), &stored, data)?;
         if value.category() != category {
             return Err(Error::CategoryMismatch);
         }
@@ -471,33 +672,83 @@ fn read_key(
     })
     .transpose()
 }
-fn write_key(connection: &Connection, mutation: &KeyMutation) -> Result<(), Error> {
+fn write_key(
+    connection: &Connection,
+    cipher: Option<&StoreCipher>,
+    mutation: &KeyMutation,
+) -> Result<(), Error> {
+    let stored = stored_id(cipher, mutation.category, &mutation.id);
     if let Some(value) = &mutation.value {
         if value.category() != mutation.category {
             return Err(Error::CategoryMismatch);
         }
-        let data = Zeroizing::new(serde_json::to_vec(value)?);
-        connection.execute("INSERT INTO signal_keys (category,id,data) VALUES (?1,?2,?3) ON CONFLICT(category,id) DO UPDATE SET data=excluded.data",params![mutation.category.as_str(),mutation.id,data.as_slice()])?;
+        let data = match cipher {
+            Some(cipher) => {
+                let json = Zeroizing::new(serde_json::to_vec(&SealedKeyRef {
+                    id: &mutation.id,
+                    value,
+                })?);
+                Zeroizing::new(cipher.seal(
+                    &encryption::aad("signal_keys", mutation.category.as_str(), &stored),
+                    &json,
+                )?)
+            }
+            None => Zeroizing::new(serde_json::to_vec(value)?),
+        };
+        connection.execute("INSERT INTO signal_keys (category,id,data) VALUES (?1,?2,?3) ON CONFLICT(category,id) DO UPDATE SET data=excluded.data",params![mutation.category.as_str(),stored,data.as_slice()])?;
     } else {
         connection.execute(
             "DELETE FROM signal_keys WHERE category=?1 AND id=?2",
-            params![mutation.category.as_str(), mutation.id],
+            params![mutation.category.as_str(), stored],
         )?;
     }
+    Ok(())
+}
+/// Encrypt a plaintext store's records in place, inside the opening transaction.
+fn encrypt_store(
+    connection: &Connection,
+    cipher: &StoreCipher,
+    credentials: &Credentials,
+) -> Result<(), Error> {
+    let rows = {
+        let mut statement = connection.prepare("SELECT category,id,data FROM signal_keys")?;
+        let rows = statement.query_map([], |r| {
+            Ok((
+                r.get::<_, String>(0)?,
+                r.get::<_, String>(1)?,
+                r.get::<_, Vec<u8>>(2)?,
+            ))
+        })?;
+        rows.collect::<Result<Vec<_>, _>>()?
+    };
+    connection.execute("DELETE FROM signal_keys", [])?;
+    for (category, id, data) in rows {
+        let value: KeyValue = serde_json::from_slice(&Zeroizing::new(data))?;
+        if value.category().as_str() != category {
+            return Err(Error::CategoryMismatch);
+        }
+        write_key(connection, Some(cipher), &KeyMutation::put(id, value))?;
+    }
+    let data = seal_credentials(Some(cipher), credentials)?;
+    connection.execute(
+        "UPDATE credentials SET data=?1 WHERE id=1",
+        [data.as_slice()],
+    )?;
     Ok(())
 }
 
 pub struct AuthTransaction<'a> {
     sql: rusqlite::Transaction<'a>,
     cache: BTreeMap<(KeyCategory, String), Option<KeyValue>>,
+    cipher: Option<Arc<StoreCipher>>,
 }
 impl AuthTransaction<'_> {
     pub fn load_credentials(&self) -> Result<Credentials, Error> {
-        read_credentials(&self.sql)
+        read_credentials(&self.sql, self.cipher.as_deref())
     }
     pub fn save_credentials(&mut self, credentials: &Credentials) -> Result<(), Error> {
         credentials.validate()?;
-        let data = Zeroizing::new(serde_json::to_vec(credentials)?);
+        let data = seal_credentials(self.cipher.as_deref(), credentials)?;
         self.sql.execute(
             "UPDATE credentials SET data=?1 WHERE id=1",
             [data.as_slice()],
@@ -513,8 +764,10 @@ impl AuthTransaction<'_> {
         for id in ids {
             let address = (category, id.clone());
             if !self.cache.contains_key(&address) {
-                self.cache
-                    .insert(address.clone(), read_key(&self.sql, category, id)?);
+                self.cache.insert(
+                    address.clone(),
+                    read_key(&self.sql, self.cipher.as_deref(), category, id)?,
+                );
             }
             if let Some(Some(value)) = self.cache.get(&address) {
                 values.insert(id.clone(), value.clone());
@@ -532,7 +785,7 @@ impl AuthTransaction<'_> {
                 tracing::warn!("Skipping deletion of non-existent pre-key: {}", mutation.id);
                 continue;
             }
-            write_key(&self.sql, mutation)?;
+            write_key(&self.sql, self.cipher.as_deref(), mutation)?;
             self.cache.insert(address, mutation.value.clone());
         }
         Ok(())
@@ -583,7 +836,7 @@ impl KeyStore for SqliteAuthStore {
         let connection = self.connection.lock().map_err(|_| Error::Poisoned)?;
         let mut result = BTreeMap::new();
         for id in ids {
-            if let Some(value) = read_key(&connection, category, id)? {
+            if let Some(value) = read_key(&connection, self.cipher.as_deref(), category, id)? {
                 result.insert(id.clone(), value);
             }
         }

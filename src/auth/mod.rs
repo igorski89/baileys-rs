@@ -1,4 +1,5 @@
 //! Authentication credentials and persistent typed Signal key storage.
+mod encryption;
 mod store;
 use crate::{
     crypto::{self, KeyPair, SignedKeyPair},
@@ -34,6 +35,16 @@ pub enum Error {
     SchemaVersion,
     #[error("auth import filename is ambiguous or unsafe")]
     FileName,
+    /// An encrypted store opened without its key; nothing was changed.
+    #[error("the auth store is encrypted: open it with its key")]
+    Encrypted,
+    /// An encrypted store opened with another key; nothing was changed.
+    #[error("the key does not open this encrypted auth store")]
+    WrongKey,
+    /// An encrypted record can't be used: altered, moved to another row, or not
+    /// encrypted at all.
+    #[error("encrypted auth store: {0}")]
+    Sealed(&'static str),
 }
 impl Error {
     pub fn status_code(&self) -> Option<u16> {
