@@ -18,6 +18,7 @@ pub fn restore_placeholder(
         sender: cached.sender,
         // Upstream sets the decoded message on the cached plain object.
         protobuf: cached.protobuf,
+        plain_context_info: false,
     };
     let original = cached.message;
     // An empty cached name stays when the phone has none either.

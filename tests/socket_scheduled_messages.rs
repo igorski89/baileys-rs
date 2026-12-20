@@ -11,7 +11,9 @@ use baileys_rs::{
     signal::{direct, mapping::Mapping},
     socket::{Config, Event, Socket},
 };
+use base64::{Engine as _, engine::general_purpose::STANDARD as BASE64};
 use prost::Message as _;
+use serde_json::json;
 use socket_peer::{Peer, ROOT_PRIVATE};
 use tokio::{
     net::TcpListener,
@@ -113,6 +115,8 @@ struct Harness {
     upserts: Vec<proto::WebMessageInfo>,
     statuses: Vec<(proto::MessageKey, proto::web_message_info::Status)>,
     revoked: Vec<proto::MessageKey>,
+    /// The events as upstream's JSON, as the connector publishes them.
+    json: Vec<(&'static str, serde_json::Value)>,
 }
 impl Harness {
     async fn new() -> Self {
@@ -156,10 +160,12 @@ impl Harness {
             upserts: vec![],
             statuses: vec![],
             revoked: vec![],
+            json: vec![],
         }
     }
     fn collect(&mut self) {
         while let Ok(event) = self.events.try_recv() {
+            self.json.extend(event.upstream().unwrap());
             match event {
                 Event::MessagesUpserted(upsert) => self.upserts.extend(upsert.messages),
                 Event::MessagesUpdated(updates) => self
@@ -247,6 +253,34 @@ async fn a_scheduled_message_is_revealed_when_its_key_arrives() {
             Some(s.outer_secret.clone())
         );
         assert_eq!(revealed.message_timestamp, Some(SCHEDULED_AT));
+        // Upstream fills the secret into a plain object: a Buffer in JSON, where
+        // the placeholder's decoded message has base64.
+        let buffer = json!({"type":"Buffer","data":s.outer_secret});
+        let upserts: Vec<_> = t
+            .json
+            .iter()
+            .filter(|(name, _)| *name == "messages.upsert")
+            .map(|(_, v)| &v["messages"][0]["message"])
+            .collect();
+        assert_eq!(upserts.len(), 2);
+        assert_eq!(
+            upserts[0]["messageContextInfo"]["messageSecret"],
+            json!(BASE64.encode(&s.outer_secret))
+        );
+        assert_eq!(upserts[1]["messageContextInfo"]["messageSecret"], buffer);
+        assert_eq!(upserts[1]["conversation"], "see you at 9");
+        let chat = t
+            .json
+            .iter()
+            .rev()
+            .find(|(name, v)| *name == "chats.update" && v[0].get("messages").is_some())
+            .map(|(_, v)| &v[0]["messages"][0]["message"])
+            .unwrap();
+        assert_eq!(
+            chat["message"]["messageContextInfo"]["messageSecret"],
+            buffer
+        );
+        assert_eq!(chat["key"]["id"], "sched-1");
         // A second reveal finds nothing to show.
         t.notify(reveal(SENDER, &s.reveal_key, "rkid-1", Some(&st)))
             .await;

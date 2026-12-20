@@ -249,13 +249,13 @@ impl Socket {
         timestamp: u64,
     ) -> Result<(), Error> {
         let cache = &self.inner.scheduled_cache;
-        let message = match scheduled::decrypt(
+        let (message, filled) = match scheduled::decrypt_filled(
             Some(&pending.enc_iv),
             Some(&pending.enc_payload),
             reveal_key,
             pending.outer_message_secret.as_deref(),
         ) {
-            Ok(message) => message,
+            Ok(decrypted) => decrypted,
             Err(error) => {
                 // WhatsApp Web drops a record it can't decrypt.
                 tracing::warn!(?error, key = ?pending.key, "failed to decrypt scheduled message");
@@ -294,6 +294,35 @@ impl Socket {
                 .unwrap_or("");
             incoming::clean(&mut revealed, credentials.me_id()?, lid)?;
             let chat = jid::normalized_user(incoming::chat_id(&pending.key)?);
+            // Upstream's JSON of a message whose secret was filled in.
+            let context_json = filled
+                .then(|| {
+                    revealed
+                        .message
+                        .as_ref()
+                        .and_then(|m| m.message_context_info.as_ref())
+                        .map(|c| {
+                            crate::proto_json::with_upstream_json(|| crate::proto_json::spread(c))
+                        })
+                })
+                .flatten();
+            let mut chat_update = own::ChatUpdate {
+                id: chat,
+                conversation_timestamp: revealed.message_timestamp.map(|t| t as f64),
+                messages: Some(vec![revealed.clone()]),
+                message_key_metadata: Some(Box::new(pending.key_metadata.clone())),
+                ..Default::default()
+            };
+            if let Some(context_json) = &context_json {
+                let mut messages = crate::proto_json::with_upstream_json(|| {
+                    use crate::proto_json::JsonField;
+                    chat_update.to_value()["messages"].take()
+                });
+                messages[0]["message"]["message"]["messageContextInfo"] = context_json.clone();
+                chat_update.runtime_fields = Some(Box::new(
+                    [("messages".to_string(), messages)].into_iter().collect(),
+                ));
+            }
             self.inner
                 .events
                 .send(Event::MessagesUpserted(own::Upsert {
@@ -307,19 +336,14 @@ impl Socket {
                         author: String::new(),
                         sender: String::new(),
                         protobuf: false,
+                        plain_context_info: filled,
                     }],
                     metadata_indices: vec![],
                     runtime_fields: vec![],
                 }))?;
             self.inner
                 .events
-                .send(Event::ChatsUpdated(vec![own::ChatUpdate {
-                    id: chat,
-                    conversation_timestamp: revealed.message_timestamp.map(|t| t as f64),
-                    messages: Some(vec![revealed]),
-                    message_key_metadata: Some(Box::new(pending.key_metadata.clone())),
-                    ..Default::default()
-                }]))?;
+                .send(Event::ChatsUpdated(vec![chat_update]))?;
         }
         cache.del(&scheduled::pending_key(reveal_key_id)).await;
         Ok(())

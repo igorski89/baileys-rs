@@ -42,6 +42,13 @@ fn message_value(
         let mut value = proto_json::plain(|| message.to_value());
         if let Some(content) = &message.message {
             value["message"] = proto_json::protobuf(|| content.to_value());
+            if let Some(context) = content
+                .message_context_info
+                .as_ref()
+                .filter(|_| metadata.is_some_and(|m| m.plain_context_info))
+            {
+                value["message"]["messageContextInfo"] = proto_json::spread(context);
+            }
         }
         value
     } else {

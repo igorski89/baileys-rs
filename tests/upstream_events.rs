@@ -89,6 +89,7 @@ fn events() -> Vec<Event> {
         author: "200@s.whatsapp.net".into(),
         sender: "200@s.whatsapp.net".into(),
         protobuf: false,
+        plain_context_info: false,
     };
     let message = proto::WebMessageInfo {
         key: Some(key("M")),

@@ -230,6 +230,11 @@ pub struct EnvelopeMetadata {
     /// so its JSON has only schema fields, enum names and string longs.
     #[serde(default)]
     pub protobuf: bool,
+    /// Upstream filled this message's `messageSecret` into a plain-object
+    /// `messageContextInfo` (a revealed scheduled message), so that object's
+    /// scalar fields are written as `JSON.stringify` writes them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub plain_context_info: bool,
 }
 impl From<&Envelope> for EnvelopeMetadata {
     fn from(envelope: &Envelope) -> Self {
@@ -240,6 +245,7 @@ impl From<&Envelope> for EnvelopeMetadata {
             author: envelope.author.clone(),
             sender: envelope.sender.clone(),
             protobuf: envelope.protobuf,
+            plain_context_info: false,
         }
     }
 }

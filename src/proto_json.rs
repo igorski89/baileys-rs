@@ -110,6 +110,28 @@ pub fn protobuf<R>(f: impl FnOnce() -> R) -> R {
         f,
     )
 }
+/// Within `with_upstream_json`, a protobufjs message spread into a plain
+/// object (`{ ...message, field }`): its scalar fields as `JSON.stringify`
+/// writes them (buffers as `{type, data}`, enums and longs as numbers), the
+/// messages in it still as protobufjs messages.
+pub fn spread<T: JsonField>(message: &T) -> Value {
+    let raw = plain(|| message.to_value());
+    let mut fields = protobuf(|| message.to_value());
+    if let (Some(fields), Some(raw)) = (fields.as_object_mut(), raw.as_object()) {
+        for (name, field) in fields.iter_mut() {
+            // A message is an object (or a list of them); bytes, enums and
+            // longs are strings in protobufjs JSON.
+            let message = field.is_object()
+                || field
+                    .as_array()
+                    .is_some_and(|items| items.iter().any(Value::is_object));
+            if !message && let Some(raw) = raw.get(name) {
+                *field = raw.clone();
+            }
+        }
+    }
+    fields
+}
 /// An enum value: its name in protobufjs JSON when known, else its number.
 pub fn enum_to_value(value: i32, name: Option<&'static str>) -> Value {
     match name {

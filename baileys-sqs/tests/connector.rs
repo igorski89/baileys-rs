@@ -451,6 +451,7 @@ async fn events_are_forwarded_with_metadata_media_and_ephemeral_learning() {
         author: "1@s.whatsapp.net".into(),
         sender: "1@s.whatsapp.net".into(),
         protobuf: false,
+        plain_context_info: false,
     };
     let mut sent = image.clone();
     sent.key = Some(proto::MessageKey {

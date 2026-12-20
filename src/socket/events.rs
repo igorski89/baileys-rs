@@ -412,6 +412,7 @@ mod tests {
             author: "200@s.whatsapp.net".into(),
             sender: "200@s.whatsapp.net".into(),
             protobuf: false,
+            plain_context_info: false,
         }
     }
     #[tokio::test(start_paused = true)]

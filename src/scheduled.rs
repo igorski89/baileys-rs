@@ -109,6 +109,18 @@ pub fn decrypt(
     reveal_key: &[u8],
     outer_message_secret: Option<&[u8]>,
 ) -> Result<proto::Message, Error> {
+    decrypt_filled(enc_iv, enc_payload, reveal_key, outer_message_secret).map(|(m, _)| m)
+}
+
+/// [`decrypt`], also telling whether the outer `messageSecret` filled a
+/// missing one. Upstream then rebuilds `messageContextInfo` as a plain object
+/// holding a `Buffer`, so its JSON differs from a decoded message's.
+pub fn decrypt_filled(
+    enc_iv: Option<&[u8]>,
+    enc_payload: Option<&[u8]>,
+    reveal_key: &[u8],
+    outer_message_secret: Option<&[u8]>,
+) -> Result<(proto::Message, bool), Error> {
     let (Some(iv), Some(payload)) = (enc_iv, enc_payload) else {
         return Err(Error::Missing);
     };
@@ -142,8 +154,9 @@ pub fn decrypt(
             .message_context_info
             .get_or_insert_with(Default::default)
             .message_secret = Some(secret.to_vec());
+        return Ok((inner, true));
     }
-    Ok(inner)
+    Ok((inner, false))
 }
 
 /// A scheduled message whose reveal key hasn't arrived, as upstream's `PendingScheduledMessage`.
