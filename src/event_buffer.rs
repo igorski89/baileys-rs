@@ -683,18 +683,30 @@ impl Buffer {
                 for original in array(&payload["messages"])? {
                     let mut message = original.clone();
                     let id = message_key(&message["key"])?;
-                    if let Some(existing) = self
+                    let existing = self
                         .data
                         .message_upserts
                         .get(&id)
                         .map(|v| &v["message"])
-                        .or_else(|| self.data.history_messages.get(&id))
-                    {
+                        .or_else(|| self.data.history_messages.get(&id));
+                    // Upstream 7.2.4 (#3163): a revealed scheduled message carries its
+                    // scheduled time, not the placeholder's, and keeps what happened to
+                    // the placeholder meanwhile, such as a read status.
+                    let scheduled_reveal = existing.is_some_and(scheduled_placeholder)
+                        && !scheduled_placeholder(&message);
+                    if let Some(existing) = existing.filter(|_| !scheduled_reveal) {
                         assign_field(
                             &mut message,
                             "messageTimestamp",
                             existing.get("messageTimestamp"),
                         )?;
+                    }
+                    if scheduled_reveal && let Some(absorbed) = self.absorbed.get(&id) {
+                        let mut changes = absorbed.update.clone();
+                        for field in ["message", "key", "messageTimestamp"] {
+                            changes.remove(field);
+                        }
+                        object_mut(&mut message)?.extend(changes);
                     }
                     if let Some(update) = self.data.message_updates.shift_remove(&id) {
                         merge(&mut message, &update["update"])?;
@@ -854,6 +866,13 @@ fn object_mut(v: &mut Value) -> Result<&mut serde_json::Map<String, Value>, Erro
 }
 fn array(v: &Value) -> Result<&Vec<Value>, Error> {
     v.as_array().ok_or(Error::Input("array payload"))
+}
+/// A message still holding a scheduled message's encrypted placeholder.
+fn scheduled_placeholder(message: &Value) -> bool {
+    message
+        .get("message")
+        .and_then(|m| m.get("conditionalRevealMessage"))
+        .is_some_and(|c| !c.is_null())
 }
 fn merge(a: &mut Value, b: &Value) -> Result<(), Error> {
     let source = object(b)?.clone();

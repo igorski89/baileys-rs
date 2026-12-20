@@ -123,6 +123,10 @@ fn newsletter_and_mex_notifications_match_original_handlers() {
                         ("new_role", text(&new_role)),
                     ]),
                 ),
+                // Covered by tests/socket_scheduled_messages.rs; the fixture has none.
+                Effect::ScheduledReveal { .. } | Effect::ScheduledPost { .. } => {
+                    panic!("scheduled-message effect in a newsletter fixture: {case}")
+                }
                 Effect::Settings { id, update } => (
                     "newsletter-settings.update",
                     object(&[("id", text(&id)), ("update", Some(update))]),

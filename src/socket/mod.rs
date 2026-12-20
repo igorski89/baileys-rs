@@ -24,6 +24,7 @@ mod proxy;
 mod receipts;
 mod relay;
 mod retries;
+mod scheduled;
 mod send;
 pub mod startup;
 mod supervisor;
@@ -237,6 +238,9 @@ pub struct Config {
     pub msg_retry_counter_cache: Option<crate::cache::Cache<u64>>,
     /// Pending placeholder resends, each with the message data it was requested for.
     pub placeholder_resend_cache: Option<crate::cache::Cache<Option<crate::messages::Envelope>>>,
+    /// Scheduled messages waiting for their reveal key, and keys that came first
+    /// (upstream 7.2.4's `scheduledMessageCache`). Default: in memory, 30 days.
+    pub scheduled_message_cache: Option<crate::cache::Cache<crate::scheduled::Entry>>,
     pub process_messages: bool,
     pub send_active_receipts: bool,
     /// Report a view-once message the server delivers to this companion as
@@ -316,6 +320,7 @@ impl Default for Config {
             media_cache: None,
             msg_retry_counter_cache: None,
             placeholder_resend_cache: None,
+            scheduled_message_cache: None,
             process_messages: true,
             send_active_receipts: false,
             report_view_once_fanout: false,
@@ -654,6 +659,9 @@ struct Inner {
     restricted_recoveries: std::sync::Mutex<std::collections::HashSet<String>>,
     identity_debounce: std::sync::Mutex<std::collections::HashMap<String, tokio::time::Instant>>,
     message_lock: tokio::sync::Mutex<()>,
+    scheduled_cache: crate::cache::Cache<crate::scheduled::Entry>,
+    /// Serializes the check-and-store of a scheduled message and its reveal key.
+    scheduled_lock: tokio::sync::Mutex<()>,
     active_receipts: std::sync::atomic::AtomicBool,
     retry_request_delay: Duration,
     report_view_once_fanout: bool,
@@ -962,6 +970,12 @@ impl Socket {
             restricted_recoveries: Default::default(),
             identity_debounce: Default::default(),
             message_lock: tokio::sync::Mutex::new(()),
+            scheduled_cache: config.scheduled_message_cache.clone().unwrap_or_else(|| {
+                crate::cache::Cache::new(crate::cache::MemoryStore::new(
+                    crate::scheduled::RETENTION,
+                ))
+            }),
+            scheduled_lock: tokio::sync::Mutex::new(()),
             active_receipts: std::sync::atomic::AtomicBool::new(config.send_active_receipts),
             retry_request_delay: config.retry_request_delay,
             report_view_once_fanout: config.report_view_once_fanout,

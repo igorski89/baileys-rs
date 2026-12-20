@@ -35,13 +35,14 @@ known() {
       echo "generated from a 7.0.2 tree with 7.2.2's functions (7.2.1 rows 10-12, 14, 15, 18 and 22, ported early); differs against older releases" ;;
     notifications.json)
       echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.2's functions and 7.2.3's number changes (7.2.1 rows 10-12, 14, 15, 18 and 22, 7.2.3 row 10); differs against older releases" ;;
-    event_buffer.json) echo "generated from 7.2.3, whose event buffer the tree of scripts/oracle-tree.sh also copies (rows 13 and 14); differs against older releases" ;;
+    event_buffer.json) echo "generated from 7.2.4's event buffer, which the tree of scripts/oracle-tree.sh copies (7.2.3 rows 13 and 14, 7.2.4 row 7); differs against older releases" ;;
+    scheduled_messages.json) echo "generated from 7.2.4's scheduled-messages.ts, which the tree of scripts/oracle-tree.sh copies (row 7); the file does not exist before 7.2.4" ;;
     phone_protocol.json)
-      echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's event buffer and placeholder restore (rows 13 and 14); differs against older releases" ;;
+      echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.4's event buffer and 7.2.3's placeholder restore (7.2.3 rows 13 and 14); differs against older releases" ;;
     dispatch.json)
       echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's shouldIgnoreJid for messages (row 9); differs against older releases" ;;
     incoming_messages.json)
-      echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's disappearing timers and placeholder guards (rows 7 and 12); differs against older releases" ;;
+      echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's disappearing timers and placeholder guards (rows 7 and 12) and 7.2.4's unschedule as revoke (row 7); differs against older releases" ;;
     messages.json)
       echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's usernames (row 11) but not 7.1.0's broadcast addressing; differs against older releases" ;;
     relay.json | relay-stanza.json)

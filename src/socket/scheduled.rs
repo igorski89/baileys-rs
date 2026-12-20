@@ -1,0 +1,370 @@
+//! Scheduled messages on the socket (upstream 7.2.4, #3163; `messages-recv.ts`): keep a
+//! `conditionalRevealMessage` until its key arrives, then emit the decrypted message
+//! again with its original key and the scheduled time.
+use super::{Error, Event, Socket, load_credentials};
+use crate::{
+    binary::BinaryNode,
+    jid,
+    messages::{self, incoming, own},
+    proto,
+    scheduled::{self, Entry, Pending, RevealKey},
+};
+
+impl Socket {
+    /// Before a received message is cleaned and upserted (upstream's
+    /// `preProcessScheduledMessage` and the unschedule branch). Failures only warn.
+    pub(super) async fn preprocess_scheduled(
+        &self,
+        node: &BinaryNode,
+        envelope: &mut messages::Envelope,
+    ) {
+        let content = envelope.message.message.as_ref();
+        if let Some(conditional) = content.and_then(|m| m.conditional_reveal_message.as_ref()) {
+            let Some(reveal_key_id) = conditional
+                .reveal_key_id
+                .clone()
+                .filter(|id| !id.is_empty())
+            else {
+                return;
+            };
+            if conditional.enc_iv.as_ref().is_none_or(|v| v.is_empty())
+                || conditional
+                    .enc_payload
+                    .as_ref()
+                    .is_none_or(|v| v.is_empty())
+            {
+                return;
+            }
+            let _claim = self.inner.scheduled_lock.lock().await;
+            self.store_or_reveal(node, envelope, &reveal_key_id).await;
+            return;
+        }
+        let unschedule = content
+            .and_then(|m| m.protocol_message.as_ref())
+            .and_then(|p| p.r#type)
+            == Some(proto::message::protocol_message::Type::MessageUnschedule as i32);
+        if !unschedule {
+            return;
+        }
+        // The message won't be revealed; processing removes it like a revoke.
+        let Some(meta) = scheduled::parse_meta(node) else {
+            return;
+        };
+        let cache = &self.inner.scheduled_cache;
+        let _claim = self.inner.scheduled_lock.lock().await;
+        let pending = scheduled::pending_key(&meta.reveal_key_id);
+        if cache.get(&pending).await.is_some() {
+            cache.del(&pending).await;
+        } else {
+            // A reveal may have claimed it already; it checks this mark before it emits.
+            cache
+                .set(
+                    &scheduled::cancelled_key(&meta.reveal_key_id),
+                    Entry::Cancelled,
+                )
+                .await;
+        }
+    }
+
+    async fn store_or_reveal(
+        &self,
+        node: &BinaryNode,
+        envelope: &mut messages::Envelope,
+        reveal_key_id: &str,
+    ) {
+        let cache = &self.inner.scheduled_cache;
+        let Some(content) = envelope.message.message.as_ref() else {
+            return;
+        };
+        let Some(conditional) = content.conditional_reveal_message.as_ref() else {
+            return;
+        };
+        let outer_secret = content
+            .message_context_info
+            .as_ref()
+            .and_then(|c| c.message_secret.clone())
+            .filter(|s| !s.is_empty());
+        let meta = scheduled::parse_meta(node).filter(|m| m.reveal_key_id == reveal_key_id);
+        // A key in the stanza means you scheduled it from your phone: it is shown once posted.
+        if meta.as_ref().is_none_or(|m| m.reveal_key.is_none()) {
+            let orphan = scheduled::orphan_key(reveal_key_id);
+            if let Some(Entry::Orphan(key)) = cache.get(&orphan).await {
+                match scheduled::decrypt(
+                    conditional.enc_iv.as_deref(),
+                    conditional.enc_payload.as_deref(),
+                    &key,
+                    outer_secret.as_deref(),
+                ) {
+                    Ok(message) => {
+                        envelope.message.message = Some(message);
+                        cache.del(&orphan).await;
+                        tracing::debug!(
+                            key = ?envelope.message.key,
+                            "revealed scheduled message with a key that arrived first"
+                        );
+                        return;
+                    }
+                    Err(error) => tracing::warn!(
+                        ?error,
+                        key = ?envelope.message.key,
+                        "failed to decrypt scheduled message with an early reveal key"
+                    ),
+                }
+            }
+        }
+        let Some(key) = envelope.message.key.clone() else {
+            return;
+        };
+        let pending = Pending {
+            key,
+            key_metadata: envelope.key_metadata.clone(),
+            push_name: envelope.message.push_name.clone(),
+            verified_biz_name: envelope.message.verified_biz_name.clone(),
+            enc_iv: conditional.enc_iv.clone().unwrap_or_default(),
+            enc_payload: conditional.enc_payload.clone().unwrap_or_default(),
+            outer_message_secret: outer_secret,
+            reveal_key: meta.as_ref().and_then(|m| m.reveal_key).map(|k| k.to_vec()),
+            scheduled_timestamp: meta.map_or(0, |m| m.scheduled_timestamp),
+        };
+        cache
+            .set(
+                &scheduled::pending_key(reveal_key_id),
+                Entry::Pending(Box::new(pending)),
+            )
+            .await;
+    }
+
+    /// The reveal key for someone else's scheduled message
+    /// (WAWebScheduledMsgRevealNotificationHandler).
+    pub(super) async fn handle_scheduled_reveal(
+        &self,
+        chat: Option<String>,
+        reveal_key_id: String,
+        reveal_key: RevealKey,
+        timestamp: f64,
+    ) -> Result<(), Error> {
+        let cache = &self.inner.scheduled_cache;
+        let pending_key = scheduled::pending_key(&reveal_key_id);
+        // Claimed under the lock, so a message being stored right now either sees
+        // the early key or is found here.
+        let pending = {
+            let _claim = self.inner.scheduled_lock.lock().await;
+            let Some(Entry::Pending(pending)) = cache.get(&pending_key).await else {
+                // The key can come before the message.
+                cache
+                    .set(
+                        &scheduled::orphan_key(&reveal_key_id),
+                        Entry::Orphan(reveal_key.0.to_vec()),
+                    )
+                    .await;
+                return Ok(());
+            };
+            // Your own scheduled messages are shown by the post notification.
+            if pending.reveal_key.is_some() {
+                return Ok(());
+            }
+            if pending.key.from_me == Some(true) || self.ignored_scheduled(&pending) {
+                cache.del(&pending_key).await;
+                return Ok(());
+            }
+            if !self
+                .same_scheduled_chat(chat.as_deref(), pending.key.remote_jid.as_deref())
+                .await
+            {
+                tracing::warn!(key = ?pending.key, "scheduled message reveal is for another chat, ignoring");
+                return Ok(());
+            }
+            cache.del(&pending_key).await;
+            pending
+        };
+        // toNumber(Number(st) || 0) || pending.scheduledTimestamp
+        let timestamp = if timestamp != 0.0 {
+            timestamp as u64
+        } else {
+            pending.scheduled_timestamp
+        };
+        self.reveal_scheduled(&reveal_key_id, *pending, &reveal_key.0, timestamp)
+            .await
+    }
+
+    /// A message you scheduled from your phone was posted, or failed
+    /// (WAWebScheduledMsgPostNotificationHandler).
+    pub(super) async fn handle_scheduled_post(
+        &self,
+        reveal_key_id: String,
+        status: String,
+    ) -> Result<(), Error> {
+        let cache = &self.inner.scheduled_cache;
+        let pending_key = scheduled::pending_key(&reveal_key_id);
+        // Under the lock, so a message being stored right now is found, and a posted
+        // message is claimed before an unschedule can look for it.
+        let pending = {
+            let _claim = self.inner.scheduled_lock.lock().await;
+            let pending = match cache.get(&pending_key).await {
+                Some(Entry::Pending(pending)) => Some(pending),
+                _ => None,
+            };
+            if let Some(pending) = &pending
+                && status == "SUCCESS"
+                && pending.reveal_key.is_some()
+                && !self.ignored_scheduled(pending)
+            {
+                cache.del(&pending_key).await;
+            }
+            pending
+        };
+        let Some(pending) = pending else {
+            tracing::debug!(reveal_key_id, "no scheduled message for post notification");
+            return Ok(());
+        };
+        if self.ignored_scheduled(&pending) {
+            cache.del(&pending_key).await;
+            return Ok(());
+        }
+        if status != "SUCCESS" {
+            tracing::warn!(key = ?pending.key, status, "scheduled message failed to post");
+            self.inner.events.send(Event::MessagesUpdated(vec![
+                crate::receipts::MessageUpdate {
+                    key: pending.key.clone(),
+                    status: proto::web_message_info::Status::Error,
+                },
+            ]))?;
+            return Ok(());
+        }
+        // WhatsApp Web keeps a record without a key.
+        let Some(reveal_key) = pending.reveal_key.clone() else {
+            return Ok(());
+        };
+        let timestamp = pending.scheduled_timestamp;
+        self.reveal_scheduled(&reveal_key_id, *pending, &reveal_key, timestamp)
+            .await
+    }
+
+    /// Decrypts a held scheduled message and emits it with its original key.
+    async fn reveal_scheduled(
+        &self,
+        reveal_key_id: &str,
+        pending: Pending,
+        reveal_key: &[u8],
+        timestamp: u64,
+    ) -> Result<(), Error> {
+        let cache = &self.inner.scheduled_cache;
+        let message = match scheduled::decrypt(
+            Some(&pending.enc_iv),
+            Some(&pending.enc_payload),
+            reveal_key,
+            pending.outer_message_secret.as_deref(),
+        ) {
+            Ok(message) => message,
+            Err(error) => {
+                // WhatsApp Web drops a record it can't decrypt.
+                tracing::warn!(?error, key = ?pending.key, "failed to decrypt scheduled message");
+                cache.del(&scheduled::pending_key(reveal_key_id)).await;
+                return Ok(());
+            }
+        };
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let mut revealed = proto::WebMessageInfo {
+            key: Some(pending.key.clone()),
+            message: Some(message),
+            message_timestamp: Some(if timestamp > 0 { timestamp } else { now }),
+            push_name: pending.push_name.clone().filter(|s| !s.is_empty()),
+            verified_biz_name: pending.verified_biz_name.clone().filter(|s| !s.is_empty()),
+            ..Default::default()
+        };
+        // The placeholder already went through processing (unread count, chat,
+        // contact), so the revealed copy replaces its content and moves the chat to
+        // the scheduled time.
+        {
+            let _serial = self.inner.message_lock.lock().await;
+            // An unschedule handled after this reveal claimed the message.
+            let cancelled = scheduled::cancelled_key(reveal_key_id);
+            if cache.get(&cancelled).await.is_some() {
+                cache.del(&cancelled).await;
+                tracing::debug!(key = ?pending.key, "scheduled message was unscheduled before its reveal");
+                return Ok(());
+            }
+            let credentials = load_credentials(self.inner.store.clone()).await?;
+            let lid = credentials
+                .me
+                .as_ref()
+                .and_then(|m| m.lid.as_deref())
+                .unwrap_or("");
+            incoming::clean(&mut revealed, credentials.me_id()?, lid)?;
+            let chat = jid::normalized_user(incoming::chat_id(&pending.key)?);
+            self.inner
+                .events
+                .send(Event::MessagesUpserted(own::Upsert {
+                    messages: vec![revealed.clone()],
+                    kind: own::UpsertKind::Notify,
+                    request_id: None,
+                    metadata: vec![messages::EnvelopeMetadata {
+                        key_metadata: pending.key_metadata.clone(),
+                        category: None,
+                        retry_count: None,
+                        author: String::new(),
+                        sender: String::new(),
+                        protobuf: false,
+                    }],
+                    metadata_indices: vec![],
+                    runtime_fields: vec![],
+                }))?;
+            self.inner
+                .events
+                .send(Event::ChatsUpdated(vec![own::ChatUpdate {
+                    id: chat,
+                    conversation_timestamp: revealed.message_timestamp.map(|t| t as f64),
+                    messages: Some(vec![revealed]),
+                    message_key_metadata: Some(Box::new(pending.key_metadata.clone())),
+                    ..Default::default()
+                }]))?;
+        }
+        cache.del(&scheduled::pending_key(reveal_key_id)).await;
+        Ok(())
+    }
+
+    /// The reveal and post notifications come from the server, so the chat is checked here.
+    fn ignored_scheduled(&self, pending: &Pending) -> bool {
+        pending
+            .key
+            .remote_jid
+            .as_deref()
+            .filter(|j| !j.is_empty())
+            .is_some_and(|j| self.inner.should_ignore_jid.test(j))
+    }
+
+    /// WhatsApp Web compares users by LID, since one side can be a phone number.
+    async fn same_scheduled_chat(&self, notification: Option<&str>, pending: Option<&str>) -> bool {
+        let Some(pending) = pending.filter(|p| !p.is_empty()) else {
+            return true;
+        };
+        let Some(notification) = notification.filter(|n| !n.is_empty()) else {
+            return false;
+        };
+        let (a, b) = (
+            jid::normalized_user(notification),
+            jid::normalized_user(pending),
+        );
+        if a == b {
+            return true;
+        }
+        let user = |j: &str| jid::Jid::parse(j).is_some_and(|j| j.is_pn_user() || j.is_lid_user());
+        if !user(&a) || !user(&b) {
+            return false;
+        }
+        let mapping = self.inner.decryptor.direct.lid_mapping();
+        let to_lid = |j: &str| -> Option<String> {
+            if jid::Jid::parse(j).is_some_and(|j| j.is_lid_user()) {
+                Some(j.to_owned())
+            } else {
+                mapping.get_lid_for_pn(j).ok().flatten()
+            }
+        };
+        match (to_lid(&a), to_lid(&b)) {
+            (Some(x), Some(y)) => jid::normalized_user(&x) == jid::normalized_user(&y),
+            _ => false,
+        }
+    }
+}

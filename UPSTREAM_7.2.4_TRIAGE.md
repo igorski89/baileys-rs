@@ -2,7 +2,7 @@
 
 Written 2026-12-20 from the diff `v7.2.3..v7.2.4` (release 2026-12-17, merge `e3e20550`), upstream's release notes (`docs/release-notes/v7-2-4.mdx`) and this repo at `0a9910e`. Reviewed with the advisor. 68 commits, about 7.8k lines, half of them tests and docs. Upstream: 7.2.3 auth state works without relinking; sending `buttonsMessage` is rejected.
 
-Status: the user approved rows 1-3, then 7 (2026-12-20). Rows 1-3 are ported on `port-7.2.4`.
+Status: the user approved rows 1-3, then 7 (2026-12-20). Rows 1-3 and 7 are ported on `port-7.2.4`.
 
 | # | Change (PR / commit) | baileys-rs today | Proposal |
 |---|---|---|---|

@@ -42,6 +42,17 @@ try {
   [emit('chats.upsert',[{id:'200@s.whatsapp.net',unreadCount:2}]),emit('messages.upsert',{messages:[msg('M',{messageStubType:2})],type:'notify'}),emit('messages.update',[{key:key('M'),update:{starred:true}}]),emit('messages.reaction',[{key:key('M'),reaction:{key:{remoteJid:'300@s.whatsapp.net',fromMe:false},text:'👍'}}]),emit('message-receipt.update',[{key:key('M'),receipt:{userJid:'reader',readTimestamp:5}}]),emit('messages.upsert',{messages:[msg('M')],type:'notify',requestId:'R1'}),emit('messages.update',[{key:key('M'),update:{status:4}}]),emit('messages.update',[{key:key('M'),update:{status:4}}])],
   [emit('messages.update',[{key:key('P'),update:{message:null,messageStubType:1}}]),emit('messaging-history.set',hist([],[msg('Q')])),emit('messages.upsert',{messages:[msg('P'),msg('Q')],type:'append',requestId:'R2'})],
   [emit('messages.upsert',{messages:[msg('M')],type:'notify'}),emit('messages.update',[{key:key('M'),update:{starred:true}}]),emit('messages.delete',{keys:[key('M')]}),emit('messages.upsert',{messages:[msg('M')],type:'notify',requestId:'R3'})],
+  // 7.2.4 (#3163): a revealed scheduled message keeps its own time and what reached the placeholder
+  ...(()=>{const placeholder=(id='M',extra={})=>msg(id,{message:{conditionalRevealMessage:{revealKeyId:'K',encIv:'AAAA',encPayload:'BBBB'}},messageTimestamp:5,...extra}),revealed=(id='M',extra={})=>msg(id,{messageTimestamp:20,...extra});return [
+   [emit('messages.upsert',{messages:[placeholder()],type:'notify'}),emit('messages.update',[{key:key('M'),update:{status:4,starred:true}}]),emit('messages.upsert',{messages:[revealed()],type:'notify'})],
+   [emit('messages.upsert',{messages:[placeholder()],type:'notify'}),emit('messages.update',[{key:key('M'),update:{status:4,messageTimestamp:7,message:{conversation:'edited'},key:{id:'X'}}}]),emit('messages.upsert',{messages:[revealed()],type:'notify'})],
+   [emit('messages.upsert',{messages:[placeholder()],type:'notify'}),emit('messages.upsert',{messages:[revealed()],type:'notify'})],
+   [emit('messages.upsert',{messages:[placeholder()],type:'notify'}),emit('messages.update',[{key:key('M'),update:{status:4,messageTimestamp:7,key:{id:'X'}}}]),emit('messages.upsert',{messages:[revealed()],type:'notify'})],
+   [emit('messages.upsert',{messages:[placeholder()],type:'notify'}),emit('messages.upsert',{messages:[placeholder('M',{messageTimestamp:9})],type:'notify'})],
+   [emit('messaging-history.set',hist([],[placeholder()])),emit('messages.update',[{key:key('M'),update:{status:3}}]),emit('messages.upsert',{messages:[revealed()],type:'append'})],
+   [emit('messages.upsert',{messages:[placeholder()],type:'notify'}),{op:'flush'},{op:'buffer'},emit('messages.update',[{key:key('M'),update:{status:4}}]),emit('messages.upsert',{messages:[revealed()],type:'notify'})],
+   [emit('messages.update',[{key:key('M'),update:{status:4}}]),emit('messages.upsert',{messages:[placeholder()],type:'notify'}),emit('messages.upsert',{messages:[revealed('M',{status:2})],type:'notify'})],
+  ]})(),
  ];
  let seed=7;const random=n=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed%n};
  const reactions=[{key:{remoteJid:'300@s.whatsapp.net',fromMe:false},text:'👍'},{key:{fromMe:true},text:''},{key:{participantAlt:'301:2@lid'},text:'❤️'},{}];

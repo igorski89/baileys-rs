@@ -31,6 +31,7 @@ pub mod receipts;
 pub mod relay;
 pub mod reporting;
 pub mod retry;
+pub mod scheduled;
 pub mod serialization;
 pub mod signal;
 pub mod socket;

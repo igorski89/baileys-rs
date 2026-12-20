@@ -390,7 +390,9 @@ pub fn effects_received(
     if let Some(protocol) = content.and_then(|m| m.protocol_message.as_deref()) {
         use proto::message::protocol_message::Type;
         match protocol.r#type.and_then(|t| Type::try_from(t).ok()) {
-            Some(Type::Revoke) => {
+            // Upstream 7.2.4 (#3163): an unscheduled message is removed like a
+            // sender revoke (WAWebScheduledMsgUnscheduleHandler).
+            Some(Type::Revoke | Type::MessageUnschedule) => {
                 let original = protocol
                     .key
                     .as_ref()

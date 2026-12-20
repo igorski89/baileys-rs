@@ -249,6 +249,23 @@ impl Socket {
                     action,
                 },
                 Effect::Settings { id, update } => Event::NewsletterSettingsUpdated { id, update },
+                Effect::ScheduledReveal {
+                    chat,
+                    reveal_key_id,
+                    reveal_key,
+                    timestamp,
+                } => {
+                    self.handle_scheduled_reveal(chat, reveal_key_id, reveal_key, timestamp)
+                        .await?;
+                    continue;
+                }
+                Effect::ScheduledPost {
+                    reveal_key_id,
+                    status,
+                } => {
+                    self.handle_scheduled_post(reveal_key_id, status).await?;
+                    continue;
+                }
                 Effect::Timelock(state) => Event::ReachoutTimelockUpdated(state),
                 Effect::MessageCapping(payload) => Event::MessageCappingUpdated(payload),
                 Effect::LidMapping { lid, pn } => Event::LidMappingUpdated { lid: Some(lid), pn },

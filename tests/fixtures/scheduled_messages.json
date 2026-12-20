@@ -1,0 +1,1053 @@
+{
+  "meta": [
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {}
+      },
+      "result": null
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "other"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "R"
+                },
+                "content": {
+                  "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": null
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "1800000000"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "R"
+                },
+                "content": {
+                  "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "scheduledTimestamp": 1800000000,
+        "revealKeyId": "R",
+        "revealKey": {
+          "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+        }
+      }
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "1800000000"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "R"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "scheduledTimestamp": 1800000000,
+        "revealKeyId": "R"
+      }
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "1800000000"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "R"
+                },
+                "content": {
+                  "hex": "07070707070707070707070707070707070707070707070707070707070707"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "scheduledTimestamp": 1800000000,
+        "revealKeyId": "R"
+      }
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "1800000000"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "R"
+                },
+                "content": {
+                  "hex": "070707070707070707070707070707070707070707070707070707070707070707"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "scheduledTimestamp": 1800000000,
+        "revealKeyId": "R"
+      }
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "-5"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "R"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "scheduledTimestamp": 0,
+        "revealKeyId": "R"
+      }
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "abc"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "R"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "scheduledTimestamp": 0,
+        "revealKeyId": "R"
+      }
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "1.5"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "R"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "scheduledTimestamp": 0,
+        "revealKeyId": "R"
+      }
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "R"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "scheduledTimestamp": 0,
+        "revealKeyId": "R"
+      }
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "9007199254740993"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "R"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "scheduledTimestamp": 0,
+        "revealKeyId": "R"
+      }
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "1800000000"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {}
+              }
+            ]
+          }
+        ]
+      },
+      "result": null
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "1800000000"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": ""
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": null
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "1800000000"
+            }
+          }
+        ]
+      },
+      "result": null
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "other"
+            }
+          },
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "7"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "S"
+                },
+                "content": {
+                  "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "scheduledTimestamp": 7,
+        "revealKeyId": "S",
+        "revealKey": {
+          "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+        }
+      }
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "7"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {}
+              }
+            ]
+          },
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "8"
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "T"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": null
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": "7"
+            },
+            "content": [
+              {
+                "tag": "other",
+                "attrs": {
+                  "rkid": "X"
+                }
+              },
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "U"
+                },
+                "content": {
+                  "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "scheduledTimestamp": 7,
+        "revealKeyId": "U",
+        "revealKey": {
+          "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+        }
+      }
+    },
+    {
+      "stanza": {
+        "tag": "message",
+        "attrs": {},
+        "content": [
+          {
+            "tag": "meta",
+            "attrs": {
+              "type": "scheduled_message",
+              "st": " 12 "
+            },
+            "content": [
+              {
+                "tag": "key",
+                "attrs": {
+                  "rkid": "R"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "result": {
+        "scheduledTimestamp": 12,
+        "revealKeyId": "R"
+      }
+    }
+  ],
+  "rk": [
+    {
+      "value": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "result": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      }
+    },
+    {
+      "value": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc=",
+      "result": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      }
+    },
+    {
+      "value": "BwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwc",
+      "result": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      }
+    },
+    {
+      "value": "-vn49_b19PPy8fDv7u3s6-rp6Ofm5eTj4uHg397d3Ns=",
+      "result": {
+        "hex": "faf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdb"
+      }
+    },
+    {
+      "value": "-vn49_b19PPy8fDv7u3s6-rp6Ofm5eTj4uHg397d3Ns",
+      "result": {
+        "hex": "faf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdb"
+      }
+    },
+    {
+      "value": "+vn49/b19PPy8fDv7u3s6+rp6Ofm5eTj4uHg397d3Ns=",
+      "result": {
+        "hex": "faf9f8f7f6f5f4f3f2f1f0efeeedecebeae9e8e7e6e5e4e3e2e1e0dfdedddcdb"
+      }
+    },
+    {
+      "value": "",
+      "result": null
+    },
+    {
+      "value": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ==",
+      "result": null
+    },
+    {
+      "value": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB",
+      "result": null
+    },
+    {
+      "value": "not base64!",
+      "result": null
+    },
+    {
+      "value": null,
+      "result": null
+    },
+    {
+      "value": 5,
+      "result": null
+    }
+  ],
+  "decrypt": [
+    {
+      "label": "inner 0",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "2ffbcb66364431e52ea0868d15ca136876235b2cc7ddb4"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "output": "0a0568656c6c6f"
+    },
+    {
+      "label": "inner 0",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "2ffbcb66364431e52ea0868d15ca136876235b2cc7ddb4"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+      },
+      "output": "0a0568656c6c6f9a02221a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+    },
+    {
+      "label": "inner 0",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "2ffbcb66364431e52ea0868d15ca136876235b2cc7ddb4"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": ""
+      },
+      "output": "0a0568656c6c6f"
+    },
+    {
+      "label": "inner 1",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "17faa9013241c440585a6356e15df506e736eae5be9f9e7a25d48dbbe9ef4ab2bbad772891f1af4ac482417a6aa962eca4089ad5086d21a2b98dea"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "output": "32040a0268699a02221a200a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+    },
+    {
+      "label": "inner 1",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "17faa9013241c440585a6356e15df506e736eae5be9f9e7a25d48dbbe9ef4ab2bbad772891f1af4ac482417a6aa962eca4089ad5086d21a2b98dea"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+      },
+      "output": "32040a0268699a02221a200a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+    },
+    {
+      "label": "inner 1",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "17faa9013241c440585a6356e15df506e736eae5be9f9e7a25d48dbbe9ef4ab2bbad772891f1af4ac482417a6aa962eca4089ad5086d21a2b98dea"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": ""
+      },
+      "output": "32040a0268699a02221a200a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+    },
+    {
+      "label": "inner 2",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "bffc81197a225448704a4956e15df506e736eae5be9f9e7a25d48dbbe9ef4ab2bbad77289121a06ec4a44100eea68e2943be11e693a2367c272325a835278363fce83073a4ad7f1a42edbc8cdf9ccf38f6a1c27e0168f90781aea5cde3103171f9fddedb4311"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "output": "0a056368696c649a02221a200a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+    },
+    {
+      "label": "inner 2",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "bffc81197a225448704a4956e15df506e736eae5be9f9e7a25d48dbbe9ef4ab2bbad77289121a06ec4a44100eea68e2943be11e693a2367c272325a835278363fce83073a4ad7f1a42edbc8cdf9ccf38f6a1c27e0168f90781aea5cde3103171f9fddedb4311"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+      },
+      "output": "0a056368696c649a02221a200a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+    },
+    {
+      "label": "inner 2",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "bffc81197a225448704a4956e15df506e736eae5be9f9e7a25d48dbbe9ef4ab2bbad77289121a06ec4a44100eea68e2943be11e693a2367c272325a835278363fce83073a4ad7f1a42edbc8cdf9ccf38f6a1c27e0168f90781aea5cde3103171f9fddedb4311"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": ""
+      },
+      "output": "0a056368696c649a02221a200a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+    },
+    {
+      "label": "inner 3",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "fffb8d0976225b2112292f387155dd16cd37ebe4bf9e9f7b24d58cbae8ee4bb3baac762990f0ae4bc583400e86c5ec4e2cc563ef4fb2f9ef58def9037bf550c953"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "output": "0a056368696c64"
+    },
+    {
+      "label": "inner 3",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "fffb8d0976225b2112292f387155dd16cd37ebe4bf9e9f7b24d58cbae8ee4bb3baac762990f0ae4bc583400e86c5ec4e2cc563ef4fb2f9ef58def9037bf550c953"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+      },
+      "output": "0a056368696c649a02221a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+    },
+    {
+      "label": "inner 3",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "fffb8d0976225b2112292f387155dd16cd37ebe4bf9e9f7b24d58cbae8ee4bb3baac762990f0ae4bc583400e86c5ec4e2cc563ef4fb2f9ef58def9037bf550c953"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": ""
+      },
+      "output": "0a056368696c64"
+    },
+    {
+      "label": "inner 4",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "bffca11358f25b457045595ff1569cbb0848823fde52e2fca7ef19d037369c"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "output": "1a031a01639a02021002"
+    },
+    {
+      "label": "inner 4",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "bffca11358f25b457045595ff1569cbb0848823fde52e2fca7ef19d037369c"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+      },
+      "output": "1a031a01639a022410021a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+    },
+    {
+      "label": "inner 4",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "bffca11358f25b457045595ff1569cbb0848823fde52e2fca7ef19d037369c"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": ""
+      },
+      "output": "1a031a01639a02021002"
+    },
+    {
+      "label": "inner 5",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "bffc81197a225448704a4956e15df506e736eae5be9f9e7a25d48dbbe9ef4ab2bbad77289121a04011d2507a2fa212a2cfd95c10ca8927a6"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "output": "9a02221a200a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0ada0500"
+    },
+    {
+      "label": "inner 5",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "bffc81197a225448704a4956e15df506e736eae5be9f9e7a25d48dbbe9ef4ab2bbad77289121a04011d2507a2fa212a2cfd95c10ca8927a6"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+      },
+      "output": "9a02221a200a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0ada0500"
+    },
+    {
+      "label": "inner 5",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "bffc81197a225448704a4956e15df506e736eae5be9f9e7a25d48dbbe9ef4ab2bbad77289121a04011d2507a2fa212a2cfd95c10ca8927a6"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": ""
+      },
+      "output": "9a02221a200a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0ada0500"
+    },
+    {
+      "label": "inner 6",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "2fface662e49c440785041b265f52d92bdca96714b99842b877935"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "output": "0a046d6574619a02021002"
+    },
+    {
+      "label": "inner 6",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "2fface662e49c440785041b265f52d92bdca96714b99842b877935"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": "0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+      },
+      "output": "0a046d6574619a022410021a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b"
+    },
+    {
+      "label": "inner 6",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "2fface662e49c440785041b265f52d92bdca96714b99842b877935"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": {
+        "hex": ""
+      },
+      "output": "0a046d6574619a02021002"
+    },
+    {
+      "label": "no iv",
+      "message": {
+        "encIv": null,
+        "encPayload": {
+          "hex": "2fffdb2f45d6f08f8c6e133c412e7161f646ff"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "error": "conditional reveal message is missing encIv or encPayload"
+    },
+    {
+      "label": "no payload",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": null
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "error": "conditional reveal message is missing encIv or encPayload"
+    },
+    {
+      "label": "empty payload",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": ""
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "error": "Invalid authentication tag length: 0"
+    },
+    {
+      "label": "short key",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "2fffdb2f45d6f08f8c6e133c412e7161f646ff"
+        }
+      },
+      "revealKey": {
+        "hex": "07070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "error": "invalid reveal key length 31"
+    },
+    {
+      "label": "long iv",
+      "message": {
+        "encIv": {
+          "hex": "03030303030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "2fffdb2f45d6f08f8c6e133c412e7161f646ff"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "error": "invalid conditional reveal IV length 16"
+    },
+    {
+      "label": "wrong key",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "2fffdb2f45d6f08f8c6e133c412e7161f646ff"
+        }
+      },
+      "revealKey": {
+        "hex": "0808080808080808080808080808080808080808080808080808080808080808"
+      },
+      "outerMessageSecret": null,
+      "error": "Unsupported state or unable to authenticate data"
+    },
+    {
+      "label": "tampered",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "2effdb2f45d6f08f8c6e133c412e7161f646ff"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "error": "Unsupported state or unable to authenticate data"
+    },
+    {
+      "label": "not a message",
+      "message": {
+        "encIv": {
+          "hex": "030303030303030303030303"
+        },
+        "encPayload": {
+          "hex": "da015c58d393a20e685575ee0542b73ee03ebd"
+        }
+      },
+      "revealKey": {
+        "hex": "0707070707070707070707070707070707070707070707070707070707070707"
+      },
+      "outerMessageSecret": null,
+      "error": "index out of range: 3 + 10 > 3"
+    }
+  ],
+  "keys": {
+    "pending": "pending:R",
+    "orphan": "orphan:R",
+    "cancelled": "cancelled:R",
+    "retention": 2592000
+  }
+}

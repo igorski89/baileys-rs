@@ -3045,6 +3045,930 @@
         },
         {
           "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conditionalRevealMessage": {
+                    "revealKeyId": "K",
+                    "encIv": "AAAA",
+                    "encPayload": "BBBB"
+                  }
+                },
+                "messageTimestamp": 5
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "status": 4,
+                "starred": true
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 20
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 20,
+                    "status": 4,
+                    "starred": true
+                  }
+                ],
+                "type": "notify"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conditionalRevealMessage": {
+                    "revealKeyId": "K",
+                    "encIv": "AAAA",
+                    "encPayload": "BBBB"
+                  }
+                },
+                "messageTimestamp": 5
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "status": 4,
+                "messageTimestamp": 7,
+                "message": {
+                  "conversation": "edited"
+                },
+                "key": {
+                  "id": "X"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 20
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 7
+                  }
+                ],
+                "type": "notify"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conditionalRevealMessage": {
+                    "revealKeyId": "K",
+                    "encIv": "AAAA",
+                    "encPayload": "BBBB"
+                  }
+                },
+                "messageTimestamp": 5
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 20
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 20
+                  }
+                ],
+                "type": "notify"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conditionalRevealMessage": {
+                    "revealKeyId": "K",
+                    "encIv": "AAAA",
+                    "encPayload": "BBBB"
+                  }
+                },
+                "messageTimestamp": 5
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "status": 4,
+                "messageTimestamp": 7,
+                "key": {
+                  "id": "X"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 20
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 20,
+                    "status": 4
+                  }
+                ],
+                "type": "notify"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conditionalRevealMessage": {
+                    "revealKeyId": "K",
+                    "encIv": "AAAA",
+                    "encPayload": "BBBB"
+                  }
+                },
+                "messageTimestamp": 5
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conditionalRevealMessage": {
+                    "revealKeyId": "K",
+                    "encIv": "AAAA",
+                    "encPayload": "BBBB"
+                  }
+                },
+                "messageTimestamp": 9
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conditionalRevealMessage": {
+                        "revealKeyId": "K",
+                        "encIv": "AAAA",
+                        "encPayload": "BBBB"
+                      }
+                    },
+                    "messageTimestamp": 5
+                  }
+                ],
+                "type": "notify"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [],
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conditionalRevealMessage": {
+                    "revealKeyId": "K",
+                    "encIv": "AAAA",
+                    "encPayload": "BBBB"
+                  }
+                },
+                "messageTimestamp": 5
+              }
+            ],
+            "contacts": []
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "status": 3
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 20
+              }
+            ],
+            "type": "append"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messaging-history.set": {
+                "chats": [],
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 20,
+                    "status": 3
+                  }
+                ],
+                "contacts": [],
+                "isLatest": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conditionalRevealMessage": {
+                    "revealKeyId": "K",
+                    "encIv": "AAAA",
+                    "encPayload": "BBBB"
+                  }
+                },
+                "messageTimestamp": 5
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "flush"
+        },
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 20
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conditionalRevealMessage": {
+                        "revealKeyId": "K",
+                        "encIv": "AAAA",
+                        "encPayload": "BBBB"
+                      }
+                    },
+                    "messageTimestamp": 5
+                  }
+                ],
+                "type": "notify"
+              }
+            }
+          ]
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 20,
+                    "status": 4
+                  }
+                ],
+                "type": "notify"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "status": 4
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conditionalRevealMessage": {
+                    "revealKeyId": "K",
+                    "encIv": "AAAA",
+                    "encPayload": "BBBB"
+                  }
+                },
+                "messageTimestamp": 5
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 20,
+                "status": 2
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 20,
+                    "status": 4
+                  }
+                ],
+                "type": "notify"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
           "event": "chats.upsert",
           "data": [
             {

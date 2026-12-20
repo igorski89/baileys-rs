@@ -441,6 +441,20 @@ pub enum Effect {
     LidMapping { lid: String, pn: String },
     /// One storeLIDPNMappings call, made even without mappings.
     StoreMappings(Vec<(String, String)>),
+    /// The reveal key for someone else's scheduled message (upstream 7.2.4,
+    /// WAWebScheduledMsgRevealNotificationHandler). `timestamp` is `Number(st) || 0`.
+    ScheduledReveal {
+        chat: Option<String>,
+        reveal_key_id: String,
+        reveal_key: crate::scheduled::RevealKey,
+        timestamp: f64,
+    },
+    /// A message you scheduled from your phone was posted, or failed (upstream
+    /// 7.2.4, WAWebScheduledMsgPostNotificationHandler).
+    ScheduledPost {
+        reveal_key_id: String,
+        status: String,
+    },
 }
 
 /// Effects of a `newsletter` notification, one child at a time.
@@ -614,6 +628,51 @@ pub fn mex_notification(node: &BinaryNode, now_ms: f64) -> Result<Vec<Effect>, E
             };
             tracing::info!(%payload, "received message capping update");
             vec![Effect::MessageCapping(payload.clone())]
+        }
+        "NotificationScheduledMessageReveal" => {
+            let payload = get(data, "xwa2_notify_scheduled_message_reveal");
+            let field = |name: &str| payload.and_then(|p| get(p, name));
+            let reveal_key_id = field("rkid")
+                .and_then(Value::as_str)
+                .filter(|id| !id.is_empty());
+            let reveal_key = field("rk")
+                .and_then(Value::as_str)
+                .and_then(crate::scheduled::decode_reveal_key);
+            let (Some(reveal_key_id), Some(reveal_key)) = (reveal_key_id, reveal_key) else {
+                tracing::warn!("scheduled message reveal notification missing rkid or a valid rk");
+                return Ok(vec![]);
+            };
+            // Number(payload?.st) || 0
+            let timestamp = match field("st") {
+                Some(Value::Number(n)) => n.as_f64().unwrap_or(0.0),
+                Some(Value::String(s)) => crate::privacy::number(s),
+                Some(Value::Bool(b)) => f64::from(u8::from(*b)),
+                Some(Value::Null) => 0.0,
+                _ => f64::NAN,
+            };
+            vec![Effect::ScheduledReveal {
+                chat: field("chat_jid").and_then(Value::as_str).map(str::to_owned),
+                reveal_key_id: reveal_key_id.to_owned(),
+                reveal_key: crate::scheduled::RevealKey(reveal_key),
+                timestamp: if timestamp.is_nan() { 0.0 } else { timestamp },
+            }]
+        }
+        "NotificationScheduledMessagePost" => {
+            let payload = get(data, "xwa2_notify_scheduled_message_post");
+            let field = |name: &str| {
+                payload
+                    .and_then(|p| get(p, name))
+                    .and_then(Value::as_str)
+                    .filter(|value| !value.is_empty())
+            };
+            let (Some(reveal_key_id), Some(status)) = (field("rkid"), field("status")) else {
+                tracing::warn!("scheduled message post notification missing rkid or status");
+                return Ok(vec![]);
+            };
+            vec![Effect::ScheduledPost {
+                reveal_key_id: reveal_key_id.to_owned(),
+                status: status.to_owned(),
+            }]
         }
         "NotificationNewsletterUpdate"
         | "NotificationLinkedProfilesUpdates"
