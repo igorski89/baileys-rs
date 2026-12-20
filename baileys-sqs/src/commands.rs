@@ -9,9 +9,11 @@ use crate::{
 };
 use baileys_rs::{
     messages::generation::{Content, Modifiers, PollVote, content_from_json},
+    messages::{EnvelopeMetadata, KeyMetadata, own},
     proto,
     proto_json::JsonField,
-    socket::{SendOptions, presence::Presence},
+    scheduled,
+    socket::{Event, SendOptions, presence::Presence},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Map, Value, json};
@@ -65,9 +67,14 @@ pub struct Outcome {
 /// The current socket; replaced on every reconnect.
 pub type SharedSocket = Arc<RwLock<Option<Arc<dyn WhatsApp>>>>;
 
+/// Events a command publishes as if the socket had emitted them; set by the
+/// event loop for each connection.
+pub type Injector = Arc<std::sync::Mutex<Option<tokio::sync::mpsc::UnboundedSender<Event>>>>;
+
 #[derive(Clone)]
 pub struct Commands {
     pub socket: SharedSocket,
+    pub inject: Injector,
     pub ephemeral: EphemeralCache,
     pub polls: PollCache,
     pub output: Output,
@@ -238,6 +245,9 @@ impl Commands {
     /// Run one command. Returns `None` when no socket exists yet, as the
     /// TypeScript handler returns undefined.
     pub async fn handle(&self, cmd: &Value) -> Result<Option<Outcome>> {
+        if cmd.get("type").and_then(Value::as_str) == Some("decrypt_scheduled") {
+            return self.decrypt_scheduled(cmd).await.map(Some);
+        }
         let Some(whatsapp) = self.socket.read().await.clone() else {
             tracing::error!("Socket not initialized");
             return Ok(None);
@@ -641,6 +651,80 @@ impl Commands {
                     .unwrap_or_else(|| "undefined".into())
             ))),
         }
+    }
+
+    /// Not upstream: reveal a scheduled message's placeholder, as received in
+    /// `messages.upsert`, with the key from a `scheduled-message.key` event,
+    /// and publish the result as the socket's own reveal would be published
+    /// (`messages.upsert`, `notify`). Needs a `correlation_id`, as the reply is
+    /// the `command_ack`, and a connection, as it goes out through the event
+    /// loop. Errors never include the command, which holds the key.
+    async fn decrypt_scheduled(&self, cmd: &Value) -> Result<Outcome> {
+        if !js::truthy(js::get(cmd, "correlation_id")) {
+            return Err(fail("decrypt_scheduled requires a correlation_id"));
+        }
+        if self.socket.read().await.is_none() {
+            return Err(fail("Socket not initialized"));
+        }
+        let jid = to_jid(cmd)?;
+        let Some(entry @ Value::Object(fields)) = cmd.get("message") else {
+            return Err(fail(
+                "decrypt_scheduled requires the placeholder as received in messages.upsert as \"message\"",
+            ));
+        };
+        // Runtime fields (`broadcast`, `_media`, ...) are not protobuf fields.
+        let protocol: Map<String, Value> = fields
+            .iter()
+            .filter(|(name, value)| {
+                proto::WebMessageInfo::from_value(&json!({ name.as_str(): value })).is_ok()
+            })
+            .map(|(name, value)| (name.clone(), value.clone()))
+            .collect();
+        let placeholder = proto::WebMessageInfo::from_value(&Value::Object(protocol))
+            .map_err(|_| fail("decrypt_scheduled: \"message\" is not a message"))?;
+        let reveal_key = cmd
+            .get("reveal_key")
+            .and_then(Value::as_str)
+            .and_then(|key| STANDARD.decode(key).ok())
+            .ok_or_else(|| fail("decrypt_scheduled requires \"reveal_key\" in base64"))?;
+        let timestamp = cmd.get("timestamp").and_then(Value::as_u64).unwrap_or(0);
+        let revealed = scheduled::reveal(&placeholder, &reveal_key, timestamp)
+            .map_err(|error| fail(format!("decrypt_scheduled: {error}")))?;
+        let message_id = message_id(&Some(revealed.message.clone()));
+        let event = Event::MessagesUpserted(own::Upsert {
+            messages: vec![revealed.message],
+            kind: own::UpsertKind::Notify,
+            request_id: None,
+            metadata: vec![EnvelopeMetadata {
+                key_metadata: KeyMetadata::from_key(&entry["key"]).unwrap_or_default(),
+                category: None,
+                retry_count: None,
+                author: String::new(),
+                sender: String::new(),
+                protobuf: false,
+                plain_context_info: revealed.plain_context_info,
+            }],
+            metadata_indices: vec![],
+            runtime_fields: vec![],
+        });
+        let sent = self
+            .inject
+            .lock()
+            .expect("event injector")
+            .as_ref()
+            .is_some_and(|inject| inject.send(event).is_ok());
+        if !sent {
+            return Err(fail("WhatsApp connection is not open"));
+        }
+        metrics::gauge!("baileys_event_queue_depth").increment(1.0);
+        tracing::debug!(jid, message_id, "revealed a scheduled message on request");
+        let mut extra = Map::new();
+        extra.insert("revealed".into(), json!(true));
+        Ok(Outcome {
+            to: Some(jid),
+            message_id,
+            extra,
+        })
     }
 
     async fn user(&self) -> Option<User> {

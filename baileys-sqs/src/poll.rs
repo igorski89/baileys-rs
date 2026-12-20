@@ -29,15 +29,20 @@ pub async fn poll_loop(client: Client, queue_url: String, commands: Commands) {
         };
         for message in messages {
             let body = message.body().unwrap_or_default();
+            // A decrypt_scheduled command carries a reveal key: never logged.
+            let mut logged_body = body;
             let result = match serde_json::from_str::<Value>(body) {
                 Ok(cmd) => {
                     tracing::debug!(cmd_type = ?cmd.get("type"), "Received command");
+                    if cmd.get("type").and_then(Value::as_str) == Some("decrypt_scheduled") {
+                        logged_body = "<redacted>";
+                    }
                     commands.dispatch(&cmd).await.map_err(|e| e.0)
                 }
                 Err(err) => Err(err.to_string()),
             };
             if let Err(err) = result {
-                tracing::error!(err, msg_body = body, "Command error");
+                tracing::error!(err, msg_body = logged_body, "Command error");
             }
             let deleted = client
                 .delete_message()

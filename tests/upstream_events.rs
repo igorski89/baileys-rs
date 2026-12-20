@@ -41,6 +41,13 @@ fn expected(event: &Event) -> &'static [&'static str] {
         Event::GroupsUpdated(_) => &["groups.update"],
         Event::GroupsUpserted(_) => &["groups.upsert"],
         Event::BlocklistSet(_) => &["blocklist.set"],
+        // Not upstream events.
+        Event::ScheduledMessage(baileys_rs::scheduled::Notice::Key { .. }) => {
+            &["scheduled-message.key"]
+        }
+        Event::ScheduledMessage(baileys_rs::scheduled::Notice::Posted { .. }) => {
+            &["scheduled-message.post"]
+        }
         Event::BlocklistUpdated { .. } => &["blocklist.update"],
         Event::NewsletterReaction { .. } => &["newsletter.reaction"],
         Event::NewsletterView { .. } => &["newsletter.view"],
@@ -199,6 +206,17 @@ fn events() -> Vec<Event> {
             locked: true,
         }),
         Event::BlocklistSet(vec!["200@s.whatsapp.net".into()]),
+        Event::ScheduledMessage(baileys_rs::scheduled::Notice::Key {
+            chat: None,
+            reveal_key_id: "R".into(),
+            reveal_key: baileys_rs::scheduled::RevealKey([1; 32]),
+            timestamp: 0,
+            own: true,
+        }),
+        Event::ScheduledMessage(baileys_rs::scheduled::Notice::Posted {
+            reveal_key_id: "R".into(),
+            status: "SUCCESS".into(),
+        }),
         Event::BlocklistUpdated {
             blocklist: vec![Some("200@s.whatsapp.net".into())],
             add: false,

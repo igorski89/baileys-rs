@@ -115,6 +115,18 @@ impl Socket {
         let Some(key) = envelope.message.key.clone() else {
             return;
         };
+        if let Some(meta) = &meta
+            && let Some(reveal_key) = meta.reveal_key
+        {
+            // Not upstream: a caller that outlives this socket's cache can reveal it.
+            self.notify_scheduled(scheduled::Notice::Key {
+                chat: key.remote_jid.clone().filter(|j| !j.is_empty()),
+                reveal_key_id: reveal_key_id.to_string(),
+                reveal_key: RevealKey(reveal_key),
+                timestamp: meta.scheduled_timestamp,
+                own: true,
+            });
+        }
         let pending = Pending {
             key,
             key_metadata: envelope.key_metadata.clone(),
@@ -150,13 +162,25 @@ impl Socket {
         let pending = {
             let _claim = self.inner.scheduled_lock.lock().await;
             let Some(Entry::Pending(pending)) = cache.get(&pending_key).await else {
-                // The key can come before the message.
+                // The key can come before the message, or after a restart lost it.
+                tracing::debug!(
+                    reveal_key_id,
+                    "keeping a reveal key with no scheduled message"
+                );
                 cache
                     .set(
                         &scheduled::orphan_key(&reveal_key_id),
                         Entry::Orphan(reveal_key.0.to_vec()),
                     )
                     .await;
+                // Not upstream: a caller holding the placeholder can reveal it.
+                self.notify_scheduled(scheduled::Notice::Key {
+                    chat: chat.filter(|j| !j.is_empty()),
+                    reveal_key_id,
+                    reveal_key,
+                    timestamp: timestamp.max(0.0) as u64,
+                    own: false,
+                });
                 return Ok(());
             };
             // Your own scheduled messages are shown by the post notification.
@@ -215,6 +239,11 @@ impl Socket {
         };
         let Some(pending) = pending else {
             tracing::debug!(reveal_key_id, "no scheduled message for post notification");
+            // Not upstream: a caller holding your placeholder and its key can show it.
+            self.notify_scheduled(scheduled::Notice::Posted {
+                reveal_key_id,
+                status,
+            });
             return Ok(());
         };
         if self.ignored_scheduled(&pending) {
@@ -249,30 +278,39 @@ impl Socket {
         timestamp: u64,
     ) -> Result<(), Error> {
         let cache = &self.inner.scheduled_cache;
-        let (message, filled) = match scheduled::decrypt_filled(
-            Some(&pending.enc_iv),
-            Some(&pending.enc_payload),
-            reveal_key,
-            pending.outer_message_secret.as_deref(),
-        ) {
-            Ok(decrypted) => decrypted,
+        let placeholder = proto::WebMessageInfo {
+            key: Some(pending.key.clone()),
+            message: Some(proto::Message {
+                conditional_reveal_message: Some(Box::new(
+                    proto::message::ConditionalRevealMessage {
+                        enc_iv: Some(pending.enc_iv.clone()),
+                        enc_payload: Some(pending.enc_payload.clone()),
+                        ..Default::default()
+                    },
+                )),
+                message_context_info: pending.outer_message_secret.clone().map(|secret| {
+                    proto::MessageContextInfo {
+                        message_secret: Some(secret),
+                        ..Default::default()
+                    }
+                }),
+                ..Default::default()
+            }),
+            push_name: pending.push_name.clone(),
+            verified_biz_name: pending.verified_biz_name.clone(),
+            ..Default::default()
+        };
+        let scheduled::Revealed {
+            message: mut revealed,
+            plain_context_info: filled,
+        } = match scheduled::reveal(&placeholder, reveal_key, timestamp) {
+            Ok(revealed) => revealed,
             Err(error) => {
                 // WhatsApp Web drops a record it can't decrypt.
                 tracing::warn!(?error, key = ?pending.key, "failed to decrypt scheduled message");
                 cache.del(&scheduled::pending_key(reveal_key_id)).await;
                 return Ok(());
             }
-        };
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs());
-        let mut revealed = proto::WebMessageInfo {
-            key: Some(pending.key.clone()),
-            message: Some(message),
-            message_timestamp: Some(if timestamp > 0 { timestamp } else { now }),
-            push_name: pending.push_name.clone().filter(|s| !s.is_empty()),
-            verified_biz_name: pending.verified_biz_name.clone().filter(|s| !s.is_empty()),
-            ..Default::default()
         };
         // The placeholder already went through processing (unread count, chat,
         // contact), so the revealed copy replaces its content and moves the chat to
@@ -347,6 +385,12 @@ impl Socket {
         }
         cache.del(&scheduled::pending_key(reveal_key_id)).await;
         Ok(())
+    }
+
+    fn notify_scheduled(&self, notice: scheduled::Notice) {
+        if let Err(error) = self.inner.events.send(Event::ScheduledMessage(notice)) {
+            tracing::warn!(?error, "failed to emit a scheduled message notice");
+        }
     }
 
     /// The reveal and post notifications come from the server, so the chat is checked here.

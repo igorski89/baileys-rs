@@ -42,6 +42,7 @@ pub async fn run(settings: config::Settings) -> Result<(), Box<dyn std::error::E
     let store = app::open_session(&settings.session_db)?;
     let commands = commands::Commands {
         socket: Arc::default(),
+        inject: Arc::default(),
         ephemeral: ephemeral::EphemeralCache::open(&settings.session_db)?,
         polls: polls::PollCache::open(&settings.session_db)?,
         output: output::Output::new(sqs.clone(), output_queue),

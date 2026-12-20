@@ -7,7 +7,7 @@ use baileys_rs::{
     auth::*,
     binary::{BinaryNode, NodeContent},
     crypto::{self, KeyPair},
-    proto,
+    proto, scheduled,
     signal::{direct, mapping::Mapping},
     socket::{Config, Event, Socket},
 };
@@ -105,6 +105,12 @@ fn reveal(chat: &str, key: &[u8], rkid: &str, st: Option<&str>) -> BinaryNode {
         serde_json::json!({ "xwa2_notify_scheduled_message_reveal": payload }),
     )
 }
+fn post(rkid: &str, status: &str) -> BinaryNode {
+    mex(
+        "NotificationScheduledMessagePost",
+        serde_json::json!({"xwa2_notify_scheduled_message_post": {"rkid": rkid, "status": status}}),
+    )
+}
 
 struct Harness {
     socket: Socket,
@@ -117,6 +123,7 @@ struct Harness {
     revoked: Vec<proto::MessageKey>,
     /// The events as upstream's JSON, as the connector publishes them.
     json: Vec<(&'static str, serde_json::Value)>,
+    notices: Vec<scheduled::Notice>,
 }
 impl Harness {
     async fn new() -> Self {
@@ -161,6 +168,7 @@ impl Harness {
             statuses: vec![],
             revoked: vec![],
             json: vec![],
+            notices: vec![],
         }
     }
     fn collect(&mut self) {
@@ -168,6 +176,7 @@ impl Harness {
             self.json.extend(event.upstream().unwrap());
             match event {
                 Event::MessagesUpserted(upsert) => self.upserts.extend(upsert.messages),
+                Event::ScheduledMessage(notice) => self.notices.push(notice),
                 Event::MessagesUpdated(updates) => self
                     .statuses
                     .extend(updates.into_iter().map(|u| (u.key, u.status))),
@@ -395,16 +404,22 @@ async fn your_own_scheduled_message_is_shown_once_posted_and_a_failed_one_is_mar
         let own = make_scheduled("from my phone", "rkid-5", 5);
         t.receive(own_stanza("sched-5", "rkid-5", &own)).await;
         assert_eq!(t.upserts.len(), 1);
+        // Not upstream: the key goes out at once, for a caller that outlives this socket.
+        assert_eq!(
+            t.notices,
+            vec![scheduled::Notice::Key {
+                chat: Some(SENDER.into()),
+                reveal_key_id: "rkid-5".into(),
+                reveal_key: scheduled::RevealKey(own.reveal_key),
+                timestamp: SCHEDULED_AT,
+                own: true,
+            }]
+        );
         assert_eq!(t.upserts[0].key.as_ref().unwrap().from_me, Some(true));
         // The reveal notification is for recipients; your own message waits for the post.
-        t.notify(reveal(SENDER, &own.reveal_key, "rkid-5", None)).await;
+        t.notify(reveal(SENDER, &own.reveal_key, "rkid-5", None))
+            .await;
         assert_eq!(t.upserts.len(), 1);
-        let post = |rkid: &str, status: &str| {
-            mex(
-                "NotificationScheduledMessagePost",
-                serde_json::json!({"xwa2_notify_scheduled_message_post": {"rkid": rkid, "status": status}}),
-            )
-        };
         t.notify(post("rkid-5", "SUCCESS")).await;
         assert_eq!(t.upserts.len(), 2);
         let key = t.upserts[1].key.as_ref().unwrap();
@@ -419,7 +434,8 @@ async fn your_own_scheduled_message_is_shown_once_posted_and_a_failed_one_is_mar
         t.notify(post("rkid-6", "FAILED")).await;
         assert_eq!(t.upserts.len(), 3);
         assert!(t.statuses.iter().any(|(key, status)| {
-            key.id.as_deref() == Some("sched-6") && *status == proto::web_message_info::Status::Error
+            key.id.as_deref() == Some("sched-6")
+                && *status == proto::web_message_info::Status::Error
         }));
         t.end().await;
     })
@@ -468,6 +484,84 @@ async fn an_unscheduled_message_is_removed_and_never_revealed() {
         t.notify(reveal(SENDER, &s.reveal_key, "rkid-7", None))
             .await;
         assert!(t.upserts.iter().all(|m| text(m) != Some("cancelled")));
+        t.end().await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn after_a_restart_the_key_is_emitted_and_reveals_the_kept_placeholder() {
+    timeout(Duration::from_secs(10), async {
+        let st = SCHEDULED_AT.to_string();
+        let s = make_scheduled("kept by the caller", "rkid-8", 8);
+        // Without a restart the socket reveals it and emits no notice.
+        let mut t = Harness::new().await;
+        t.receive(stanza("sched-8", SENDER, &s.outer)).await;
+        t.notify(reveal(SENDER, &s.reveal_key, "rkid-8", Some(&st)))
+            .await;
+        assert_eq!(t.upserts.len(), 2);
+        assert!(t.notices.is_empty());
+        let placeholder = t.upserts[0].clone();
+        let by_socket = t.upserts[1].clone();
+        t.end().await;
+        // A caller revealing the placeholder it kept gets the socket's message.
+        let revealed = scheduled::reveal(&placeholder, &s.reveal_key, SCHEDULED_AT).unwrap();
+        assert_eq!(revealed.message, by_socket);
+        assert!(revealed.plain_context_info);
+        assert_eq!(
+            scheduled::reveal(&by_socket, &s.reveal_key, SCHEDULED_AT),
+            Err(scheduled::RevealError::NotScheduled)
+        );
+
+        // After a restart the socket has nothing waiting: the key and the post go to the caller.
+        let mut t = Harness::new().await;
+        t.notify(reveal(SENDER, &s.reveal_key, "rkid-8", Some(&st)))
+            .await;
+        t.notify(post("rkid-9", "SUCCESS")).await;
+        assert!(t.upserts.is_empty());
+        assert_eq!(
+            t.notices,
+            vec![
+                scheduled::Notice::Key {
+                    chat: Some(SENDER.into()),
+                    reveal_key_id: "rkid-8".into(),
+                    reveal_key: scheduled::RevealKey(s.reveal_key),
+                    timestamp: SCHEDULED_AT,
+                    own: false,
+                },
+                scheduled::Notice::Posted {
+                    reveal_key_id: "rkid-9".into(),
+                    status: "SUCCESS".into(),
+                },
+            ]
+        );
+        let key = t
+            .json
+            .iter()
+            .find(|(name, _)| *name == "scheduled-message.key")
+            .unwrap();
+        assert_eq!(
+            key.1,
+            json!({
+                "revealKeyId": "rkid-8",
+                "revealKey": BASE64.encode(s.reveal_key),
+                "timestamp": SCHEDULED_AT,
+                "own": false,
+                "chat": SENDER,
+            })
+        );
+        let posted = t
+            .json
+            .iter()
+            .find(|(name, _)| *name == "scheduled-message.post")
+            .unwrap();
+        assert_eq!(
+            posted.1,
+            json!({"revealKeyId": "rkid-9", "status": "SUCCESS"})
+        );
+        // The key is never printed.
+        assert!(format!("{:?}", t.notices).contains("RevealKey(<redacted>)"));
         t.end().await;
     })
     .await

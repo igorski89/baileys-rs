@@ -159,6 +159,103 @@ pub fn decrypt_filled(
     Ok((inner, false))
 }
 
+/// Why [`reveal`] failed.
+#[derive(Debug, thiserror::Error, PartialEq, Eq)]
+pub enum RevealError {
+    #[error("message is not a scheduled message placeholder")]
+    NotScheduled,
+    #[error(transparent)]
+    Decrypt(#[from] Error),
+}
+
+/// A revealed scheduled message.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Revealed {
+    /// The placeholder's key, push name and verified name, the decrypted
+    /// message and the scheduled time.
+    pub message: proto::WebMessageInfo,
+    /// The placeholder's `messageSecret` filled a missing one (upstream then
+    /// writes `messageContextInfo` as a plain object; see
+    /// `messages::EnvelopeMetadata::plain_context_info`).
+    pub plain_context_info: bool,
+}
+
+/// Reveals a scheduled message from its placeholder (the
+/// `conditionalRevealMessage` as received) and its reveal key, as upstream's
+/// `revealScheduledMessage` builds it: the placeholder's key, push name and
+/// verified business name, the decrypted message, and `timestamp` (unix
+/// seconds; the current time when 0). The key is not cleaned again.
+pub fn reveal(
+    placeholder: &proto::WebMessageInfo,
+    reveal_key: &[u8],
+    timestamp: u64,
+) -> Result<Revealed, RevealError> {
+    let content = placeholder
+        .message
+        .as_ref()
+        .ok_or(RevealError::NotScheduled)?;
+    let conditional = content
+        .conditional_reveal_message
+        .as_ref()
+        .ok_or(RevealError::NotScheduled)?;
+    let outer_secret = content
+        .message_context_info
+        .as_ref()
+        .and_then(|c| c.message_secret.as_deref())
+        .filter(|s| !s.is_empty());
+    let (message, plain_context_info) = decrypt_filled(
+        conditional.enc_iv.as_deref(),
+        conditional.enc_payload.as_deref(),
+        reveal_key,
+        outer_secret,
+    )?;
+    let timestamp = if timestamp > 0 {
+        timestamp
+    } else {
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs())
+    };
+    Ok(Revealed {
+        message: proto::WebMessageInfo {
+            key: placeholder.key.clone(),
+            message: Some(message),
+            message_timestamp: Some(timestamp),
+            push_name: placeholder.push_name.clone().filter(|s| !s.is_empty()),
+            verified_biz_name: placeholder
+                .verified_biz_name
+                .clone()
+                .filter(|s| !s.is_empty()),
+            ..Default::default()
+        },
+        plain_context_info,
+    })
+}
+
+/// What a caller needs to reveal a scheduled message itself when this
+/// socket can't (it restarted while the message was waiting). Not upstream:
+/// see `Event::ScheduledMessage`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Notice {
+    /// A reveal key: a contact's at the scheduled time when no waiting
+    /// message was found, or your own (`own`) when you schedule from your
+    /// phone, before its time. `timestamp` is the scheduled time (unix
+    /// seconds; 0 when unknown).
+    Key {
+        chat: Option<String>,
+        reveal_key_id: String,
+        reveal_key: RevealKey,
+        timestamp: u64,
+        own: bool,
+    },
+    /// Your own scheduled message was posted (`SUCCESS`) or failed, and no
+    /// waiting message was found.
+    Posted {
+        reveal_key_id: String,
+        status: String,
+    },
+}
+
 /// A scheduled message whose reveal key hasn't arrived, as upstream's `PendingScheduledMessage`.
 #[derive(Clone, PartialEq)]
 pub struct Pending {

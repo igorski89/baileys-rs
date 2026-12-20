@@ -447,6 +447,11 @@ pub enum Event {
     /// The full blocklist, from `fetch_blocklist` (also run on connection
     /// open), as upstream 7.2.4's `blocklist.set`.
     BlocklistSet(Vec<String>),
+    /// Not upstream: a scheduled message's reveal key, or your own scheduled
+    /// message's post status, that this socket could not use itself (it
+    /// restarted while the message was waiting). A caller that kept the
+    /// placeholder reveals it with [`crate::scheduled::reveal`].
+    ScheduledMessage(crate::scheduled::Notice),
     /// One account-sync blocklist change: added (blocked) or removed entries.
     BlocklistUpdated {
         blocklist: Vec<Option<String>>,
@@ -605,6 +610,9 @@ impl std::fmt::Debug for Event {
                 .debug_tuple("GroupsUpserted")
                 .field(&groups.len())
                 .finish(),
+            Self::ScheduledMessage(notice) => {
+                f.debug_tuple("ScheduledMessage").field(notice).finish()
+            }
             Self::BlocklistSet(blocklist) => f
                 .debug_tuple("BlocklistSet")
                 .field(&blocklist.len())

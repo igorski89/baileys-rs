@@ -250,6 +250,7 @@ pub fn commands(
         socket: Arc::new(tokio::sync::RwLock::new(
             fake.map(|f| f as Arc<dyn WhatsApp>),
         )),
+        inject: Default::default(),
         ephemeral: EphemeralCache::open(&SessionDb::File(dir.path().join("auth.sqlite3"))).unwrap(),
         polls: PollCache::open(&SessionDb::File(dir.path().join("auth.sqlite3"))).unwrap(),
         output: Output::new(queues.sqs.clone(), queues.url(output)),

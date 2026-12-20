@@ -996,3 +996,191 @@ fn embedded_messages_are_removed_as_bytes() {
         "REQUEST"
     );
 }
+
+/// Rust-only: when the connector restarted while a scheduled message waited,
+/// the key goes out (`scheduled-message.key`, its key kept), and
+/// `decrypt_scheduled` reveals the placeholder the consumer kept, published
+/// as the socket's own reveal.
+#[tokio::test]
+async fn a_kept_scheduled_placeholder_is_revealed_on_request() {
+    use baileys_rs::{
+        crypto,
+        messages::{self, own::UpsertKind},
+        scheduled,
+        socket::ConnectionState,
+    };
+    use base64::{Engine as _, engine::general_purpose::STANDARD};
+    use prost::Message as _;
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let commands = commands(&queues, "output", Some(fake.clone()), &dir);
+    let mut settings = Settings::from_env().unwrap();
+    settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+    let app = WhatsAppLoop {
+        settings,
+        store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+        version: [2, 3000, 1],
+        commands: commands.clone(),
+        storage: None,
+        missing: Default::default(),
+        shutdown: tokio::sync::watch::channel(false).1,
+        pairing_code_sent: Default::default(),
+    };
+    let reveal_key = [7u8; 32];
+    let iv = [9u8; 12];
+    let secret = vec![5u8; 32];
+    let inner = proto::Message {
+        conversation: Some("see you at nine".into()),
+        ..Default::default()
+    };
+    let payload = crypto::aes_encrypt_gcm(&inner.encode_to_vec(), &reveal_key, &iv, &[]).unwrap();
+    let placeholder = proto::WebMessageInfo {
+        key: Some(proto::MessageKey {
+            remote_jid: Some("100000000000002@lid".into()),
+            from_me: Some(false),
+            id: Some("SCHED1".into()),
+            participant: None,
+        }),
+        message_timestamp: Some(1_700_000_000),
+        push_name: Some("Sender".into()),
+        message: Some(proto::Message {
+            conditional_reveal_message: Some(Box::new(proto::message::ConditionalRevealMessage {
+                enc_iv: Some(iv.to_vec()),
+                enc_payload: Some(payload),
+                reveal_key_id: Some("RKID1".into()),
+                ..Default::default()
+            })),
+            message_context_info: Some(proto::MessageContextInfo {
+                message_secret: Some(secret.clone()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let key_metadata = messages::KeyMetadata::from_key(&json!({
+        "remoteJid": "100000000000002@lid",
+        "remoteJidAlt": "15550000002@s.whatsapp.net",
+        "addressingMode": "lid",
+    }))
+    .unwrap();
+    let (events, receiver) = tokio::sync::broadcast::channel(64);
+    events
+        .send(Event::MessagesUpserted(messages::own::Upsert {
+            messages: vec![placeholder],
+            kind: UpsertKind::Notify,
+            request_id: None,
+            metadata: vec![messages::EnvelopeMetadata {
+                key_metadata,
+                category: None,
+                retry_count: None,
+                author: String::new(),
+                sender: String::new(),
+                protobuf: false,
+                plain_context_info: false,
+            }],
+            metadata_indices: vec![],
+            runtime_fields: vec![],
+        }))
+        .unwrap();
+    events
+        .send(Event::ScheduledMessage(scheduled::Notice::Key {
+            chat: Some("15550000002@s.whatsapp.net".into()),
+            reveal_key_id: "RKID1".into(),
+            reveal_key: scheduled::RevealKey(reveal_key),
+            timestamp: 1_700_000_600,
+            own: false,
+        }))
+        .unwrap();
+    let close = || -> futures_util::future::BoxFuture<'static, ()> { Box::pin(async {}) };
+    let consumer = async {
+        let first = queues.drain("output", 2).await;
+        let upsert = first
+            .iter()
+            .find(|e| e["event"] == "messages.upsert")
+            .unwrap();
+        let key = first
+            .iter()
+            .find(|e| e["event"] == "scheduled-message.key")
+            .unwrap();
+        // The one event that keeps its key.
+        assert_eq!(key["payload"]["revealKey"], STANDARD.encode(reveal_key));
+        assert_eq!(key["payload"]["revealKeyId"], "RKID1");
+        let kept = upsert["payload"]["messages"][0].clone();
+        let command = |fields: Value| {
+            let mut cmd = json!({
+                "type": "decrypt_scheduled",
+                "to": "100000000000002@lid",
+                "correlation_id": "c1",
+                "message": kept,
+                "reveal_key": key["payload"]["revealKey"],
+                "timestamp": key["payload"]["timestamp"],
+            });
+            cmd.as_object_mut()
+                .unwrap()
+                .extend(fields.as_object().unwrap().clone());
+            cmd
+        };
+        // Refused without a correlation id, or with the wrong key; the key is never echoed.
+        let error = commands
+            .dispatch(&command(json!({"correlation_id": null})))
+            .await
+            .unwrap_err();
+        assert!(error.0.contains("correlation_id"), "{}", error.0);
+        let wrong = STANDARD.encode([8u8; 32]);
+        let error = commands
+            .dispatch(&command(
+                json!({"correlation_id": "c0", "reveal_key": wrong}),
+            ))
+            .await
+            .unwrap_err();
+        assert!(!error.0.contains(&wrong), "{}", error.0);
+        commands.dispatch(&command(json!({}))).await.unwrap();
+        let published = queues.drain("output", 3).await;
+        events
+            .send(Event::Connection(ConnectionState::Closed {
+                code: 428,
+                message: "Connection Closed".into(),
+            }))
+            .unwrap();
+        published
+    };
+    let (closed, published) =
+        tokio::join!(app.handle_events(fake.as_ref(), receiver, &close), consumer);
+    assert_eq!(closed, Some((428, "Connection Closed".into())));
+    let ack = |id: &str| {
+        published
+            .iter()
+            .find(|e| e["type"] == "command_ack" && e["payload"]["correlation_id"] == id)
+            .unwrap_or_else(|| panic!("no ack {id}: {published:#?}"))
+    };
+    assert_eq!(ack("c0")["payload"]["ok"], false);
+    assert_eq!(ack("c1")["payload"]["ok"], true);
+    assert_eq!(ack("c1")["payload"]["revealed"], true);
+    assert_eq!(ack("c1")["payload"]["message_id"], "SCHED1");
+    let revealed = published
+        .iter()
+        .find(|e| e["event"] == "messages.upsert")
+        .unwrap();
+    assert_eq!(revealed["payload"]["type"], "notify");
+    let message = &revealed["payload"]["messages"][0];
+    assert_eq!(
+        message["key"],
+        json!({
+            "remoteJid": "100000000000002@lid",
+            "fromMe": false,
+            "id": "SCHED1",
+            "remoteJidAlt": "15550000002@s.whatsapp.net",
+            "addressingMode": "lid",
+        })
+    );
+    assert_eq!(message["message"]["conversation"], "see you at nine");
+    // The placeholder's secret filled the missing one, written as upstream writes it.
+    assert_eq!(
+        message["message"]["messageContextInfo"]["messageSecret"],
+        json!({"type": "Buffer", "data": secret})
+    );
+    assert_eq!(message["messageTimestamp"], 1_700_000_600);
+    assert_eq!(message["pushName"], "Sender");
+}

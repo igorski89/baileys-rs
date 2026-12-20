@@ -202,6 +202,33 @@ fn native(event: &Event) -> Result<Vec<(&'static str, Value)>, Error> {
             ),
         ),
         Event::BlocklistSet(blocklist) => ("blocklist.set", json!({ "blocklist": blocklist })),
+        // Not upstream events: see `Event::ScheduledMessage`.
+        Event::ScheduledMessage(crate::scheduled::Notice::Key {
+            chat,
+            reveal_key_id,
+            reveal_key,
+            timestamp,
+            own,
+        }) => {
+            use base64::Engine as _;
+            let mut value = json!({
+                "revealKeyId": reveal_key_id,
+                "revealKey": base64::engine::general_purpose::STANDARD.encode(reveal_key.0),
+                "timestamp": timestamp,
+                "own": own,
+            });
+            if let Some(chat) = chat {
+                value["chat"] = json!(chat);
+            }
+            ("scheduled-message.key", value)
+        }
+        Event::ScheduledMessage(crate::scheduled::Notice::Posted {
+            reveal_key_id,
+            status,
+        }) => (
+            "scheduled-message.post",
+            json!({ "revealKeyId": reveal_key_id, "status": status }),
+        ),
         Event::BlocklistUpdated { blocklist, add } => (
             "blocklist.update",
             json!({"blocklist":blocklist,"type":if *add {"add"} else {"remove"}}),

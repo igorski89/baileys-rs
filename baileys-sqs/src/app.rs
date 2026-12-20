@@ -126,8 +126,17 @@ pub async fn whatsapp_version(settings: &Settings, http: &reqwest::Client) -> [u
 /// (media downloads and uploads) never makes the broadcast channel drop
 /// events; upstream's `ev.process` queues the same way. Raw stanzas, which
 /// produce no output, are left out.
-pub fn queue(mut events: broadcast::Receiver<Event>) -> mpsc::UnboundedReceiver<Event> {
+pub fn queue(events: broadcast::Receiver<Event>) -> mpsc::UnboundedReceiver<Event> {
+    queue_with_sender(events).1
+}
+
+/// [`queue`], also returning a sender into the same queue, for events a
+/// command publishes (`decrypt_scheduled`).
+pub fn queue_with_sender(
+    mut events: broadcast::Receiver<Event>,
+) -> (mpsc::UnboundedSender<Event>, mpsc::UnboundedReceiver<Event>) {
     let (sender, receiver) = mpsc::unbounded_channel();
+    let injector = sender.clone();
     tokio::spawn(async move {
         loop {
             match events.recv().await {
@@ -146,7 +155,7 @@ pub fn queue(mut events: broadcast::Receiver<Event>) -> mpsc::UnboundedReceiver<
             }
         }
     });
-    receiver
+    (injector, receiver)
 }
 
 pub struct WhatsAppLoop {
@@ -272,7 +281,8 @@ impl WhatsAppLoop {
     ) -> Option<(u16, String)> {
         // Events still queued when the previous connection closed were dropped.
         metrics::gauge!("baileys_event_queue_depth").set(0.0);
-        let mut queue = queue(events);
+        let (inject, mut queue) = queue_with_sender(events);
+        *self.commands.inject.lock().expect("event injector") = Some(inject);
         // One pairing code per connection: every request is a new link
         // attempt, which replaces the previous code, and WhatsApp limits how
         // many a number may make. QR refreshes come every 20 seconds. Across
@@ -390,7 +400,10 @@ impl WhatsAppLoop {
             if name == "connection.update" || name == "creds.update" {
                 continue;
             }
-            output::strip_key_material(&mut data);
+            // Not upstream: this event exists to carry its key to the consumer.
+            if name != "scheduled-message.key" {
+                output::strip_key_material(&mut data);
+            }
             let mut meta = Map::new();
             if name == "chats.update"
                 && let Some(chats) = data.as_array()
