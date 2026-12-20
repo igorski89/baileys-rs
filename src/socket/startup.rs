@@ -1,5 +1,5 @@
 //! Connection startup queries and persisted AB-property negotiation.
-use super::{Command, ConnectionState, Error, Inner, Socket};
+use super::{Command, ConnectionState, Error, Event, Inner, Socket};
 use crate::{
     binary::{BinaryNode, NodeContent},
     jid,
@@ -33,6 +33,16 @@ pub fn extract_blocklist(response: &BinaryNode) -> Vec<Option<String>> {
         .map(|n| n.attrs.get("jid").cloned())
         .collect()
 }
+/// The entries of a fetched blocklist that `blocklist.set` carries: those
+/// with a JID (upstream 7.2.4).
+pub fn blocklist_set(blocklist: &[Option<String>]) -> Vec<String> {
+    blocklist
+        .iter()
+        .flatten()
+        .filter(|jid| !jid.is_empty())
+        .cloned()
+        .collect()
+}
 pub fn extract_props(response: &BinaryNode) -> Properties {
     let mut props = Properties::new();
     if let Some(node) = response.child("props") {
@@ -55,10 +65,13 @@ pub fn extract_props(response: &BinaryNode) -> Properties {
     props
 }
 impl Socket {
+    /// Also emits the full list as [`Event::BlocklistSet`] (upstream 7.2.4).
     pub async fn fetch_blocklist(&self) -> Result<Vec<Option<String>>, Error> {
-        Ok(extract_blocklist(
-            &self.query(blocklist_query(), None).await?,
-        ))
+        let blocklist = extract_blocklist(&self.query(blocklist_query(), None).await?);
+        self.inner
+            .events
+            .send(Event::BlocklistSet(blocklist_set(&blocklist)))?;
+        Ok(blocklist)
     }
     pub async fn fetch_props(&self) -> Result<Properties, Error> {
         let credentials = super::load_credentials(self.inner.store.clone()).await?;

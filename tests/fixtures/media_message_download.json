@@ -186,6 +186,107 @@
     ]
   },
   {
+    "input": "124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "output": "010203",
+    "sent": [],
+    "emitted": [],
+    "downloads": [
+      {
+        "download": {
+          "interactiveAnnotations": [],
+          "scanLengths": [],
+          "annotations": [],
+          "url": "https://old.example/media",
+          "mediaKey": {
+            "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          "directPath": "/old"
+        },
+        "type": "image",
+        "options": {}
+      }
+    ]
+  },
+  {
+    "input": "124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "output": "010203",
+    "sent": [],
+    "emitted": [],
+    "downloads": [
+      {
+        "download": {
+          "interactiveAnnotations": [],
+          "annotations": [],
+          "processedVideos": [],
+          "url": "https://old.example/media",
+          "mediaKey": {
+            "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          "directPath": "/old"
+        },
+        "type": "video",
+        "options": {}
+      }
+    ]
+  },
+  {
+    "input": "124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "output": "010203",
+    "sent": [],
+    "emitted": [],
+    "downloads": [
+      {
+        "download": {
+          "url": "https://old.example/media",
+          "mediaKey": {
+            "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          "directPath": "/old"
+        },
+        "type": "document",
+        "options": {}
+      }
+    ]
+  },
+  {
+    "input": "1210ea020d0a0b420909000000000000f03f",
+    "error": "\"interactiveMessage\" message is not a media message",
+    "status": 500,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "input": "120fea020c0a0a0a086e6f206d65646961",
+    "error": "\"interactiveMessage\" message is not a media message",
+    "status": 500,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "input": "124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "output": "010203",
+    "sent": [],
+    "emitted": [],
+    "downloads": [
+      {
+        "download": {
+          "interactiveAnnotations": [],
+          "scanLengths": [],
+          "annotations": [],
+          "url": "https://old.example/media",
+          "mediaKey": {
+            "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          "directPath": "/old"
+        },
+        "type": "image",
+        "options": {}
+      }
+    ]
+  },
+  {
     "input": "124ac202470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
     "output": "010203",
     "sent": [],

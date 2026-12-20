@@ -40,6 +40,7 @@ fn expected(event: &Event) -> &'static [&'static str] {
         Event::ChatLocked(_) => &["chats.lock"],
         Event::GroupsUpdated(_) => &["groups.update"],
         Event::GroupsUpserted(_) => &["groups.upsert"],
+        Event::BlocklistSet(_) => &["blocklist.set"],
         Event::BlocklistUpdated { .. } => &["blocklist.update"],
         Event::NewsletterReaction { .. } => &["newsletter.reaction"],
         Event::NewsletterView { .. } => &["newsletter.view"],
@@ -196,6 +197,7 @@ fn events() -> Vec<Event> {
             id: Some("200@s.whatsapp.net".into()),
             locked: true,
         }),
+        Event::BlocklistSet(vec!["200@s.whatsapp.net".into()]),
         Event::BlocklistUpdated {
             blocklist: vec![Some("200@s.whatsapp.net".into())],
             add: false,

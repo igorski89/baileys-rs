@@ -123,6 +123,21 @@ fn media_mut(message: &mut proto::Message) -> Result<MediaMut<'_>, Error> {
             );
         }
     }
+    // As upstream 7.2.4: media in an interactive header.
+    {
+        use proto::message::interactive_message::header::Media;
+        match content
+            .interactive_message
+            .as_mut()
+            .and_then(|i| i.header.as_mut())
+            .and_then(|h| h.media.as_mut())
+        {
+            Some(Media::ImageMessage(p)) => return Ok(MediaMut::Image(p)),
+            Some(Media::VideoMessage(p)) => return Ok(MediaMut::Video(p)),
+            Some(Media::DocumentMessage(p)) => return Ok(MediaMut::Document(p)),
+            _ => {}
+        }
+    }
     if let Some(p) = &mut content.document_message {
         return Ok(MediaMut::Document(p));
     }
@@ -184,11 +199,16 @@ pub fn apply_retry(
                 .unwrap_or(404),
         });
     }
-    let path = data.direct_path;
+    // As upstream 7.2.4: a reply without a direct path fails before anything
+    // changes.
+    let Some(path) = data.direct_path.filter(|p| !p.is_empty()) else {
+        return Err(Error::ReuploadNoDirectPath);
+    };
     // As upstream: the direct path is stored first, then the URL is built through
-    // getUrlFromDirectPath, which (7.0.2) refuses a missing or non-path direct path
-    // and leaves the old URL in place.
-    let url = super::checked_direct_path_url(path.as_deref().unwrap_or(""), Some(host));
+    // getUrlFromDirectPath, which (7.0.2) refuses a non-path direct path and
+    // leaves the old URL in place.
+    let url = super::checked_direct_path_url(&path, Some(host));
+    let path = Some(path);
     with_media!(media, p, {
         p.direct_path = path;
         if let Ok(url) = &url {

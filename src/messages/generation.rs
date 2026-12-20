@@ -387,5 +387,34 @@ pub fn extract(message: Option<&proto::Message>) -> Option<proto::Message> {
             ));
         }
     }
+    // As upstream 7.2.4: reply buttons and native flow carry their media in the
+    // interactive header.
+    use proto::message::interactive_message::header::Media;
+    let header = content
+        .interactive_message
+        .as_ref()
+        .and_then(|i| i.header.as_ref())
+        .and_then(|h| h.media.as_ref());
+    match header {
+        Some(Media::ImageMessage(value)) => {
+            return Some(proto::Message {
+                image_message: Some(value.clone()),
+                ..Default::default()
+            });
+        }
+        Some(Media::VideoMessage(value)) => {
+            return Some(proto::Message {
+                video_message: Some(value.clone()),
+                ..Default::default()
+            });
+        }
+        Some(Media::DocumentMessage(value)) => {
+            return Some(proto::Message {
+                document_message: Some(value.clone()),
+                ..Default::default()
+            });
+        }
+        _ => {}
+    }
     Some(content.clone())
 }

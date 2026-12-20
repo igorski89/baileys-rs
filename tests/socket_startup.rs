@@ -64,9 +64,12 @@ fn startup_iqs_dictionaries_and_flag_precedence_match_original_helpers() {
                 value(&startup::blocklist_query()),
                 case["expected"]["requests"][0]
             );
+            let blocklist = startup::extract_blocklist(&response);
+            assert_eq!(json!(blocklist), case["expected"]["result"]);
             assert_eq!(
-                json!(startup::extract_blocklist(&response)),
-                case["expected"]["result"]
+                json!([{"name": "blocklist.set", "data": {
+                    "blocklist": startup::blocklist_set(&blocklist)}}]),
+                case["expected"]["events"]
             );
         }
     }
@@ -153,10 +156,19 @@ async fn fetched_hashes_are_persisted_and_reused_without_dropping_optional_value
                     case["expected"]["events"].as_array().unwrap().len()
                 );
             } else {
+                while events.try_recv().is_ok() {}
                 assert_eq!(
                     json!(socket.fetch_blocklist().await.unwrap()),
                     case["expected"]["result"]
                 );
+                let emitted = std::iter::from_fn(|| events.try_recv().ok())
+                    .filter(|e| matches!(e, Event::BlocklistSet(_)))
+                    .map(|e| {
+                        let (name, data) = e.upstream().unwrap().remove(0);
+                        json!({"name": name, "data": data})
+                    })
+                    .collect::<Vec<_>>();
+                assert_eq!(json!(emitted), case["expected"]["events"]);
             }
         }
         socket.close().await.unwrap();

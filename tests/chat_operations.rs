@@ -82,7 +82,10 @@ fn run(case: &Value, me: &str, lid: &str) -> Outcome {
         "fetchBlocklist" => {
             out.queries
                 .push(baileys_rs::socket::startup::blocklist_query());
-            out.result = json!(baileys_rs::socket::startup::extract_blocklist(&response));
+            let blocklist = baileys_rs::socket::startup::extract_blocklist(&response);
+            out.events.push(json!({"name": "blocklist.set", "data": {
+                "blocklist": baileys_rs::socket::startup::blocklist_set(&blocklist)}}));
+            out.result = json!(blocklist);
         }
         "updateBlockStatus" => {
             let block = text(1) == "block";

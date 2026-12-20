@@ -201,6 +201,7 @@ fn native(event: &Event) -> Result<Vec<(&'static str, Value)>, Error> {
                     .collect::<Result<Vec<_>, Error>>()?
             ),
         ),
+        Event::BlocklistSet(blocklist) => ("blocklist.set", json!({ "blocklist": blocklist })),
         Event::BlocklistUpdated { blocklist, add } => (
             "blocklist.update",
             json!({"blocklist":blocklist,"type":if *add {"add"} else {"remove"}}),

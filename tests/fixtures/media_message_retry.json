@@ -102,9 +102,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944123f3a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a02494412453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -562,9 +562,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944123f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a02494412451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -1022,9 +1022,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944123f4a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a02494412454a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -1479,9 +1479,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944123f423d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124542430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f4a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -1936,9 +1936,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441240d2013d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469612220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441246d201430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469612220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -2399,9 +2399,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441242d2023f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441248d202451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -2861,9 +2861,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244ca0141123f0a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aca014712450a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -3326,9 +3326,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244ca0141223f223d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aca0147224522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -3791,9 +3791,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244ca01410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aca01470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -4147,6 +4147,2203 @@
   },
   {
     "variant": "success",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbd73e26caf833b91364bce1070a91d740a"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441250ea024d0a4b22490a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434332f6e65774220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6e6577",
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [
+      {
+        "name": "messages.update",
+        "value": [
+          {
+            "key": {
+              "remoteJid": "200@s.whatsapp.net",
+              "fromMe": false,
+              "id": "ID"
+            },
+            "update": {
+              "message": {
+                "interactiveMessage": {
+                  "header": {
+                    "imageMessage": {
+                      "interactiveAnnotations": [],
+                      "scanLengths": [],
+                      "annotations": [],
+                      "url": "https://custom.example:8443/new",
+                      "mediaKey": {
+                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+                      },
+                      "directPath": "/new"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "downloads": []
+  },
+  {
+    "variant": "missingPath",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78a4a3d8c739672bdf8e6210da92bb34bd1eb2"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "missingResult",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b9ee46b9fca96461dc2d7c7a68f7433d6"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload failed by device (undefined)",
+    "status": 404,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "unknownResult",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3ddf32249da70c8869678003e2d7f91641b2"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload failed by device (undefined)",
+    "status": 404,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "deviceError",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbe081937b74344a005d2e1d426b3027dd3"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload failed by device (NOT_FOUND)",
+    "status": 404,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "notificationError",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "error": {
+        "status": 503
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "failed",
+    "status": 503,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "tampered",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7fe940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbd73e26caf833b91364bce1070a91d740a"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Unsupported state or unable to authenticate data",
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "success",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbd73e26caf833b91364bce1070a91d740a"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441250ea024d0a4b3a490a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434332f6e65773220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6e6577",
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [
+      {
+        "name": "messages.update",
+        "value": [
+          {
+            "key": {
+              "remoteJid": "200@s.whatsapp.net",
+              "fromMe": false,
+              "id": "ID"
+            },
+            "update": {
+              "message": {
+                "interactiveMessage": {
+                  "header": {
+                    "videoMessage": {
+                      "interactiveAnnotations": [],
+                      "annotations": [],
+                      "processedVideos": [],
+                      "url": "https://custom.example:8443/new",
+                      "mediaKey": {
+                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+                      },
+                      "directPath": "/new"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "downloads": []
+  },
+  {
+    "variant": "missingPath",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78a4a3d8c739672bdf8e6210da92bb34bd1eb2"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "missingResult",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b9ee46b9fca96461dc2d7c7a68f7433d6"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "error": "Media re-upload failed by device (undefined)",
+    "status": 404,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "unknownResult",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3ddf32249da70c8869678003e2d7f91641b2"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "error": "Media re-upload failed by device (undefined)",
+    "status": 404,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "deviceError",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbe081937b74344a005d2e1d426b3027dd3"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "error": "Media re-upload failed by device (NOT_FOUND)",
+    "status": 404,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "notificationError",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "error": {
+        "status": 503
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "error": "failed",
+    "status": 503,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "tampered",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7fe940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbd73e26caf833b91364bce1070a91d740a"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a453a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f6a042f6f6c64",
+    "error": "Unsupported state or unable to authenticate data",
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "success",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbd73e26caf833b91364bce1070a91d740a"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441250ea024d0a4b1a490a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434332f6e65773a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6e6577",
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [
+      {
+        "name": "messages.update",
+        "value": [
+          {
+            "key": {
+              "remoteJid": "200@s.whatsapp.net",
+              "fromMe": false,
+              "id": "ID"
+            },
+            "update": {
+              "message": {
+                "interactiveMessage": {
+                  "header": {
+                    "documentMessage": {
+                      "url": "https://custom.example:8443/new",
+                      "mediaKey": {
+                        "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+                      },
+                      "directPath": "/new"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "downloads": []
+  },
+  {
+    "variant": "missingPath",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78a4a3d8c739672bdf8e6210da92bb34bd1eb2"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "missingResult",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b9ee46b9fca96461dc2d7c7a68f7433d6"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "error": "Media re-upload failed by device (undefined)",
+    "status": 404,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "unknownResult",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3ddf32249da70c8869678003e2d7f91641b2"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "error": "Media re-upload failed by device (undefined)",
+    "status": 404,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "deviceError",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbe081937b74344a005d2e1d426b3027dd3"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "error": "Media re-upload failed by device (NOT_FOUND)",
+    "status": 404,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "notificationError",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "error": {
+        "status": 503
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "error": "failed",
+    "status": 503,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "tampered",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7fe940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbd73e26caf833b91364bce1070a91d740a"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aea02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64",
+    "error": "Unsupported state or unable to authenticate data",
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "success",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbd73e26caf833b91364bce1070a91d740a"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "missingPath",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78a4a3d8c739672bdf8e6210da92bb34bd1eb2"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "missingResult",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b9ee46b9fca96461dc2d7c7a68f7433d6"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "unknownResult",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3ddf32249da70c8869678003e2d7f91641b2"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "deviceError",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbe081937b74344a005d2e1d426b3027dd3"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "notificationError",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "error": {
+        "status": 503
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "tampered",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7fe940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbd73e26caf833b91364bce1070a91d740a"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441210ea020d0a0b420909000000000000f03f",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "success",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbd73e26caf833b91364bce1070a91d740a"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "missingPath",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78a4a3d8c739672bdf8e6210da92bb34bd1eb2"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "missingResult",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b9ee46b9fca96461dc2d7c7a68f7433d6"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "unknownResult",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3ddf32249da70c8869678003e2d7f91641b2"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "deviceError",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbe081937b74344a005d2e1d426b3027dd3"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "notificationError",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "error": {
+        "status": 503
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "tampered",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7fe940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbd73e26caf833b91364bce1070a91d740a"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944120fea020c0a0a0a086e6f206d65646961",
+    "error": "given message is not a media message",
+    "status": 400,
+    "sent": [],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "success",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbd73e26caf833b91364bce1070a91d740a"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441255aa02520a50ea024d0a4b22490a1f68747470733a2f2f637573746f6d2e6578616d706c653a383434332f6e65774220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6e6577",
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [
+      {
+        "name": "messages.update",
+        "value": [
+          {
+            "key": {
+              "remoteJid": "200@s.whatsapp.net",
+              "fromMe": false,
+              "id": "ID"
+            },
+            "update": {
+              "message": {
+                "viewOnceMessage": {
+                  "message": {
+                    "interactiveMessage": {
+                      "header": {
+                        "imageMessage": {
+                          "interactiveAnnotations": [],
+                          "scanLengths": [],
+                          "annotations": [],
+                          "url": "https://custom.example:8443/new",
+                          "mediaKey": {
+                            "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+                          },
+                          "directPath": "/new"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        ]
+      }
+    ],
+    "downloads": []
+  },
+  {
+    "variant": "missingPath",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78a4a3d8c739672bdf8e6210da92bb34bd1eb2"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "missingResult",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b9ee46b9fca96461dc2d7c7a68f7433d6"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload failed by device (undefined)",
+    "status": 404,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "unknownResult",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3ddf32249da70c8869678003e2d7f91641b2"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload failed by device (undefined)",
+    "status": 404,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "deviceError",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7ee940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbe081937b74344a005d2e1d426b3027dd3"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload failed by device (NOT_FOUND)",
+    "status": 404,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "notificationError",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "error": {
+        "status": 503
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "failed",
+    "status": 503,
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "tampered",
+    "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "event": {
+      "key": {
+        "id": "ID",
+        "remoteJid": "different@lid",
+        "fromMe": true
+      },
+      "media": {
+        "ciphertext": {
+          "hex": "7fe940c340e5be0bdd9eced7ea92bcf67e78aea62870dc9b3dbd73e26caf833b91364bce1070a91d740a"
+        },
+        "iv": {
+          "hex": "040404040404040404040404"
+        }
+      }
+    },
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124faa024c0a4aea02470a4522430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Unsupported state or unable to authenticate data",
+    "sent": [
+      {
+        "tag": "receipt",
+        "attrs": {
+          "id": "ID",
+          "to": "100@s.whatsapp.net",
+          "type": "server-error"
+        },
+        "content": [
+          {
+            "tag": "encrypt",
+            "attrs": {},
+            "content": [
+              {
+                "tag": "enc_p",
+                "attrs": {},
+                "content": {
+                  "hex": "d99011fdc5994048761801d7ed2a937cb9a5d97d"
+                }
+              },
+              {
+                "tag": "enc_iv",
+                "attrs": {},
+                "content": {
+                  "hex": "000102030405060708090a0b"
+                }
+              }
+            ]
+          },
+          {
+            "tag": "rmr",
+            "attrs": {
+              "jid": "200@s.whatsapp.net",
+              "from_me": "false"
+            }
+          }
+        ]
+      }
+    ],
+    "emitted": [],
+    "downloads": []
+  },
+  {
+    "variant": "success",
     "input": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124ac202470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
     "event": {
       "key": {
@@ -4255,9 +6452,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244c202410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124ac202470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -4719,9 +6916,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244aa02410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aaa02470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -5183,9 +7380,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244aa03410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aaa03470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -5647,9 +7844,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244ba03410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aba03470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -6111,9 +8308,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244da03410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124ada03470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -6575,9 +8772,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244d203410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124ad203470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -7039,9 +9236,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244da05410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124ada05470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -7503,9 +9700,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a02494412448206410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124a8206470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -7967,9 +10164,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441244ba06410a3f1a3d0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944124aba06470a451a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c64",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",
@@ -9285,9 +11482,9 @@
         }
       }
     },
-    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a024944128f011a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c643a480a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1fa201087072696f72697479",
-    "error": "Invalid media directPath",
-    "status": 400,
+    "output": "0a1a0a1232303040732e77686174736170702e6e657410001a0249441295011a430a1968747470733a2f2f6f6c642e6578616d706c652f6d656469614220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f5a042f6f6c643a4e0a1968747470733a2f2f6f6c642e6578616d706c652f6d656469613a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f52042f6f6c64a201087072696f72697479",
+    "error": "Media re-upload returned no directPath",
+    "status": 502,
     "sent": [
       {
         "tag": "receipt",

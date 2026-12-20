@@ -439,6 +439,9 @@ pub enum Event {
     GroupsUpdated(Vec<crate::groups::Metadata>),
     /// Groups created while connected, with the acting participant.
     GroupsUpserted(Vec<crate::notifications::GroupUpsert>),
+    /// The full blocklist, from `fetch_blocklist` (also run on connection
+    /// open), as upstream 7.2.4's `blocklist.set`.
+    BlocklistSet(Vec<String>),
     /// One account-sync blocklist change: added (blocked) or removed entries.
     BlocklistUpdated {
         blocklist: Vec<Option<String>>,
@@ -596,6 +599,10 @@ impl std::fmt::Debug for Event {
             Self::GroupsUpserted(groups) => f
                 .debug_tuple("GroupsUpserted")
                 .field(&groups.len())
+                .finish(),
+            Self::BlocklistSet(blocklist) => f
+                .debug_tuple("BlocklistSet")
+                .field(&blocklist.len())
                 .finish(),
             Self::BlocklistUpdated { blocklist, add } => f
                 .debug_struct("BlocklistUpdated")

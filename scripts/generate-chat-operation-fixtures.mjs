@@ -21,6 +21,14 @@ try{
  const operations=slice('const updateDefaultDisappearingMode','const newAppStateChunkHandler')
  const picture=slice('const profilePictureUrl','const sendPresenceUpdate')
  const dirty=slice("ws.on('CB:ib,,dirty'","ev.on('connection.update'")
+ // 7.2.4 (#3183, #3185): username management and learning sit inside the sliced operations.
+ let usernames='',usernameStubs=''
+ if(chats.includes('const learnUsernames')){
+  const u=(await readFile(join(upstream,'src/Utils/username.ts'),'utf8')).replace(/^import type[^\n]*\n/m,'').replace("from '../WABinary'","from './jid-utils.mjs'")
+  await writeFile(join(temp,'username.mjs'),stripTypeScriptTypes(u))
+  usernames="import {randomUUID} from 'node:crypto';import {normalizeUsername,validateUsername,isUsernameKey} from './username.mjs';"
+  usernameStubs="const makeMutex=()=>({mutex:f=>f()}),shouldIgnoreJid=()=>false;class LRUCache{constructor(){this.m=new Map}get(k){return this.m.get(k)}set(k,v){this.m.set(k,v)}};"
+ }
  const factory=`export function make(opts={}){const queries=[],sent=[],events=[],mods=[],usync=[],responses=[...(opts.responses??[])];let tag=0;
  const authState={creds:{me:{id:'100:7@s.whatsapp.net',lid:'900:7@lid'},lastAccountSyncTimestamp:opts.lastSync}},S_WHATSAPP_NET='@s.whatsapp.net',logger={info(){},debug(){},warn(){},error(){}};
  const query=async(node,timeout)=>{queries.push({node,timeout:timeout??null});return responses.shift()??{tag:'iq',attrs:{}}},sendNode=async node=>{sent.push(node)},generateMessageTag=()=>'TAG-'+(++tag);
@@ -28,9 +36,9 @@ try{
  const chatModify=async(mod,jid)=>{mods.push({mod,jid})},generateProfilePicture=async(c,d)=>({img:Buffer.from('IMG:'+c+':'+JSON.stringify(d??null))}),buildTcTokenFromJid=async({jid})=>opts.token?.[jid];
  class USyncQuery{constructor(){this.protocols=[];this.users=[]}withStatusProtocol(){this.protocols.push('status');return this}withDisappearingModeProtocol(){this.protocols.push('disappearing_mode');return this}withUser(u){this.users.push(u.id);return this}}
  class USyncUser{withId(id){this.id=id;return this}}
- const sock={executeUSyncQuery:async q=>{usync.push({protocols:q.protocols,users:q.users});return opts.usyncResult}},ev={emit:(name,data)=>events.push({name,data})},handlers={},ws={on:(key,fn)=>{handlers[key]=fn}};
+ ${usernameStubs}const sock={executeUSyncQuery:async q=>{usync.push({protocols:q.protocols,users:q.users});return opts.usyncResult}},ev={emit:(name,data)=>events.push({name,data})},handlers={},ws={on:(key,fn)=>{handlers[key]=fn}};
  `
- await writeFile(join(temp,'ops.mjs'),`import {getBinaryNodeChild,getBinaryNodeChildren} from './generic-utils.mjs';import {isHostedLidUser,isHostedPnUser,isLidUser,isPnUser,jidNormalizedUser} from './jid-utils.mjs';class Boom extends Error{constructor(message,options){super(message);this.output={statusCode:options?.statusCode??500}}}`+stripTypeScriptTypes(constants+mex+content+factory+operations+picture+dirty+`return {ops:{updateDefaultDisappearingMode,getBotListV2,fetchStatus,fetchDisappearingDuration,updateProfilePicture,removeProfilePicture,updateProfileStatus,updateProfileName,fetchBlocklist,updateBlockStatus,getBusinessProfile,cleanDirtyBits,profilePictureUrl,createCallLink,dirty:handlers['CB:ib,,dirty']},queries,sent,events,mods,usync}}`))
+ await writeFile(join(temp,'ops.mjs'),usernames+`import {getBinaryNodeChild,getBinaryNodeChildren} from './generic-utils.mjs';import {isHostedLidUser,isHostedPnUser,isLidUser,isPnUser,jidNormalizedUser} from './jid-utils.mjs';class Boom extends Error{constructor(message,options){super(message);this.output={statusCode:options?.statusCode??500}}}`+stripTypeScriptTypes(constants+mex+content+factory+operations+picture+dirty+`return {ops:{updateDefaultDisappearingMode,getBotListV2,fetchStatus,fetchDisappearingDuration,updateProfilePicture,removeProfilePicture,updateProfileStatus,updateProfileName,fetchBlocklist,updateBlockStatus,getBusinessProfile,cleanDirtyBits,profilePictureUrl,createCallLink,dirty:handlers['CB:ib,,dirty']},queries,sent,events,mods,usync}}`))
  const {make}=await import(pathToFileURL(join(temp,'ops.mjs')))
  const node=(tag,attrs={},content)=>({tag,attrs,...(content===undefined?{}:{content})}),cases=[]
  const wire=n=>n===undefined?null:({tag:n.tag,attrs:Object.fromEntries(Object.entries(n.attrs).filter(([,v])=>v!==undefined)),...(n.content===undefined?{}:{content:Array.isArray(n.content)?n.content.map(wire):Buffer.isBuffer(n.content)?{type:'Buffer',data:n.content.toString('base64')}:n.content})})

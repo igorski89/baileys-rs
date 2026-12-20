@@ -45,6 +45,9 @@ pub enum Error {
     RetryFailure(RetryFailure),
     #[error("media reupload failed by device ({result:?})")]
     RetryResult { result: Option<i32>, status: u16 },
+    /// A device's re-upload reply without a direct path (upstream 7.2.4: 502).
+    #[error("Media re-upload returned no directPath")]
+    ReuploadNoDirectPath,
     #[error("invalid media input: {0}")]
     Input(&'static str),
     #[error("media uploader unavailable")]
@@ -96,6 +99,7 @@ impl Error {
             Self::RetryResult { status, .. } => Some(*status),
             Self::HttpStatus(code) => Some(*code),
             Self::UploadFailed => Some(500),
+            Self::ReuploadNoDirectPath => Some(502),
             Self::Refresh { status, .. } => *status,
             _ => None,
         }

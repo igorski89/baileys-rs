@@ -1887,7 +1887,17 @@
     }
    ],
    "sent": [],
-   "events": [],
+   "events": [
+    {
+     "name": "blocklist.set",
+     "data": {
+      "blocklist": [
+       "200@s.whatsapp.net",
+       "201@lid"
+      ]
+     }
+    }
+   ],
    "mods": [],
    "usync": [],
    "result": [
@@ -1922,7 +1932,14 @@
     }
    ],
    "sent": [],
-   "events": [],
+   "events": [
+    {
+     "name": "blocklist.set",
+     "data": {
+      "blocklist": []
+     }
+    }
+   ],
    "mods": [],
    "usync": [],
    "result": [],
@@ -1959,7 +1976,14 @@
     }
    ],
    "sent": [],
-   "events": [],
+   "events": [
+    {
+     "name": "blocklist.set",
+     "data": {
+      "blocklist": []
+     }
+    }
+   ],
    "mods": [],
    "usync": [],
    "result": [],

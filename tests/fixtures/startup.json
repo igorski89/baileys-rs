@@ -9690,7 +9690,14 @@
             }
           }
         ],
-        "events": [],
+        "events": [
+          {
+            "name": "blocklist.set",
+            "data": {
+              "blocklist": []
+            }
+          }
+        ],
         "result": [],
         "serverProps": {
           "privacyTokenOn1to1": true,
@@ -9724,7 +9731,14 @@
             }
           }
         ],
-        "events": [],
+        "events": [
+          {
+            "name": "blocklist.set",
+            "data": {
+              "blocklist": []
+            }
+          }
+        ],
         "result": [],
         "serverProps": {
           "privacyTokenOn1to1": true,
@@ -9788,7 +9802,17 @@
             }
           }
         ],
-        "events": [],
+        "events": [
+          {
+            "name": "blocklist.set",
+            "data": {
+              "blocklist": [
+                "200@s.whatsapp.net",
+                "200@s.whatsapp.net"
+              ]
+            }
+          }
+        ],
         "result": [
           "200@s.whatsapp.net",
           null,
