@@ -468,7 +468,7 @@ async fn a_silent_server_fails_the_download() {
 #[tokio::test]
 async fn a_stalled_host_is_given_up_but_a_slow_one_is_not() {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
-    tokio::time::timeout(Duration::from_secs(20), async {
+    tokio::time::timeout(Duration::from_secs(30), async {
         let length = 16 * 1024 * 1024;
         let file = tempfile::NamedTempFile::new().unwrap();
         std::fs::write(file.path(), vec![7; length]).unwrap();
@@ -485,10 +485,11 @@ async fn a_stalled_host_is_given_up_but_a_slow_one_is_not() {
             let mut buffer = vec![0; 1024 * 1024];
             while read < length {
                 read += slow.read(&mut buffer).await.unwrap();
-                // A pause at every megabyte crossed: 16 of 40 ms each, so the whole
-                // upload outlasts the limit while no single silence reaches it.
+                // A pause at every megabyte crossed: 16 of 200 ms each, so the whole
+                // upload outlasts the limit while no single silence reaches it. The
+                // margins are wide because a busy machine stretches every silence.
                 while read >= pause_at {
-                    tokio::time::sleep(Duration::from_millis(40)).await;
+                    tokio::time::sleep(Duration::from_millis(200)).await;
                     pause_at += 1024 * 1024;
                 }
             }
@@ -500,18 +501,18 @@ async fn a_stalled_host_is_given_up_but_a_slow_one_is_not() {
         });
         let client = HttpClient::new().unwrap();
         let mut request = upload_request(url, file.path());
-        request.timeout = Some(Duration::from_millis(400));
+        request.timeout = Some(Duration::from_secs(2));
         let started = std::time::Instant::now();
         assert!(matches!(
             client.post_file(request.clone()).await,
             Err(Error::UploadTimeout)
         ));
-        assert!(started.elapsed() >= Duration::from_millis(400));
+        assert!(started.elapsed() >= Duration::from_secs(2));
         let started = std::time::Instant::now();
         let response = client.post_file(request).await.unwrap().unwrap();
         assert_eq!(response.url.as_deref(), Some("done"));
         assert!(
-            started.elapsed() > Duration::from_millis(400),
+            started.elapsed() > Duration::from_secs(2),
             "the slow host was not slow enough to prove anything: {:?}",
             started.elapsed()
         );
