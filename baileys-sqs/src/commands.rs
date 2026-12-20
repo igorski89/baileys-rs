@@ -68,8 +68,9 @@ pub struct Outcome {
 pub type SharedSocket = Arc<RwLock<Option<Arc<dyn WhatsApp>>>>;
 
 /// Events a command publishes as if the socket had emitted them; set by the
-/// event loop for each connection.
-pub type Injector = Arc<std::sync::Mutex<Option<tokio::sync::mpsc::UnboundedSender<Event>>>>;
+/// event loop for each connection. Weak, so the loop's queue still ends when
+/// the connection's events do.
+pub type Injector = Arc<std::sync::Mutex<Option<tokio::sync::mpsc::WeakUnboundedSender<Event>>>>;
 
 #[derive(Clone)]
 pub struct Commands {
@@ -672,16 +673,27 @@ impl Commands {
                 "decrypt_scheduled requires the placeholder as received in messages.upsert as \"message\"",
             ));
         };
-        // Runtime fields (`broadcast`, `_media`, ...) are not protobuf fields.
-        let protocol: Map<String, Value> = fields
-            .iter()
-            .filter(|(name, value)| {
-                proto::WebMessageInfo::from_value(&json!({ name.as_str(): value })).is_ok()
-            })
-            .map(|(name, value)| (name.clone(), value.clone()))
-            .collect();
-        let placeholder = proto::WebMessageInfo::from_value(&Value::Object(protocol))
-            .map_err(|_| fail("decrypt_scheduled: \"message\" is not a message"))?;
+        // Written as upstream's JSON; runtime fields (`_media`, ...) are not
+        // protobuf fields and are left out, but the key and content must parse.
+        let placeholder = baileys_rs::proto_json::with_upstream_json(|| {
+            for name in ["key", "message"] {
+                let field = fields.get(name).cloned().unwrap_or(Value::Null);
+                if proto::WebMessageInfo::from_value(&json!({ name: field })).is_err() {
+                    return Err(fail(format!(
+                        "decrypt_scheduled: the placeholder's \"{name}\" is missing or invalid"
+                    )));
+                }
+            }
+            let protocol: Map<String, Value> = fields
+                .iter()
+                .filter(|(name, value)| {
+                    proto::WebMessageInfo::from_value(&json!({ name.as_str(): value })).is_ok()
+                })
+                .map(|(name, value)| (name.clone(), value.clone()))
+                .collect();
+            proto::WebMessageInfo::from_value(&Value::Object(protocol))
+                .map_err(|_| fail("decrypt_scheduled: \"message\" is not a message"))
+        })?;
         let reveal_key = cmd
             .get("reveal_key")
             .and_then(Value::as_str)
@@ -712,6 +724,7 @@ impl Commands {
             .lock()
             .expect("event injector")
             .as_ref()
+            .and_then(tokio::sync::mpsc::WeakUnboundedSender::upgrade)
             .is_some_and(|inject| inject.send(event).is_ok());
         if !sent {
             return Err(fail("WhatsApp connection is not open"));

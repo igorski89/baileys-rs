@@ -282,7 +282,8 @@ impl WhatsAppLoop {
         // Events still queued when the previous connection closed were dropped.
         metrics::gauge!("baileys_event_queue_depth").set(0.0);
         let (inject, mut queue) = queue_with_sender(events);
-        *self.commands.inject.lock().expect("event injector") = Some(inject);
+        *self.commands.inject.lock().expect("event injector") = Some(inject.downgrade());
+        drop(inject);
         // One pairing code per connection: every request is a new link
         // attempt, which replaces the previous code, and WhatsApp limits how
         // many a number may make. QR refreshes come every 20 seconds. Across

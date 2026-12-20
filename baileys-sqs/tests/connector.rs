@@ -1049,14 +1049,27 @@ async fn a_kept_scheduled_placeholder_is_revealed_on_request() {
                 enc_iv: Some(iv.to_vec()),
                 enc_payload: Some(payload),
                 reveal_key_id: Some("RKID1".into()),
-                ..Default::default()
+                conditional_reveal_message_type: Some(
+                    proto::message::conditional_reveal_message::ConditionalRevealMessageType::ScheduledMessage
+                        as i32,
+                ),
             })),
+            // As live placeholders carry it: bytes, longs and an int.
             message_context_info: Some(proto::MessageContextInfo {
+                device_list_metadata: Some(proto::DeviceListMetadata {
+                    sender_key_hash: Some(vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10]),
+                    sender_timestamp: Some(1_797_721_942),
+                    recipient_key_hash: Some(vec![10, 9, 8, 7, 6, 5, 4, 3, 2, 1]),
+                    recipient_timestamp: Some(1_797_367_971),
+                    ..Default::default()
+                }),
+                device_list_metadata_version: Some(2),
                 message_secret: Some(secret.clone()),
                 ..Default::default()
             }),
             ..Default::default()
         }),
+        status: Some(proto::web_message_info::Status::ServerAck as i32),
         ..Default::default()
     };
     let key_metadata = messages::KeyMetadata::from_key(&json!({
@@ -1107,7 +1120,14 @@ async fn a_kept_scheduled_placeholder_is_revealed_on_request() {
         // The one event that keeps its key.
         assert_eq!(key["payload"]["revealKey"], STANDARD.encode(reveal_key));
         assert_eq!(key["payload"]["revealKeyId"], "RKID1");
-        let kept = upsert["payload"]["messages"][0].clone();
+        let mut kept = upsert["payload"]["messages"][0].clone();
+        assert_eq!(
+            kept["message"]["conditionalRevealMessage"]["conditionalRevealMessageType"],
+            "SCHEDULED_MESSAGE"
+        );
+        // Runtime fields a consumer may keep with it.
+        kept["broadcast"] = json!(false);
+        kept["_media"] = json!(null);
         let command = |fields: Value| {
             let mut cmd = json!({
                 "type": "decrypt_scheduled",
@@ -1136,6 +1156,17 @@ async fn a_kept_scheduled_placeholder_is_revealed_on_request() {
             .await
             .unwrap_err();
         assert!(!error.0.contains(&wrong), "{}", error.0);
+        let mut broken = kept.clone();
+        broken["message"] = json!("not a message");
+        let error = commands
+            .dispatch(&command(json!({"correlation_id": "c2", "message": broken})))
+            .await
+            .unwrap_err();
+        assert!(
+            error.0.contains("\"message\" is missing or invalid"),
+            "{}",
+            error.0
+        );
         commands.dispatch(&command(json!({}))).await.unwrap();
         let published = queues.drain("output", 3).await;
         events
@@ -1183,4 +1214,83 @@ async fn a_kept_scheduled_placeholder_is_revealed_on_request() {
     );
     assert_eq!(message["messageTimestamp"], 1_700_000_600);
     assert_eq!(message["pushName"], "Sender");
+}
+
+/// Rust-only: `decrypt_scheduled` fails, never acking success, without a
+/// connection or while no event loop runs.
+#[tokio::test]
+async fn decrypt_scheduled_needs_a_connection_and_the_event_loop() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let cmd = json!({
+        "type": "decrypt_scheduled",
+        "to": "100000000000002@lid",
+        "correlation_id": "c1",
+        "message": {"key": {"remoteJid": "100000000000002@lid", "id": "X"}, "message": {}},
+        "reveal_key": "AAAA",
+    });
+    // Counted under its own label.
+    assert_eq!(
+        baileys_sqs::telemetry::command_label(Some("decrypt_scheduled")),
+        "decrypt_scheduled"
+    );
+    let unconnected = commands(&queues, "output", None, &dir);
+    let error = unconnected.dispatch(&cmd).await.unwrap_err();
+    assert!(error.0.contains("Socket not initialized"), "{}", error.0);
+    let fake = Arc::new(Fake::default());
+    let no_loop = commands(&queues, "output", Some(fake), &dir);
+    let cmd = json!({
+        "type": "decrypt_scheduled",
+        "to": "100000000000002@lid",
+        "correlation_id": "c2",
+        "message": {
+            "key": {"remoteJid": "100000000000002@lid", "fromMe": false, "id": "X"},
+            "message": {"conditionalRevealMessage": {
+                "encIv": "AAAAAAAAAAAAAAAA",
+                "encPayload": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+                "revealKeyId": "R",
+            }},
+        },
+        "reveal_key": "not base64!",
+    });
+    let error = no_loop.dispatch(&cmd).await.unwrap_err();
+    assert!(error.0.contains("reveal_key"), "{}", error.0);
+    let published = queues.drain("output", 2).await;
+    for id in ["c1", "c2"] {
+        let ack = published
+            .iter()
+            .find(|e| e["payload"]["correlation_id"] == id)
+            .unwrap_or_else(|| panic!("no ack {id}: {published:#?}"));
+        assert_eq!(ack["payload"]["ok"], false);
+    }
+}
+
+/// Rust-only: a command may publish into the event loop's queue, but the
+/// loop still ends when the connection's events do.
+#[tokio::test]
+async fn the_event_loop_ends_with_its_events_although_commands_can_publish() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let mut settings = Settings::from_env().unwrap();
+    settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+    let app = WhatsAppLoop {
+        settings,
+        store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+        version: [2, 3000, 1],
+        commands: commands(&queues, "output", Some(fake.clone()), &dir),
+        storage: None,
+        missing: Default::default(),
+        shutdown: tokio::sync::watch::channel(false).1,
+        pairing_code_sent: Default::default(),
+    };
+    let (events, receiver) = tokio::sync::broadcast::channel::<Event>(4);
+    drop(events);
+    let close = || -> futures_util::future::BoxFuture<'static, ()> { Box::pin(async {}) };
+    let ended = tokio::time::timeout(
+        std::time::Duration::from_secs(5),
+        app.handle_events(fake.as_ref(), receiver, &close),
+    )
+    .await;
+    assert_eq!(ended, Ok(None));
 }

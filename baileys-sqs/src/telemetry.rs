@@ -43,6 +43,7 @@ const COMMANDS: &[&str] = &[
     "send_poll",
     "vote_poll",
     "request_resend",
+    "decrypt_scheduled",
     "raw",
 ];
 

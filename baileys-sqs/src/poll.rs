@@ -39,7 +39,12 @@ pub async fn poll_loop(client: Client, queue_url: String, commands: Commands) {
                     }
                     commands.dispatch(&cmd).await.map_err(|e| e.0)
                 }
-                Err(err) => Err(err.to_string()),
+                Err(err) => {
+                    if body.contains("decrypt_scheduled") {
+                        logged_body = "<redacted>";
+                    }
+                    Err(err.to_string())
+                }
             };
             if let Err(err) = result {
                 tracing::error!(err, msg_body = logged_body, "Command error");
