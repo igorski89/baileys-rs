@@ -185,10 +185,20 @@ async fn dirty_bits_and_profile_block_and_lookup_operations_use_original_stanzas
                 vec![BinaryNode::new("link_create").attr("token", "TOKEN")],
             ))
             .await;
-            let request = peer.read().await;
+            // The reply is a <call> stanza, which the client acks as a call at
+            // its own pace; that ack may come before either of the next requests.
+            let mut call_acked = false;
+            let mut request = peer.read().await;
+            if request.tag == "ack" && request.attrs.get("class").is_some_and(|c| c == "call") {
+                call_acked = true;
+                request = peer.read().await;
+            }
             with_id(chats::default_disappearing_mode_query(86400), &request);
             peer.result(&request).await;
-            let request = peer.read().await;
+            let mut request = peer.read().await;
+            if !call_acked && request.tag == "ack" {
+                request = peer.read().await;
+            }
             with_id(chats::bot_list_query(), &request);
             peer.send(reply(
                 &request,

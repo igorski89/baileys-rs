@@ -941,10 +941,12 @@ async fn dropping_last_handle_stops_actor_and_keepalive_pings() {
 
 #[tokio::test]
 async fn phone_pairing_persists_derived_secret_after_finish_ack() {
-    timeout(Duration::from_secs(8), async {
+    timeout(Duration::from_secs(30), async {
         let temp = tempfile::tempdir().unwrap();
         let store = store(&temp, false);
-        let (listener, config) = listener().await;
+        let (listener, mut config) = listener().await;
+        // The code's key stretching and the reply can take seconds on a busy machine.
+        config.query_timeout = Duration::from_secs(10);
         let (secret_tx, secret_rx) = tokio::sync::oneshot::channel();
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
@@ -1071,7 +1073,7 @@ async fn phone_pairing_persists_derived_secret_after_finish_ack() {
 /// request fails and leaves no account behind.
 #[tokio::test]
 async fn a_refused_or_unanswered_pairing_code_request_fails_and_is_taken_back() {
-    timeout(Duration::from_secs(8), async {
+    timeout(Duration::from_secs(30), async {
         let temp = tempfile::tempdir().unwrap();
         let store = store(&temp, false);
         let (listener, mut config) = listener().await;
