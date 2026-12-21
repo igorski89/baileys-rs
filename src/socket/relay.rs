@@ -549,8 +549,12 @@ impl Socket {
             (error, _) => error.into(),
         })?;
         if options.await_server_ack {
-            // The ack carries the message ID, so it answers a query.
-            let ack = self.query(node, None).await?;
+            // The ack carries the message ID, so it answers a query. Sent in
+            // order under the relay lock, then waited for without it, so other
+            // sends don't wait for this ack.
+            let started = self.send_awaiting_answer(node).await?;
+            drop(_serial);
+            let ack = started.answer().await?;
             ack.assert_error_free().map_err(relay::Error::from)?;
             if let Some(error) = ack.attrs.get("error") {
                 let status = error.parse::<u16>().ok().filter(|s| *s != 0).unwrap_or(502);

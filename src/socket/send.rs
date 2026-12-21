@@ -272,11 +272,21 @@ impl Socket {
                 let (key, sent, _) = scheduled.as_ref();
                 // Kept when the outcome is unknown (timeout, lost connection), so
                 // a later post still matches.
-                let status = error.status_code();
-                if status != Some(408) && status != Some(428) {
+                // Upstream finishes waiting acks with 428 on close; here they
+                // carry the close's own code, so the kind of error decides.
+                let unknown = matches!(
+                    error,
+                    Error::Closed(_) | Error::QueryTimeout { .. } | Error::Timeout
+                );
+                if !unknown {
                     Box::pin(self.forget_scheduled(key, &sent.reveal_key_id)).await;
                 }
-                if status == Some(scheduled::LIMIT_NACK_CODE) {
+                if unknown {
+                    // The record is kept so a later post still matches; the
+                    // caller gets the key too, in case this socket ends first.
+                    self.announce_scheduled(key, sent, scheduled.2);
+                }
+                if error.status_code() == Some(scheduled::LIMIT_NACK_CODE) {
                     return Err(scheduled::SendError::Limit.into());
                 }
             }

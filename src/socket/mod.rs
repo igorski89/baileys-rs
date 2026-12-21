@@ -810,6 +810,18 @@ enum Command {
         reply: oneshot::Sender<Result<(), Error>>,
     },
 }
+/// A query handed to the connection; dropping it cancels the wait.
+pub(crate) struct StartedQuery {
+    socket: Socket,
+    receiver: oneshot::Receiver<Result<BinaryNode, Error>>,
+    _guard: CancelGuard,
+}
+impl StartedQuery {
+    pub(crate) async fn answer(self) -> Result<BinaryNode, Error> {
+        let socket = self.socket;
+        self.receiver.await.map_err(|_| socket.closed_error())?
+    }
+}
 struct CancelGuard {
     sender: mpsc::UnboundedSender<u64>,
     token: u64,
@@ -1195,6 +1207,16 @@ impl Socket {
             node.attrs
                 .insert("id".into(), format!("{}{token}", self.inner.prefix));
         }
+        self.start_query(node, token, limit).await?.answer().await
+    }
+    /// Hands a query to the connection, which registers its ID and sends it
+    /// in order with other sends; the answer is awaited separately.
+    async fn start_query(
+        &self,
+        node: BinaryNode,
+        token: u64,
+        limit: Option<Duration>,
+    ) -> Result<StartedQuery, Error> {
         let (reply, receiver) = oneshot::channel();
         self.inner
             .commands
@@ -1206,11 +1228,28 @@ impl Socket {
             })
             .await
             .map_err(|_| self.closed_error())?;
-        let _guard = CancelGuard {
-            sender: self.inner.cancel.clone(),
-            token,
-        };
-        receiver.await.map_err(|_| self.closed_error())?
+        Ok(StartedQuery {
+            socket: self.clone(),
+            receiver,
+            _guard: CancelGuard {
+                sender: self.inner.cancel.clone(),
+                token,
+            },
+        })
+    }
+    /// Sends a stanza that carries its own ID and returns a handle for its
+    /// answer (for a message, the server's ack), so the caller can release
+    /// its locks before waiting.
+    pub(crate) async fn send_awaiting_answer(
+        &self,
+        node: BinaryNode,
+    ) -> Result<StartedQuery, Error> {
+        let token = self
+            .inner
+            .sequence
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+            .map_err(|_| Error::TagExhausted)?;
+        self.start_query(node, token, None).await
     }
     pub async fn issue_privacy_tokens(
         &self,

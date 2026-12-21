@@ -1075,8 +1075,16 @@ async fn scheduled_messages_are_sent_acked_unscheduled_and_posted() {
             };
             // 1: scheduled, acked. 2: refused by the chat's limit. 3: the
             // unschedule of 1 (sent without waiting). 4: scheduled, acked.
-            for answer in [Some(None), Some(Some("419")), None, Some(None)] {
-                let node = peer.read().await;
+            // 5: scheduled, never acked.
+            // 6: a plain send while 5 still waits.
+            for answer in [Some(None), Some(Some("419")), None, Some(None), None, None] {
+                // Acks of the post notifications come between.
+                let node = loop {
+                    let node = peer.read().await;
+                    if node.tag != "ack" {
+                        break node;
+                    }
+                };
                 assert_eq!(node.tag, "message", "{}", node.to_tree_string());
                 let enc = node
                     .child("participants")
@@ -1255,6 +1263,17 @@ async fn scheduled_messages_are_sent_acked_unscheduled_and_posted() {
                     value["messageStubType"],
                     proto::web_message_info::StubType::Revoke as i32
                 );
+                // As upstream: the key and only these two fields.
+                let json = Event::MessageUpdates(vec![update.clone()]).upstream().unwrap();
+                assert_eq!(json.len(), 1);
+                assert_eq!(json[0].0, "messages.update");
+                assert_eq!(
+                    json[0].1,
+                    serde_json::json!([{
+                        "key": {"remoteJid": "800:1@lid", "fromMe": true, "id": "S1"},
+                        "update": {"message": null, "messageStubType": 1}
+                    }])
+                );
                 break;
             }
         }
@@ -1340,6 +1359,92 @@ async fn scheduled_messages_are_sent_acked_unscheduled_and_posted() {
             posted,
             baileys_rs::socket::Error::Scheduled(scheduled::SendError::NotFound)
         ));
+
+        // 5: no ack within the query timeout: 408, but the record and the key
+        // stay, so a later post still shows it.
+        let waiting = tokio::spawn({
+            let socket = socket.clone();
+            async move {
+                socket
+                    .send_message(
+                        "800:1@lid",
+                        &Content::text("unacked"),
+                        &Modifiers::default(),
+                        SendOptions {
+                            message_id: Some("S5".into()),
+                            scheduled_timestamp: Some(at),
+                            ..Default::default()
+                        },
+                    )
+                    .await
+            }
+        });
+        let (node, _, _) = sent_rx.recv().await.unwrap();
+        // Other sends don't wait for that ack.
+        socket
+            .send_message(
+                "800:1@lid",
+                &Content::text("meanwhile"),
+                &Modifiers::default(),
+                SendOptions {
+                    message_id: Some("S6".into()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        assert!(!waiting.is_finished());
+        let (plain, _, _) = sent_rx.recv().await.unwrap();
+        assert_eq!(plain.attrs["id"], "S6");
+        let error = waiting.await.unwrap().unwrap_err();
+        assert_eq!(error.status_code(), Some(408));
+        let rkid = node
+            .all_children()
+            .iter()
+            .find(|n| n.tag == "meta" && n.attrs.get("type").is_some_and(|t| t == "scheduled_message"))
+            .unwrap()
+            .child("key")
+            .unwrap()
+            .attrs["rkid"]
+            .clone();
+        loop {
+            if let Event::ScheduledMessage(scheduled::Notice::Key { reveal_key_id, own, .. }) =
+                events.recv().await.unwrap()
+                && reveal_key_id == rkid
+            {
+                assert!(own);
+                break;
+            }
+        }
+        socket
+            .handle_notification(
+                &BinaryNode::new("notification")
+                    .attr("from", "s.whatsapp.net")
+                    .attr("type", "mex")
+                    .attr("id", "post5")
+                    .attr("t", "1700000000")
+                    .with_content(NodeContent::Children(vec![BinaryNode::new("update")
+                        .attr("op_name", "NotificationScheduledMessagePost")
+                        .with_content(NodeContent::Bytes(
+                            serde_json::json!({"data": {"xwa2_notify_scheduled_message_post": {"rkid": rkid, "status": "SUCCESS"}}})
+                                .to_string()
+                                .into_bytes(),
+                        ))])),
+            )
+            .await
+            .unwrap();
+        socket.flush_events().unwrap();
+        loop {
+            if let Event::MessagesUpserted(upsert) = events.recv().await.unwrap()
+                && let Some(message) = upsert.messages.iter().find(|m| {
+                    m.key.as_ref().and_then(|k| k.id.as_deref()) == Some("S5")
+                        && m.message.as_ref().is_some_and(|m| text(m).is_some())
+                })
+            {
+                assert_eq!(text(message.message.as_ref().unwrap()).as_deref(), Some("unacked"));
+                break;
+            }
+        }
         socket.close().await.unwrap();
         server.await.unwrap();
     }))
