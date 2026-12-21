@@ -1414,61 +1414,87 @@ impl Socket {
         let Some(result) = self.execute_usync(&query).await? else {
             return Ok(plan.devices);
         };
-        let pairs = result
+        let lid_results = result
             .list
             .iter()
             .filter_map(|u| match u.protocols.get("lid") {
                 Some(crate::usync::Value::Text(lid)) if !lid.is_empty() => {
-                    Some(crate::signal::mapping::Mapping {
-                        pn: u.id.clone(),
-                        lid: lid.clone(),
-                    })
+                    Some((u.id.clone(), lid.clone()))
                 }
                 _ => None,
             })
             .collect::<Vec<_>>();
-        if !pairs.is_empty() {
+        if !lid_results.is_empty() {
             // Upstream 7.2.1 (#3067): a new session is forced only for LIDs this
             // reply maps for the first time or differently; for known ones a
             // session is only ensured. 7.0.2 forced every LID on every
             // device-cache miss, replacing each contact's open session.
-            let mapping = self.inner.decryptor.direct.lid_mapping().clone();
-            let updates = pairs.clone();
-            let known = tokio::task::spawn_blocking(move || {
-                // The reply can carry the pair either way round; key by the PN side.
-                let by_pn: Vec<Option<(String, String)>> = updates
-                    .iter()
-                    .map(|pair| {
-                        let lid = crate::jid::Jid::parse(&pair.lid)?;
-                        let pn = crate::jid::Jid::parse(&pair.pn)?;
-                        Some(if lid.is_lid_user() || lid.is_hosted_lid_user() {
-                            (pn.user, lid.user)
-                        } else {
-                            (lid.user, pn.user)
-                        })
-                    })
-                    .collect();
-                let pn_users: Vec<String> =
-                    by_pn.iter().flatten().map(|(pn, _)| pn.clone()).collect();
-                let existing = mapping.stored_lid_users(&pn_users)?;
-                mapping.store_mappings(&updates)?;
-                Ok::<_, Error>(
-                    by_pn
+            //
+            // Upstream #3221 (after 7.2.4): only a reply pairing a LID with a
+            // PN is a mapping. A query addressed by LID gets the same LID echoed
+            // back; that is an already-addressed LID, neither stored (it was
+            // logged as an invalid mapping) nor counted as new (which forced a
+            // prekey fetch and a fresh session for it).
+            let is_lid = |jid: &Option<crate::jid::Jid>| {
+                jid.as_ref()
+                    .is_some_and(|j| j.is_lid_user() || j.is_hosted_lid_user())
+            };
+            let is_pn = |jid: &Option<crate::jid::Jid>| {
+                jid.as_ref()
+                    .is_some_and(|j| j.is_pn_user() || j.is_hosted_pn_user())
+            };
+            let mut pairs = vec![];
+            let mut known_lids = vec![];
+            for (id, lid) in lid_results {
+                let (id_jid, lid_jid) = (crate::jid::Jid::parse(&id), crate::jid::Jid::parse(&lid));
+                if is_lid(&lid_jid) && is_pn(&id_jid) {
+                    pairs.push(crate::signal::mapping::Mapping { lid, pn: id });
+                } else if is_pn(&lid_jid) && is_lid(&id_jid) {
+                    pairs.push(crate::signal::mapping::Mapping { lid: id, pn: lid });
+                } else {
+                    known_lids.push(lid);
+                }
+            }
+            let mut new_lids = vec![];
+            if !pairs.is_empty() {
+                let mapping = self.inner.decryptor.direct.lid_mapping().clone();
+                let updates = pairs.clone();
+                let known = tokio::task::spawn_blocking(move || {
+                    let by_pn: Vec<Option<(String, String)>> = updates
                         .iter()
                         .map(|pair| {
-                            pair.as_ref().is_some_and(|(pn, lid)| {
-                                !pn.is_empty() && !lid.is_empty() && existing.get(pn) == Some(lid)
-                            })
+                            let lid = crate::jid::Jid::parse(&pair.lid)?;
+                            let pn = crate::jid::Jid::parse(&pair.pn)?;
+                            Some((pn.user, lid.user))
                         })
-                        .collect::<Vec<bool>>(),
-                )
-            })
-            .await
-            .map_err(|_| Error::Task)??;
-            let (known_lids, new_lids): (Vec<_>, Vec<_>) =
-                pairs.into_iter().zip(known).partition(|(_, known)| *known);
-            let new_lids: Vec<String> = new_lids.into_iter().map(|(p, _)| p.lid).collect();
-            let known_lids: Vec<String> = known_lids.into_iter().map(|(p, _)| p.lid).collect();
+                        .collect();
+                    let pn_users: Vec<String> =
+                        by_pn.iter().flatten().map(|(pn, _)| pn.clone()).collect();
+                    let existing = mapping.stored_lid_users(&pn_users)?;
+                    mapping.store_mappings(&updates)?;
+                    Ok::<_, Error>(
+                        by_pn
+                            .iter()
+                            .map(|pair| {
+                                pair.as_ref().is_some_and(|(pn, lid)| {
+                                    !pn.is_empty()
+                                        && !lid.is_empty()
+                                        && existing.get(pn) == Some(lid)
+                                })
+                            })
+                            .collect::<Vec<bool>>(),
+                    )
+                })
+                .await
+                .map_err(|_| Error::Task)??;
+                for (pair, known) in pairs.into_iter().zip(known) {
+                    if known {
+                        known_lids.push(pair.lid);
+                    } else {
+                        new_lids.push(pair.lid);
+                    }
+                }
+            }
             if !new_lids.is_empty()
                 && let Err(error) = self.assert_sessions(&new_lids, true).await
             {

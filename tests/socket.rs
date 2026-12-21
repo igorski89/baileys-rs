@@ -387,6 +387,136 @@ async fn device_discovery_cache_and_session_assertions_use_lid_addresses() {
 }
 
 #[tokio::test]
+async fn device_queries_by_lid_do_not_force_a_session_for_the_echoed_lid() {
+    // Upstream #3221 (after 7.2.4): a device query addressed by LID gets the
+    // same LID echoed back in <lid val>. That is no LID-PN mapping: nothing is
+    // stored and no new session is forced for it.
+    fn device_response(request: &BinaryNode, users: &[(&str, &str)]) -> BinaryNode {
+        let users = users
+            .iter()
+            .map(|(user, lid)| {
+                BinaryNode::new("user")
+                    .attr("jid", *user)
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("devices").with_content(NodeContent::Children(vec![
+                            BinaryNode::new("device-list").with_content(NodeContent::Children(
+                                vec![BinaryNode::new("device").attr("id", "0")],
+                            )),
+                        ])),
+                        BinaryNode::new("lid").attr("val", *lid),
+                    ]))
+            })
+            .collect();
+        BinaryNode::new("iq")
+            .attr("id", &request.attrs["id"])
+            .attr("type", "result")
+            .with_content(NodeContent::Children(vec![
+                BinaryNode::new("usync").with_content(NodeContent::Children(vec![
+                    BinaryNode::new("list").with_content(NodeContent::Children(users)),
+                ])),
+            ]))
+    }
+    fn bundle_response(request: &BinaryNode, template: &BinaryNode, jid: &str) -> BinaryNode {
+        let mut reply = template.clone();
+        reply.attrs.insert("id".into(), request.attrs["id"].clone());
+        let Some(NodeContent::Children(list)) = &mut reply.content else {
+            unreachable!()
+        };
+        let Some(NodeContent::Children(users)) = &mut list[0].content else {
+            unreachable!()
+        };
+        users[0].attrs.insert("jid".into(), jid.into());
+        reply
+    }
+    fn key_users(request: &BinaryNode) -> Vec<(String, Option<String>)> {
+        request
+            .child("key")
+            .unwrap()
+            .all_children()
+            .iter()
+            .map(|u| (u.attrs["jid"].clone(), u.attrs.get("reason").cloned()))
+            .collect()
+    }
+    timeout(Duration::from_secs(12), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp, true);
+        let fixture: serde_json::Value =
+            serde_json::from_str(include_str!("fixtures/usync.json")).unwrap();
+        let template =
+            binary::decode(&hex(fixture["signal"]["bundles"].as_str().unwrap())).unwrap();
+        let (listener, config) = listener().await;
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            // No session yet for the echoed LID: one is created, not forced.
+            let request = peer.read().await;
+            peer.send(device_response(&request, &[("800@lid", "800@lid")]))
+                .await;
+            let request = peer.read().await;
+            assert_eq!(key_users(&request), [("800@lid".to_string(), None)]);
+            peer.send(bundle_response(&request, &template, "800@lid"))
+                .await;
+            // Asked again: it has a session now, so no prekey fetch at all.
+            let request = peer.read().await;
+            peer.send(device_response(&request, &[("800@lid", "800@lid")]))
+                .await;
+            // Mixed: only the PN's new mapping forces a session.
+            let request = peer.read().await;
+            peer.send(device_response(
+                &request,
+                &[("300@s.whatsapp.net", "700@lid"), ("800@lid", "800@lid")],
+            ))
+            .await;
+            let request = peer.read().await;
+            assert_eq!(
+                key_users(&request),
+                [("700@lid".to_string(), Some("identity".to_string()))]
+            );
+            peer.send(bundle_response(&request, &template, "700@lid"))
+                .await;
+            let request = peer.read().await;
+            peer.result(&request).await;
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let mapping = baileys_rs::signal::mapping::Store::new(store.clone());
+        socket
+            .get_usync_devices(&["800@lid".into()], false, false)
+            .await
+            .unwrap();
+        socket
+            .get_usync_devices(&["800@lid".into()], false, false)
+            .await
+            .unwrap();
+        assert_eq!(mapping.get_pn_for_lid("800@lid").unwrap(), None);
+        socket
+            .get_usync_devices(
+                &["300@s.whatsapp.net".into(), "800@lid".into()],
+                false,
+                false,
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            mapping
+                .get_lid_for_pn("300@s.whatsapp.net")
+                .unwrap()
+                .as_deref(),
+            Some("700@lid")
+        );
+        // Marks where the server stops; any extra request above would land here.
+        socket.query(query("end"), None).await.unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
 async fn native_recipient_fanout_sends_encrypted_payloads_to_peer_and_own_device() {
     use baileys_rs::{messages, proto, relay, signal::direct};
     fn receiver() -> (direct::Repository, direct::Bundle) {
