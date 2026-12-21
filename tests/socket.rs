@@ -462,17 +462,26 @@ async fn device_queries_by_lid_do_not_force_a_session_for_the_echoed_lid() {
             let request = peer.read().await;
             peer.send(device_response(&request, &[("800@lid", "800@lid")]))
                 .await;
-            // Mixed: only the PN's new mapping forces a session.
+            // Mixed: only the new LID-PN mappings force a session, also one
+            // the reply carries the other way round (PN in <lid val>).
             let request = peer.read().await;
             peer.send(device_response(
                 &request,
-                &[("300@s.whatsapp.net", "700@lid"), ("800@lid", "800@lid")],
+                &[
+                    ("300@s.whatsapp.net", "700@lid"),
+                    ("500@lid", "600@s.whatsapp.net"),
+                    ("800@lid", "800@lid"),
+                ],
             ))
             .await;
             let request = peer.read().await;
+            let identity = Some("identity".to_string());
             assert_eq!(
                 key_users(&request),
-                [("700@lid".to_string(), Some("identity".to_string()))]
+                [
+                    ("700@lid".to_string(), identity.clone()),
+                    ("500@lid".to_string(), identity)
+                ]
             );
             peer.send(bundle_response(&request, &template, "700@lid"))
                 .await;
@@ -494,7 +503,11 @@ async fn device_queries_by_lid_do_not_force_a_session_for_the_echoed_lid() {
         assert_eq!(mapping.get_pn_for_lid("800@lid").unwrap(), None);
         socket
             .get_usync_devices(
-                &["300@s.whatsapp.net".into(), "800@lid".into()],
+                &[
+                    "300@s.whatsapp.net".into(),
+                    "500@lid".into(),
+                    "800@lid".into(),
+                ],
                 false,
                 false,
             )
@@ -506,6 +519,13 @@ async fn device_queries_by_lid_do_not_force_a_session_for_the_echoed_lid() {
                 .unwrap()
                 .as_deref(),
             Some("700@lid")
+        );
+        assert_eq!(
+            mapping
+                .get_lid_for_pn("600@s.whatsapp.net")
+                .unwrap()
+                .as_deref(),
+            Some("500@lid")
         );
         // Marks where the server stops; any extra request above would land here.
         socket.query(query("end"), None).await.unwrap();
