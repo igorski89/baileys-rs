@@ -27,7 +27,7 @@ class Boom extends Error{constructor(t,o){super(t);this.data=o?.data;this.output
 const toNumber=v=>typeof v==='object'&&v?v.toNumber():(v??0),decodeSyncActionData=b=>proto.SyncActionData.decode(b),S_WHATSAPP_NET='s.whatsapp.net';
 ${rules}
 const getBinaryNodeChild=(n,t)=>Array.isArray(n?.content)?n.content.find(c=>c.tag===t):undefined,assertNodeErrorFree=n=>{const e=getBinaryNodeChild(n,'error');if(e)throw new Boom(e.attrs.text||'Unknown error',{data:+e.attrs.code})};
-const logger={info(){},warn(){},debug(){},trace(){},error(){}},config={options:{}},getMediaHost=()=>undefined,ev={createBufferedFunction:f=>f};
+const logger={info(){},warn(){},debug(){},trace(){},error(){}},config={options:{}},downloadOptions=config.options,getMediaHost=()=>undefined,ev={createBufferedFunction:f=>f};
 const applyAssignments=async()=>({agents:{},chats:{},updates:[]}),missingAfterSnapshot=async()=>[],emitAssignmentUpdate=()=>{},signalRepository={lidMapping:{}};
 const appStatePatchMutex={mutex:async(key,task)=>task()};
 export const external={};const downloadExternalPatch=async ref=>{const found=external[ref.directPath];if(!found)throw Error('external patch unavailable');return found};
