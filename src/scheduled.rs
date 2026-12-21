@@ -289,6 +289,9 @@ pub enum Entry {
     Orphan(Vec<u8>),
     /// `cancelled:<rkid>`: unscheduled while its reveal may be on the way.
     Cancelled,
+    /// `sent:<chat>:<id>`: the reveal key ID of a scheduled message this
+    /// socket sent (upstream 7.2.4, #3165).
+    Sent(String),
 }
 impl std::fmt::Debug for Entry {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -296,6 +299,7 @@ impl std::fmt::Debug for Entry {
             Self::Pending(p) => f.debug_tuple("Pending").field(p).finish(),
             Self::Orphan(_) => f.write_str("Orphan(<redacted>)"),
             Self::Cancelled => f.write_str("Cancelled"),
+            Self::Sent(id) => f.debug_tuple("Sent").field(id).finish(),
         }
     }
 }
@@ -307,4 +311,197 @@ pub fn orphan_key(reveal_key_id: &str) -> String {
 }
 pub fn cancelled_key(reveal_key_id: &str) -> String {
     format!("cancelled:{reveal_key_id}")
+}
+
+// Send side (upstream 7.2.4, #3165, 2b634a3c).
+
+/// `sent:<chat>:<id>`: the reveal key ID of a scheduled message this socket sent.
+pub fn sent_key(chat: &str, message_id: &str) -> String {
+    format!("sent:{}:{message_id}", crate::jid::normalized_user(chat))
+}
+
+/// WhatsApp Web's NACK code when a chat already has as many scheduled messages
+/// as the server allows.
+pub const LIMIT_NACK_CODE: u16 = 419;
+
+/// Why a message can't be scheduled, or `None` when it can (upstream's
+/// `getUnschedulableReason`): WhatsApp Web schedules text and a single image or
+/// video that is not view once.
+pub fn unschedulable_reason(message: Option<&proto::Message>) -> Option<&'static str> {
+    let Some(message) = message else {
+        return Some("the message is empty");
+    };
+    if message.view_once_message.is_some()
+        || message.view_once_message_v2.is_some()
+        || message.view_once_message_v2_extension.is_some()
+    {
+        return Some("view once media cannot be scheduled");
+    }
+    let Some(content) = crate::relay::normalize(Some(message)) else {
+        return Some("the message is empty");
+    };
+    if content.image_message.as_ref().and_then(|m| m.view_once) == Some(true)
+        || content.video_message.as_ref().and_then(|m| m.view_once) == Some(true)
+    {
+        return Some("view once media cannot be scheduled");
+    }
+    let kinds: Vec<_> = crate::messages::generation::set_fields(content)
+        .into_iter()
+        .filter(|name| *name != "messageContextInfo")
+        .collect();
+    let [kind] = kinds.as_slice() else {
+        return Some("only text, one image or one video can be scheduled");
+    };
+    let text = |t: Option<&str>| {
+        if t.is_some_and(|t| !t.trim().is_empty()) {
+            None
+        } else {
+            Some("scheduled text cannot be empty")
+        }
+    };
+    match *kind {
+        "conversation" => text(content.conversation.as_deref()),
+        "extendedTextMessage" => text(
+            content
+                .extended_text_message
+                .as_ref()
+                .and_then(|m| m.text.as_deref()),
+        ),
+        "imageMessage" | "videoMessage" => None,
+        _ => Some("only text, one image or one video can be scheduled"),
+    }
+}
+
+/// A message wrapped for scheduling (upstream's `encryptScheduledMessage`).
+#[derive(Clone)]
+pub struct Encrypted {
+    pub reveal_key: [u8; REVEAL_KEY_BYTES],
+    pub reveal_key_id: String,
+    pub enc_iv: [u8; REVEAL_IV_BYTES],
+    pub enc_payload: Vec<u8>,
+    pub message_secret: Vec<u8>,
+    /// The `conditionalRevealMessage` that is sent.
+    pub wrapped: proto::Message,
+}
+impl std::fmt::Debug for Encrypted {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Encrypted")
+            .field("reveal_key_id", &self.reveal_key_id)
+            .finish_non_exhaustive()
+    }
+}
+
+/// The random parts of [`encrypt`]; tests pass fixed ones.
+pub struct Randomness {
+    pub reveal_key: [u8; REVEAL_KEY_BYTES],
+    pub reveal_key_id: String,
+    pub message_secret: [u8; 32],
+    pub enc_iv: [u8; REVEAL_IV_BYTES],
+}
+impl Randomness {
+    pub fn generate() -> Self {
+        let mut reveal_key = [0; REVEAL_KEY_BYTES];
+        let mut message_secret = [0; 32];
+        let mut enc_iv = [0; REVEAL_IV_BYTES];
+        for bytes in [&mut reveal_key[..], &mut message_secret, &mut enc_iv] {
+            getrandom::fill(bytes).expect("system random source");
+        }
+        Self {
+            reveal_key,
+            reveal_key_id: crate::username::session_id(),
+            message_secret,
+            enc_iv,
+        }
+    }
+}
+
+/// Wraps a message for scheduling, as WAWebScheduledMsgSenderJob does: the
+/// message (with its `messageSecret`, or a new one) encrypted with AES-256-GCM
+/// under a random 32-byte reveal key, inside a `conditionalRevealMessage` that
+/// carries the same `messageSecret`.
+pub fn encrypt(
+    message: &proto::Message,
+    random: Randomness,
+) -> Result<Encrypted, crate::crypto::Error> {
+    let message_secret = message
+        .message_context_info
+        .as_ref()
+        .and_then(|c| c.message_secret.clone())
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| random.message_secret.to_vec());
+    let mut inner = message.clone();
+    inner
+        .message_context_info
+        .get_or_insert_with(Default::default)
+        .message_secret = Some(message_secret.clone());
+    let enc_payload = crate::crypto::aes_encrypt_gcm(
+        &inner.encode_to_vec(),
+        &random.reveal_key,
+        &random.enc_iv,
+        &[],
+    )?;
+    let wrapped = proto::Message {
+        conditional_reveal_message: Some(Box::new(proto::message::ConditionalRevealMessage {
+            conditional_reveal_message_type: Some(
+                proto::message::conditional_reveal_message::ConditionalRevealMessageType::ScheduledMessage
+                    as i32,
+            ),
+            enc_iv: Some(random.enc_iv.to_vec()),
+            enc_payload: Some(enc_payload.clone()),
+            reveal_key_id: Some(random.reveal_key_id.clone()),
+        })),
+        message_context_info: Some(proto::MessageContextInfo {
+            message_secret: Some(message_secret.clone()),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    Ok(Encrypted {
+        reveal_key: random.reveal_key,
+        reveal_key_id: random.reveal_key_id,
+        enc_iv: random.enc_iv,
+        enc_payload,
+        message_secret,
+        wrapped,
+    })
+}
+
+/// `<meta type="scheduled_message">` for a send: `st` and the key to schedule,
+/// only the key ID to unschedule (upstream's `buildScheduledMessageMetaNode`).
+pub fn meta_node(reveal_key_id: &str, schedule: Option<(u64, &[u8])>) -> BinaryNode {
+    let mut meta = BinaryNode::new("meta").attr("type", "scheduled_message");
+    let mut key = BinaryNode::new("key").attr("rkid", reveal_key_id);
+    if let Some((timestamp, reveal_key)) = schedule {
+        meta = meta.attr("st", timestamp.to_string());
+        key = key.with_content(NodeContent::Bytes(reveal_key.to_vec()));
+    }
+    meta.with_content(NodeContent::Children(vec![key]))
+}
+
+/// Why scheduling or unscheduling a message failed before or after it reached
+/// WhatsApp (upstream's Boom codes).
+#[derive(Debug, thiserror::Error)]
+pub enum SendError {
+    /// 400: the message, chat or time can't be scheduled.
+    #[error("{0}")]
+    Invalid(String),
+    /// 419: WhatsApp's NACK when a chat already has the most scheduled messages.
+    #[error("This chat already has as many scheduled messages as WhatsApp allows")]
+    Limit,
+    /// 404: no scheduled message from this socket has this key (also after a
+    /// restart: what was sent is kept in memory unless the cache persists).
+    #[error("No scheduled message from this socket has this key")]
+    NotFound,
+    /// 404: posted or unscheduled already.
+    #[error("This scheduled message was already posted or unscheduled")]
+    Gone,
+}
+impl SendError {
+    pub fn status_code(&self) -> u16 {
+        match self {
+            Self::Invalid(_) => 400,
+            Self::Limit => LIMIT_NACK_CODE,
+            Self::NotFound | Self::Gone => 404,
+        }
+    }
 }

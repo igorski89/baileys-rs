@@ -64,6 +64,14 @@ pub struct RelayOptions {
     pub use_cached_group_metadata: bool,
     pub cached_group_metadata: Option<crate::groups::Metadata>,
     pub status_jid_list: Vec<String>,
+    /// The `<enc>` mediatype instead of the message's own: a scheduled
+    /// message is sent with that of the message inside it (upstream 7.2.4).
+    pub enc_media_type: Option<String>,
+    /// Wait for the server's ack and fail when it carries an error, a timeout
+    /// (408) or a lost connection (428); used by scheduled sends (upstream
+    /// 7.2.4's `awaitServerAck`). A second send with the same ID waiting for
+    /// its ack fails with 409.
+    pub await_server_ack: bool,
 }
 impl Default for RelayOptions {
     fn default() -> Self {
@@ -74,6 +82,8 @@ impl Default for RelayOptions {
             use_cached_group_metadata: true,
             cached_group_metadata: None,
             status_jid_list: vec![],
+            enc_media_type: None,
+            await_server_ack: false,
         }
     }
 }
@@ -367,6 +377,7 @@ impl Socket {
             self.inner.decryptor.direct.lid_mapping().clone(),
         );
         let destination_owned = destination.to_owned();
+        let enc_media_type = options.enc_media_type.clone();
         let id_owned = id.clone();
         let storage_owned = storage.clone();
         let recent_message = if !retry && self.inner.retry_manager.is_some() {
@@ -378,7 +389,10 @@ impl Socket {
             relay::normalize(Some(&message)).is_some_and(|m| m.protocol_message.is_some());
         let (node, sender_timestamp) = tokio::task::spawn_blocking(move || {
             repository.transaction(&scope, |tx| {
-                let attrs = relay::encrypted_attributes(&message);
+                let mut attrs = relay::encrypted_attributes(&message);
+                if let Some(media) = enc_media_type.as_ref().filter(|m| !m.is_empty()) {
+                    attrs.insert("mediatype".into(), media.clone());
+                }
                 let dsm = relay::device_sent_message(&destination_owned, &message);
                 let mut content = vec![];
                 let mut participants = vec![];
@@ -534,7 +548,17 @@ impl Socket {
             (relay::Error::AllEncryptionsFailed { .. }, Some(fetch)) => fetch,
             (error, _) => error.into(),
         })?;
-        self.send_node(node).await?;
+        if options.await_server_ack {
+            // The ack carries the message ID, so it answers a query.
+            let ack = self.query(node, None).await?;
+            ack.assert_error_free().map_err(relay::Error::from)?;
+            if let Some(error) = ack.attrs.get("error") {
+                let status = error.parse::<u16>().ok().filter(|s| *s != 0).unwrap_or(502);
+                return Err(relay::Error::Rejected { status }.into());
+            }
+        } else {
+            self.send_node(node).await?;
+        }
         if one_to_one
             && !protocol
             && destination != jid::PSA_WID

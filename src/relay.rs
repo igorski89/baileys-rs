@@ -34,6 +34,10 @@ pub enum Error {
     Patch(String),
     #[error("All encryptions failed")]
     AllEncryptionsFailed { failures: Vec<RecipientFailure> },
+    /// The server's ack for a send that waits for it carried an `error`
+    /// (upstream 7.2.4's `waitForAck`: `Number(error) || 502`).
+    #[error("Server rejected the message")]
+    Rejected { status: u16 },
 }
 impl Error {
     pub fn status_code(&self) -> Option<u16> {
@@ -43,6 +47,7 @@ impl Error {
                 code.and_then(|n| n.try_into().ok())
             }
             Self::AllEncryptionsFailed { .. } => Some(500),
+            Self::Rejected { status } => Some(*status),
             Self::Signal(e) => e.status_code(),
             _ => None,
         }

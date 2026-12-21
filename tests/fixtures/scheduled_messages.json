@@ -1049,5 +1049,182 @@
     "orphan": "orphan:R",
     "cancelled": "cancelled:R",
     "retention": 2592000
+  },
+  "send": {
+    "reasons": [
+      {
+        "message": null,
+        "reason": "the message is empty"
+      },
+      {
+        "message": "",
+        "reason": "only text, one image or one video can be scheduled"
+      },
+      {
+        "message": "0a026869",
+        "reason": null
+      },
+      {
+        "message": "0a022020",
+        "reason": "scheduled text cannot be empty"
+      },
+      {
+        "message": "0a00",
+        "reason": "scheduled text cannot be empty"
+      },
+      {
+        "message": "32050a03686579",
+        "reason": null
+      },
+      {
+        "message": "32030a0120",
+        "reason": "scheduled text cannot be empty"
+      },
+      {
+        "message": "3200",
+        "reason": "scheduled text cannot be empty"
+      },
+      {
+        "message": "1a3b0a0b68747470733a2f2f782f79120a696d6167652f6a70656742200101010101010101010101010101010101010101010101010101010101010101",
+        "reason": null
+      },
+      {
+        "message": "4a3a0a0b68747470733a2f2f782f791209766964656f2f6d703432200101010101010101010101010101010101010101010101010101010101010101",
+        "reason": null
+      },
+      {
+        "message": "1a3e0a0b68747470733a2f2f782f79120a696d6167652f6a70656742200101010101010101010101010101010101010101010101010101010101010101c80101",
+        "reason": "view once media cannot be scheduled"
+      },
+      {
+        "message": "4a03a00101",
+        "reason": "view once media cannot be scheduled"
+      },
+      {
+        "message": "aa023f0a3d1a3b0a0b68747470733a2f2f782f79120a696d6167652f6a70656742200101010101010101010101010101010101010101010101010101010101010101",
+        "reason": "view once media cannot be scheduled"
+      },
+      {
+        "message": "ba033f0a3d1a3b0a0b68747470733a2f2f782f79120a696d6167652f6a70656742200101010101010101010101010101010101010101010101010101010101010101",
+        "reason": "view once media cannot be scheduled"
+      },
+      {
+        "message": "da03040a024200",
+        "reason": "view once media cannot be scheduled"
+      },
+      {
+        "message": "c202050a030a0165",
+        "reason": null
+      },
+      {
+        "message": "c202420a401a3e0a0b68747470733a2f2f782f79120a696d6167652f6a70656742200101010101010101010101010101010101010101010101010101010101010101c80101",
+        "reason": "view once media cannot be scheduled"
+      },
+      {
+        "message": "0a0268699a02221a200202020202020202020202020202020202020202020202020202020202020202",
+        "reason": null
+      },
+      {
+        "message": "3a00",
+        "reason": "only text, one image or one video can be scheduled"
+      },
+      {
+        "message": "4200",
+        "reason": "only text, one image or one video can be scheduled"
+      },
+      {
+        "message": "d20100",
+        "reason": "only text, one image or one video can be scheduled"
+      },
+      {
+        "message": "2a00",
+        "reason": "only text, one image or one video can be scheduled"
+      },
+      {
+        "message": "8a0303120170",
+        "reason": "only text, one image or one video can be scheduled"
+      },
+      {
+        "message": "f20203120178",
+        "reason": "only text, one image or one video can be scheduled"
+      },
+      {
+        "message": "0a01611a3b0a0b68747470733a2f2f782f79120a696d6167652f6a70656742200101010101010101010101010101010101010101010101010101010101010101",
+        "reason": "only text, one image or one video can be scheduled"
+      },
+      {
+        "message": "aa03040a023a00",
+        "reason": "only text, one image or one video can be scheduled"
+      },
+      {
+        "message": "d203050a030a0165",
+        "reason": null
+      }
+    ],
+    "metaNodes": [
+      {
+        "tag": "meta",
+        "attrs": {
+          "type": "scheduled_message",
+          "st": "1900000000"
+        },
+        "content": [
+          {
+            "tag": "key",
+            "attrs": {
+              "rkid": "rk-1"
+            },
+            "content": {
+              "hex": "0909090909090909090909090909090909090909090909090909090909090909"
+            }
+          }
+        ]
+      },
+      {
+        "tag": "meta",
+        "attrs": {
+          "type": "scheduled_message"
+        },
+        "content": [
+          {
+            "tag": "key",
+            "attrs": {
+              "rkid": "rk-2"
+            }
+          }
+        ]
+      }
+    ],
+    "encrypted": [
+      {
+        "message": "0a056c61746572",
+        "revealKey": "0101010101010101010101010101010101010101010101010101010101010101",
+        "revealKeyId": "00000000-0000-4000-8000-000000000002",
+        "encIv": "040404040404040404040404",
+        "messageSecret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "inner": "0a056c617465729a02221a200303030303030303030303030303030303030303030303030303030303030303",
+        "wrapped": "9a02221a200303030303030303030303030303030303030303030303030303030303030303c207740a3ce5a43721edddc9d3a56e849c9356af81761beaa42f2fe637c880febec03bb816c63064e0760ef6e505aae84bd58b37950ee8e59aeae2c252a5bdf628120c0404040404040404040404041801222430303030303030302d303030302d343030302d383030302d303030303030303030303032"
+      },
+      {
+        "message": "320f0a056c617465728a0105c80180a3059a022410021a200404040404040404040404040404040404040404040404040404040404040404",
+        "revealKey": "0101010101010101010101010101010101010101010101010101010101010101",
+        "revealKeyId": "00000000-0000-4000-8000-000000000002",
+        "encIv": "030303030303030303030303",
+        "messageSecret": "0404040404040404040404040404040404040404040404040404040404040404",
+        "inner": "320f0a056c617465728a0105c80180a3059a022410021a200404040404040404040404040404040404040404040404040404040404040404",
+        "wrapped": "9a02221a200404040404040404040404040404040404040404040404040404040404040404c20780010a48ca6e1e9f93e5430cdf76e7620418a40bbda9a36997cdd892a814b942ae4e827722e07cfa560db6efacc76fcd4677de2c41ad150591aa9bec4a20d9064300d1bd74b169e2904b3d2d120c0303030303030303030303031801222430303030303030302d303030302d343030302d383030302d303030303030303030303032"
+      },
+      {
+        "message": "1a3e0a0b68747470733a2f2f782f79120a696d6167652f6a7065671a016342200101010101010101010101010101010101010101010101010101010101010101",
+        "revealKey": "0101010101010101010101010101010101010101010101010101010101010101",
+        "revealKeyId": "00000000-0000-4000-8000-000000000002",
+        "encIv": "040404040404040404040404",
+        "messageSecret": "0303030303030303030303030303030303030303030303030303030303030303",
+        "inner": "1a3e0a0b68747470733a2f2f782f79120a696d6167652f6a7065671a0163422001010101010101010101010101010101010101010101010101010101010101019a02221a200303030303030303030303030303030303030303030303030303030303030303",
+        "wrapped": "9a02221a200303030303030303030303030303030303030303030303030303030303030303c207ad010a75f59f514bf1cccf39d476b193e87ad5907f7184c64b49ca5ebbe69aa7c25bf935c43266e2740cf4e707a8ea49265bd9d508e9aa8195e40f91cca6d4a0b722be0a10f603c326bd508f2dc7e8c652241e9152118dd62a78bdbc169816f71d16518bc791d886f48fe9ef48a64d411e6091fcf06dc27c47120c0404040404040404040404041801222430303030303030302d303030302d343030302d383030302d303030303030303030303032"
+      }
+    ],
+    "limit": 419,
+    "sent": "sent:123@s.whatsapp.net:ID"
   }
 }

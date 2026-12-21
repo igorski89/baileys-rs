@@ -74,6 +74,8 @@ pub enum Error {
     #[error(transparent)]
     Username(#[from] crate::username::Error),
     #[error(transparent)]
+    Scheduled(#[from] crate::scheduled::SendError),
+    #[error(transparent)]
     Wam(#[from] crate::wam::Error),
     #[error(transparent)]
     EventBuffer(#[from] crate::event_buffer::Error),
@@ -182,6 +184,7 @@ impl Error {
             Self::Chat(error) => Some(error.status_code()),
             Self::Mex(error) => Some(error.status_code()),
             Self::Username(_) => Some(400),
+            Self::Scheduled(e) => Some(e.status_code()),
             Self::Closed(code) => Some(*code),
             Self::Auth(e) => e.status_code(),
             Self::Signal(e) => e.status_code(),

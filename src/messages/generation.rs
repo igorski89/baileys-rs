@@ -68,6 +68,13 @@ macro_rules! message_fields {
             fn name(self) -> &'static str {
                 match self { $(Self::$variant => $name,)* }
             }
+            fn set_names(message: &proto::Message) -> Vec<&'static str> {
+                let mut names = vec![];
+                $(if message.$field.is_some() {
+                    names.push($name);
+                })*
+                names
+            }
             fn isolate(self, message: &proto::Message) -> proto::Message {
                 let mut result = proto::Message::default();
                 match self { $(Self::$variant => result.$field = message.$field.clone(),)* }
@@ -417,4 +424,10 @@ pub fn extract(message: Option<&proto::Message>) -> Option<proto::Message> {
         _ => {}
     }
     Some(content.clone())
+}
+
+/// The names of the fields set on a message, in schema order (upstream's
+/// `Object.keys` of a decoded message, without the unset ones).
+pub fn set_fields(message: &proto::Message) -> Vec<&'static str> {
+    Field::set_names(message)
 }

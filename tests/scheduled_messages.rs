@@ -97,3 +97,74 @@ fn cache_keys_and_retention_match_upstream() {
     assert_eq!(scheduled::cancelled_key("R"), keys["cancelled"]);
     assert_eq!(scheduled::RETENTION.as_secs(), keys["retention"]);
 }
+
+fn hex_str(value: &Value) -> Vec<u8> {
+    hex(&json!({ "hex": value }))
+}
+
+#[test]
+fn what_can_be_scheduled_matches_upstream() {
+    for case in fixture()["send"]["reasons"].as_array().unwrap() {
+        let message = case["message"]
+            .as_str()
+            .map(|h| proto::Message::decode(hex_str(&json!(h)).as_slice()).unwrap());
+        assert_eq!(
+            scheduled::unschedulable_reason(message.as_ref()),
+            case["reason"].as_str(),
+            "{case}"
+        );
+    }
+}
+
+#[test]
+fn scheduled_sends_are_wrapped_as_upstream() {
+    let send = &fixture()["send"];
+    let metas = send["metaNodes"].as_array().unwrap();
+    assert_eq!(
+        scheduled::meta_node("rk-1", Some((1_900_000_000, &[9; 32]))),
+        node(&metas[0])
+    );
+    assert_eq!(scheduled::meta_node("rk-2", None), node(&metas[1]));
+    assert_eq!(
+        scheduled::LIMIT_NACK_CODE,
+        send["limit"].as_u64().unwrap() as u16
+    );
+    assert_eq!(
+        scheduled::sent_key("123@s.whatsapp.net", "ID"),
+        send["sent"]
+    );
+    for case in send["encrypted"].as_array().unwrap() {
+        let message = proto::Message::decode(hex_str(&case["message"]).as_slice()).unwrap();
+        // Upstream draws, in order: the reveal key, the key ID, a secret when the
+        // message has none, then the IV (the fixture fills each with its turn).
+        let has_secret = message
+            .message_context_info
+            .as_ref()
+            .is_some_and(|c| c.message_secret.is_some());
+        let random = scheduled::Randomness {
+            reveal_key: [1; 32],
+            reveal_key_id: case["revealKeyId"].as_str().unwrap().into(),
+            message_secret: [3; 32],
+            enc_iv: [if has_secret { 3 } else { 4 }; 12],
+        };
+        let sent = scheduled::encrypt(&message, random).unwrap();
+        assert_eq!(sent.reveal_key.to_vec(), hex_str(&case["revealKey"]));
+        assert_eq!(sent.enc_iv.to_vec(), hex_str(&case["encIv"]));
+        assert_eq!(sent.message_secret, hex_str(&case["messageSecret"]));
+        assert_eq!(
+            sent.wrapped.encode_to_vec(),
+            hex_str(&case["wrapped"]),
+            "{case}"
+        );
+        // The payload decrypts to the message upstream encrypted.
+        let reveal = sent.wrapped.conditional_reveal_message.as_ref().unwrap();
+        let inner = scheduled::decrypt(
+            reveal.enc_iv.as_deref(),
+            reveal.enc_payload.as_deref(),
+            &sent.reveal_key,
+            None,
+        )
+        .unwrap();
+        assert_eq!(inner.encode_to_vec(), hex_str(&case["inner"]), "{case}");
+    }
+}

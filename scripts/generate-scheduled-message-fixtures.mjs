@@ -5,7 +5,7 @@ import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises'
 import {resolve,join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
-import {createCipheriv} from 'node:crypto'
+import {createCipheriv,createDecipheriv} from 'node:crypto'
 const upstream=resolve(process.argv[2]??'../Baileys'),require=createRequire(resolve('.cache/fixture-tools/package.json')),temp=await mkdtemp(join(tmpdir(),'baileys-scheduled-'))
 try{
  const protoSource=(await readFile(join(upstream,'WAProto/index.js'),'utf8')).replace('"protobufjs/minimal.js"',JSON.stringify(pathToFileURL(require.resolve('protobufjs/minimal.js')).href));await writeFile(join(temp,'proto.mjs'),protoSource)
@@ -66,6 +66,24 @@ try{
  const tampered=Buffer.from(m.encPayload);tampered[0]^=1;run({encIv:m.encIv,encPayload:tampered},key32,undefined,'tampered')
  const c=createCipheriv('aes-256-gcm',key32,bytes(12,3));c.setAAD(Buffer.alloc(0));run({encIv:bytes(12,3),encPayload:Buffer.concat([c.update(Buffer.from([0xff,0xff,0xff])),c.final(),c.getAuthTag()])},key32,undefined,'not a message')
  const keys={pending:s.pendingScheduledMessageCacheKey('R'),orphan:s.orphanRevealKeyCacheKey('R'),cancelled:s.cancelledScheduledMessageCacheKey('R'),retention:s.SCHEDULED_MESSAGE_RETENTION_SECONDS}
- await writeFile('tests/fixtures/scheduled_messages.json',JSON.stringify({meta,rk,decrypt,keys},null,2)+'\n')
+ // Send side (7.2.4 #3165): the same file with upstream's normalizeMessageContent and fixed randomness.
+ const messagesSource=await readFile(join(upstream,'src/Utils/messages.ts'),'utf8')
+ const normalize=slice(messagesSource,'export const normalizeMessageContent','\n/**',)
+ await writeFile(join(temp,'send.mjs'),`import {proto} from './proto.mjs';import {createCipheriv,createDecipheriv} from 'node:crypto';const GCM_TAG_LENGTH=16,jidNormalizedUser=j=>j;let counter=0;export const resetRandom=()=>{counter=0};const randomBytes=n=>Buffer.alloc(n,++counter),randomUUID=()=>'00000000-0000-4000-8000-00000000000'+(++counter%10);`+stripTypeScriptTypes(gcm+children+normalize+scheduled))
+ const send=await import(pathToFileURL(join(temp,'send.mjs')))
+ const img={url:'https://x/y',mediaKey:bytes(32,1),mimetype:'image/jpeg'}
+ const reasonInputs=[null,{},{conversation:'hi'},{conversation:'  '},{conversation:''},{extendedTextMessage:{text:'hey'}},{extendedTextMessage:{text:' '}},{extendedTextMessage:{}},
+  {imageMessage:img},{videoMessage:{...img,mimetype:'video/mp4'}},{imageMessage:{...img,viewOnce:true}},{videoMessage:{viewOnce:true}},
+  {viewOnceMessage:{message:{imageMessage:img}}},{viewOnceMessageV2:{message:{imageMessage:img}}},{viewOnceMessageV2Extension:{message:{audioMessage:{}}}},
+  {ephemeralMessage:{message:{conversation:'e'}}},{ephemeralMessage:{message:{imageMessage:{...img,viewOnce:true}}}},{conversation:'hi',messageContextInfo:{messageSecret:bytes(32,2)}},
+  {documentMessage:{}},{audioMessage:{}},{stickerMessage:{}},{locationMessage:{}},{pollCreationMessage:{name:'p'}},{reactionMessage:{text:'x'}},{conversation:'a',imageMessage:img},
+  {documentWithCaptionMessage:{message:{documentMessage:{}}}},{editedMessage:{message:{conversation:'e'}}}]
+ const reasons=reasonInputs.map(input=>({message:input===null?null:hex(proto.Message.encode(proto.Message.fromObject(input)).finish()),reason:send.getUnschedulableReason(input===null?null:proto.Message.fromObject(input))??null}))
+ const metaNodes=[send.buildScheduledMessageMetaNode('rk-1',{scheduledTimestamp:1900000000,revealKey:bytes(32,9)}),send.buildScheduledMessageMetaNode('rk-2')].map(json)
+ const encrypted=[{conversation:'later'},{extendedTextMessage:{text:'later',contextInfo:{expiration:86400}},messageContextInfo:{messageSecret:bytes(32,4),deviceListMetadataVersion:2}},{imageMessage:{...img,caption:'c'}}].map(input=>{send.resetRandom();const r=send.encryptScheduledMessage(proto.Message.fromObject(input));
+  const inner=proto.Message.decode(createDecipheriv('aes-256-gcm',r.revealKey,r.encIv).setAAD(Buffer.alloc(0)).setAuthTag(r.encPayload.subarray(-16)).update(r.encPayload.subarray(0,-16)))
+  return {message:hex(proto.Message.encode(proto.Message.fromObject(input)).finish()),revealKey:hex(r.revealKey),revealKeyId:r.revealKeyId,encIv:hex(r.encIv),messageSecret:hex(r.messageSecret),inner:hex(proto.Message.encode(inner).finish()),wrapped:hex(proto.Message.encode(r.wrapped).finish())}})
+ const sendCases={reasons,metaNodes,encrypted,limit:send.SCHEDULED_MESSAGE_LIMIT_NACK_CODE,sent:send.sentScheduledMessageCacheKey('123@s.whatsapp.net','ID')}
+ await writeFile('tests/fixtures/scheduled_messages.json',JSON.stringify({meta,rk,decrypt,keys,send:sendCases},null,2)+'\n')
  console.log(`Generated ${meta.length} meta, ${rk.length} reveal key and ${decrypt.length} decrypt cases`)
 }finally{await rm(temp,{recursive:true,force:true})}

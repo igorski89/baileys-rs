@@ -2,7 +2,7 @@ use super::{Error, Inner, RelayOptions, Socket, load_credentials};
 use crate::{
     binary::BinaryNode,
     messages::{self, generation, own},
-    proto, relay,
+    proto, relay, scheduled,
 };
 use std::sync::Arc;
 use tokio::sync::mpsc;
@@ -21,6 +21,11 @@ pub struct SendOptions {
     pub use_cached_group_metadata: bool,
     pub cached_group_metadata: Option<crate::groups::Metadata>,
     pub status_jid_list: Vec<String>,
+    /// Schedule the message for this time, in unix seconds (upstream 7.2.4's
+    /// `scheduledTimestamp`): only text or one image or video, not view once,
+    /// in individual chats and groups. It is sent now, encrypted, and shown at
+    /// that time; [`Socket::unschedule_message`] cancels it.
+    pub scheduled_timestamp: Option<u64>,
 }
 impl Default for SendOptions {
     fn default() -> Self {
@@ -36,6 +41,7 @@ impl Default for SendOptions {
             use_cached_group_metadata: true,
             cached_group_metadata: None,
             status_jid_list: vec![],
+            scheduled_timestamp: None,
         }
     }
 }
@@ -159,9 +165,17 @@ impl Socket {
         if let generation::Content::Disappearing(value) = content
             && destination.ends_with("@g.us")
         {
+            if options.scheduled_timestamp.is_some() {
+                return Err(invalid_schedule(
+                    "A group setting change cannot be scheduled",
+                ));
+            }
             self.group_toggle_ephemeral(destination, u64::from(value.expiration()))
                 .await?;
             return Ok(None);
+        }
+        if let Some(timestamp) = options.scheduled_timestamp {
+            check_schedule(destination, content, modifiers, timestamp)?;
         }
         let id = match options.message_id {
             Some(id) => id,
@@ -198,7 +212,42 @@ impl Socket {
             &socket_hooks,
         ))
         .await?;
-        Box::pin(
+        let mut full = full;
+        let mut stanza = send_metadata(content, modifiers);
+        let mut enc_media_type = None;
+        let scheduled = match options.scheduled_timestamp {
+            Some(timestamp) => {
+                let original = full
+                    .message
+                    .clone()
+                    .ok_or(generation::Error::InvalidContent)?;
+                if let Some(reason) = scheduled::unschedulable_reason(Some(&original)) {
+                    return Err(invalid_schedule(&format!(
+                        "This message cannot be scheduled: {reason}"
+                    )));
+                }
+                // WAWebScheduledMsgSenderJob.maybeWrapScheduledMessageForSend: the
+                // stanza keeps the type and mediatype of the message inside, and
+                // the key goes in <meta type="scheduled_message">.
+                let sent = scheduled::encrypt(&original, scheduled::Randomness::generate())
+                    .map_err(crate::relay::Error::from)?;
+                stanza.additional_attributes.insert(
+                    "type".into(),
+                    crate::relay::message_type(Some(&original)).into(),
+                );
+                enc_media_type = Some(crate::relay::enc_media_type(&original).to_owned());
+                stanza.additional_nodes.push(scheduled::meta_node(
+                    &sent.reveal_key_id,
+                    Some((timestamp, &sent.reveal_key)),
+                ));
+                full.message = Some(sent.wrapped.clone());
+                let key = full.key.clone().unwrap_or_default();
+                Box::pin(self.remember_scheduled(&key, &sent, timestamp)).await;
+                Some(Box::new((key, sent, timestamp)))
+            }
+            None => None,
+        };
+        let relayed = Box::pin(
             self.relay_message(
                 destination,
                 full.message
@@ -206,15 +255,37 @@ impl Socket {
                     .ok_or(generation::Error::InvalidContent)?,
                 RelayOptions {
                     message_id: full.key.as_ref().and_then(|k| k.id.clone()),
-                    stanza: send_metadata(content, modifiers),
+                    stanza,
                     use_cached_group_metadata: options.use_cached_group_metadata,
                     cached_group_metadata: options.cached_group_metadata,
                     status_jid_list: options.status_jid_list,
+                    enc_media_type,
+                    // A scheduled message is accepted only once the server acks it.
+                    await_server_ack: scheduled.is_some(),
                     ..Default::default()
                 },
             ),
         )
-        .await?;
+        .await;
+        if let Err(error) = relayed {
+            if let Some(scheduled) = &scheduled {
+                let (key, sent, _) = scheduled.as_ref();
+                // Kept when the outcome is unknown (timeout, lost connection), so
+                // a later post still matches.
+                let status = error.status_code();
+                if status != Some(408) && status != Some(428) {
+                    Box::pin(self.forget_scheduled(key, &sent.reveal_key_id)).await;
+                }
+                if status == Some(scheduled::LIMIT_NACK_CODE) {
+                    return Err(scheduled::SendError::Limit.into());
+                }
+            }
+            return Err(error);
+        }
+        if let Some(scheduled) = &scheduled {
+            let (key, sent, timestamp) = scheduled.as_ref();
+            self.announce_scheduled(key, sent, *timestamp);
+        }
         if let Some(sender) = &self.inner.own_messages {
             let _ = sender.send(full.clone());
         }
@@ -440,4 +511,51 @@ impl Socket {
             .await
             .map_err(|error| crate::link_preview::Error::Fetch(error.to_string()))
     }
+}
+
+fn invalid_schedule(reason: &str) -> Error {
+    scheduled::SendError::Invalid(reason.to_owned()).into()
+}
+
+/// Upstream 7.2.4's checks of `scheduledTimestamp` before the message is
+/// generated.
+fn check_schedule(
+    destination: &str,
+    content: &generation::Content,
+    modifiers: &generation::Modifiers,
+    timestamp: u64,
+) -> Result<(), Error> {
+    if timestamp == 0 || timestamp > (1 << 53) - 1 {
+        return Err(invalid_schedule(
+            "scheduledTimestamp must be a Date or a time in unix seconds",
+        ));
+    }
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_err(|_| Error::Config)?
+        .as_secs();
+    if timestamp <= now {
+        return Err(invalid_schedule(
+            "A message can only be scheduled for a time in the future",
+        ));
+    }
+    // WAWebIsScheduledMessagesAvailableForChat: not channels, bots, status or broadcasts.
+    let jid = crate::jid::Jid::parse(destination);
+    let chat = jid
+        .as_ref()
+        .is_some_and(|j| j.is_pn_user() || j.is_lid_user() || j.is_group());
+    if !chat || jid.as_ref().is_some_and(|j| j.is_bot()) {
+        return Err(invalid_schedule(
+            "Messages can only be scheduled in individual chats and groups",
+        ));
+    }
+    if matches!(content, generation::Content::Delete(_))
+        || modifiers.edit.is_some()
+        || modifiers.album_parent_key.is_some()
+    {
+        return Err(invalid_schedule(
+            "Edits, deletes, associations and statuses cannot be scheduled",
+        ));
+    }
+    Ok(())
 }

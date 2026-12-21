@@ -1003,3 +1003,346 @@ async fn built_in_link_preview_is_attempted_when_enabled_and_never_blocks_sendin
     .await
     .unwrap();
 }
+
+/// Upstream 7.2.4 (#3165, 2b634a3c): scheduling a message from the socket, its
+/// ack, unscheduling and the post that shows it.
+#[tokio::test]
+async fn scheduled_messages_are_sent_acked_unscheduled_and_posted() {
+    use baileys_rs::scheduled;
+    // Boxed: the test future is too large for the test thread's stack.
+    timeout(Duration::from_secs(15), Box::pin(async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let creds = store.load_credentials().unwrap();
+        let me = creds.me_id().unwrap().to_owned();
+        let (_bob_store, bob, bundle) = receiver();
+        direct::Repository::new(store.clone())
+            .inject_session("800:1@lid", &bundle)
+            .unwrap();
+        let (_, _, own_bundle) = receiver();
+        direct::Repository::new(store.clone())
+            .inject_session("987654:2@lid", &own_bundle)
+            .unwrap();
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        let at = now + 3600;
+        store
+            .set(&[KeyMutation::put(
+                "800:1@lid",
+                KeyValue::Tctoken(TcToken {
+                    token: vec![1],
+                    timestamp: Some(now.into()),
+                    sender_timestamp: Some(now),
+                    ..Default::default()
+                }),
+            )])
+            .unwrap();
+        let (listener, config) = listener().await;
+        let (sent_tx, mut sent_rx) = tokio::sync::mpsc::unbounded_channel();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let discovery = peer.read().await;
+            let list = BinaryNode::new("device-list").with_content(NodeContent::Children(vec![
+                BinaryNode::new("device").attr("id", "2").attr("key-index", "1"),
+            ]));
+            let user = BinaryNode::new("user").attr("jid", "987654@lid").with_content(
+                NodeContent::Children(vec![BinaryNode::new("devices")
+                    .with_content(NodeContent::Children(vec![list]))]),
+            );
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", &discovery.attrs["id"])
+                    .attr("type", "result")
+                    .with_content(NodeContent::Children(vec![BinaryNode::new("usync")
+                        .with_content(NodeContent::Children(vec![BinaryNode::new("list")
+                            .with_content(NodeContent::Children(vec![user]))]))])),
+            )
+            .await;
+            let ack = |node: &BinaryNode, error: Option<&str>| {
+                let mut ack = BinaryNode::new("ack")
+                    .attr("id", &node.attrs["id"])
+                    .attr("class", "message")
+                    .attr("from", "800:1@lid");
+                if let Some(error) = error {
+                    ack = ack.attr("error", error);
+                }
+                ack
+            };
+            // 1: scheduled, acked. 2: refused by the chat's limit. 3: the
+            // unschedule of 1 (sent without waiting). 4: scheduled, acked.
+            for answer in [Some(None), Some(Some("419")), None, Some(None)] {
+                let node = peer.read().await;
+                assert_eq!(node.tag, "message", "{}", node.to_tree_string());
+                let enc = node
+                    .child("participants")
+                    .unwrap()
+                    .all_children()
+                    .iter()
+                    .find(|n| n.attrs["jid"] == "800:1@lid")
+                    .unwrap()
+                    .child("enc")
+                    .unwrap()
+                    .clone();
+                sent_tx
+                    .send((node.clone(), plaintext(&bob, &me, &enc), enc))
+                    .unwrap();
+                if let Some(error) = answer {
+                    peer.send(ack(&node, error)).await;
+                }
+            }
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        socket
+            .apply_server_props(&indexmap::IndexMap::from([(
+                "10518".into(),
+                "false".into(),
+            )]))
+            .unwrap();
+        let schedule = |id: &str, at: u64| SendOptions {
+            message_id: Some(id.into()),
+            scheduled_timestamp: Some(at),
+            ..Default::default()
+        };
+
+        // Refused before anything is sent.
+        let refusals = [
+            ("800:1@lid", Content::text("past"), Modifiers::default(), now - 1),
+            ("800:1@lid", Content::text("zero"), Modifiers::default(), 0),
+            ("status@broadcast", Content::text("status"), Modifiers::default(), at),
+            ("123@newsletter", Content::text("channel"), Modifiers::default(), at),
+            ("800:1@lid", Content::Delete(Default::default()), Modifiers::default(), at),
+            (
+                "800:1@lid",
+                Content::text("edit"),
+                Modifiers {
+                    edit: Some(Default::default()),
+                    ..Default::default()
+                },
+                at,
+            ),
+            (
+                "800:1@lid",
+                Content::Location(Box::default()),
+                Modifiers::default(),
+                at,
+            ),
+            ("800:1@lid", Content::text("  "), Modifiers::default(), at),
+        ];
+        for (jid, content, modifiers, when) in refusals {
+            let error = socket
+                .send_message(jid, &content, &modifiers, schedule("NO", when))
+                .await
+                .unwrap_err();
+            assert_eq!(error.status_code(), Some(400), "{jid} {content:?}");
+            if matches!(content, Content::Delete(_)) || modifiers.edit.is_some() {
+                assert_eq!(
+                    error.to_string(),
+                    "Edits, deletes, associations and statuses cannot be scheduled"
+                );
+            }
+        }
+
+        // 1: a scheduled text.
+        let full = socket
+            .send_message("800:1@lid", &Content::text("later"), &Modifiers::default(), schedule("S1", at))
+            .await
+            .unwrap()
+            .unwrap();
+        let (node, received, enc) = sent_rx.recv().await.unwrap();
+        assert_eq!(node.attrs["type"], "text");
+        assert!(!enc.attrs.contains_key("mediatype"));
+        let meta = node
+            .all_children()
+            .iter()
+            .find(|n| n.tag == "meta" && n.attrs.get("type").is_some_and(|t| t == "scheduled_message"))
+            .unwrap()
+            .clone();
+        assert_eq!(meta.attrs["st"], at.to_string());
+        let key = meta.child("key").unwrap();
+        let rkid = key.attrs["rkid"].clone();
+        let Some(NodeContent::Bytes(reveal_key)) = &key.content else {
+            panic!("no reveal key")
+        };
+        assert_eq!(reveal_key.len(), 32);
+        // The recipient gets the conditional reveal message, which the key opens.
+        let reveal = received.conditional_reveal_message.as_ref().unwrap();
+        assert_eq!(reveal.reveal_key_id.as_deref(), Some(rkid.as_str()));
+        assert_eq!(full.message.as_ref().unwrap(), &received);
+        let inner = scheduled::decrypt(
+            reveal.enc_iv.as_deref(),
+            reveal.enc_payload.as_deref(),
+            reveal_key,
+            None,
+        )
+        .unwrap();
+        let text = |m: &proto::Message| {
+            m.conversation
+                .clone()
+                .or_else(|| {
+                    m.extended_text_message
+                        .as_ref()
+                        .and_then(|e| e.text.clone())
+                })
+                .or_else(|| m.image_message.as_ref().and_then(|i| i.caption.clone()))
+        };
+        assert_eq!(text(&inner).as_deref(), Some("later"));
+        // Not upstream: the key is announced, as for one scheduled from the phone.
+        loop {
+            if let Event::ScheduledMessage(scheduled::Notice::Key { reveal_key_id, own, timestamp, .. }) =
+                events.recv().await.unwrap()
+            {
+                assert_eq!((reveal_key_id.as_str(), own, timestamp), (rkid.as_str(), true, at));
+                break;
+            }
+        }
+
+        // 2: the chat already has as many as WhatsApp allows.
+        let error = socket
+            .send_message("800:1@lid", &Content::text("too many"), &Modifiers::default(), schedule("S2", at))
+            .await
+            .unwrap_err();
+        assert_eq!(error.status_code(), Some(scheduled::LIMIT_NACK_CODE));
+        let _ = sent_rx.recv().await.unwrap();
+        // Its record was dropped.
+        let gone = socket
+            .unschedule_message("800:1@lid", &proto::MessageKey { id: Some("S2".into()), ..Default::default() })
+            .await
+            .unwrap_err();
+        assert_eq!(gone.status_code(), Some(404));
+
+        // 3: unschedule 1. S1's upsert leaves the buffer first, or the buffer
+        // folds the revoke into it.
+        socket.flush_events().unwrap();
+        socket
+            .unschedule_message("800:1@lid", &proto::MessageKey { id: Some("S1".into()), ..Default::default() })
+            .await
+            .unwrap();
+        let (node, received, _) = sent_rx.recv().await.unwrap();
+        assert_eq!(node.attrs["edit"], "7");
+        let meta = node
+            .all_children()
+            .iter()
+            .find(|n| n.tag == "meta" && n.attrs.get("type").is_some_and(|t| t == "scheduled_message"))
+            .unwrap()
+            .clone();
+        assert!(!meta.attrs.contains_key("st"));
+        assert_eq!(meta.child("key").unwrap().attrs["rkid"], rkid);
+        assert!(meta.child("key").unwrap().content.is_none());
+        let protocol = received.protocol_message.unwrap();
+        assert_eq!(
+            protocol.r#type,
+            Some(proto::message::protocol_message::Type::MessageUnschedule as i32)
+        );
+        assert_eq!(protocol.key.unwrap().id.as_deref(), Some("S1"));
+        // Events wait in the buffer until the initial sync; let them out.
+        socket.flush_events().unwrap();
+        loop {
+            // The 419 ack also marked S2 failed, as upstream; the buffer may
+            // flush both updates together.
+            if let Event::MessageUpdates(updates) = events.recv().await.unwrap()
+                && let Some(update) = updates.iter().find(|u| u.key.id.as_deref() == Some("S1"))
+            {
+                let value = update.update_value();
+                assert!(value["message"].is_null());
+                assert_eq!(
+                    value["messageStubType"],
+                    proto::web_message_info::StubType::Revoke as i32
+                );
+                break;
+            }
+        }
+        let again = socket
+            .unschedule_message("800:1@lid", &proto::MessageKey { id: Some("S1".into()), ..Default::default() })
+            .await
+            .unwrap_err();
+        assert_eq!(again.status_code(), Some(404));
+
+        // 4: scheduled, then posted: revealed in messages.upsert, and no longer
+        // unschedulable.
+        // An image keeps its own stanza type and mediatype inside the wrapper.
+        let image = proto::Message {
+            image_message: Some(Box::new(proto::message::ImageMessage {
+                url: Some("https://mmg.whatsapp.net/v/t62/x".into()),
+                direct_path: Some("/v/t62/x".into()),
+                media_key: Some(vec![5; 32]),
+                mimetype: Some("image/jpeg".into()),
+                caption: Some("posted".into()),
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        socket
+            .send_message(
+                "800:1@lid",
+                &Content::PreparedMedia(Box::new(image)),
+                &Modifiers::default(),
+                schedule("S4", at),
+            )
+            .await
+            .unwrap();
+        let (node, received, enc) = sent_rx.recv().await.unwrap();
+        assert_eq!(node.attrs["type"], "media");
+        assert_eq!(enc.attrs["mediatype"], "image");
+        assert!(received.conditional_reveal_message.is_some());
+        let rkid = node
+            .all_children()
+            .iter()
+            .find(|n| n.tag == "meta" && n.attrs.get("type").is_some_and(|t| t == "scheduled_message"))
+            .unwrap()
+            .child("key")
+            .unwrap()
+            .attrs["rkid"]
+            .clone();
+        socket
+            .handle_notification(
+                &BinaryNode::new("notification")
+                    .attr("from", "s.whatsapp.net")
+                    .attr("type", "mex")
+                    .attr("id", "post")
+                    .attr("t", "1700000000")
+                    .with_content(NodeContent::Children(vec![BinaryNode::new("update")
+                        .attr("op_name", "NotificationScheduledMessagePost")
+                        .with_content(NodeContent::Bytes(
+                            serde_json::json!({"data": {"xwa2_notify_scheduled_message_post": {"rkid": rkid, "status": "SUCCESS"}}})
+                                .to_string()
+                                .into_bytes(),
+                        ))])),
+            )
+            .await
+            .unwrap();
+        socket.flush_events().unwrap();
+        loop {
+            if let Event::MessagesUpserted(upsert) = events.recv().await.unwrap()
+                && let Some(message) = upsert.messages.iter().find(|m| {
+                    m.key.as_ref().and_then(|k| k.id.as_deref()) == Some("S4")
+                        && m.message.as_ref().is_some_and(|m| text(m).is_some())
+                })
+            {
+                assert_eq!(text(message.message.as_ref().unwrap()).as_deref(), Some("posted"));
+                assert_eq!(message.key.as_ref().unwrap().from_me, Some(true));
+                break;
+            }
+        }
+        let posted = socket
+            .unschedule_message("800:1@lid", &proto::MessageKey { id: Some("S4".into()), ..Default::default() })
+            .await
+            .unwrap_err();
+        assert_eq!(posted.status_code(), Some(404));
+        // The post dropped the sent record too, not only the pending message.
+        assert!(matches!(
+            posted,
+            baileys_rs::socket::Error::Scheduled(scheduled::SendError::NotFound)
+        ));
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    }))
+    .await
+    .unwrap();
+}

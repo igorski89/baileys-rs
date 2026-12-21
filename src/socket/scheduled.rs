@@ -234,6 +234,9 @@ impl Socket {
                 && !self.ignored_scheduled(pending)
             {
                 cache.del(&pending_key).await;
+                if let (Some(chat), Some(id)) = (&pending.key.remote_jid, &pending.key.id) {
+                    cache.del(&scheduled::sent_key(chat, id)).await;
+                }
             }
             pending
         };
@@ -434,5 +437,150 @@ impl Socket {
             (Some(x), Some(y)) => jid::normalized_user(&x) == jid::normalized_user(&y),
             _ => false,
         }
+    }
+}
+
+// Send side (upstream 7.2.4, #3165, 2b634a3c).
+impl Socket {
+    /// Keeps a scheduled message this socket sent, so its post notification
+    /// shows it and it can be unscheduled. Stored before the send, so a post
+    /// that comes with the ack finds it.
+    pub(super) async fn remember_scheduled(
+        &self,
+        key: &proto::MessageKey,
+        sent: &scheduled::Encrypted,
+        timestamp: u64,
+    ) {
+        let pending = Pending {
+            key: proto::MessageKey {
+                remote_jid: key.remote_jid.clone(),
+                from_me: Some(true),
+                id: key.id.clone(),
+                participant: key.participant.clone(),
+            },
+            key_metadata: Default::default(),
+            push_name: None,
+            verified_biz_name: None,
+            enc_iv: sent.enc_iv.to_vec(),
+            enc_payload: sent.enc_payload.clone(),
+            outer_message_secret: Some(sent.message_secret.clone()),
+            reveal_key: Some(sent.reveal_key.to_vec()),
+            scheduled_timestamp: timestamp,
+        };
+        let cache = &self.inner.scheduled_cache;
+        cache
+            .set(
+                &scheduled::pending_key(&sent.reveal_key_id),
+                Entry::Pending(Box::new(pending)),
+            )
+            .await;
+        if let (Some(chat), Some(id)) = (&key.remote_jid, &key.id) {
+            cache
+                .set(
+                    &scheduled::sent_key(chat, id),
+                    Entry::Sent(sent.reveal_key_id.clone()),
+                )
+                .await;
+        }
+    }
+
+    pub(super) async fn forget_scheduled(&self, key: &proto::MessageKey, reveal_key_id: &str) {
+        let cache = &self.inner.scheduled_cache;
+        cache.del(&scheduled::pending_key(reveal_key_id)).await;
+        if let (Some(chat), Some(id)) = (&key.remote_jid, &key.id) {
+            cache.del(&scheduled::sent_key(chat, id)).await;
+        }
+    }
+
+    /// Not upstream: tells the caller the key of a message this socket
+    /// scheduled, as it is told for one scheduled from the phone, so it can be
+    /// revealed after a restart (`decrypt_scheduled`).
+    pub(super) fn announce_scheduled(
+        &self,
+        key: &proto::MessageKey,
+        sent: &scheduled::Encrypted,
+        timestamp: u64,
+    ) {
+        self.notify_scheduled(scheduled::Notice::Key {
+            chat: key.remote_jid.clone().filter(|j| !j.is_empty()),
+            reveal_key_id: sent.reveal_key_id.clone(),
+            reveal_key: RevealKey(sent.reveal_key),
+            timestamp,
+            own: true,
+        });
+    }
+
+    /// Cancels a message this socket scheduled, before it is posted
+    /// (WAWebScheduledMsgUnscheduleDirectSend): a `MESSAGE_UNSCHEDULE` protocol
+    /// message with `edit="7"` and `<meta type="scheduled_message"><key rkid/>`,
+    /// then `messages.update` removing it like a revoke.
+    pub async fn unschedule_message(
+        &self,
+        jid: &str,
+        key: &proto::MessageKey,
+    ) -> Result<(), Error> {
+        let id = key.id.clone().filter(|id| !id.is_empty()).ok_or_else(|| {
+            scheduled::SendError::Invalid("The scheduled message key needs an id".into())
+        })?;
+        let cache = &self.inner.scheduled_cache;
+        let sent_key = scheduled::sent_key(jid, &id);
+        let Some(Entry::Sent(reveal_key_id)) = cache.get(&sent_key).await else {
+            return Err(scheduled::SendError::NotFound.into());
+        };
+        // Once posted, the record is gone and the message can only be deleted.
+        if !matches!(
+            cache.get(&scheduled::pending_key(&reveal_key_id)).await,
+            Some(Entry::Pending(_))
+        ) {
+            cache.del(&sent_key).await;
+            return Err(scheduled::SendError::Gone.into());
+        }
+        let target = proto::MessageKey {
+            remote_jid: Some(jid.to_owned()),
+            from_me: Some(true),
+            id: Some(id),
+            participant: key.participant.clone().filter(|p| !p.is_empty()),
+        };
+        let credentials = super::load_credentials(self.inner.store.clone()).await?;
+        let mut stanza = crate::relay::StanzaOptions::default();
+        stanza
+            .additional_attributes
+            .insert("edit".into(), "7".into());
+        stanza
+            .additional_nodes
+            .push(scheduled::meta_node(&reveal_key_id, None));
+        // Kept out of the caller's stack frame, as in send_message.
+        Box::pin(self.relay_message(
+            jid,
+            proto::Message {
+                protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                    key: Some(target.clone()),
+                    r#type: Some(proto::message::protocol_message::Type::MessageUnschedule as i32),
+                    ..Default::default()
+                })),
+                ..Default::default()
+            },
+            super::relay::RelayOptions {
+                message_id: Some(crate::messages::generate_id_v2(Some(credentials.me_id()?))?),
+                stanza,
+                ..Default::default()
+            },
+        ))
+        .await?;
+        self.forget_scheduled(&target, &reveal_key_id).await;
+        let mut runtime_fields = serde_json::Map::new();
+        runtime_fields.insert("message".into(), serde_json::Value::Null);
+        self.inner
+            .events
+            .send(Event::MessageUpdates(vec![crate::messages::own::Update {
+                key: target,
+                key_metadata: None,
+                info: proto::WebMessageInfo {
+                    message_stub_type: Some(proto::web_message_info::StubType::Revoke as i32),
+                    ..Default::default()
+                },
+                runtime_fields,
+            }]))?;
+        Ok(())
     }
 }
