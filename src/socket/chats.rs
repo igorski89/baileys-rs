@@ -3,7 +3,7 @@ use crate::{chats, usync};
 use std::time::Duration;
 
 impl Socket {
-    fn next_tag(&self) -> Result<String, Error> {
+    pub(super) fn next_tag(&self) -> Result<String, Error> {
         let sequence = self
             .inner
             .sequence

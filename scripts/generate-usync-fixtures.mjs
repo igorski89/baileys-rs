@@ -8,11 +8,17 @@ const upstream=resolve(process.argv[2]??'../Baileys'),require=createRequire(reso
 const hex=b=>Buffer.from(b).toString('hex')
 const clean=v=>v instanceof Date?v.getTime():Buffer.isBuffer(v)?{type:'Buffer',data:v.toString('base64')}:Array.isArray(v)?v.map(clean):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([,v])=>v!==undefined).map(([k,v])=>[k,clean(v)])):v
 try {
-  let proto=await readFile(join(upstream,'WAProto/index.js'),'utf8');proto=proto.replace('"protobufjs/minimal.js"',JSON.stringify(pathToFileURL(require.resolve('protobufjs/minimal.js')).href));await writeFile(join(temp,'proto.mjs'),proto)
+  // Before 7.2.2 the schema is WAProto/index.js; since then that file re-exports the protococktail package.
+  let proto=await readFile(join(upstream,'WAProto/index.js'),'utf8').catch(()=>null)
+  const cocktail=()=>JSON.stringify(pathToFileURL(createRequire(resolve('.cache/app-state-tools/package.json')).resolve('protococktail')).href)
+  if(proto===null)proto=`export * from ${cocktail()}`
+  else if(proto.includes("'protococktail'"))proto=proto.replaceAll("'protococktail'",cocktail())
+  else proto=proto.replace('"protobufjs/minimal.js"',JSON.stringify(pathToFileURL(require.resolve('protobufjs/minimal.js')).href))
+  await writeFile(join(temp,'proto.mjs'),proto)
   for(const name of ['constants','jid-utils','encode','decode','generic-utils']) {
     let source=await readFile(join(upstream,`src/WABinary/${name}.ts`),'utf8')
     source=source.replace(/export enum WAJIDDomains \{([^}]+)\}/,(_,body)=>'export const WAJIDDomains = {'+body.replaceAll('=',':')+'}')
-    source=stripTypeScriptTypes(source).replaceAll("'./constants'","'./constants.mjs'").replaceAll("'./jid-utils'","'./jid-utils.mjs'").replaceAll("'../../WAProto/index.js'","'./proto.mjs'").replace(/import \{\s*\} from '\.\/types'\s*/g,'').replace("import { Boom } from '@hapi/boom'","class Boom extends Error {constructor(message,options){super(message);this.output={statusCode:options?.statusCode}}}")
+    source=stripTypeScriptTypes(source).replaceAll("'./constants'","'./constants.mjs'").replaceAll("'./jid-utils'","'./jid-utils.mjs'").replaceAll("'../../WAProto/index.js'","'./proto.mjs'").replaceAll("'protococktail'","'./proto.mjs'").replaceAll("'protococktail/binary'",JSON.stringify(pathToFileURL(createRequire(resolve('.cache/app-state-tools/package.json')).resolve('protococktail/binary')).href)).replace(/import \{\s*\} from '\.\/types'\s*/g,'').replace("import { Boom } from '@hapi/boom'","class Boom extends Error {constructor(message,options){super(message);this.output={statusCode:options?.statusCode}}}")
     await writeFile(join(temp,`${name}.mjs`),source)
   }
   await writeFile(join(temp,'binary.mjs'),"export * from './generic-utils.mjs';export * from './jid-utils.mjs';")

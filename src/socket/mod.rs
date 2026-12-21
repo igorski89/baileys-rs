@@ -28,6 +28,7 @@ mod scheduled;
 mod send;
 pub mod startup;
 mod supervisor;
+mod username;
 use crate::{
     auth::{self, Credentials, SqliteAuthStore},
     binary::{self, BinaryNode},
@@ -70,6 +71,8 @@ pub enum Error {
     Chat(#[from] crate::chats::Error),
     #[error(transparent)]
     Mex(#[from] crate::newsletters::Error),
+    #[error(transparent)]
+    Username(#[from] crate::username::Error),
     #[error(transparent)]
     Wam(#[from] crate::wam::Error),
     #[error(transparent)]
@@ -178,6 +181,7 @@ impl Error {
             Self::Receipt(error) => Some(error.status_code()),
             Self::Chat(error) => Some(error.status_code()),
             Self::Mex(error) => Some(error.status_code()),
+            Self::Username(_) => Some(400),
             Self::Closed(code) => Some(*code),
             Self::Auth(e) => e.status_code(),
             Self::Signal(e) => e.status_code(),
@@ -664,6 +668,13 @@ struct Inner {
     devices_lock: tokio::sync::Mutex<()>,
     prekey_low: std::sync::Mutex<std::collections::HashSet<String>>,
     should_ignore_jid: presence::IgnoreJid,
+    /// Upstream 7.2.4: the last username emitted per user.
+    known_usernames: std::sync::Mutex<crate::username::Known>,
+    /// Upstream 7.2.4's `usernameMutex`: username reads and changes in turn.
+    username_lock: tokio::sync::Mutex<()>,
+    /// WhatsApp Web sends one session id with the availability checks and
+    /// the set that follows them (a random UUID per socket, as upstream).
+    username_session: String,
     processed_messages: group_effects::ProcessedMessages,
     restricted_recoveries: std::sync::Mutex<std::collections::HashSet<String>>,
     identity_debounce: std::sync::Mutex<std::collections::HashMap<String, tokio::time::Instant>>,
@@ -726,6 +737,12 @@ enum Command {
     },
     PushName {
         name: String,
+        reply: oneshot::Sender<Result<(), Error>>,
+    },
+    /// Upstream 7.2.4's `updateMeUsername`: `creds.me.username`, saved and
+    /// announced only when it changed; `None` clears it.
+    MeUsername {
+        username: Option<String>,
         reply: oneshot::Sender<Result<(), Error>>,
     },
     UnarchiveChats {
@@ -1012,6 +1029,9 @@ impl Socket {
             max_msg_retry_count: config.max_msg_retry_count,
             enable_auto_session_recreation: config.enable_auto_session_recreation,
             privacy_settings: std::sync::Mutex::new(None),
+            known_usernames: Default::default(),
+            username_lock: tokio::sync::Mutex::new(()),
+            username_session: crate::username::session_id(),
             retry_manager,
             patch_message_before_sending: config.patch_message_before_sending.clone(),
             relay_lock: tokio::sync::Mutex::new(()),

@@ -189,7 +189,7 @@ pub fn process(item: &mut proto::HistorySync) -> Result<Processed, Error> {
                     name: nonempty(&chat.display_name)
                         .or_else(|| nonempty(&chat.name))
                         .or_else(|| nonempty(&chat.username)),
-                    username: nonempty(&chat.username),
+                    username: nonempty(&chat.username).map(Some),
                     lid: nonempty(&chat.lid_jid).or_else(|| nonempty(&chat.account_lid)),
                     phone_number: nonempty(&chat.pn_jid),
                     ..Default::default()

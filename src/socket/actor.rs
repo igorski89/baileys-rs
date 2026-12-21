@@ -459,6 +459,16 @@ impl Actor<'_> {
                 };
                 let _ = reply.send(result);
             }
+            Command::MeUsername { username, reply } => {
+                let result = match self.credentials.me.as_mut() {
+                    Some(me) if me.username.clone().flatten() != username => {
+                        me.username = username.map(Some);
+                        self.persist().await
+                    }
+                    _ => Ok(()),
+                };
+                let _ = reply.send(result);
+            }
             Command::UnarchiveChats { value, reply } => {
                 self.credentials.account_settings = auth::AccountSettings {
                     unarchive_chats: value,

@@ -1,0 +1,518 @@
+{
+ "validate": [
+  {
+   "name": "ab",
+   "error": "INVALID_LENGTH"
+  },
+  {
+   "name": "abc",
+   "error": null
+  },
+  {
+   "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "error": null
+  },
+  {
+   "name": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "error": "INVALID_LENGTH"
+  },
+  {
+   "name": "abc def",
+   "error": "INVALID_CHARACTER"
+  },
+  {
+   "name": "abç",
+   "error": "INVALID_CHARACTER"
+  },
+  {
+   "name": "émile",
+   "error": "INVALID_CHARACTER"
+  },
+  {
+   "name": "1234",
+   "error": "INVALID_NO_LETTERS"
+  },
+  {
+   "name": "_1_",
+   "error": "INVALID_NO_LETTERS"
+  },
+  {
+   "name": "a_1",
+   "error": null
+  },
+  {
+   "name": ".abc",
+   "error": "INVALID_PERIODS"
+  },
+  {
+   "name": "abc.",
+   "error": "INVALID_PERIODS"
+  },
+  {
+   "name": "a..b",
+   "error": "INVALID_PERIODS"
+  },
+  {
+   "name": "a.b",
+   "error": null
+  },
+  {
+   "name": "www.site",
+   "error": "INVALID_WWW_PREFIX"
+  },
+  {
+   "name": "WWW.x",
+   "error": "INVALID_WWW_PREFIX"
+  },
+  {
+   "name": "site.com",
+   "error": "INVALID_DOMAIN_SUFFIX"
+  },
+  {
+   "name": "x.HTML",
+   "error": "INVALID_DOMAIN_SUFFIX"
+  },
+  {
+   "name": "x.htm",
+   "error": "INVALID_DOMAIN_SUFFIX"
+  },
+  {
+   "name": "x.txt2",
+   "error": null
+  },
+  {
+   "name": "mywhatsapp",
+   "error": "INVALID_WORD"
+  },
+  {
+   "name": "FaceBookfan",
+   "error": "INVALID_WORD"
+  },
+  {
+   "name": "oculus_",
+   "error": "INVALID_WORD"
+  },
+  {
+   "name": "insta",
+   "error": null
+  },
+  {
+   "name": "@abc",
+   "error": "INVALID_CHARACTER"
+  },
+  {
+   "name": "ab-c",
+   "error": "INVALID_CHARACTER"
+  },
+  {
+   "name": "ABC",
+   "error": null
+  },
+  {
+   "name": "aaa💚",
+   "error": "INVALID_CHARACTER"
+  },
+  {
+   "name": "",
+   "error": "INVALID_LENGTH"
+  }
+ ],
+ "keys": [
+  {
+   "key": "1234",
+   "valid": true
+  },
+  {
+   "key": "123",
+   "valid": false
+  },
+  {
+   "key": "12345",
+   "valid": false
+  },
+  {
+   "key": "ABC123",
+   "valid": true
+  },
+  {
+   "key": "abc123",
+   "valid": false
+  },
+  {
+   "key": "ABCDEF",
+   "valid": true
+  },
+  {
+   "key": "ABCDE1",
+   "valid": true
+  },
+  {
+   "key": "ABCD",
+   "valid": false
+  },
+  {
+   "key": "1234567",
+   "valid": false
+  },
+  {
+   "key": "AB12C3",
+   "valid": true
+  },
+  {
+   "key": "12 4",
+   "valid": false
+  },
+  {
+   "key": "",
+   "valid": false
+  }
+ ],
+ "normalize": [
+  {
+   "name": "@abc",
+   "normalized": "abc"
+  },
+  {
+   "name": "abc",
+   "normalized": "abc"
+  },
+  {
+   "name": "@@abc",
+   "normalized": "@abc"
+  },
+  {
+   "name": "@",
+   "normalized": ""
+  },
+  {
+   "name": "",
+   "normalized": ""
+  }
+ ],
+ "messageKeys": [
+  {
+   "key": {
+    "remoteJid": "100@s.whatsapp.net",
+    "remoteJidAlt": "900@lid",
+    "remoteJidUsername": "alice"
+   },
+   "expected": [
+    {
+     "id": "900@lid",
+     "username": "alice"
+    },
+    {}
+   ]
+  },
+  {
+   "key": {
+    "remoteJid": "900@lid",
+    "remoteJidAlt": "100@s.whatsapp.net",
+    "remoteJidUsername": "alice"
+   },
+   "expected": [
+    {
+     "id": "900@lid",
+     "username": "alice"
+    },
+    {}
+   ]
+  },
+  {
+   "key": {
+    "remoteJid": "g@g.us",
+    "participant": "200@s.whatsapp.net",
+    "participantAlt": "800@lid",
+    "participantUsername": "bob"
+   },
+   "expected": [
+    {
+     "id": "g@g.us"
+    },
+    {
+     "id": "800@lid",
+     "username": "bob"
+    }
+   ]
+  },
+  {
+   "key": {
+    "remoteJid": "g@g.us",
+    "participant": "200@s.whatsapp.net",
+    "participantAlt": "300@s.whatsapp.net"
+   },
+   "expected": [
+    {
+     "id": "g@g.us"
+    },
+    {
+     "id": "200@s.whatsapp.net"
+    }
+   ]
+  },
+  {
+   "key": {
+    "remoteJid": "100@s.whatsapp.net"
+   },
+   "expected": [
+    {
+     "id": "100@s.whatsapp.net"
+    },
+    {}
+   ]
+  }
+ ],
+ "groups": [
+  {
+   "metadata": {
+    "id": "g@g.us",
+    "owner": "900@lid",
+    "ownerUsername": "own",
+    "subjectOwner": "901@lid",
+    "subjectOwnerUsername": "subj",
+    "descOwner": "902@lid",
+    "descOwnerUsername": "desc",
+    "participants": [
+     {
+      "id": "900@lid",
+      "username": "own"
+     },
+     {
+      "id": "200@s.whatsapp.net",
+      "lid": "800@lid",
+      "username": "second"
+     },
+     {
+      "id": "300@s.whatsapp.net",
+      "lid": "300@s.whatsapp.net"
+     },
+     {
+      "id": "400@s.whatsapp.net"
+     }
+    ]
+   },
+   "expected": [
+    {
+     "id": "900@lid",
+     "username": "own"
+    },
+    {
+     "id": "901@lid",
+     "username": "subj"
+    },
+    {
+     "id": "902@lid",
+     "username": "desc"
+    },
+    {
+     "id": "900@lid",
+     "username": "own"
+    },
+    {
+     "id": "800@lid",
+     "username": "second"
+    },
+    {
+     "id": "300@s.whatsapp.net"
+    },
+    {
+     "id": "400@s.whatsapp.net"
+    }
+   ]
+  },
+  {
+   "metadata": {
+    "id": "g@g.us",
+    "participants": []
+   },
+   "expected": [
+    {},
+    {},
+    {}
+   ]
+  }
+ ],
+ "learning": [
+  {
+   "updates": [
+    {
+     "id": "900@lid",
+     "username": "alice"
+    },
+    {
+     "id": "901:3@lid",
+     "username": "@bob"
+    }
+   ],
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "900@lid",
+       "username": "alice"
+      },
+      {
+       "id": "901@lid",
+       "username": "bob"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "updates": [
+    {
+     "id": "900@lid",
+     "username": "alice"
+    }
+   ],
+   "events": []
+  },
+  {
+   "updates": [
+    {
+     "id": "900@lid",
+     "username": "alice2"
+    },
+    {
+     "id": "900@lid",
+     "username": "alice2"
+    }
+   ],
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "900@lid",
+       "username": "alice2"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "updates": [
+    {
+     "id": "900@lid",
+     "username": null
+    },
+    {
+     "id": "901@lid",
+     "username": "(undefined)"
+    },
+    {
+     "id": "902@lid",
+     "username": ""
+    }
+   ],
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "900@lid",
+       "username": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "updates": [
+    {
+     "id": "900@lid",
+     "username": null
+    }
+   ],
+   "events": []
+  },
+  {
+   "updates": [
+    {
+     "id": "900@lid",
+     "username": "alice"
+    },
+    {
+     "id": null,
+     "username": "x"
+    },
+    {
+     "id": "",
+     "username": "x"
+    },
+    {
+     "id": null,
+     "username": "x"
+    }
+   ],
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "900@lid",
+       "username": "alice"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "updates": [
+    {
+     "id": "status@broadcast",
+     "username": "x"
+    },
+    {
+     "id": "not a jid",
+     "username": "x"
+    }
+   ],
+   "events": []
+  },
+  {
+   "updates": [
+    {
+     "id": "903@lid",
+     "username": "@"
+    },
+    {
+     "id": "903@lid",
+     "username": "@"
+    }
+   ],
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "903@lid",
+       "username": ""
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "updates": [
+    {
+     "id": "100:2@s.whatsapp.net",
+     "username": "pn"
+    }
+   ],
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "100@s.whatsapp.net",
+       "username": "pn"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

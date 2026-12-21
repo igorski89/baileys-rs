@@ -35,6 +35,7 @@ pub mod scheduled;
 pub mod serialization;
 pub mod signal;
 pub mod socket;
+pub mod username;
 pub mod usync;
 pub mod version;
 pub mod wam;

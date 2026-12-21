@@ -68,8 +68,14 @@ pub struct Contact {
     pub name: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notify: Option<String>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub username: Option<String>,
+    /// `Some(None)` (JSON `null`) in `contacts.update`: the contact removed its
+    /// username (upstream 7.2.4 sends an explicit `undefined`, which JSON drops).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "nullable_string"
+    )]
+    pub username: Option<Option<String>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub verified_name: Option<String>,
     #[serde(

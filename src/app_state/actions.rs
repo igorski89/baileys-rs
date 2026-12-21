@@ -199,7 +199,7 @@ pub fn process_action(
             name: nonempty(&contact.full_name)
                 .or_else(|| nonempty(&contact.first_name))
                 .or_else(|| nonempty(&contact.username)),
-            username: nonempty(&contact.username),
+            username: nonempty(&contact.username).map(Some),
             lid: lid.clone(),
             phone_number: if pn {
                 Some(id.clone())
@@ -352,7 +352,7 @@ pub fn process_action(
             name: nonempty(&contact.full_name)
                 .or_else(|| nonempty(&contact.first_name))
                 .or_else(|| nonempty(&contact.username)),
-            username: nonempty(&contact.username),
+            username: nonempty(&contact.username).map(Some),
             ..Default::default()
         }])]);
     }

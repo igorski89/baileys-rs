@@ -130,6 +130,7 @@
               "duration": 86400,
               "setAt": 1700000001000
             },
+            "username": "sample",
             "id": "100@s.whatsapp.net"
           },
           {
@@ -201,6 +202,7 @@
               "duration": 86400,
               "setAt": 1700000001000
             },
+            "username": "sample",
             "devices": {
               "deviceList": [
                 {

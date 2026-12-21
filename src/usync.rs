@@ -127,9 +127,13 @@ impl Protocol {
                 node.attrs.get("type").is_some_and(|s| s == "in"),
             )),
             Self::Lid => node.attrs.get("val").cloned().map(Value::Text),
-            // Upstream accepts only strings here; decoded binary content is bytes.
+            // Upstream 7.2.4 (#3185) reads the bytes the decoder returns as
+            // UTF-8; an empty username is none.
             Self::Username => match &node.content {
-                Some(NodeContent::Text(s)) => Some(Value::Text(s.clone())),
+                Some(NodeContent::Text(s)) if !s.is_empty() => Some(Value::Text(s.clone())),
+                Some(NodeContent::Bytes(b)) if !b.is_empty() => {
+                    Some(Value::Text(String::from_utf8_lossy(b).into_owned()))
+                }
                 _ => None,
             },
             Self::Status => {
