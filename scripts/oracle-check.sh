@@ -49,7 +49,9 @@ known() {
       echo "generated from a 7.0.2 tree with 7.2.1's changes (rows 13, 19, 20 and 22, ported early); differs against older releases" ;;
     media_content.json | media_field_clearing.json | media_metadata.json | media_preparation.json)
       echo "generated from the tree of scripts/oracle-tree.sh (7.2.1 row 21, ported early); differs against older releases" ;;
-    communities.json | group_effects.json | groups.json | newsletters.json | usync.json)
+    usync.json) echo "generated from 7.2.4 (row 4: the USync username parser reads bytes); differs against older releases" ;;
+    username.json | media_types.json) echo "generated from 7.2.4 (rows 4-6 and 9); the code does not exist before 7.2.4" ;;
+    communities.json | group_effects.json | groups.json | newsletters.json)
       echo "generated from a 7.0.2 tree with 7.2.1's changes (rows 16 and 17, ported early); differs against older releases" ;;
     app_state_notifications.json) echo "generated from 7.2.1 (row 4, ported early); differs against older releases" ;;
     message_generation.json) echo "generated from our schema and a 7.0.2 tree with 7.2.1's rows 19 and 20 (ported early); upstream 7.0.x has pollResultSnapshotMessageV3 at 114, not 115" ;;
@@ -58,7 +60,7 @@ known() {
     chat_operations.json | startup.json)
       echo "generated from 7.2.4 (7.2.3 row 6, 7.2.4 row 2: blocklist.set); differs against older releases" ;;
     media_message_retry.json | media_message_download.json)
-      echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.4's re-upload check and interactive header media (rows 1 and 3); differs against older releases" ;;
+      echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.4's re-upload check, interactive header media and sticker-pack download (rows 1, 3 and 9); differs against older releases" ;;
     *) return 1 ;;
   esac
 }

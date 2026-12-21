@@ -63,7 +63,8 @@ fn key(value: &Value) -> proto::MessageKey {
 #[test]
 fn all_media_keys_and_encoded_inputs_match_upstream() {
     let f = fixture();
-    assert_eq!(f["keys"].as_array().unwrap().len(), MediaType::ALL.len());
+    // The keys fixture predates 7.2.4's sticker-pack types; those are checked
+    // against 7.2.4's table in `media_types_match_upstream_7_2_4`.
     for case in f["keys"].as_array().unwrap() {
         let kind: MediaType = case["type"].as_str().unwrap().parse().unwrap();
         assert_eq!(kind.hkdf_info(), case["info"].as_str().unwrap());
@@ -414,4 +415,24 @@ impl Write for FailingWriter {
     fn flush(&mut self) -> io::Result<()> {
         Err(io::Error::other("flush failure"))
     }
+}
+
+#[test]
+fn media_types_match_upstream_7_2_4() {
+    // scripts/generate-media-type-fixtures.mjs
+    let upstream: Vec<Value> =
+        serde_json::from_str(include_str!("fixtures/media_types.json")).unwrap();
+    let mut missing = vec![];
+    for case in &upstream {
+        let name = case["type"].as_str().unwrap();
+        let Ok(kind) = name.parse::<MediaType>() else {
+            missing.push(name);
+            continue;
+        };
+        assert_eq!(kind.hkdf_info(), case["info"].as_str().unwrap(), "{name}");
+        assert_eq!(kind.upload_path(), case["path"].as_str(), "{name}");
+    }
+    // Group history bundles (7.1.x) are not ported.
+    assert_eq!(missing, ["group-history"]);
+    assert_eq!(MediaType::ALL.len(), upstream.len() - missing.len());
 }

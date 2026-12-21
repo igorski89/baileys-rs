@@ -141,6 +141,10 @@ media_types! {
     PaymentBackground,"payment-bg-image","Payment Background",None;
     VideoNote,"ptv","Video",None;
     BusinessCover,"biz-cover-photo","Image",Some("/pps/biz-cover-photo");
+    // Upstream 7.2.4 (#3180): a sticker pack's ZIP, and its thumbnail, which
+    // shares the pack's media key with its own HKDF info.
+    StickerPack,"sticker-pack","Sticker Pack",Some("/mms/sticker-pack");
+    StickerPackThumbnail,"thumbnail-sticker-pack","Sticker Pack Thumbnail",Some("/mms/thumbnail-sticker-pack");
 }
 #[derive(Clone)]
 pub struct Keys {

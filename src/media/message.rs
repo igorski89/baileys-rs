@@ -53,6 +53,17 @@ pub fn download_content(message: Option<&proto::Message>) -> Result<Downloadable
             MediaType::Sticker,
             content.sticker_message.as_ref().unwrap()
         ),
+        // Upstream 7.2.4 (#3180): a received sticker pack's ZIP; it has only a
+        // direct path.
+        "stickerPackMessage" => {
+            let p = content.sticker_pack_message.as_ref().unwrap();
+            Downloadable {
+                kind: MediaType::StickerPack,
+                key: p.media_key.clone().ok_or(Error::MissingMediaKey)?,
+                url: None,
+                direct_path: p.direct_path.clone(),
+            }
+        }
         "extendedTextMessage" => {
             let p = content.extended_text_message.as_ref().unwrap();
             Downloadable {
@@ -159,9 +170,21 @@ fn media_mut(message: &mut proto::Message) -> Result<MediaMut<'_>, Error> {
     }
     Err(Error::NotMedia)
 }
+/// Upstream 7.2.4: a sticker pack is re-uploaded like any other media, ahead
+/// of `assertMediaContent`; only its direct path changes.
+fn sticker_pack_mut(
+    message: &mut proto::Message,
+) -> Option<&mut proto::message::StickerPackMessage> {
+    generation::normalize_mut(message)?
+        .sticker_pack_message
+        .as_deref_mut()
+}
 /// Source assertMediaContent order differs from generic content selection; a video
 /// note (PTV), which upstream excludes, comes last.
 pub fn retry_media_key(message: &mut proto::Message) -> Result<Vec<u8>, Error> {
+    if let Some(pack) = sticker_pack_mut(message) {
+        return pack.media_key.clone().ok_or(Error::MissingMediaKey);
+    }
     let media = media_mut(message)?;
     with_media!(media, p, p.media_key.clone().ok_or(Error::MissingMediaKey))
 }
@@ -180,8 +203,8 @@ pub fn apply_retry(
         return Err(Error::Input("media retry ID mismatch"));
     }
     let content = message.message.as_mut().ok_or(Error::NotMedia)?;
-    let media = media_mut(content)?;
-    let key = with_media!(&media, p, p.media_key.clone().ok_or(Error::MissingMediaKey))?;
+    let pack = sticker_pack_mut(content).is_some();
+    let key = retry_media_key(content)?;
     if let Some(error) = &event.error {
         return Err(Error::RetryFailure(error.clone()));
     }
@@ -204,6 +227,13 @@ pub fn apply_retry(
     let Some(path) = data.direct_path.filter(|p| !p.is_empty()) else {
         return Err(Error::ReuploadNoDirectPath);
     };
+    if pack {
+        sticker_pack_mut(content)
+            .ok_or(Error::NotMedia)?
+            .direct_path = Some(path);
+        return Ok(());
+    }
+    let media = media_mut(content)?;
     // As upstream: the direct path is stored first, then the URL is built through
     // getUrlFromDirectPath, which (7.0.2) refuses a non-path direct path and
     // leaves the old URL in place.

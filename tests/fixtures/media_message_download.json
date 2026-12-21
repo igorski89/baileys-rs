@@ -525,6 +525,63 @@
     ]
   },
   {
+    "input": "1236b2053312047061636b4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f4a092f6f6c642d7061636b",
+    "output": "010203",
+    "sent": [],
+    "emitted": [],
+    "downloads": [
+      {
+        "download": {
+          "stickers": [],
+          "name": "pack",
+          "mediaKey": {
+            "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          "directPath": "/old-pack"
+        },
+        "type": "sticker-pack",
+        "options": {}
+      }
+    ]
+  },
+  {
+    "input": "1235c202320a30b2052d4220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f4a092f6f6c642d7061636b",
+    "output": "010203",
+    "sent": [],
+    "emitted": [],
+    "downloads": [
+      {
+        "download": {
+          "stickers": [],
+          "mediaKey": {
+            "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          },
+          "directPath": "/old-pack"
+        },
+        "type": "sticker-pack",
+        "options": {}
+      }
+    ]
+  },
+  {
+    "input": "1225b205224220000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f",
+    "output": "010203",
+    "sent": [],
+    "emitted": [],
+    "downloads": [
+      {
+        "download": {
+          "stickers": [],
+          "mediaKey": {
+            "hex": "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f"
+          }
+        },
+        "type": "sticker-pack",
+        "options": {}
+      }
+    ]
+  },
+  {
     "input": "12060a0474657874",
     "error": "\"conversation\" message is not a media message",
     "status": 500,

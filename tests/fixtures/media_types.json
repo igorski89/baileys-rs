@@ -1,0 +1,112 @@
+[
+ {
+  "type": "audio",
+  "info": "WhatsApp Audio Keys",
+  "path": "/mms/audio"
+ },
+ {
+  "type": "document",
+  "info": "WhatsApp Document Keys",
+  "path": "/mms/document"
+ },
+ {
+  "type": "gif",
+  "info": "WhatsApp Video Keys",
+  "path": null
+ },
+ {
+  "type": "image",
+  "info": "WhatsApp Image Keys",
+  "path": "/mms/image"
+ },
+ {
+  "type": "ppic",
+  "info": "WhatsApp  Keys",
+  "path": null
+ },
+ {
+  "type": "product",
+  "info": "WhatsApp Image Keys",
+  "path": null
+ },
+ {
+  "type": "ptt",
+  "info": "WhatsApp Audio Keys",
+  "path": null
+ },
+ {
+  "type": "sticker",
+  "info": "WhatsApp Image Keys",
+  "path": "/mms/image"
+ },
+ {
+  "type": "video",
+  "info": "WhatsApp Video Keys",
+  "path": "/mms/video"
+ },
+ {
+  "type": "thumbnail-document",
+  "info": "WhatsApp Document Thumbnail Keys",
+  "path": null
+ },
+ {
+  "type": "thumbnail-image",
+  "info": "WhatsApp Image Thumbnail Keys",
+  "path": null
+ },
+ {
+  "type": "thumbnail-video",
+  "info": "WhatsApp Video Thumbnail Keys",
+  "path": null
+ },
+ {
+  "type": "thumbnail-link",
+  "info": "WhatsApp Link Thumbnail Keys",
+  "path": "/mms/image"
+ },
+ {
+  "type": "md-msg-hist",
+  "info": "WhatsApp History Keys",
+  "path": "/mms/md-app-state"
+ },
+ {
+  "type": "md-app-state",
+  "info": "WhatsApp App State Keys",
+  "path": ""
+ },
+ {
+  "type": "product-catalog-image",
+  "info": "WhatsApp  Keys",
+  "path": "/product/image"
+ },
+ {
+  "type": "payment-bg-image",
+  "info": "WhatsApp Payment Background Keys",
+  "path": null
+ },
+ {
+  "type": "ptv",
+  "info": "WhatsApp Video Keys",
+  "path": null
+ },
+ {
+  "type": "biz-cover-photo",
+  "info": "WhatsApp Image Keys",
+  "path": "/pps/biz-cover-photo"
+ },
+ {
+  "type": "group-history",
+  "info": "Group History",
+  "path": "/mms/group-history"
+ },
+ {
+  "type": "sticker-pack",
+  "info": "WhatsApp Sticker Pack Keys",
+  "path": "/mms/sticker-pack"
+ },
+ {
+  "type": "thumbnail-sticker-pack",
+  "info": "WhatsApp Sticker Pack Thumbnail Keys",
+  "path": "/mms/thumbnail-sticker-pack"
+ }
+]
