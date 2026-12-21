@@ -81,6 +81,9 @@ impl Socket {
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
         let me = credentials.me_id().map_err(Error::Auth)?.to_owned();
         let parsed = notifications::process(node, &me)?;
+        for usernames in parsed.usernames {
+            self.learn_usernames(usernames);
+        }
         for effect in parsed.effects {
             match effect {
                 Effect::GroupCreated(group) => {
@@ -157,6 +160,7 @@ impl Socket {
                 }
             }
         }
+        self.learn_usernames(parsed.key_usernames);
         if let Some(message) = parsed.message {
             let key = message.key.clone().unwrap_or_default();
             let author = key

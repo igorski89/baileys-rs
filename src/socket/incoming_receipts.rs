@@ -22,6 +22,12 @@ impl Socket {
             c.me_id()?,
             c.me.as_ref().and_then(|c| c.lid.as_deref()),
         )?;
+        // Upstream 7.2.4: group receipts carry the reader's username
+        // (WAWebHandleMsgReceiptParser).
+        self.learn_usernames([crate::username::Update::new(
+            node.attrs.get("participant").map(String::as_str),
+            node.attrs.get("participant_username").map(String::as_str),
+        )]);
         if !parsed.messages.is_empty() {
             let _ = self
                 .inner

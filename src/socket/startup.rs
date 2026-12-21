@@ -67,7 +67,22 @@ pub fn extract_props(response: &BinaryNode) -> Properties {
 impl Socket {
     /// Also emits the full list as [`Event::BlocklistSet`] (upstream 7.2.4).
     pub async fn fetch_blocklist(&self) -> Result<Vec<Option<String>>, Error> {
-        let blocklist = extract_blocklist(&self.query(blocklist_query(), None).await?);
+        let response = self.query(blocklist_query(), None).await?;
+        // Upstream 7.2.4: blocked accounts can carry their username
+        // (WASmaxInBlocklistsUsernameMixin).
+        self.learn_usernames(
+            response
+                .child("list")
+                .into_iter()
+                .flat_map(|n| n.children("item"))
+                .map(|item| {
+                    crate::username::Update::new(
+                        item.attrs.get("jid").map(String::as_str),
+                        item.attrs.get("username").map(String::as_str),
+                    )
+                }),
+        );
+        let blocklist = extract_blocklist(&response);
         self.inner
             .events
             .send(Event::BlocklistSet(blocklist_set(&blocklist)))?;

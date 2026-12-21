@@ -24,7 +24,10 @@ impl Socket {
                 vec![BinaryNode::new("query").attr("request", "interactive")],
             )
             .await?;
-        Ok(groups::extract_metadata(&result)?)
+        let metadata = groups::extract_metadata(&result)?;
+        // Upstream 7.2.4: group metadata carries usernames.
+        self.learn_usernames(crate::username::group_metadata_usernames(&metadata));
+        Ok(metadata)
     }
     pub async fn group_fetch_all_participating(&self) -> Result<IndexMap<String, Metadata>, Error> {
         let result = self
@@ -43,6 +46,9 @@ impl Socket {
             )
             .await?;
         let metadata = groups::extract_participating(&result)?;
+        for group in metadata.values() {
+            self.learn_usernames(crate::username::group_metadata_usernames(group));
+        }
         let _ = self
             .inner
             .events

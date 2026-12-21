@@ -72,7 +72,7 @@ impl Socket {
         let decoder = self.inner.decryptor.clone();
         let message_node = node.clone();
         let auth = credentials.clone();
-        let mut decrypted = tokio::task::spawn_blocking(move || {
+        let decrypted = tokio::task::spawn_blocking(move || {
             let me = auth.me_id()?;
             let lid = auth
                 .me
@@ -80,6 +80,13 @@ impl Socket {
                 .and_then(|m| m.lid.as_deref())
                 .unwrap_or("");
             let envelope = messages::decode_node(&message_node, me, lid)?;
+            // Upstream 7.2.4: usernames are learned from the decoded key,
+            // before mappings are stored and the content decrypted.
+            let usernames = envelope
+                .message
+                .key
+                .as_ref()
+                .map(|key| crate::username::message_key_usernames(key, &envelope.key_metadata));
             // Receive-level mappings apply to plaintext as well as encrypted content.
             let alt = envelope
                 .key_metadata
@@ -120,15 +127,18 @@ impl Socket {
                     decoder.direct.migrate_session(alt, primary)?;
                 }
             }
-            Ok::<_, Error>(messages::decrypt_node(
-                &message_node,
-                me,
-                lid,
-                decoder.as_ref(),
-            )?)
+            Ok::<_, Error>((
+                usernames,
+                messages::decrypt_node(&message_node, me, lid, decoder.as_ref()),
+            ))
         })
         .await
         .map_err(|_| Error::Task)??;
+        let (usernames, decrypted) = decrypted;
+        if let Some(usernames) = usernames {
+            self.learn_usernames(usernames);
+        }
+        let mut decrypted = decrypted?;
         for error in &decrypted.mapping_errors {
             tracing::warn!(?error, "Failed to store LID mapping");
         }

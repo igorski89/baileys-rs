@@ -266,6 +266,14 @@ impl Socket {
                     self.handle_scheduled_post(reveal_key_id, status).await?;
                     continue;
                 }
+                Effect::Usernames(updates) => {
+                    self.learn_usernames(updates);
+                    continue;
+                }
+                Effect::OwnUsername { lid, username } => {
+                    self.handle_own_username_sync(lid, username).await?;
+                    continue;
+                }
                 Effect::Timelock(state) => Event::ReachoutTimelockUpdated(state),
                 Effect::MessageCapping(payload) => Event::MessageCappingUpdated(payload),
                 Effect::LidMapping { lid, pn } => Event::LidMappingUpdated { lid: Some(lid), pn },

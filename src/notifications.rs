@@ -38,6 +38,13 @@ pub struct Notification {
     pub effects: Vec<Effect>,
     /// Stub message for upsertMessage(.., 'append'), with its final key and timestamp.
     pub message: Option<proto::WebMessageInfo>,
+    /// Usernames to learn while the notification is processed, one
+    /// `contacts.update` per batch (upstream 7.2.4): a created group's
+    /// metadata, or the participants of a change.
+    pub usernames: Vec<Vec<crate::username::Update>>,
+    /// Usernames of the stub message's key, learned after [`Self::effects`]
+    /// and before the message is upserted.
+    pub key_usernames: Vec<crate::username::Update>,
 }
 /// Notification types parsed by [`process`].
 pub fn is_supported(kind: Option<&str>) -> bool {
@@ -49,6 +56,7 @@ pub fn is_supported(kind: Option<&str>) -> bool {
 struct Partial {
     assigned: bool,
     key_participant: Option<Option<String>>,
+    key_participant_alt: Option<Option<String>>,
     participant: Option<String>,
     stub_type: Option<StubType>,
     stub_parameters: Vec<String>,
@@ -133,6 +141,7 @@ fn group(
     child: Option<&BinaryNode>,
     msg: &mut Partial,
     effects: &mut Vec<Effect>,
+    usernames: &mut Vec<Vec<crate::username::Update>>,
 ) -> Result<(), Error> {
     let Some(child) = child else { return Ok(()) };
     let acting_lid = attr(full, "participant");
@@ -162,6 +171,8 @@ fn group(
                 vec![string(metadata.subject.clone())],
             );
             msg.key_participant = Some(metadata.owner.clone());
+            msg.key_participant_alt = Some(metadata.owner_pn.clone());
+            usernames.push(crate::username::group_metadata_usernames(&metadata));
             effects.push(Effect::GroupCreated(Box::new(GroupUpsert {
                 metadata,
                 author: acting_lid,
@@ -199,6 +210,27 @@ fn group(
                 _ => StubType::GroupParticipantLeave,
             };
             let participants: Vec<_> = child.children("participant").collect();
+            // Keyed by the LID when the stanza gives one, like message keys.
+            usernames.push(
+                participants
+                    .iter()
+                    .map(|p| {
+                        let id = attr(p, "jid");
+                        let lid = attr(p, "lid").filter(|lid| {
+                            lid.ends_with("@lid")
+                                && id
+                                    .as_ref()
+                                    .is_some_and(|id| id.ends_with("@s.whatsapp.net"))
+                        });
+                        crate::username::Update::new(
+                            lid.or(id).as_deref(),
+                            truthy(p, "participant_username")
+                                .or_else(|| truthy(p, "username"))
+                                .as_deref(),
+                        )
+                    })
+                    .collect(),
+            );
             // A sender removing themselves has left the group.
             if child.tag == "remove"
                 && let [only] = participants.as_slice()
@@ -295,6 +327,7 @@ fn group(
 /// do for these types. Other notification types yield an empty result.
 pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
     let mut effects = vec![];
+    let mut usernames = vec![];
     let mut msg = Partial::default();
     let child = node.all_children().first();
     let from = node
@@ -303,7 +336,7 @@ pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
         .map(|s| jid::normalized_user(s))
         .unwrap_or_default();
     match node.attrs.get("type").map(String::as_str) {
-        Some("w:gp2") => group(node, child, &mut msg, &mut effects)?,
+        Some("w:gp2") => group(node, child, &mut msg, &mut effects, &mut usernames)?,
         Some("picture") => {
             let set = node.child("set");
             let delete = node.child("delete");
@@ -354,9 +387,32 @@ pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
         }
         _ => (),
     }
+    let mut key_usernames = vec![];
     let message = msg.assigned.then(|| {
         let remote = attr(node, "from");
         let participant = attr(node, "participant");
+        // Upstream 7.2.4: the completed key's usernames. Only a created group
+        // sets its own participantAlt (the owner's PN); the username is always
+        // the acting participant's.
+        let key_participant = match &msg.key_participant {
+            Some(p) => p.clone(),
+            None => participant.clone(),
+        };
+        let key_participant_alt = match &msg.key_participant_alt {
+            Some(alt) => alt.clone(),
+            None => crate::messages::addressing_context(node).sender_alt,
+        };
+        let key = proto::MessageKey {
+            remote_jid: remote.clone(),
+            participant: key_participant,
+            ..Default::default()
+        };
+        let metadata = crate::messages::KeyMetadata {
+            participant_alt: key_participant_alt,
+            participant_username: attr(node, "participant_username"),
+            ..Default::default()
+        };
+        key_usernames = crate::username::message_key_usernames(&key, &metadata).to_vec();
         let sender = participant
             .clone()
             .filter(|s| !s.is_empty())
@@ -388,5 +444,10 @@ pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
             ..Default::default()
         }
     });
-    Ok(Notification { effects, message })
+    Ok(Notification {
+        effects,
+        message,
+        usernames,
+        key_usernames,
+    })
 }

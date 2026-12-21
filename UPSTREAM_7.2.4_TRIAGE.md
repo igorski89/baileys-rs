@@ -2,7 +2,7 @@
 
 Written 2026-12-20 from the diff `v7.2.3..v7.2.4` (release 2026-12-17, merge `e3e20550`), upstream's release notes (`docs/release-notes/v7-2-4.mdx`) and this repo at `0a9910e`. Reviewed with the advisor. 68 commits, about 7.8k lines, half of them tests and docs. Upstream: 7.2.3 auth state works without relinking; sending `buttonsMessage` is rejected.
 
-Status: the user approved rows 1-3, then 7 (2026-12-20). Rows 1-3 and 7 are ported on `port-7.2.4`; row 7 was checked live on the test container on 2026-12-20 (a5b0e3e, lab numbers: received, revealed, cancelled, own scheduled; see SHORTCOMINGS).
+Status: the user approved rows 1-3, then 7 (2026-12-20), then the rest (2026-12-21: 4, 5a, 5b, 6, 8, 9; 10 and 15 stay parked). Rows 1-3 and 7 are ported on `port-7.2.4`; row 7 was checked live on the test container on 2026-12-20 (a5b0e3e, lab numbers: received, revealed, cancelled, own scheduled; see SHORTCOMINGS).
 
 | # | Change (PR / commit) | baileys-rs today | Proposal |
 |---|---|---|---|
@@ -24,4 +24,4 @@ Status: the user approved rows 1-3, then 7 (2026-12-20). Rows 1-3 and 7 are port
 | 15 | `interactive-messages.ts`: send helpers only; reply parsing unchanged | — | Parked with 10 |
 
 Order: 1+2+3 (one small branch) → then the user's choice: 7 (unreadable scheduled messages) or 4+5a+6 (usernames, more contact events) → then 9-download, 8, 5b.
-Also pending: `port-app-state` needs rebasing onto the new master.
+`port-app-state` was rebased onto the new master and merged on 2026-12-21 (`b800863`).

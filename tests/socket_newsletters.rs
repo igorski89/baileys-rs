@@ -124,8 +124,11 @@ fn newsletter_and_mex_notifications_match_original_handlers() {
                     ]),
                 ),
                 // Covered by tests/socket_scheduled_messages.rs; the fixture has none.
-                Effect::ScheduledReveal { .. } | Effect::ScheduledPost { .. } => {
-                    panic!("scheduled-message effect in a newsletter fixture: {case}")
+                Effect::ScheduledReveal { .. }
+                | Effect::ScheduledPost { .. }
+                | Effect::Usernames(_)
+                | Effect::OwnUsername { .. } => {
+                    panic!("non-newsletter effect in a newsletter fixture: {case}")
                 }
                 Effect::Settings { id, update } => (
                     "newsletter-settings.update",

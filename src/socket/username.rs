@@ -79,6 +79,34 @@ impl Socket {
         self.update_me_username(username).await
     }
 
+    /// Your own username changed on another device
+    /// (WAWebMexUsernameAccountSyncNotificationHandler).
+    pub(super) async fn handle_own_username_sync(
+        &self,
+        lid: Option<String>,
+        username: Option<Option<String>>,
+    ) -> Result<(), Error> {
+        let credentials = super::load_credentials(self.inner.store.clone()).await?;
+        let me_lid = credentials.me.as_ref().and_then(|me| me.lid.clone());
+        let ours = match (&lid, &me_lid) {
+            (Some(lid), Some(me)) => crate::jid::are_same_user(lid, me),
+            _ => false,
+        };
+        if !ours {
+            tracing::warn!("username account sync notification not for this account");
+            return Ok(());
+        }
+        let Some(username) = username else {
+            self.get_username().await?;
+            return Ok(());
+        };
+        self.learn_usernames([Update {
+            id: lid,
+            username: Some(username.clone()),
+        }]);
+        self.apply_synced_own_username(username).await
+    }
+
     async fn send_set_username(&self, variables: Value) -> Result<(), Error> {
         let result = self
             .execute_mex_query(variables, query_id::SET, "xwa2_username_set")

@@ -455,6 +455,16 @@ pub enum Effect {
         reveal_key_id: String,
         status: String,
     },
+    /// A contact set or removed its username (upstream 7.2.4,
+    /// WAWebUsernameMexNotificationHandlers).
+    Usernames(Vec<crate::username::Update>),
+    /// Your own username changed on another device. `username` `None`: the
+    /// notification didn't say, so it is fetched; otherwise it is the new
+    /// username, `Some(None)` when removed.
+    OwnUsername {
+        lid: Option<String>,
+        username: Option<Option<String>>,
+    },
 }
 
 /// Effects of a `newsletter` notification, one child at a time.
@@ -673,6 +683,48 @@ pub fn mex_notification(node: &BinaryNode, now_ms: f64) -> Result<Vec<Effect>, E
                 reveal_key_id: reveal_key_id.to_owned(),
                 status: status.to_owned(),
             }]
+        }
+        "UsernameSetNotification" => {
+            let payload = get(data, "xwa2_notify_username_on_change");
+            let field = |name: &str| payload.and_then(|p| get(p, name));
+            vec![Effect::Usernames(vec![crate::username::Update {
+                id: field("lid").and_then(Value::as_str).map(str::to_owned),
+                username: match field("username") {
+                    Some(Value::Null) => Some(None),
+                    Some(Value::String(u)) => Some(Some(u.clone())),
+                    _ => None,
+                },
+            }])]
+        }
+        "UsernameDeleteNotification" => {
+            let lid = get(data, "xwa2_notify_username_delete").and_then(|p| get(p, "lid"));
+            vec![Effect::Usernames(vec![crate::username::Update::removed(
+                lid.and_then(Value::as_str),
+            )])]
+        }
+        "AccountSyncUsernameNotification" => {
+            let payload = get(data, "xwa2_notify_wa_user");
+            let info = payload
+                .and_then(|p| get(p, "username_info"))
+                .filter(|info| truthy(info));
+            vec![Effect::OwnUsername {
+                lid: payload
+                    .and_then(|p| get(p, "lid_jid"))
+                    .and_then(Value::as_str)
+                    .filter(|lid| !lid.is_empty())
+                    .map(str::to_owned),
+                username: info.map(|info| {
+                    get(info, "username")
+                        .and_then(Value::as_str)
+                        .filter(|u| !u.is_empty())
+                        .map(str::to_owned)
+                }),
+            }]
+        }
+        "UsernameUpdateNotification" => {
+            // Carries only a contact hash, which can't be matched to a user.
+            tracing::debug!(op_name = %operation, "ignoring username notification");
+            vec![]
         }
         "NotificationNewsletterUpdate"
         | "NotificationLinkedProfilesUpdates"
