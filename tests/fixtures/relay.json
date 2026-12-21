@@ -345,6 +345,13 @@
       "hidden": false
     },
     {
+      "wire": "b20500",
+      "messageType": "media",
+      "mediaType": "sticker_pack",
+      "normalized": "b20500",
+      "hidden": false
+    },
+    {
       "wire": "a20200",
       "messageType": "media",
       "mediaType": "list",

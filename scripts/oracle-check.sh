@@ -45,7 +45,8 @@ known() {
       echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's disappearing timers and placeholder guards (rows 7 and 12) and 7.2.4's unschedule as revoke (row 7); differs against older releases" ;;
     messages.json)
       echo "generated from the tree of scripts/oracle-tree.sh, with 7.2.3's usernames (row 11) but not 7.1.0's broadcast addressing; differs against older releases" ;;
-    relay.json | relay-stanza.json)
+    relay.json) echo "generated from the tree of scripts/oracle-tree.sh (7.2.1 rows 13, 19, 20 and 22; 7.2.4 row 9's sticker_pack stanza type); differs against older releases" ;;
+    relay-stanza.json)
       echo "generated from a 7.0.2 tree with 7.2.1's changes (rows 13, 19, 20 and 22, ported early); differs against older releases" ;;
     media_content.json | media_field_clearing.json | media_metadata.json | media_preparation.json)
       echo "generated from the tree of scripts/oracle-tree.sh (7.2.1 row 21, ported early); differs against older releases" ;;

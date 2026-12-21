@@ -39,7 +39,8 @@ impl Socket {
         {
             Ok(result) => result,
             // No username set (WAWebMexGetUsernameJob).
-            Err(Error::Mex(error)) if error.status_code() == 404 => {
+            // A GraphQL error or an IQ error, as upstream's Boom.
+            Err(error) if error.status_code() == Some(404) => {
                 self.update_me_username(None).await?;
                 return Ok(Info::default());
             }

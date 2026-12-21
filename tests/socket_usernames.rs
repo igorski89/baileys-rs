@@ -230,21 +230,13 @@ async fn usernames_are_learned_from_messages_receipts_and_group_notifications() 
         .await;
         let learned = t.take();
         assert_eq!(learned, [update(&[("900@lid", Some("alice"))])]);
-        // Ignored chats are not learned.
-        t.message(plaintext(
-            "m4",
-            &[
-                ("from", "status@broadcast"),
-                ("participant", "901@lid"),
-                ("participant_username", "x"),
-            ],
+        // Ignored jids are not learned.
+        t.notify(mex_notification(
+            "UsernameSetNotification",
+            json!({"xwa2_notify_username_on_change": {"lid": "status@broadcast", "username": "x"}}),
         ))
         .await;
-        assert!(
-            t.take()
-                .iter()
-                .all(|(_, v)| !v.to_string().contains("status@broadcast"))
-        );
+        assert_eq!(t.take(), []);
         // A group receipt carries the reader's username.
         t.socket
             .handle_receipt(
@@ -387,6 +379,17 @@ async fn own_username_reads_and_changes() {
             mex_result(
                 json!({"errors": [{"message": "not found", "extensions": {"error_code": 404}}]}),
             ),
+            // No username, as an IQ error.
+            Box::new(|r| {
+                BinaryNode::new("iq")
+                    .attr("id", &r.attrs["id"])
+                    .attr("type", "error")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("error")
+                            .attr("code", "404")
+                            .attr("text", "item-not-found"),
+                    ]))
+            }),
             // WhatsApp refuses a taken username.
             mex_data("xwa2_username_get", json!(null)),
             mex_result(
@@ -446,6 +449,8 @@ async fn own_username_reads_and_changes() {
             ("9749436995157074", json!({"pin": "AB12C3"}))
         );
 
+        assert_eq!(t.socket.get_username().await.unwrap(), Info::default());
+        t.requests.recv().await.unwrap();
         assert_eq!(t.socket.get_username().await.unwrap(), Info::default());
         t.requests.recv().await.unwrap();
 
@@ -532,7 +537,29 @@ async fn usernames_are_looked_up_and_resolved() {
                 ("901@lid".to_string(), None)
             ]
         );
-        t.requests.recv().await.unwrap();
+        let request = t.requests.recv().await.unwrap();
+        let usync_node = request.child("usync").unwrap();
+        assert_eq!(
+            (
+                usync_node.attrs["context"].as_str(),
+                usync_node.attrs["mode"].as_str()
+            ),
+            ("interactive", "query")
+        );
+        assert!(
+            usync_node
+                .child("query")
+                .unwrap()
+                .child("username")
+                .is_some()
+        );
+        let users: Vec<_> = usync_node
+            .child("list")
+            .unwrap()
+            .children("user")
+            .map(|u| u.attrs["jid"].clone())
+            .collect();
+        assert_eq!(users, ["900@lid", "901@lid"]);
         // No username is learned as a removal.
         assert_eq!(
             t.take(),

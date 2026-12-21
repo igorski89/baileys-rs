@@ -232,6 +232,9 @@ pub fn media_type(message: &proto::Message) -> &'static str {
         "livelocation"
     } else if message.sticker_message.is_some() {
         "sticker"
+    } else if message.sticker_pack_message.is_some() {
+        // Upstream 7.2.4 (#3180): WhatsApp Web sends packs as media stanzas.
+        "sticker_pack"
     } else if message.list_message.is_some() {
         "list"
     } else if message.list_response_message.is_some() {
