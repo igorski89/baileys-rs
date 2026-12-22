@@ -24,7 +24,13 @@ Step by step (§6):
    **v7.2.1 triage:** done (`UPSTREAM_7.2.1_TRIAGE.md`). Rows 1–6 and 3a ported early, with the user's OK, with the connector's empty-`AUTH_TOKEN` rule. Merged to master as `cc8abb8` on 2026-12-14, with the user's OK. Rows 2 and 3 change what goes to the server and need a live check on the test container.
    **The rest of 7.1.0 to 7.2.2:** approved on 2026-12-14 without waiting for the settle dates. The small rows go on branch `port-7.2-rest` (all done on 2026-12-14, not merged); app-state sync, hosted devices and each new feature get their own branch.
    **v7.2.2 triage:** done (`UPSTREAM_7.2.2_TRIAGE.md`), rows 1-8 ported early, with the user's OK, and merged to master on 2026-12-14. The image goes to the test container after `cc8abb8` (7.2.1) has passed its backlog test and 24-hour canary. The critical advisory (GHSA-gr39-hf76-ppfv) does not affect us; never port 7.1.1 row 7. Needs one supervised link by phone code before `:latest`.
-5. **Restructuring:** not started.
+5. **Restructuring:** first round done on branch `restructure` (2026-12-22, not merged). Scope and what's left are in `SOCKET_INVENTORY.md` ("Round 1"):
+   - an inventory of `src/socket/` by layer;
+   - upstream's close-code names (`connection::disconnect_reason`);
+   - `socket::Error` is `#[non_exhaustive]`;
+   - side tasks log and count panics;
+   - queue depth is exported, with a backlog warning, instead of bounding the queues;
+   - group and community IQs are built by pure functions.
 
 ## 1. Where we are
 

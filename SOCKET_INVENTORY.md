@@ -99,3 +99,24 @@ Checked in the code: the actor's read loop sends to the receipt, message, call a
 Already done (`supervisor.rs`): the actor, the stanza workers, the offline handlers, the init queries and the event flusher. A panic closes the connection with 500.
 
 Not covered: the one-off side tasks listed in SHORTCOMINGS ("Worker panics"). A panic there loses only that task, silently.
+
+## Round 1 (2026-12-22, branch `restructure`)
+
+Done:
+- **Errors.**
+  - `connection::disconnect_reason` gives upstream's close-code names, checked against its enum.
+  - `socket::Error` is `#[non_exhaustive]`.
+  - The re-upload refusal is tested as `media::Error::RetryResult`, so chalet-chat can drop its text match.
+- **Side tasks.** The 15 fire-and-forget tasks run under `supervisor::detach`: a panic is logged and counted (`baileys_task_panics_total`), and the connection stays open.
+- **Queues.** Still unbounded, for the reason above. Five queues export `baileys_socket_queue_depth` and warn at 1000 items.
+- **Moves.**
+  - `groups::request` and `communities::request` build every group and community IQ and read their replies.
+  - `socket/groups.rs` and `socket/communities.rs` now hold only I/O.
+
+Left for later rounds:
+- **`actor.rs`:** `node()` and `response()`, the stanza and reply routing.
+- **`notifications.rs`:** inline notification parsing.
+- **Decrypt path:** `incoming_messages.rs` and the decrypt code wait for the durable inbox (`durable-inbox`).
+- **Real queue bounding.** It needs a design where workers don't wait on the actor that feeds them, or a policy for full queues. That is a decision for the user.
+- **Reconnect policy:** upstream's opt-in reconnect policy and lifecycle (7.1.0 triage row 4.10) is a feature, not a restructuring.
+- **Already-pure helpers:** the ones in `presence.rs`, `dispatch.rs`, `startup.rs` and `initial_sync.rs` stay where they are. Moving them would only add re-exports, since chalet-chat uses `socket::presence::Presence`.
