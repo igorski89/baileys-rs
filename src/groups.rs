@@ -380,3 +380,260 @@ pub fn participant_results(
         })
         .collect()
 }
+
+/// The group IQs upstream's `groups.ts` sends and the parts of their replies
+/// it reads, as pure functions: the socket sends them and adds the I/O
+/// (fresh IDs, metadata lookups, events). Communities reuse most of them.
+pub mod request {
+    use super::{
+        JoinApprovalMode, MemberAddMode, ParticipantAction, QueryType, RequestAction, Setting,
+        description_node, participant_nodes, query,
+    };
+    use crate::binary::{BinaryNode, NodeContent};
+    use indexmap::IndexMap;
+
+    fn children(tag: &str, children: Vec<BinaryNode>) -> BinaryNode {
+        BinaryNode::new(tag).with_content(NodeContent::Children(children))
+    }
+
+    /// `groupMetadata` (and `communityMetadata`).
+    pub fn metadata(jid: &str) -> BinaryNode {
+        query(
+            jid,
+            QueryType::Get,
+            vec![BinaryNode::new("query").attr("request", "interactive")],
+        )
+    }
+
+    /// `groupFetchAllParticipating` (and the community one).
+    pub fn fetch_all_participating() -> BinaryNode {
+        BinaryNode::new("iq")
+            .attr("to", "@g.us")
+            .attr("xmlns", "w:g2")
+            .attr("type", "get")
+            .with_content(NodeContent::Children(vec![children(
+                "participating",
+                vec![
+                    BinaryNode::new("participants"),
+                    BinaryNode::new("description"),
+                ],
+            )]))
+    }
+
+    /// `groupCreate`, with the message ID upstream generates as `key`.
+    pub fn create(subject: &str, participants: &[String], key: &str) -> BinaryNode {
+        query(
+            "@g.us",
+            QueryType::Set,
+            vec![
+                BinaryNode::new("create")
+                    .attr("subject", subject)
+                    .attr("key", key)
+                    .with_content(NodeContent::Children(participant_nodes(participants))),
+            ],
+        )
+    }
+
+    /// `groupLeave`; communities leave with `kind` `community`.
+    pub fn leave(id: &str, kind: &str) -> BinaryNode {
+        query(
+            "@g.us",
+            QueryType::Set,
+            vec![children(
+                "leave",
+                vec![BinaryNode::new(kind).attr("id", id)],
+            )],
+        )
+    }
+
+    pub fn update_subject(jid: &str, subject: &str) -> BinaryNode {
+        query(
+            jid,
+            QueryType::Set,
+            vec![
+                BinaryNode::new("subject")
+                    .with_content(NodeContent::Bytes(subject.as_bytes().to_vec())),
+            ],
+        )
+    }
+
+    pub fn request_participants_list(jid: &str) -> BinaryNode {
+        query(
+            jid,
+            QueryType::Get,
+            vec![BinaryNode::new("membership_approval_requests")],
+        )
+    }
+
+    /// The attributes of each pending join request in the reply.
+    pub fn approval_requests(result: &BinaryNode) -> Vec<IndexMap<String, String>> {
+        result
+            .child("membership_approval_requests")
+            .into_iter()
+            .flat_map(|n| n.children("membership_approval_request"))
+            .map(|n| n.attrs.clone())
+            .collect()
+    }
+
+    pub fn request_participants_update(
+        jid: &str,
+        participants: &[String],
+        action: RequestAction,
+    ) -> BinaryNode {
+        query(
+            jid,
+            QueryType::Set,
+            vec![children(
+                "membership_requests_action",
+                vec![children(action.tag(), participant_nodes(participants))],
+            )],
+        )
+    }
+
+    /// `groupParticipantsUpdate`. A community removal also removes the member
+    /// from its linked groups (`linked_groups`).
+    pub fn participants_update(
+        jid: &str,
+        participants: &[String],
+        action: ParticipantAction,
+        linked_groups: bool,
+    ) -> BinaryNode {
+        let mut node = BinaryNode::new(action.tag());
+        if linked_groups && matches!(action, ParticipantAction::Remove) {
+            node = node.attr("linked_groups", "true");
+        }
+        query(
+            jid,
+            QueryType::Set,
+            vec![node.with_content(NodeContent::Children(participant_nodes(participants)))],
+        )
+    }
+
+    /// `groupUpdateDescription`: `previous` is the current description's ID,
+    /// `id` a fresh one (unused when the description is removed).
+    pub fn update_description(
+        jid: &str,
+        description: Option<&str>,
+        previous: Option<&str>,
+        id: &str,
+    ) -> BinaryNode {
+        query(
+            jid,
+            QueryType::Set,
+            vec![description_node(description, previous, id)],
+        )
+    }
+
+    /// `groupInviteCode` (`revoke` false) and `groupRevokeInvite` (true).
+    pub fn invite_code(jid: &str, revoke: bool) -> BinaryNode {
+        let kind = if revoke {
+            QueryType::Set
+        } else {
+            QueryType::Get
+        };
+        query(jid, kind, vec![BinaryNode::new("invite")])
+    }
+
+    /// The code in an invite-code reply.
+    pub fn code(result: &BinaryNode) -> Option<String> {
+        result
+            .child("invite")
+            .and_then(|n| n.attrs.get("code"))
+            .cloned()
+    }
+
+    /// `groupAcceptInvite` (and the community one).
+    pub fn accept_invite(code: &str) -> BinaryNode {
+        query(
+            "@g.us",
+            QueryType::Set,
+            vec![BinaryNode::new("invite").attr("code", code)],
+        )
+    }
+
+    /// The JID joined, from the reply's `group` (or `community`) child.
+    pub fn joined(result: &BinaryNode, kind: &str) -> Option<String> {
+        result.child(kind).and_then(|n| n.attrs.get("jid")).cloned()
+    }
+
+    /// `groupAcceptInviteV4`'s IQ: `admin` is whoever sent the invite. A group
+    /// JID missing from the invite leaves out `to`, as upstream's undefined does.
+    pub fn accept_invite_v4(
+        group: Option<&str>,
+        code: Option<&str>,
+        expiration: i64,
+        admin: Option<&str>,
+    ) -> BinaryNode {
+        let mut accept = BinaryNode::new("accept");
+        if let Some(code) = code {
+            accept = accept.attr("code", code);
+        }
+        accept = accept.attr("expiration", expiration.to_string());
+        if let Some(admin) = admin {
+            accept = accept.attr("admin", admin);
+        }
+        let mut iq = query("", QueryType::Set, vec![accept]);
+        match group {
+            Some(group) => iq.attrs.insert("to".into(), group.to_owned()),
+            None => iq.attrs.shift_remove("to"),
+        };
+        iq
+    }
+
+    pub fn revoke_invite_v4(jid: &str, invited: &str) -> BinaryNode {
+        query(
+            jid,
+            QueryType::Set,
+            vec![children(
+                "revoke",
+                vec![BinaryNode::new("participant").attr("jid", invited)],
+            )],
+        )
+    }
+
+    pub fn get_invite_info(code: &str) -> BinaryNode {
+        query(
+            "@g.us",
+            QueryType::Get,
+            vec![BinaryNode::new("invite").attr("code", code)],
+        )
+    }
+
+    /// `groupToggleEphemeral`: 0 turns disappearing messages off.
+    pub fn toggle_ephemeral(jid: &str, expiration: u64) -> BinaryNode {
+        let node = if expiration == 0 {
+            BinaryNode::new("not_ephemeral")
+        } else {
+            BinaryNode::new("ephemeral").attr("expiration", expiration.to_string())
+        };
+        query(jid, QueryType::Set, vec![node])
+    }
+
+    pub fn setting_update(jid: &str, setting: Setting) -> BinaryNode {
+        query(jid, QueryType::Set, vec![BinaryNode::new(setting.tag())])
+    }
+
+    pub fn member_add_mode(jid: &str, mode: MemberAddMode) -> BinaryNode {
+        query(
+            jid,
+            QueryType::Set,
+            vec![
+                BinaryNode::new("member_add_mode")
+                    .with_content(NodeContent::Text(mode.text().into())),
+            ],
+        )
+    }
+
+    /// `groupJoinApprovalMode`; communities use `kind` `community_join`, groups
+    /// `group_join`.
+    pub fn join_approval_mode(jid: &str, mode: JoinApprovalMode, kind: &str) -> BinaryNode {
+        query(
+            jid,
+            QueryType::Set,
+            vec![children(
+                "membership_approval_mode",
+                vec![BinaryNode::new(kind).attr("state", mode.text())],
+            )],
+        )
+    }
+}

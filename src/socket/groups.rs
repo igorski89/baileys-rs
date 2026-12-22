@@ -1,6 +1,6 @@
 use super::{Error, Event, Socket};
 use crate::{
-    binary::{BinaryNode, NodeContent},
+    binary::BinaryNode,
     groups::{
         self, JoinApprovalMode, MemberAddMode, Metadata, ParticipantAction, ParticipantResult,
         QueryType, RequestAction, Setting,
@@ -17,13 +17,7 @@ impl Socket {
         self.query(groups::query(jid, kind, content), None).await
     }
     pub async fn group_metadata(&self, jid: &str) -> Result<Metadata, Error> {
-        let result = self
-            .group_query(
-                jid,
-                QueryType::Get,
-                vec![BinaryNode::new("query").attr("request", "interactive")],
-            )
-            .await?;
+        let result = self.query(groups::request::metadata(jid), None).await?;
         let metadata = groups::extract_metadata(&result)?;
         // Upstream 7.2.4: group metadata carries usernames.
         self.learn_usernames(crate::username::group_metadata_usernames(&metadata));
@@ -31,19 +25,7 @@ impl Socket {
     }
     pub async fn group_fetch_all_participating(&self) -> Result<IndexMap<String, Metadata>, Error> {
         let result = self
-            .query(
-                BinaryNode::new("iq")
-                    .attr("to", "@g.us")
-                    .attr("xmlns", "w:g2")
-                    .attr("type", "get")
-                    .with_content(NodeContent::Children(vec![
-                        BinaryNode::new("participating").with_content(NodeContent::Children(vec![
-                            BinaryNode::new("participants"),
-                            BinaryNode::new("description"),
-                        ])),
-                    ])),
-                None,
-            )
+            .query(groups::request::fetch_all_participating(), None)
             .await?;
         let metadata = groups::extract_participating(&result)?;
         for group in metadata.values() {
@@ -62,44 +44,18 @@ impl Socket {
     ) -> Result<Metadata, Error> {
         let id = crate::messages::generate_id_v2(None)?;
         let result = self
-            .group_query(
-                "@g.us",
-                QueryType::Set,
-                vec![
-                    BinaryNode::new("create")
-                        .attr("subject", subject)
-                        .attr("key", id)
-                        .with_content(NodeContent::Children(groups::participant_nodes(
-                            participants,
-                        ))),
-                ],
-            )
+            .query(groups::request::create(subject, participants, &id), None)
             .await?;
         Ok(groups::extract_metadata(&result)?)
     }
     pub async fn group_leave(&self, id: &str) -> Result<(), Error> {
-        self.group_query(
-            "@g.us",
-            QueryType::Set,
-            vec![
-                BinaryNode::new("leave").with_content(NodeContent::Children(vec![
-                    BinaryNode::new("group").attr("id", id),
-                ])),
-            ],
-        )
-        .await?;
+        self.query(groups::request::leave(id, "group"), None)
+            .await?;
         Ok(())
     }
     pub async fn group_update_subject(&self, jid: &str, subject: &str) -> Result<(), Error> {
-        self.group_query(
-            jid,
-            QueryType::Set,
-            vec![
-                BinaryNode::new("subject")
-                    .with_content(NodeContent::Bytes(subject.as_bytes().to_vec())),
-            ],
-        )
-        .await?;
+        self.query(groups::request::update_subject(jid, subject), None)
+            .await?;
         Ok(())
     }
     pub async fn group_request_participants_list(
@@ -107,18 +63,9 @@ impl Socket {
         jid: &str,
     ) -> Result<Vec<IndexMap<String, String>>, Error> {
         let result = self
-            .group_query(
-                jid,
-                QueryType::Get,
-                vec![BinaryNode::new("membership_approval_requests")],
-            )
+            .query(groups::request::request_participants_list(jid), None)
             .await?;
-        Ok(result
-            .child("membership_approval_requests")
-            .into_iter()
-            .flat_map(|n| n.children("membership_approval_request"))
-            .map(|n| n.attrs.clone())
-            .collect())
+        Ok(groups::request::approval_requests(&result))
     }
     pub async fn group_request_participants_update(
         &self,
@@ -127,14 +74,9 @@ impl Socket {
         action: RequestAction,
     ) -> Result<Vec<ParticipantResult>, Error> {
         let result = self
-            .group_query(
-                jid,
-                QueryType::Set,
-                vec![BinaryNode::new("membership_requests_action").with_content(
-                    NodeContent::Children(vec![BinaryNode::new(action.tag()).with_content(
-                        NodeContent::Children(groups::participant_nodes(participants)),
-                    )]),
-                )],
+            .query(
+                groups::request::request_participants_update(jid, participants, action),
+                None,
             )
             .await?;
         Ok(groups::participant_results(
@@ -151,14 +93,9 @@ impl Socket {
         action: ParticipantAction,
     ) -> Result<Vec<ParticipantResult>, Error> {
         let result = self
-            .group_query(
-                jid,
-                QueryType::Set,
-                vec![
-                    BinaryNode::new(action.tag()).with_content(NodeContent::Children(
-                        groups::participant_nodes(participants),
-                    )),
-                ],
+            .query(
+                groups::request::participants_update(jid, participants, action, false),
+                None,
             )
             .await?;
         Ok(groups::participant_results(
@@ -177,48 +114,30 @@ impl Socket {
         } else {
             String::new()
         };
-        self.group_query(
-            jid,
-            QueryType::Set,
-            vec![groups::description_node(
-                description,
-                metadata.desc_id.as_deref(),
-                &id,
-            )],
+        self.query(
+            groups::request::update_description(jid, description, metadata.desc_id.as_deref(), &id),
+            None,
         )
         .await?;
         Ok(())
     }
     pub async fn group_invite_code(&self, jid: &str) -> Result<Option<String>, Error> {
         let result = self
-            .group_query(jid, QueryType::Get, vec![BinaryNode::new("invite")])
+            .query(groups::request::invite_code(jid, false), None)
             .await?;
-        Ok(result
-            .child("invite")
-            .and_then(|n| n.attrs.get("code"))
-            .cloned())
+        Ok(groups::request::code(&result))
     }
     pub async fn group_revoke_invite(&self, jid: &str) -> Result<Option<String>, Error> {
         let result = self
-            .group_query(jid, QueryType::Set, vec![BinaryNode::new("invite")])
+            .query(groups::request::invite_code(jid, true), None)
             .await?;
-        Ok(result
-            .child("invite")
-            .and_then(|n| n.attrs.get("code"))
-            .cloned())
+        Ok(groups::request::code(&result))
     }
     pub async fn group_accept_invite(&self, code: &str) -> Result<Option<String>, Error> {
         let result = self
-            .group_query(
-                "@g.us",
-                QueryType::Set,
-                vec![BinaryNode::new("invite").attr("code", code)],
-            )
+            .query(groups::request::accept_invite(code), None)
             .await?;
-        Ok(result
-            .child("group")
-            .and_then(|n| n.attrs.get("jid"))
-            .cloned())
+        Ok(groups::request::joined(&result, "group"))
     }
     /// Accept a V4 invite sent as a group invite message. `key` is the key of that
     /// message, or only the remote JID of whoever sent it. With a full key the
@@ -240,19 +159,12 @@ impl Socket {
         use crate::proto;
         // Upstream reads the expiration before anything is sent.
         let expiration = invite.invite_expiration.ok_or(Error::InviteExpiration)?;
-        let mut accept = BinaryNode::new("accept");
-        if let Some(code) = &invite.invite_code {
-            accept = accept.attr("code", code);
-        }
-        accept = accept.attr("expiration", expiration.to_string());
-        if let Some(admin) = &key.remote_jid {
-            accept = accept.attr("admin", admin);
-        }
-        let mut query = groups::query("", QueryType::Set, vec![accept]);
-        match &invite.group_jid {
-            Some(group) => query.attrs.insert("to".into(), group.clone()),
-            None => query.attrs.shift_remove("to"),
-        };
+        let query = groups::request::accept_invite_v4(
+            invite.group_jid.as_deref(),
+            invite.invite_code.as_deref(),
+            expiration,
+            key.remote_jid.as_deref(),
+        );
         let result = self.query(query, None).await?;
         if key.id.as_ref().is_some_and(|id| !id.is_empty()) {
             let expired = proto::message::GroupInviteMessage {
@@ -313,52 +225,32 @@ impl Socket {
         group_jid: &str,
         invited_jid: &str,
     ) -> Result<bool, Error> {
-        self.group_query(
-            group_jid,
-            QueryType::Set,
-            vec![
-                BinaryNode::new("revoke").with_content(NodeContent::Children(vec![
-                    BinaryNode::new("participant").attr("jid", invited_jid),
-                ])),
-            ],
+        self.query(
+            groups::request::revoke_invite_v4(group_jid, invited_jid),
+            None,
         )
         .await?;
         Ok(true)
     }
     pub async fn group_get_invite_info(&self, code: &str) -> Result<Metadata, Error> {
         let result = self
-            .group_query(
-                "@g.us",
-                QueryType::Get,
-                vec![BinaryNode::new("invite").attr("code", code)],
-            )
+            .query(groups::request::get_invite_info(code), None)
             .await?;
         Ok(groups::extract_metadata(&result)?)
     }
     pub async fn group_toggle_ephemeral(&self, jid: &str, expiration: u64) -> Result<(), Error> {
-        let node = if expiration == 0 {
-            BinaryNode::new("not_ephemeral")
-        } else {
-            BinaryNode::new("ephemeral").attr("expiration", expiration.to_string())
-        };
-        self.group_query(jid, QueryType::Set, vec![node]).await?;
+        self.query(groups::request::toggle_ephemeral(jid, expiration), None)
+            .await?;
         Ok(())
     }
     pub async fn group_setting_update(&self, jid: &str, setting: Setting) -> Result<(), Error> {
-        self.group_query(jid, QueryType::Set, vec![BinaryNode::new(setting.tag())])
+        self.query(groups::request::setting_update(jid, setting), None)
             .await?;
         Ok(())
     }
     pub async fn group_member_add_mode(&self, jid: &str, mode: MemberAddMode) -> Result<(), Error> {
-        self.group_query(
-            jid,
-            QueryType::Set,
-            vec![
-                BinaryNode::new("member_add_mode")
-                    .with_content(NodeContent::Text(mode.text().into())),
-            ],
-        )
-        .await?;
+        self.query(groups::request::member_add_mode(jid, mode), None)
+            .await?;
         Ok(())
     }
     pub async fn group_join_approval_mode(
@@ -366,14 +258,9 @@ impl Socket {
         jid: &str,
         mode: JoinApprovalMode,
     ) -> Result<(), Error> {
-        self.group_query(
-            jid,
-            QueryType::Set,
-            vec![
-                BinaryNode::new("membership_approval_mode").with_content(NodeContent::Children(
-                    vec![BinaryNode::new("group_join").attr("state", mode.text())],
-                )),
-            ],
+        self.query(
+            groups::request::join_approval_mode(jid, mode, "group_join"),
+            None,
         )
         .await?;
         Ok(())

@@ -219,3 +219,106 @@ pub fn extract_linked_groups(result: &BinaryNode) -> Vec<LinkedGroup> {
         })
         .collect()
 }
+
+/// The community-only IQs of upstream's `communities.ts`, as pure functions;
+/// the rest are the group ones in [`groups::request`].
+pub mod request {
+    use crate::{
+        binary::{BinaryNode, NodeContent},
+        groups::{QueryType, participant_nodes, query},
+    };
+
+    fn children(tag: &str, children: Vec<BinaryNode>) -> BinaryNode {
+        BinaryNode::new(tag).with_content(NodeContent::Children(children))
+    }
+
+    /// `communityCreate`: a general chat, approval-required membership, and
+    /// non-admins may create sub-groups. `description_id` is a fresh ID.
+    pub fn create(subject: &str, body: &str, description_id: &str) -> BinaryNode {
+        query(
+            "@g.us",
+            QueryType::Set,
+            vec![
+                BinaryNode::new("create")
+                    .attr("subject", subject)
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("description")
+                            .attr("id", description_id)
+                            .with_content(NodeContent::Children(vec![
+                                BinaryNode::new("body")
+                                    .with_content(NodeContent::Bytes(body.as_bytes().to_vec())),
+                            ])),
+                        BinaryNode::new("parent")
+                            .attr("default_membership_approval_mode", "request_required"),
+                        BinaryNode::new("allow_non_admin_sub_group_creation"),
+                        BinaryNode::new("create_general_chat"),
+                    ])),
+            ],
+        )
+    }
+
+    /// `communityCreateGroup`, with the message ID upstream generates as `key`.
+    pub fn create_group(
+        subject: &str,
+        participants: &[String],
+        parent: &str,
+        key: &str,
+    ) -> BinaryNode {
+        let mut content = participant_nodes(participants);
+        content.push(BinaryNode::new("linked_parent").attr("jid", parent));
+        query(
+            "@g.us",
+            QueryType::Set,
+            vec![
+                BinaryNode::new("create")
+                    .attr("subject", subject)
+                    .attr("key", key)
+                    .with_content(NodeContent::Children(content)),
+            ],
+        )
+    }
+
+    /// The ID of the group a create reply reports, if any.
+    pub fn created_id(result: &BinaryNode) -> Option<&str> {
+        result.child("group")?.attrs.get("id").map(String::as_str)
+    }
+
+    pub fn link_group(group: &str, parent: &str) -> BinaryNode {
+        query(
+            parent,
+            QueryType::Set,
+            vec![children(
+                "links",
+                vec![
+                    BinaryNode::new("link")
+                        .attr("link_type", "sub_group")
+                        .with_content(NodeContent::Children(vec![
+                            BinaryNode::new("group").attr("jid", group),
+                        ])),
+                ],
+            )],
+        )
+    }
+
+    pub fn unlink_group(group: &str, parent: &str) -> BinaryNode {
+        query(
+            parent,
+            QueryType::Set,
+            vec![
+                BinaryNode::new("unlink")
+                    .attr("unlink_type", "sub_group")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("group").attr("jid", group),
+                    ])),
+            ],
+        )
+    }
+
+    pub fn linked_groups(community: &str) -> BinaryNode {
+        query(
+            community,
+            QueryType::Get,
+            vec![BinaryNode::new("sub_groups")],
+        )
+    }
+}

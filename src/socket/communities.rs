@@ -1,42 +1,24 @@
 use super::{Error, Event, Socket};
 use crate::{
-    binary::{BinaryNode, NodeContent},
+    binary::BinaryNode,
     communities::{self, LinkedGroups},
     groups::{
         self, JoinApprovalMode, MemberAddMode, Metadata, ParticipantAction, ParticipantResult,
-        QueryType, RequestAction, Setting,
+        RequestAction, Setting,
     },
 };
 use indexmap::IndexMap;
 
 impl Socket {
     pub async fn community_metadata(&self, jid: &str) -> Result<Metadata, Error> {
-        let result = self
-            .group_query(
-                jid,
-                QueryType::Get,
-                vec![BinaryNode::new("query").attr("request", "interactive")],
-            )
-            .await?;
+        let result = self.query(groups::request::metadata(jid), None).await?;
         Ok(communities::extract_metadata(&result)?)
     }
     pub async fn community_fetch_all_participating(
         &self,
     ) -> Result<IndexMap<String, Metadata>, Error> {
         let result = self
-            .query(
-                BinaryNode::new("iq")
-                    .attr("to", "@g.us")
-                    .attr("xmlns", "w:g2")
-                    .attr("type", "get")
-                    .with_content(NodeContent::Children(vec![
-                        BinaryNode::new("participating").with_content(NodeContent::Children(vec![
-                            BinaryNode::new("participants"),
-                            BinaryNode::new("description"),
-                        ])),
-                    ])),
-                None,
-            )
+            .query(groups::request::fetch_all_participating(), None)
             .await?;
         let metadata = communities::extract_participating(&result)?;
         let _ = self
@@ -48,9 +30,10 @@ impl Socket {
     // A created group is reported through its metadata; failures yield no value.
     async fn created_group(&self, result: &BinaryNode) -> Option<groups::Metadata> {
         tracing::info!(tag = %result.tag, id = ?result.attrs.get("id"), "parseGroupResult");
-        let group = result.child("group")?;
-        tracing::info!(id = ?group.attrs.get("id"), "groupNode");
-        let id = group.attrs.get("id")?;
+        result.child("group")?;
+        let id = communities::request::created_id(result);
+        tracing::info!(?id, "groupNode");
+        let id = id?;
         self.group_metadata(&format!("{id}@g.us")).await.ok()
     }
     /// Create a community with a general chat and approval-required membership.
@@ -61,25 +44,9 @@ impl Socket {
     ) -> Result<Option<groups::Metadata>, Error> {
         let description_id = crate::messages::generate_id()?[..12].to_owned();
         let result = self
-            .group_query(
-                "@g.us",
-                QueryType::Set,
-                vec![
-                    BinaryNode::new("create")
-                        .attr("subject", subject)
-                        .with_content(NodeContent::Children(vec![
-                            BinaryNode::new("description")
-                                .attr("id", description_id)
-                                .with_content(NodeContent::Children(vec![
-                                    BinaryNode::new("body")
-                                        .with_content(NodeContent::Bytes(body.as_bytes().to_vec())),
-                                ])),
-                            BinaryNode::new("parent")
-                                .attr("default_membership_approval_mode", "request_required"),
-                            BinaryNode::new("allow_non_admin_sub_group_creation"),
-                            BinaryNode::new("create_general_chat"),
-                        ])),
-                ],
+            .query(
+                communities::request::create(subject, body, &description_id),
+                None,
             )
             .await?;
         Ok(self.created_group(&result).await)
@@ -90,33 +57,23 @@ impl Socket {
         participants: &[String],
         parent_community_jid: &str,
     ) -> Result<Option<groups::Metadata>, Error> {
-        let mut content = groups::participant_nodes(participants);
-        content.push(BinaryNode::new("linked_parent").attr("jid", parent_community_jid));
+        let key = crate::messages::generate_id_v2(None)?;
         let result = self
-            .group_query(
-                "@g.us",
-                QueryType::Set,
-                vec![
-                    BinaryNode::new("create")
-                        .attr("subject", subject)
-                        .attr("key", crate::messages::generate_id_v2(None)?)
-                        .with_content(NodeContent::Children(content)),
-                ],
+            .query(
+                communities::request::create_group(
+                    subject,
+                    participants,
+                    parent_community_jid,
+                    &key,
+                ),
+                None,
             )
             .await?;
         Ok(self.created_group(&result).await)
     }
     pub async fn community_leave(&self, id: &str) -> Result<(), Error> {
-        self.group_query(
-            "@g.us",
-            QueryType::Set,
-            vec![
-                BinaryNode::new("leave").with_content(NodeContent::Children(vec![
-                    BinaryNode::new("community").attr("id", id),
-                ])),
-            ],
-        )
-        .await?;
+        self.query(groups::request::leave(id, "community"), None)
+            .await?;
         Ok(())
     }
     pub async fn community_update_subject(&self, jid: &str, subject: &str) -> Result<(), Error> {
@@ -127,18 +84,9 @@ impl Socket {
         group_jid: &str,
         parent_community_jid: &str,
     ) -> Result<(), Error> {
-        self.group_query(
-            parent_community_jid,
-            QueryType::Set,
-            vec![
-                BinaryNode::new("links").with_content(NodeContent::Children(vec![
-                    BinaryNode::new("link")
-                        .attr("link_type", "sub_group")
-                        .with_content(NodeContent::Children(vec![
-                            BinaryNode::new("group").attr("jid", group_jid),
-                        ])),
-                ])),
-            ],
+        self.query(
+            communities::request::link_group(group_jid, parent_community_jid),
+            None,
         )
         .await?;
         Ok(())
@@ -148,16 +96,9 @@ impl Socket {
         group_jid: &str,
         parent_community_jid: &str,
     ) -> Result<(), Error> {
-        self.group_query(
-            parent_community_jid,
-            QueryType::Set,
-            vec![
-                BinaryNode::new("unlink")
-                    .attr("unlink_type", "sub_group")
-                    .with_content(NodeContent::Children(vec![
-                        BinaryNode::new("group").attr("jid", group_jid),
-                    ])),
-            ],
+        self.query(
+            communities::request::unlink_group(group_jid, parent_community_jid),
+            None,
         )
         .await?;
         Ok(())
@@ -170,11 +111,7 @@ impl Socket {
             None => (jid.to_owned(), true),
         };
         let result = self
-            .group_query(
-                &community_jid,
-                QueryType::Get,
-                vec![BinaryNode::new("sub_groups")],
-            )
+            .query(communities::request::linked_groups(&community_jid), None)
             .await?;
         Ok(LinkedGroups {
             community_jid,
@@ -204,19 +141,10 @@ impl Socket {
         participants: &[String],
         action: ParticipantAction,
     ) -> Result<Vec<ParticipantResult>, Error> {
-        let mut node = BinaryNode::new(action.tag());
-        if matches!(action, ParticipantAction::Remove) {
-            node = node.attr("linked_groups", "true");
-        }
         let result = self
-            .group_query(
-                jid,
-                QueryType::Set,
-                vec![
-                    node.with_content(NodeContent::Children(groups::participant_nodes(
-                        participants,
-                    ))),
-                ],
+            .query(
+                groups::request::participants_update(jid, participants, action, true),
+                None,
             )
             .await?;
         Ok(groups::participant_results(
@@ -235,14 +163,9 @@ impl Socket {
         } else {
             String::new()
         };
-        self.group_query(
-            jid,
-            QueryType::Set,
-            vec![groups::description_node(
-                description,
-                metadata.desc_id.as_deref(),
-                &id,
-            )],
+        self.query(
+            groups::request::update_description(jid, description, metadata.desc_id.as_deref(), &id),
+            None,
         )
         .await?;
         Ok(())
@@ -255,15 +178,9 @@ impl Socket {
     }
     pub async fn community_accept_invite(&self, code: &str) -> Result<Option<String>, Error> {
         let result = self
-            .group_query(
-                "@g.us",
-                QueryType::Set,
-                vec![BinaryNode::new("invite").attr("code", code)],
-            )
+            .query(groups::request::accept_invite(code), None)
             .await?;
-        Ok(result
-            .child("community")
-            .and_then(|n| n.attrs.get("jid").cloned()))
+        Ok(groups::request::joined(&result, "community"))
     }
     /// Accept a V4 invite to a community; see [`Socket::group_accept_invite_v4`].
     pub async fn community_accept_invite_v4(
@@ -283,11 +200,7 @@ impl Socket {
     }
     pub async fn community_get_invite_info(&self, code: &str) -> Result<Metadata, Error> {
         let result = self
-            .group_query(
-                "@g.us",
-                QueryType::Get,
-                vec![BinaryNode::new("invite").attr("code", code)],
-            )
+            .query(groups::request::get_invite_info(code), None)
             .await?;
         Ok(communities::extract_metadata(&result)?)
     }
@@ -313,20 +226,9 @@ impl Socket {
         jid: &str,
         mode: JoinApprovalMode,
     ) -> Result<(), Error> {
-        self.group_query(
-            jid,
-            QueryType::Set,
-            vec![
-                BinaryNode::new("membership_approval_mode").with_content(NodeContent::Children(
-                    vec![BinaryNode::new("community_join").attr(
-                        "state",
-                        match mode {
-                            JoinApprovalMode::On => "on",
-                            JoinApprovalMode::Off => "off",
-                        },
-                    )],
-                )),
-            ],
+        self.query(
+            groups::request::join_approval_mode(jid, mode, "community_join"),
+            None,
         )
         .await?;
         Ok(())
