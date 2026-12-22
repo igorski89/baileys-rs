@@ -62,6 +62,7 @@ use tokio_tungstenite::{
 };
 
 #[derive(Debug, thiserror::Error)]
+#[non_exhaustive]
 pub enum Error {
     #[error(transparent)]
     Call(#[from] crate::calls::Error),
