@@ -1294,3 +1294,71 @@ async fn the_event_loop_ends_with_its_events_although_commands_can_publish() {
     .await;
     assert_eq!(ended, Ok(None));
 }
+
+/// Durable inbox: a message is confirmed only once the queue has it, and a
+/// replayed one is published as a `messages.upsert`.
+#[tokio::test]
+async fn messages_are_confirmed_only_once_on_the_queue() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let key = proto::MessageKey {
+        remote_jid: Some("1@s.whatsapp.net".into()),
+        from_me: Some(false),
+        id: Some("KEPT".into()),
+        participant: None,
+    };
+    let upsert = baileys_rs::messages::own::Upsert {
+        messages: vec![proto::WebMessageInfo {
+            key: Some(key.clone()),
+            message: Some(proto::Message {
+                conversation: Some("kept".into()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }],
+        kind: baileys_rs::messages::own::UpsertKind::Notify,
+        request_id: None,
+        metadata: vec![],
+        metadata_indices: vec![],
+        runtime_fields: vec![],
+    };
+    for (queue, sent) in [("output", true), ("missing", false)] {
+        let fake = Arc::new(Fake::default());
+        let commands = commands(&queues, queue, Some(fake.clone()), &dir);
+        let mut settings = Settings::from_env().unwrap();
+        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+        let app = WhatsAppLoop {
+            settings,
+            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+            version: [2, 3000, 1],
+            commands,
+            storage: None,
+            missing: Default::default(),
+            shutdown: tokio::sync::watch::channel(false).1,
+            pairing_code_sent: Default::default(),
+        };
+        app.forward(fake.as_ref(), &Event::MessagesReplayed(upsert.clone()))
+            .await;
+        let confirmed: Vec<_> = fake
+            .calls
+            .lock()
+            .unwrap()
+            .iter()
+            .filter_map(|call| match call {
+                Call::Confirm(keys) => Some(keys.clone()),
+                _ => None,
+            })
+            .collect();
+        if sent {
+            let events = queues.drain("output", 1).await;
+            assert_eq!(events[0]["event"], "messages.upsert");
+            assert_eq!(events[0]["payload"]["messages"][0]["key"]["id"], "KEPT");
+            assert_eq!(confirmed, vec![vec![key.clone()]]);
+        } else {
+            assert!(
+                confirmed.is_empty(),
+                "confirmed a message the queue never took"
+            );
+        }
+    }
+}

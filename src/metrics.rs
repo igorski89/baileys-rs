@@ -44,6 +44,18 @@ pub const COUNTERS: &[(&str, &str)] = &[
         "Socket workers that panicked, by worker; each closes the connection with 500",
     ),
     (
+        "baileys_inbox_write_failures_total",
+        "Received messages the durable inbox could not keep; they were delivered without it",
+    ),
+    (
+        "baileys_inbox_replays_total",
+        "Kept messages delivered again after a restart (durable inbox)",
+    ),
+    (
+        "baileys_inbox_dropped_total",
+        "Kept messages given up, by reason (expired, attempts, unreadable)",
+    ),
+    (
         "baileys_task_panics_total",
         "One-off socket side tasks that panicked, by task; the connection stays open and only that task is lost",
     ),

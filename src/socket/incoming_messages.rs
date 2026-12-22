@@ -138,6 +138,7 @@ impl Socket {
             self.learn_usernames(usernames);
         }
         let mut decrypted = decrypted?;
+        let inbox_seq = decrypted.inbox_seq;
         for error in &decrypted.mapping_errors {
             tracing::warn!(?error, "Failed to store LID mapping");
         }
@@ -197,6 +198,10 @@ impl Socket {
                     .and_then(|n| n.attrs.get("type"))
                     .filter(|t| *t == "view_once_unavailable_fanout");
                 let Some(fanout) = fanout.filter(|_| self.inner.report_view_once_fanout) else {
+                    // Never published, so the durable inbox forgets it.
+                    if let Some(seq) = inbox_seq {
+                        self.forget_from_inbox(seq).await;
+                    }
                     return Ok(());
                 };
                 envelope.message.message_stub_type = None;
@@ -310,6 +315,41 @@ impl Socket {
                 }
             }
         }
+        let delivered = self
+            .deliver(node, envelope, &credentials, inbox_seq, false)
+            .await;
+        if delivered.is_ok()
+            && let Some(seq) = inbox_seq
+        {
+            self.delivered_from_inbox(seq).await;
+        }
+        delivered
+    }
+    /// What happens to a received message once it is decrypted and answered:
+    /// scheduled-message handling, cleanup, the recent-message cache, then
+    /// `messages.upsert` and the processing that follows it.
+    pub(super) async fn deliver(
+        &self,
+        node: &BinaryNode,
+        envelope: &mut messages::Envelope,
+        credentials: &crate::auth::Credentials,
+        inbox_seq: Option<i64>,
+        replay: bool,
+    ) -> Result<(), Error> {
+        let key = envelope
+            .message
+            .key
+            .as_ref()
+            .ok_or(messages::Error::Envelope("missing received key"))?;
+        let remote = key
+            .remote_jid
+            .clone()
+            .ok_or(messages::Error::Envelope("missing received chat"))?;
+        let id = key
+            .id
+            .clone()
+            .ok_or(messages::Error::Envelope("missing received id"))?;
+        let (remote, id) = (remote.as_str(), id.as_str());
         // Upstream 7.2.4 (#3163): keep a scheduled message for its reveal key, or
         // reveal it now if the key came first; an unschedule cancels it.
         self.preprocess_scheduled(node, envelope).await;
@@ -328,7 +368,12 @@ impl Socket {
             manager.update_recent_message(remote, id, content.clone())?;
         }
         cleaned?;
-        self.publish_message(
+        // The caller confirms the key it is given, which cleanup may have
+        // changed: the kept row takes it before the event goes out.
+        if let Some(seq) = inbox_seq {
+            self.rekey_in_inbox(seq, envelope).await;
+        }
+        self.publish_message_as(
             &envelope.message,
             Some(messages::EnvelopeMetadata::from(&*envelope)),
             if node.attrs.get("offline").is_some_and(|s| !s.is_empty()) {
@@ -336,6 +381,7 @@ impl Socket {
             } else {
                 own::UpsertKind::Notify
             },
+            replay,
         )
         .await
     }

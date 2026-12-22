@@ -12,6 +12,7 @@ mod event_responses;
 mod events;
 mod group_effects;
 mod groups;
+mod inbox;
 mod incoming_messages;
 mod incoming_receipts;
 pub mod initial_sync;
@@ -278,6 +279,13 @@ pub struct Config {
     pub generation_hooks: crate::messages::generation::GenerationHooks,
     pub link_previews: LinkPreviewConfig,
     pub emit_own_events: bool,
+    /// Rust-only: keep each received message in the store, in the transaction
+    /// that used its keys, until [`Socket::confirm_messages`]; one the process
+    /// lost before the caller stored it is delivered again on the next connect
+    /// as [`Event::MessagesReplayed`] (DURABLE_INBOX.md). Off by default.
+    pub durable_inbox: bool,
+    /// Kept messages older than this are dropped on connect, with a warning.
+    pub durable_inbox_max_age: Duration,
     pub media_http: Option<crate::media::HttpClient>,
     /// Upload hosts tried before the ones the server lists.
     pub custom_upload_hosts: Vec<crate::media::UploadHost>,
@@ -344,6 +352,8 @@ impl Default for Config {
             generation_hooks: Default::default(),
             link_previews: Default::default(),
             emit_own_events: true,
+            durable_inbox: false,
+            durable_inbox_max_age: Duration::from_secs(7 * 24 * 60 * 60),
             media_http: None,
             custom_upload_hosts: vec![],
             app_state_mac_verification: Default::default(),
@@ -502,6 +512,11 @@ pub enum Event {
     MessageUpdates(Vec<crate::messages::own::Update>),
     MessageReceiptsUpdated(Vec<crate::receipts::UserUpdate>),
     MessagesUpserted(crate::messages::own::Upsert),
+    /// Rust-only: a message the durable inbox kept and delivers again, after
+    /// a restart that may have lost it (`Config::durable_inbox`). The same
+    /// payload as `MessagesUpserted`; as upstream JSON it is a
+    /// `messages.upsert`. Confirm it with `Socket::confirm_messages` too.
+    MessagesReplayed(crate::messages::own::Upsert),
     MessageMutations(Vec<crate::messages::own::Mutation>),
     MessageReactions(Vec<crate::messages::own::ReactionUpdate>),
     ChatsUpdated(Vec<crate::messages::own::ChatUpdate>),
@@ -589,6 +604,10 @@ impl std::fmt::Debug for Event {
                 .finish(),
             Self::MessagesUpserted(upsert) => f
                 .debug_tuple("MessagesUpserted")
+                .field(&upsert.messages.len())
+                .finish(),
+            Self::MessagesReplayed(upsert) => f
+                .debug_tuple("MessagesReplayed")
                 .field(&upsert.messages.len())
                 .finish(),
             Self::MessageMutations(updates) => f
@@ -685,6 +704,8 @@ struct Inner {
     restricted_recoveries: std::sync::Mutex<std::collections::HashSet<String>>,
     identity_debounce: std::sync::Mutex<std::collections::HashMap<String, tokio::time::Instant>>,
     message_lock: tokio::sync::Mutex<()>,
+    durable_inbox: bool,
+    durable_inbox_max_age: Duration,
     scheduled_cache: crate::cache::Cache<crate::scheduled::Entry>,
     /// Serializes the check-and-store of a scheduled message and its reveal key.
     scheduled_lock: tokio::sync::Mutex<()>,
@@ -1013,6 +1034,8 @@ impl Socket {
             restricted_recoveries: Default::default(),
             identity_debounce: Default::default(),
             message_lock: tokio::sync::Mutex::new(()),
+            durable_inbox: config.durable_inbox,
+            durable_inbox_max_age: config.durable_inbox_max_age,
             scheduled_cache: config.scheduled_message_cache.clone().unwrap_or_else(|| {
                 crate::cache::Cache::new(crate::cache::MemoryStore::new(
                     crate::scheduled::RETENTION,
@@ -1055,7 +1078,10 @@ impl Socket {
             relay_lock: tokio::sync::Mutex::new(()),
             relay_state: std::sync::Mutex::new(Default::default()),
             store: store.clone(),
-            decryptor: Arc::new(crate::messages::SignalDecryptor::new(store.clone())),
+            decryptor: Arc::new(
+                crate::messages::SignalDecryptor::new(store.clone())
+                    .with_inbox(config.durable_inbox),
+            ),
             devices: crate::devices::Cache::new(config.devices.clone()),
             commands,
             cancel,
@@ -1067,6 +1093,7 @@ impl Socket {
         });
         send::spawn_own_worker(&inner, own_receiver);
         startup::spawn_worker(&inner, config.fire_init_queries);
+        inbox::spawn_replay(&inner);
         dispatch::spawn_worker(&inner, offline_receiver);
         calls::spawn_worker(&inner, call_receiver);
         incoming_messages::spawn_worker(&inner, message_receiver);
@@ -1659,7 +1686,9 @@ impl Socket {
         node: BinaryNode,
     ) -> Result<crate::messages::Decrypted, Error> {
         let store = self.inner.store.clone();
-        let decryptor = self.inner.decryptor.clone();
+        // Manual decryption keeps nothing in the durable inbox: its caller
+        // has the result.
+        let decryptor = self.inner.decryptor.as_ref().clone().with_inbox(false);
         tokio::task::spawn_blocking(move || {
             let credentials = store.load_credentials()?;
             let me = credentials.me_id()?;
@@ -1668,12 +1697,7 @@ impl Socket {
                 .as_ref()
                 .and_then(|me| me.lid.as_deref())
                 .unwrap_or_default();
-            Ok(crate::messages::decrypt_node(
-                &node,
-                me,
-                lid,
-                decryptor.as_ref(),
-            )?)
+            Ok(crate::messages::decrypt_node(&node, me, lid, &decryptor)?)
         })
         .await
         .map_err(|_| Error::Task)?

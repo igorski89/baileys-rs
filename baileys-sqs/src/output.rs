@@ -256,7 +256,8 @@ impl Output {
     }
 
     /// Send one body; failures are logged, as the connector never retries.
-    pub async fn send(&self, body: &Value) {
+    /// True if the queue took it.
+    pub async fn send(&self, body: &Value) -> bool {
         let text = js::stringify(body);
         let bytes = text.len();
         let mut request = self
@@ -292,11 +293,13 @@ impl Output {
                     dedup_id = dedup_id.as_deref().unwrap_or_default(),
                     sqs_message_id = output.message_id().unwrap_or_default(),
                     "Sent message to queue"
-                )
+                );
+                true
             }
             Err(err) => {
                 metrics::counter!("baileys_publish_errors_total", "event" => kind).increment(1);
                 tracing::error!(err = %aws_sdk_sqs::error::DisplayErrorContext(&err), "Failed to send message to queue");
+                false
             }
         }
     }

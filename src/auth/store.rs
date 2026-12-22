@@ -1,3 +1,4 @@
+mod inbox;
 use super::{
     Credentials, Error,
     encryption::{self, StoreCipher},
@@ -201,6 +202,8 @@ pub struct SqliteAuthStore {
     path: Option<PathBuf>,
     /// Set for a store opened with a key (`open_file_with_key`).
     cipher: Option<Arc<StoreCipher>>,
+    /// Durable-inbox rows this process has delivered (see `inbox`).
+    delivered: Arc<Mutex<std::collections::HashSet<i64>>>,
 }
 impl SqliteAuthStore {
     /// Create auth.sqlite3 under a private directory, or resume existing state.
@@ -295,6 +298,7 @@ impl SqliteAuthStore {
         let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
         tx.execute_batch("CREATE TABLE IF NOT EXISTS credentials (id INTEGER PRIMARY KEY CHECK(id=1), data BLOB NOT NULL);
             CREATE TABLE IF NOT EXISTS signal_keys (category TEXT NOT NULL,id TEXT NOT NULL,data BLOB NOT NULL,PRIMARY KEY(category,id)); PRAGMA user_version=1;")?;
+        tx.execute_batch(inbox::SCHEMA)?;
         let existing: Option<Vec<u8>> = tx
             .query_row("SELECT data FROM credentials WHERE id=1", [], |r| r.get(0))
             .optional()?;
@@ -338,6 +342,7 @@ impl SqliteAuthStore {
             connection: Arc::new(Mutex::new(connection)),
             path,
             cipher: cipher.map(Arc::new),
+            delivered: Default::default(),
         })
     }
     pub fn path(&self) -> Option<&Path> {
@@ -722,6 +727,7 @@ fn encrypt_store(
         rows.collect::<Result<Vec<_>, _>>()?
     };
     connection.execute("DELETE FROM signal_keys", [])?;
+    inbox::encrypt_rows(connection, cipher)?;
     for (category, id, data) in rows {
         let value: KeyValue = serde_json::from_slice(&Zeroizing::new(data))?;
         if value.category().as_str() != category {
@@ -790,6 +796,33 @@ impl AuthTransaction<'_> {
         }
         Ok(())
     }
+    /// Runs `work` under a savepoint. If it fails, its writes are undone (as a
+    /// failed transaction would be) and the rest of this transaction goes on.
+    pub fn savepoint<T, E: From<Error> + std::fmt::Debug>(
+        &mut self,
+        work: impl FnOnce(&mut Self) -> Result<T, E>,
+    ) -> Result<T, E> {
+        self.sql
+            .execute_batch("SAVEPOINT part")
+            .map_err(|e| E::from(e.into()))?;
+        let cache = self.cache.clone();
+        match work(self) {
+            Ok(value) => {
+                self.sql
+                    .execute_batch("RELEASE part")
+                    .map_err(|e| E::from(e.into()))?;
+                Ok(value)
+            }
+            Err(error) => {
+                tracing::error!(?error, "transaction failed, rolling back");
+                self.sql
+                    .execute_batch("ROLLBACK TO part; RELEASE part")
+                    .map_err(|e| E::from(e.into()))?;
+                self.cache = cache;
+                Err(error)
+            }
+        }
+    }
     /// Nested work shares this transaction, matching upstream's reused context.
     pub fn transaction<T>(
         &mut self,
@@ -856,8 +889,13 @@ impl KeyStore for SqliteAuthStore {
     fn clear(&self) -> Result<(), Error> {
         self.transaction(|tx| {
             tx.sql.execute("DELETE FROM signal_keys", [])?;
+            tx.sql.execute("DELETE FROM inbox", [])?;
             Ok(())
-        })
+        })?;
+        if let Ok(mut delivered) = self.delivered.lock() {
+            delivered.clear();
+        }
+        Ok(())
     }
 }
 

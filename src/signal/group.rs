@@ -363,6 +363,20 @@ pub(crate) fn update_in_transaction<T>(
     tx.set(&[KeyMutation::put(id, KeyValue::SenderKey(bytes))])?;
     Ok(result)
 }
+pub(crate) fn decrypt_in_transaction(
+    tx: &mut AuthTransaction<'_>,
+    name: &SenderKeyName,
+    bytes: &[u8],
+) -> Result<Vec<u8>, Error> {
+    update_in_transaction(tx, name, |record| record.decrypt(bytes))
+}
+pub(crate) fn process_distribution_in_transaction(
+    tx: &mut AuthTransaction<'_>,
+    name: &SenderKeyName,
+    bytes: &[u8],
+) -> Result<(), Error> {
+    update_in_transaction(tx, name, |record| record.process_distribution(bytes))
+}
 pub(crate) fn encrypt_in_transaction(
     tx: &mut AuthTransaction<'_>,
     name: &SenderKeyName,

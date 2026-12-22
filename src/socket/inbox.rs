@@ -1,0 +1,203 @@
+//! Rust-only: the durable inbox on the socket (DURABLE_INBOX.md). Messages
+//! kept by the decryptor are forgotten once the caller confirms them, and
+//! delivered again on connect if this process never delivered them.
+use super::{ConnectionState, Error, Inner, Socket};
+use crate::messages::{self, incoming};
+use std::sync::Arc;
+
+/// A kept message whose delivery started this often is given up.
+pub(super) const MAX_ATTEMPTS: u32 = 3;
+
+fn now() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_secs())
+}
+
+impl Socket {
+    /// Forget kept messages once they are stored safely: the keys of
+    /// [`super::Event::MessagesUpserted`] or [`super::Event::MessagesReplayed`]
+    /// messages. Returns how many were forgotten. Does nothing without
+    /// [`super::Config::durable_inbox`].
+    pub async fn confirm_messages(
+        &self,
+        keys: &[crate::proto::MessageKey],
+    ) -> Result<usize, Error> {
+        if !self.inner.durable_inbox || keys.is_empty() {
+            return Ok(0);
+        }
+        let ids: Vec<_> = keys.iter().map(messages::inbox::key_id).collect();
+        let store = self.inner.store.clone();
+        Ok(
+            tokio::task::spawn_blocking(move || store.inbox_confirm(&ids))
+                .await
+                .map_err(|_| Error::Task)??,
+        )
+    }
+    /// How many messages the durable inbox keeps: delivered but not yet
+    /// confirmed, or not yet delivered.
+    pub async fn kept_messages(&self) -> Result<usize, Error> {
+        let store = self.inner.store.clone();
+        Ok(tokio::task::spawn_blocking(move || store.inbox_len())
+            .await
+            .map_err(|_| Error::Task)??)
+    }
+    /// Give a kept row the key its message is about to be delivered with.
+    pub(super) async fn rekey_in_inbox(&self, seq: i64, envelope: &messages::Envelope) {
+        let Some(key) = &envelope.message.key else {
+            return;
+        };
+        let id = messages::inbox::key_id(key);
+        let store = self.inner.store.clone();
+        let result = tokio::task::spawn_blocking(move || store.inbox_rekey(seq, &id)).await;
+        if !matches!(result, Ok(Ok(()))) {
+            tracing::warn!(seq, "could not update a durable-inbox row");
+        }
+    }
+    /// A kept message went out: a reconnect doesn't deliver it again.
+    pub(super) async fn delivered_from_inbox(&self, seq: i64) {
+        let store = self.inner.store.clone();
+        let result = tokio::task::spawn_blocking(move || store.inbox_mark_delivered(seq)).await;
+        if !matches!(result, Ok(Ok(()))) {
+            tracing::warn!(seq, "could not update a durable-inbox row");
+        }
+    }
+    /// A kept message that is never published.
+    pub(super) async fn forget_from_inbox(&self, seq: i64) {
+        let store = self.inner.store.clone();
+        let result = tokio::task::spawn_blocking(move || store.inbox_delete(seq)).await;
+        if !matches!(result, Ok(Ok(()))) {
+            tracing::warn!(seq, "could not delete a durable-inbox row");
+        }
+    }
+    /// Deliver the kept messages this process hasn't delivered, oldest first.
+    pub(super) async fn replay_inbox(&self) -> Result<(), Error> {
+        let store = self.inner.store.clone();
+        let cutoff = now().saturating_sub(self.inner.durable_inbox_max_age.as_secs());
+        let (expired, rows) = tokio::task::spawn_blocking(move || {
+            Ok::<_, crate::auth::Error>((store.inbox_prune(cutoff)?, store.inbox_undelivered()?))
+        })
+        .await
+        .map_err(|_| Error::Task)??;
+        if expired > 0 {
+            tracing::warn!(
+                expired,
+                "dropped durable-inbox messages past their maximum age"
+            );
+            crate::metrics::add(
+                "baileys_inbox_dropped_total",
+                &[("reason", "expired")],
+                expired as u64,
+            );
+        }
+        if rows.is_empty() {
+            return Ok(());
+        }
+        tracing::info!(count = rows.len(), "replaying durable-inbox messages");
+        let credentials = super::load_credentials(self.inner.store.clone()).await?;
+        for row in rows {
+            if !matches!(*self.inner.state.borrow(), ConnectionState::Open) {
+                break;
+            }
+            let seq = row.seq;
+            if row.attempts >= MAX_ATTEMPTS {
+                tracing::error!(
+                    seq,
+                    attempts = row.attempts,
+                    "giving up a durable-inbox message that keeps failing"
+                );
+                crate::metrics::count("baileys_inbox_dropped_total", &[("reason", "attempts")]);
+                self.forget_from_inbox(seq).await;
+                continue;
+            }
+            let store = self.inner.store.clone();
+            tokio::task::spawn_blocking(move || store.inbox_attempt(seq))
+                .await
+                .map_err(|_| Error::Task)??;
+            let (node, mut envelope, raw) = match messages::inbox::decode(&row.data) {
+                Ok(kept) => kept,
+                Err(error) => {
+                    tracing::error!(?error, seq, "unreadable durable-inbox message, dropped");
+                    crate::metrics::count(
+                        "baileys_inbox_dropped_total",
+                        &[("reason", "unreadable")],
+                    );
+                    self.forget_from_inbox(seq).await;
+                    continue;
+                }
+            };
+            let _serial = self.inner.message_lock.lock().await;
+            // Delivered live, or confirmed, since the rows were read.
+            let store = self.inner.store.clone();
+            if !tokio::task::spawn_blocking(move || store.inbox_pending(seq))
+                .await
+                .map_err(|_| Error::Task)??
+            {
+                continue;
+            }
+            // The plan decides as it did live; nothing is sent again.
+            let plan = incoming::plan(
+                &envelope,
+                &node,
+                self.inner
+                    .active_receipts
+                    .load(std::sync::atomic::Ordering::Relaxed),
+                now(),
+            );
+            if matches!(plan, incoming::Plan::Drop { .. }) {
+                self.forget_from_inbox(seq).await;
+                continue;
+            }
+            if self.inner.emit_raw_messages
+                && let Some(key) = &envelope.message.key
+            {
+                for bytes in raw {
+                    let _ =
+                        self.inner
+                            .events
+                            .send(super::Event::RawMessage(messages::RawMessage {
+                                key: key.clone(),
+                                bytes: bytes.into(),
+                            }));
+                }
+            }
+            match Box::pin(self.deliver(&node, &mut envelope, &credentials, Some(seq), true)).await
+            {
+                Ok(()) => {
+                    crate::metrics::count("baileys_inbox_replays_total", &[]);
+                    self.delivered_from_inbox(seq).await;
+                }
+                Err(error) => {
+                    tracing::warn!(?error, seq, "replaying a durable-inbox message failed");
+                }
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Replay the inbox once the connection opens.
+pub(super) fn spawn_replay(inner: &Arc<Inner>) {
+    if !inner.durable_inbox {
+        return;
+    }
+    let weak = Arc::downgrade(inner);
+    let mut state = inner.state.clone();
+    let commands = super::supervisor::commands(inner);
+    super::supervisor::spawn(commands, "inbox replay", async move {
+        loop {
+            match state.borrow().clone() {
+                ConnectionState::Closed { .. } => return,
+                ConnectionState::Open => break,
+                ConnectionState::Connecting => (),
+            }
+            if state.changed().await.is_err() {
+                return;
+            }
+        }
+        let Some(inner) = weak.upgrade() else { return };
+        if let Err(error) = (Socket { inner }).replay_inbox().await {
+            tracing::error!(?error, "durable-inbox replay failed");
+        }
+    });
+}

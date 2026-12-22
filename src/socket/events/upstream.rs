@@ -82,6 +82,9 @@ fn native(event: &Event) -> Result<Vec<(&'static str, Value)>, Error> {
             ("connection.update", json!({ "reachoutTimeLock": lock }))
         }
         Event::CredentialsUpdated => ("creds.update", json!({})),
+        Event::MessagesReplayed(upsert) => {
+            return Event::MessagesUpserted(upsert.clone()).upstream_entries();
+        }
         Event::Node(_) | Event::HistorySyncPayload(_) | Event::RawMessage(_) => return Ok(vec![]),
         Event::PresenceUpdated(update) => ("presence.update", serialize(update)?),
         Event::Calls(calls) => (

@@ -187,6 +187,7 @@ impl WhatsAppLoop {
         // high-quality previews.
         config.link_previews.enabled = true;
         config.link_previews.high_quality = true;
+        config.durable_inbox = self.settings.durable_inbox;
         config
     }
 
@@ -415,7 +416,9 @@ impl WhatsAppLoop {
             }
             if name == "messages.upsert" {
                 let upsert = match event {
-                    Event::MessagesUpserted(upsert) => Some(upsert),
+                    Event::MessagesUpserted(upsert) | Event::MessagesReplayed(upsert) => {
+                        Some(upsert)
+                    }
                     _ => None,
                 };
                 let typed = upsert.map_or(&[][..], |u| u.messages.as_slice());
@@ -508,7 +511,8 @@ impl WhatsAppLoop {
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_millis());
             let random = js::string(&json!(rand::random::<f64>()));
-            self.commands
+            let sent = self
+                .commands
                 .output
                 .send(&json!({
                     "id": format!("{name}-{now}-{random}"),
@@ -518,6 +522,22 @@ impl WhatsAppLoop {
                     "payload": data,
                 }))
                 .await;
+            // Durable inbox: a message is forgotten only once it is on the
+            // queue. One whose send failed stays kept, and is published again
+            // after the next restart.
+            if sent
+                && name == "messages.upsert"
+                && let Event::MessagesUpserted(upsert) | Event::MessagesReplayed(upsert) = event
+            {
+                let keys = upsert
+                    .messages
+                    .iter()
+                    .filter_map(|m| m.key.clone())
+                    .collect::<Vec<_>>();
+                if let Err(err) = whatsapp.confirm_messages(keys).await {
+                    tracing::warn!(%err, "could not confirm messages in the durable inbox");
+                }
+            }
         }
     }
 }

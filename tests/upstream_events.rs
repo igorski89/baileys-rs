@@ -56,7 +56,7 @@ fn expected(event: &Event) -> &'static [&'static str] {
         Event::MessageCappingUpdated(_) => &["message-capping.update"],
         Event::GroupEffects(_) => &["groups.update"],
         Event::MessageReceiptsUpdated(_) => &["message-receipt.update"],
-        Event::MessagesUpserted(_) => &["messages.upsert"],
+        Event::MessagesUpserted(_) | Event::MessagesReplayed(_) => &["messages.upsert"],
         Event::MessageReactions(_) => &["messages.reaction"],
         Event::ChatsUpdated(_) => &["chats.update"],
         Event::ChatsUpserted(_) => &["chats.upsert"],
