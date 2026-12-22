@@ -46,6 +46,10 @@ Copy `.env.example` to `.env` and adjust. The variables are those of the TypeScr
 - `S3_BUCKET` and the other `S3_*` variables upload incoming media to S3 and put a presigned URL in `_media.url`; without them media is inlined as base64.
 - `PORT`, `HTTP_HOST`, `AUTH_TOKEN` enable the HTTP endpoint. Without `AUTH_TOKEN` it accepts unauthenticated requests; an `AUTH_TOKEN` that is set but empty stops the connector at start.
 - `METRICS_PORT` (and `METRICS_HOST`, default `0.0.0.0`) serves Prometheus metrics on `GET /metrics`; see [Metrics](#metrics).
+- `DURABLE_INBOX=1` (Rust-only, off by default): each received message is kept in `auth.sqlite3` from the moment its keys are used until its `messages.upsert` is on the output queue.
+  - If the process dies in between, the message is published again after the restart, as a `messages.upsert`. A message whose send failed is also published again after the next restart.
+  - The consumer must tolerate the same message twice: deduplicate by `key.id`, including for poll votes.
+  - With an in-memory session (`SESSION_DIR` unset) nothing survives a restart.
 - `LOG_LEVEL` (pino level names) and `SOCKET_URL`. As with pino, the level covers the connector and the WhatsApp library; other crates log warnings and errors only. `RUST_LOG`, when set, replaces the filter.
 
 The bucket is not created automatically.

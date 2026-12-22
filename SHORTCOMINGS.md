@@ -162,7 +162,7 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 - A stanza WhatsApp redelivers after a crash is still nacked with 487, and its kept row is untouched. So the sender may see the message as not delivered.
 - Replay re-runs the receive plan without sending anything, then the delivery and processing after it, such as contact names and protocol messages. Those run twice for a replayed message.
 - `Socket::decrypt_message` keeps nothing.
-- Not covered by tests: the attempts cap, the age cap, and a key changed by delivery (`inbox_rekey`). The connector doesn't use the inbox yet. Design: `DURABLE_INBOX.md`.
+- Not covered by tests: the attempts cap, the age cap, and a key changed by delivery (`inbox_rekey`). The connector turns it on with `DURABLE_INBOX=1`. It confirms an upsert's keys once SQS has taken it, so a message whose send failed is published again after the next restart, not before. Design: `DURABLE_INBOX.md`.
 
 ### Encryption at rest (an addition)
 - `SqliteAuthStore::open_file_with_key(path, &key)` (2026-12-16, asked for by chalet-chat): the `data` of `credentials` and `signal_keys` is sealed with AES-256-GCM under keys derived (HKDF-SHA256) from the caller's 32-byte key and a random salt of the store's own, with a random nonce per write and the table, category and stored id as associated data. Key ids are stored as an HMAC-SHA256 of category and id; the real id is inside the sealed record, which is checked against its row as well. Categories stay readable. A `store_meta` table (created only by this) holds the salt and a key check value; `user_version` stays 1. Plain SQLite, no SQLCipher. Two stores under one key share neither ids nor records.
