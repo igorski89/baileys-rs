@@ -107,15 +107,41 @@ impl SqliteAuthStore {
     /// returns how many rows went.
     pub(crate) fn inbox_confirm(&self, key_ids: &[String]) -> Result<usize, Error> {
         let cipher = self.cipher.as_deref();
-        self.with_connection(|c| {
-            let mut removed = 0;
+        let removed = self.with_connection(|c| {
+            let mut removed = vec![];
+            let mut statement = c.prepare("DELETE FROM inbox WHERE key_id=?1 RETURNING seq")?;
             for key_id in key_ids {
-                removed += c.execute(
-                    "DELETE FROM inbox WHERE key_id=?1",
-                    [stored_key(cipher, key_id)],
-                )?;
+                let seqs =
+                    statement.query_map([stored_key(cipher, key_id)], |r| r.get::<_, i64>(0))?;
+                for seq in seqs {
+                    removed.push(seq?);
+                }
             }
             Ok(removed)
+        })?;
+        if let Ok(mut delivered) = self.delivered.lock() {
+            for seq in &removed {
+                delivered.remove(seq);
+            }
+        }
+        Ok(removed.len())
+    }
+    /// Whether a row is still kept and this process hasn't delivered it.
+    pub(crate) fn inbox_pending(&self, seq: i64) -> Result<bool, Error> {
+        if self
+            .delivered
+            .lock()
+            .map_err(|_| Error::Poisoned)?
+            .contains(&seq)
+        {
+            return Ok(false);
+        }
+        self.with_connection(|c| {
+            Ok(
+                c.query_row("SELECT 1 FROM inbox WHERE seq=?1", [seq], |_| Ok(()))
+                    .optional()?
+                    .is_some(),
+            )
         })
     }
     /// Give a kept message the key its delivery ended with.
@@ -145,10 +171,16 @@ impl SqliteAuthStore {
     }
     /// Note that this process has delivered a row, so a reconnect on this
     /// store doesn't deliver it again.
-    pub(crate) fn inbox_mark_delivered(&self, seq: i64) {
+    pub(crate) fn inbox_mark_delivered(&self, seq: i64) -> Result<(), Error> {
+        // A delivery that worked is no failed attempt.
+        self.with_connection(|c| {
+            c.execute("UPDATE inbox SET attempts=0 WHERE seq=?1", [seq])?;
+            Ok(())
+        })?;
         if let Ok(mut delivered) = self.delivered.lock() {
             delivered.insert(seq);
         }
+        Ok(())
     }
     /// The kept messages this process hasn't delivered, oldest first.
     pub(crate) fn inbox_undelivered(&self) -> Result<Vec<InboxRow>, Error> {

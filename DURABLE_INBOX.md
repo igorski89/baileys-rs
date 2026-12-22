@@ -1,4 +1,13 @@
-# Durable inbox: design for step 2 (draft, 2026-12-22)
+# Durable inbox: design for step 2 (2026-12-22, built on branch `durable-inbox`)
+
+The code is authoritative where this note differs. Changes made while building:
+- Newsletter messages are published, so they keep their row like any other.
+- `Event` stays exhaustive. chalet-chat's matches end in a wildcard (checked by grep), and the crate's own tests name every variant.
+- A successful replay resets `attempts`.
+- `peer` stanzas are not kept.
+- Raw payloads are kept for `Event::RawMessage`.
+- Rows are rekeyed before the event goes out.
+- A replay skips rows delivered or confirmed after it read them.
 
 This is the design behind STRATEGY.md §4.1. Step 1, decrypting a stanza's parts in one transaction, is `0a61d3c`.
 

@@ -592,6 +592,7 @@ fn distribution_target<'a>(
 }
 
 /// Learns PN/LID envelope mappings and migrates device-list-backed open sessions.
+#[derive(Clone)]
 pub struct SignalDecryptor {
     pub direct: signal::direct::Repository,
     pub group: signal::group::Repository,
@@ -955,11 +956,14 @@ pub fn decrypt_node(
         }
         // The durable inbox keeps a stanza only if it had content and every
         // part of it decrypted.
+        // Not `peer` stanzas from our own phone (key shares, history
+        // notifications): STRATEGY §4 keeps received messages only.
         if decryptables > 0
             && !failed
+            && envelope.category.as_deref() != Some("peer")
             && let Some(key) = &envelope.message.key
         {
-            match inbox::encode(node, &envelope) {
+            match inbox::encode(node, &envelope, &raw) {
                 Ok(data) => inbox_seq = stanza.keep(&inbox::key_id(key), &data),
                 Err(error) => {
                     tracing::error!(?error, "could not keep a message in the durable inbox");

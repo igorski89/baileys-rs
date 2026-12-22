@@ -315,11 +315,13 @@ impl Socket {
                 }
             }
         }
-        let delivered = self.deliver(node, envelope, &credentials, false).await;
+        let delivered = self
+            .deliver(node, envelope, &credentials, inbox_seq, false)
+            .await;
         if delivered.is_ok()
             && let Some(seq) = inbox_seq
         {
-            self.delivered_from_inbox(seq, envelope).await;
+            self.delivered_from_inbox(seq).await;
         }
         delivered
     }
@@ -331,6 +333,7 @@ impl Socket {
         node: &BinaryNode,
         envelope: &mut messages::Envelope,
         credentials: &crate::auth::Credentials,
+        inbox_seq: Option<i64>,
         replay: bool,
     ) -> Result<(), Error> {
         let key = envelope
@@ -365,6 +368,11 @@ impl Socket {
             manager.update_recent_message(remote, id, content.clone())?;
         }
         cleaned?;
+        // The caller confirms the key it is given, which cleanup may have
+        // changed: the kept row takes it before the event goes out.
+        if let Some(seq) = inbox_seq {
+            self.rekey_in_inbox(seq, envelope).await;
+        }
         self.publish_message_as(
             &envelope.message,
             Some(messages::EnvelopeMetadata::from(&*envelope)),

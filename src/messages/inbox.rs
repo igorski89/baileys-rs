@@ -29,6 +29,10 @@ struct Kept {
     #[serde(with = "crate::serialization::bytes")]
     message: Vec<u8>,
     metadata: EnvelopeMetadata,
+    /// Each decrypted `Message` protobuf as the sender encoded it, for
+    /// callers that keep them (`Event::RawMessage`).
+    #[serde(default)]
+    raw: Vec<String>,
 }
 
 fn without_ciphertext(node: &BinaryNode) -> BinaryNode {
@@ -43,8 +47,17 @@ fn without_ciphertext(node: &BinaryNode) -> BinaryNode {
     node
 }
 
-pub(crate) fn encode(node: &BinaryNode, envelope: &Envelope) -> Result<Vec<u8>, Error> {
+pub(crate) fn encode(
+    node: &BinaryNode,
+    envelope: &Envelope,
+    raw: &[Vec<u8>],
+) -> Result<Vec<u8>, Error> {
+    use base64::Engine as _;
     let kept = Kept {
+        raw: raw
+            .iter()
+            .map(|r| base64::engine::general_purpose::STANDARD.encode(r))
+            .collect(),
         node: binary::encode(&without_ciphertext(node))
             .map_err(|_| Error::Envelope("could not encode an inbox row"))?,
         message: envelope.message.encode_to_vec(),
@@ -53,11 +66,18 @@ pub(crate) fn encode(node: &BinaryNode, envelope: &Envelope) -> Result<Vec<u8>, 
     serde_json::to_vec(&kept).map_err(|_| Error::Envelope("could not encode an inbox row"))
 }
 
-/// The stanza and envelope a kept row holds.
-pub(crate) fn decode(data: &[u8]) -> Result<(BinaryNode, Envelope), Error> {
+/// The stanza, envelope and raw payloads a kept row holds.
+pub(crate) fn decode(data: &[u8]) -> Result<(BinaryNode, Envelope, Vec<Vec<u8>>), Error> {
+    use base64::Engine as _;
     let kept: Kept =
         serde_json::from_slice(data).map_err(|_| Error::Envelope("unreadable inbox row"))?;
     let node = binary::decode(&kept.node).map_err(|_| Error::Envelope("unreadable inbox row"))?;
+    let raw = kept
+        .raw
+        .iter()
+        .map(|r| base64::engine::general_purpose::STANDARD.decode(r))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|_| Error::Envelope("unreadable inbox row"))?;
     let metadata = kept.metadata;
     let envelope = Envelope {
         message: proto::WebMessageInfo::decode(kept.message.as_slice())?,
@@ -68,5 +88,5 @@ pub(crate) fn decode(data: &[u8]) -> Result<(BinaryNode, Envelope), Error> {
         sender: metadata.sender,
         protobuf: metadata.protobuf,
     };
-    Ok((node, envelope))
+    Ok((node, envelope, raw))
 }

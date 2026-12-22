@@ -1686,7 +1686,9 @@ impl Socket {
         node: BinaryNode,
     ) -> Result<crate::messages::Decrypted, Error> {
         let store = self.inner.store.clone();
-        let decryptor = self.inner.decryptor.clone();
+        // Manual decryption keeps nothing in the durable inbox: its caller
+        // has the result.
+        let decryptor = self.inner.decryptor.as_ref().clone().with_inbox(false);
         tokio::task::spawn_blocking(move || {
             let credentials = store.load_credentials()?;
             let me = credentials.me_id()?;
@@ -1695,12 +1697,7 @@ impl Socket {
                 .as_ref()
                 .and_then(|me| me.lid.as_deref())
                 .unwrap_or_default();
-            Ok(crate::messages::decrypt_node(
-                &node,
-                me,
-                lid,
-                decryptor.as_ref(),
-            )?)
+            Ok(crate::messages::decrypt_node(&node, me, lid, &decryptor)?)
         })
         .await
         .map_err(|_| Error::Task)?

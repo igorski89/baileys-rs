@@ -49,6 +49,7 @@ Copy `.env.example` to `.env` and adjust. The variables are those of the TypeScr
 - `DURABLE_INBOX=1` (Rust-only, off by default): each received message is kept in `auth.sqlite3` from the moment its keys are used until its `messages.upsert` is on the output queue.
   - If the process dies in between, the message is published again after the restart, as a `messages.upsert`. A message whose send failed is also published again after the next restart.
   - The consumer must tolerate the same message twice: deduplicate by `key.id`, including for poll votes.
+  - Rolling back to an image without the inbox leaves the kept rows in the file, with their decrypted content.
   - With an in-memory session (`SESSION_DIR` unset) nothing survives a restart.
 - `LOG_LEVEL` (pino level names) and `SOCKET_URL`. As with pino, the level covers the connector and the WhatsApp library; other crates log warnings and errors only. `RUST_LOG`, when set, replaces the filter.
 
@@ -147,6 +148,9 @@ These come from inside the library (its `metrics` feature, which the connector t
 | `baileys_query_timeouts_total` | counter | | Queries to the server that got no answer in time |
 | `baileys_worker_panics_total` | counter | `worker`: connection, message, receipt, call, notification, … | Library workers that panicked (a bug); each closes the connection with 500 and the connector reconnects. If the connector's own WhatsApp loop panics, the process exits non-zero (a restart policy brings it back) |
 | `baileys_task_panics_total` | counter | `task`: bad ack, groups dirty, placeholder resend, privacy token issue, … | One-off library side tasks that panicked (a bug); only that task is lost and the connection stays open |
+| `baileys_inbox_write_failures_total` | counter | — | With `DURABLE_INBOX`: received messages that could not be kept (they were published without the guarantee) |
+| `baileys_inbox_replays_total` | counter | — | With `DURABLE_INBOX`: kept messages published again after a restart |
+| `baileys_inbox_dropped_total` | counter | `reason`: expired, attempts, unreadable | With `DURABLE_INBOX`: kept messages given up |
 | `baileys_socket_queue_depth` | gauge | `queue`: message, receipt, notification, call, own message | Stanzas added to a library worker's queue and not yet taken by the worker. It stays near 0; a queue that keeps growing means handling has stalled or can't keep up, and the library logs a warning at 1000 |
 
 Some alerts that would have caught past incidents: `baileys_pairing_code_requests_total > 0` or `baileys_qr_codes_total > 0` on a paired device (lost session); `baileys_connection_state{state="open"} == 0` for a few minutes; `time() - baileys_last_message_received_timestamp_seconds` above what the account normally sees; `increase(baileys_messages_without_content_total[1h]) > 0`; `increase(baileys_prekey_uploads_total{result="failed"}[1h]) > 0`; `increase(baileys_worker_panics_total[1h]) > 0`; `increase(baileys_task_panics_total[1h]) > 0`; `baileys_app_state_syncs_total{result="blocked"}` rising; `baileys_signal_sessions` not growing while contacts write.

@@ -77,7 +77,16 @@ async fn connect(
     inbox: bool,
     nodes: Vec<BinaryNode>,
 ) -> (Socket, Receiver<Event>, tokio::task::JoinHandle<()>) {
-    let (listener, config) = listener(inbox).await;
+    connect_with(store, inbox, nodes, |_| {}).await
+}
+async fn connect_with(
+    store: SqliteAuthStore,
+    inbox: bool,
+    nodes: Vec<BinaryNode>,
+    adjust: impl FnOnce(&mut Config),
+) -> (Socket, Receiver<Event>, tokio::task::JoinHandle<()>) {
+    let (listener, mut config) = listener(inbox).await;
+    adjust(&mut config);
     let server = tokio::spawn(async move {
         let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
         peer.send(BinaryNode::new("success")).await;
@@ -387,6 +396,178 @@ async fn encrypting_a_store_in_place_seals_its_kept_messages() {
         }
         let needle = b"200@s.whatsapp.net||MOVED|false";
         assert!(!bytes.windows(needle.len()).any(|w| w == needle));
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn an_unconfirmed_message_survives_more_restarts_than_the_attempts_cap() {
+    timeout(Duration::from_secs(20), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let (socket, mut events, server) =
+            connect(store, true, vec![plaintext("OUTAGE", "queue down")]).await;
+        assert!(
+            next_upsert(&mut events, Duration::from_secs(3))
+                .await
+                .is_some()
+        );
+        finish(socket, server).await;
+        // The caller can't store it (say its queue is down) through five restarts.
+        for _ in 0..5 {
+            let (socket, mut events, server) = connect(open(&temp), true, vec![]).await;
+            assert_eq!(
+                next_upsert(&mut events, Duration::from_secs(3)).await,
+                Some(("OUTAGE".into(), true))
+            );
+            finish(socket, server).await;
+        }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn kept_messages_past_the_maximum_age_are_dropped() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let (socket, mut events, server) =
+            connect(store, true, vec![plaintext("OLD", "too old")]).await;
+        assert!(
+            next_upsert(&mut events, Duration::from_secs(3))
+                .await
+                .is_some()
+        );
+        finish(socket, server).await;
+        tokio::time::sleep(Duration::from_millis(1100)).await;
+        let (socket, mut events, server) = connect_with(open(&temp), true, vec![], |config| {
+            config.durable_inbox_max_age = Duration::ZERO;
+        })
+        .await;
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_millis(500)).await,
+            None
+        );
+        assert_eq!(socket.kept_messages().await.unwrap(), 0);
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn manual_decryption_keeps_nothing() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let (socket, _events, server) = connect_with(store, true, vec![], |config| {
+            config.process_messages = false;
+        })
+        .await;
+        let decrypted = socket
+            .decrypt_message(plaintext("MANUAL", "by hand"))
+            .await
+            .unwrap();
+        assert_eq!(decrypted.inbox_seq, None);
+        assert_eq!(socket.kept_messages().await.unwrap(), 0);
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn the_key_a_caller_is_given_confirms_the_message() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        // A hosted device's JID: cleanup rewrites it before the upsert.
+        let mut node = plaintext("HOSTED", "from a hosted device");
+        node.attrs.insert("from".into(), "200:99@hosted".into());
+        let (socket, mut events, server) = connect(store, true, vec![node]).await;
+        let upsert = timeout(Duration::from_secs(3), async {
+            loop {
+                if let Event::MessagesUpserted(u) = events.recv().await.unwrap() {
+                    return u;
+                }
+            }
+        })
+        .await
+        .unwrap();
+        let key = upsert.messages[0].key.clone().unwrap();
+        assert_ne!(key.remote_jid.as_deref(), Some("200:99@hosted"), "{key:?}");
+        assert_eq!(socket.confirm_messages(&[key]).await.unwrap(), 1);
+        assert_eq!(socket.kept_messages().await.unwrap(), 0);
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn peer_stanzas_from_our_own_phone_are_not_kept() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let me = store.load_credentials().unwrap().me.clone().unwrap().id;
+        let own = baileys_rs::jid::normalized_user(&me);
+        let mut node = plaintext("PEER", "from our phone");
+        node.attrs.insert("from".into(), own);
+        node.attrs.insert("category".into(), "peer".into());
+        let (socket, mut events, server) = connect(store, true, vec![node]).await;
+        assert!(
+            next_upsert(&mut events, Duration::from_secs(3))
+                .await
+                .is_some()
+        );
+        assert_eq!(socket.kept_messages().await.unwrap(), 0);
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn a_replayed_message_brings_its_raw_bytes() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let node = plaintext("RAW", "raw bytes too");
+        let expected = match &node.content {
+            Some(NodeContent::Children(children)) => match &children[0].content {
+                Some(NodeContent::Bytes(bytes)) => bytes.clone(),
+                _ => unreachable!(),
+            },
+            _ => unreachable!(),
+        };
+        let raw = |config: &mut Config| config.emit_raw_messages = true;
+        let (socket, mut events, server) = connect_with(store, true, vec![node], raw).await;
+        assert!(
+            next_upsert(&mut events, Duration::from_secs(3))
+                .await
+                .is_some()
+        );
+        finish(socket, server).await;
+        let (socket, mut events, server) = connect_with(open(&temp), true, vec![], raw).await;
+        let bytes = timeout(Duration::from_secs(3), async {
+            loop {
+                if let Event::RawMessage(raw) = events.recv().await.unwrap() {
+                    return raw.bytes.to_vec();
+                }
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!(bytes, expected);
+        finish(socket, server).await;
     })
     .await
     .unwrap();
