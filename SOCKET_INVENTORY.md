@@ -120,3 +120,18 @@ Left for later rounds:
 - **Real queue bounding.** It needs a design where workers don't wait on the actor that feeds them, or a policy for full queues. That is a decision for the user.
 - **Reconnect policy:** upstream's opt-in reconnect policy and lifecycle (7.1.0 triage row 4.10) is a feature, not a restructuring.
 - **Already-pure helpers:** the ones in `presence.rs`, `dispatch.rs`, `startup.rs` and `initial_sync.rs` stay where they are. Moving them would only add re-exports, since chalet-chat uses `socket::presence::Presence`.
+
+## Round 2 (2026-12-22, branch `restructure-notifications`)
+
+- `socket/notifications.rs` held less inline parsing than its counts suggested. Most of it already lives in `crate::notifications::process`.
+- **Moved to `signal::wire`:** the pre-key upload IQ (from `actor.rs`), and the digest, pre-key count and signed pre-key rotation IQs.
+  - Upstream keeps these in `Utils/signal.ts` and `socket.ts`.
+  - They are pinned by a new fixture generated from upstream's own code: `prekey_nodes.json`, the same from 7.0.2 to 7.2.4.
+- **Moved to `crate::notifications`:**
+  - the chats.upsert entry for a created group (`GroupUpsert::chat`);
+  - the stored disappearing mode (`disappearing_mode`);
+  - the server_sync collection list (`server_sync_collections`, newly tested).
+- **Left:**
+  - the privacy-token sender lookup (a few lines);
+  - the own-device log line;
+  - routing in `actor.rs`.
