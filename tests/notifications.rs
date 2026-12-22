@@ -175,3 +175,28 @@ async fn device_list_notifications_match_original_cache_and_session_effects() {
         }
     }
 }
+
+#[test]
+fn server_sync_lists_each_named_collection_once_as_upstream() {
+    // Upstream 7.2.1: names, filter(Boolean), then a Set.
+    let collection = |name: Option<&str>| {
+        let node = BinaryNode::new("collection");
+        match name {
+            Some(name) => node.attr("name", name),
+            None => node,
+        }
+    };
+    let node = BinaryNode::new("notification")
+        .attr("type", "server_sync")
+        .with_content(NodeContent::Children(vec![
+            collection(Some("regular_high")),
+            collection(Some("")),
+            collection(None),
+            collection(Some("critical_block")),
+            collection(Some("regular_high")),
+        ]));
+    assert_eq!(
+        notifications::server_sync_collections(&node),
+        ["regular_high", "critical_block"]
+    );
+}

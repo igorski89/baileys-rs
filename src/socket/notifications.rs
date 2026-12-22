@@ -86,30 +86,7 @@ impl Socket {
         for effect in parsed.effects {
             match effect {
                 Effect::GroupCreated(group) => {
-                    let mut chat = crate::history::Chat {
-                        conversation: crate::proto::Conversation {
-                            id: group.metadata.id.clone(),
-                            name: group.metadata.subject.clone(),
-                            ..Default::default()
-                        },
-                        last_message_recv_timestamp: None,
-                        runtime_fields: Default::default(),
-                    };
-                    // Creation is a JS number upstream; keep values a uint64 cannot hold.
-                    match group.metadata.creation {
-                        Some(time)
-                            if time >= 0.0 && time.fract() == 0.0 && time < 2f64.powi(64) =>
-                        {
-                            chat.conversation.conversation_timestamp = Some(time as u64)
-                        }
-                        time => {
-                            chat.runtime_fields.insert(
-                                "conversationTimestamp".into(),
-                                time.and_then(serde_json::Number::from_f64)
-                                    .map_or(serde_json::Value::Null, Into::into),
-                            );
-                        }
-                    }
+                    let chat = group.chat();
                     self.inner.events.send(Event::ChatsUpserted(vec![chat]))?;
                     self.inner
                         .events
@@ -133,16 +110,7 @@ impl Socket {
                     timestamp,
                 } => {
                     tracing::info!(new_duration = duration, "updated account disappearing mode");
-                    // Credentials hold integers; a NaN source value has no stored form.
-                    let mode = auth::DisappearingMode {
-                        ephemeral_expiration: (duration.is_finite()
-                            && duration >= 0.0
-                            && duration <= u32::MAX as f64)
-                            .then_some(duration as u32),
-                        ephemeral_setting_timestamp: timestamp
-                            .is_finite()
-                            .then_some(timestamp as i64),
-                    };
+                    let mode = notifications::disappearing_mode(duration, timestamp);
                     let (reply, response) = tokio::sync::oneshot::channel();
                     self.inner
                         .commands
@@ -257,16 +225,7 @@ impl Socket {
     /// are uploaded again and the check still fails, as upstream does.
     pub async fn digest_key_bundle(&self) -> Result<(), Error> {
         let result = self
-            .query(
-                BinaryNode::new("iq")
-                    .attr("to", crate::jid::S_WHATSAPP_NET)
-                    .attr("type", "get")
-                    .attr("xmlns", "encrypt")
-                    .with_content(crate::binary::NodeContent::Children(vec![BinaryNode::new(
-                        "digest",
-                    )])),
-                None,
-            )
+            .query(crate::signal::wire::encrypt_get("digest"), None)
             .await?;
         if result.child("digest").is_none() {
             self.upload_pre_keys(crate::defaults::INITIAL_PREKEY_COUNT)
@@ -278,32 +237,13 @@ impl Socket {
     /// Replace the signed pre-key on the server with a new one under the next
     /// key ID, then store it in the credentials.
     pub async fn rotate_signed_pre_key(&self) -> Result<(), Error> {
-        use crate::binary::NodeContent;
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
         let key = crate::crypto::signed_key_pair(
             &credentials.signed_identity_key,
             credentials.signed_pre_key.key_id + 1,
         )?;
-        let bytes = |tag: &str, value: Vec<u8>| {
-            BinaryNode::new(tag).with_content(NodeContent::Bytes(value))
-        };
-        self.query(
-            BinaryNode::new("iq")
-                .attr("to", crate::jid::S_WHATSAPP_NET)
-                .attr("type", "set")
-                .attr("xmlns", "encrypt")
-                .with_content(NodeContent::Children(vec![
-                    BinaryNode::new("rotate").with_content(NodeContent::Children(vec![
-                        BinaryNode::new("skey").with_content(NodeContent::Children(vec![
-                            bytes("id", key.key_id.to_be_bytes()[1..].to_vec()),
-                            bytes("value", key.key_pair.public.to_vec()),
-                            bytes("signature", key.signature.clone()),
-                        ])),
-                    ])),
-                ])),
-            None,
-        )
-        .await?;
+        self.query(crate::signal::wire::rotate_signed_pre_key(&key), None)
+            .await?;
         let (reply, response) = tokio::sync::oneshot::channel();
         self.inner
             .commands
@@ -491,15 +431,7 @@ impl Socket {
     /// download holds neither the ack nor the notification queue. 7.0.2
     /// resynced only the first collection, before the ack.
     async fn process_app_state_notification(&self, node: &BinaryNode) -> Result<(), Error> {
-        let mut names: Vec<String> = vec![];
-        for collection in node.children("collection") {
-            if let Some(name) = collection.attrs.get("name").filter(|n| !n.is_empty())
-                && !names.contains(name)
-            {
-                names.push(name.clone());
-            }
-        }
-        for name in names {
+        for name in notifications::server_sync_collections(node) {
             let socket = self.clone();
             super::supervisor::detach("app state resync", async move {
                 if let Err(error) = socket

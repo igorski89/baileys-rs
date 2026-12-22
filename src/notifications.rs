@@ -21,6 +21,58 @@ pub struct GroupUpsert {
     pub author_pn: Option<String>,
     pub author_username: Option<String>,
 }
+impl GroupUpsert {
+    /// The chats.upsert entry for the new group. Creation is a JS number
+    /// upstream; a value a uint64 cannot hold is kept as a runtime field.
+    pub fn chat(&self) -> crate::history::Chat {
+        let mut chat = crate::history::Chat {
+            conversation: proto::Conversation {
+                id: self.metadata.id.clone(),
+                name: self.metadata.subject.clone(),
+                ..Default::default()
+            },
+            last_message_recv_timestamp: None,
+            runtime_fields: Default::default(),
+        };
+        match self.metadata.creation {
+            Some(time) if time >= 0.0 && time.fract() == 0.0 && time < 2f64.powi(64) => {
+                chat.conversation.conversation_timestamp = Some(time as u64)
+            }
+            time => {
+                chat.runtime_fields.insert(
+                    "conversationTimestamp".into(),
+                    time.and_then(serde_json::Number::from_f64)
+                        .map_or(serde_json::Value::Null, Into::into),
+                );
+            }
+        }
+        chat
+    }
+}
+/// The stored form of an account's default disappearing mode. Credentials
+/// hold integers, so a NaN or out-of-range source value has no stored form.
+pub fn disappearing_mode(duration: f64, timestamp: f64) -> crate::auth::DisappearingMode {
+    crate::auth::DisappearingMode {
+        ephemeral_expiration: (duration.is_finite()
+            && duration >= 0.0
+            && duration <= u32::MAX as f64)
+            .then_some(duration as u32),
+        ephemeral_setting_timestamp: timestamp.is_finite().then_some(timestamp as i64),
+    }
+}
+/// The collections a `server_sync` notification asks to resync, once each,
+/// in order (upstream 7.2.1, #3019).
+pub fn server_sync_collections(node: &BinaryNode) -> Vec<String> {
+    let mut names: Vec<String> = vec![];
+    for collection in node.children("collection") {
+        if let Some(name) = collection.attrs.get("name").filter(|n| !n.is_empty())
+            && !names.contains(name)
+        {
+            names.push(name.clone());
+        }
+    }
+    names
+}
 #[derive(Debug, Clone, PartialEq)]
 pub enum Effect {
     /// chats.upsert followed by groups.upsert for a `create` group notification.
