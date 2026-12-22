@@ -49,6 +49,25 @@ fn os_release() -> String {
             .unwrap_or_default()
     }
 }
+/// Close codes with upstream's names (`DisconnectReason`, `Types/index.ts`,
+/// unchanged from 7.0.2 to 7.2.4). They are the numbers `Error::Closed` and
+/// `Event::Connection` carry. Like upstream, 408 has two names.
+pub mod disconnect_reason {
+    pub const CONNECTION_CLOSED: u16 = 428;
+    /// The connection dropped; the login is still valid.
+    pub const CONNECTION_LOST: u16 = 408;
+    /// Another client took over the session. Do not reconnect.
+    pub const CONNECTION_REPLACED: u16 = 440;
+    pub const TIMED_OUT: u16 = 408;
+    /// The device was logged out or removed. Pair again.
+    pub const LOGGED_OUT: u16 = 401;
+    /// The server reported an internal error; also a panicked worker here.
+    pub const BAD_SESSION: u16 = 500;
+    pub const RESTART_REQUIRED: u16 = 515;
+    pub const MULTIDEVICE_MISMATCH: u16 = 411;
+    pub const FORBIDDEN: u16 = 403;
+    pub const UNAVAILABLE_SERVICE: u16 = 503;
+}
 /// The close code and reason of a `<stream:error>`, as WhatsApp Web maps it
 /// (upstream 7.2.0's `getErrorCodeFromStreamError`, #3013):
 /// 1. a `<conflict>` child, wherever it is and whatever `code` says: 440 when

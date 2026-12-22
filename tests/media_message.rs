@@ -80,6 +80,16 @@ fn retry_receipts_and_original_nested_payload_updates_match_upstream() {
         }
         if case.get("error").is_some() {
             assert!(result.is_err(), "{case}");
+            // Callers match this typed variant, not the text, when the phone
+            // can't re-upload the file.
+            let refused = case["error"]
+                .as_str()
+                .is_some_and(|e| e.starts_with("Media re-upload failed by device"));
+            assert_eq!(
+                matches!(result, Err(Error::RetryResult { .. })),
+                refused,
+                "{case}"
+            );
             if let Some(status) = case["status"].as_u64() {
                 assert_eq!(
                     result.unwrap_err().status_code(),

@@ -125,6 +125,7 @@ pub enum Error {
     Proxy(String),
     #[error("operation timed out")]
     Timeout,
+    /// The connection ended with this code; `connection::disconnect_reason` names them.
     #[error("connection closed ({0})")]
     Closed(u16),
     #[error("invalid socket configuration")]

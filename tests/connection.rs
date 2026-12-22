@@ -338,3 +338,29 @@ fn stream_errors_map_to_whatsapp_webs_close_codes() {
         );
     }
 }
+
+#[test]
+fn close_codes_have_upstreams_names() {
+    let fixture: Value =
+        serde_json::from_str(include_str!("fixtures/disconnect_reason.json")).unwrap();
+    let ours = [
+        ("connectionClosed", disconnect_reason::CONNECTION_CLOSED),
+        ("connectionLost", disconnect_reason::CONNECTION_LOST),
+        ("connectionReplaced", disconnect_reason::CONNECTION_REPLACED),
+        ("timedOut", disconnect_reason::TIMED_OUT),
+        ("loggedOut", disconnect_reason::LOGGED_OUT),
+        ("badSession", disconnect_reason::BAD_SESSION),
+        ("restartRequired", disconnect_reason::RESTART_REQUIRED),
+        (
+            "multideviceMismatch",
+            disconnect_reason::MULTIDEVICE_MISMATCH,
+        ),
+        ("forbidden", disconnect_reason::FORBIDDEN),
+        ("unavailableService", disconnect_reason::UNAVAILABLE_SERVICE),
+    ];
+    let ours: serde_json::Map<String, Value> = ours
+        .into_iter()
+        .map(|(name, code)| (name.to_owned(), json!(code)))
+        .collect();
+    assert_eq!(Value::Object(ours), fixture);
+}
