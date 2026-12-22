@@ -310,6 +310,31 @@ impl Socket {
                 }
             }
         }
+        self.deliver(node, envelope, &credentials).await
+    }
+    /// What happens to a received message once it is decrypted and answered:
+    /// scheduled-message handling, cleanup, the recent-message cache, then
+    /// `messages.upsert` and the processing that follows it.
+    async fn deliver(
+        &self,
+        node: &BinaryNode,
+        envelope: &mut messages::Envelope,
+        credentials: &crate::auth::Credentials,
+    ) -> Result<(), Error> {
+        let key = envelope
+            .message
+            .key
+            .as_ref()
+            .ok_or(messages::Error::Envelope("missing received key"))?;
+        let remote = key
+            .remote_jid
+            .clone()
+            .ok_or(messages::Error::Envelope("missing received chat"))?;
+        let id = key
+            .id
+            .clone()
+            .ok_or(messages::Error::Envelope("missing received id"))?;
+        let (remote, id) = (remote.as_str(), id.as_str());
         // Upstream 7.2.4 (#3163): keep a scheduled message for its reveal key, or
         // reveal it now if the key came first; an unschedule cancels it.
         self.preprocess_scheduled(node, envelope).await;
