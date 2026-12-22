@@ -77,7 +77,7 @@ impl RetryRequests {
         self.pending().remove(id);
         let requests = self.clone();
         let id = id.to_owned();
-        tokio::spawn(async move {
+        super::supervisor::detach("placeholder cancel", async move {
             let _claim = requests.placeholder_claim.lock().await;
             if !requests.has_pending_placeholder(&id) {
                 requests.placeholders.del(&id).await;
@@ -287,7 +287,7 @@ impl Socket {
         let state = Arc::downgrade(&self.inner.retry_requests);
         let expiry_id = id;
         let expiry_key = key.clone();
-        tokio::spawn(async move {
+        super::supervisor::detach("placeholder expiry", async move {
             tokio::time::sleep(Duration::from_secs(8)).await;
             if let Some(state) = state.upgrade()
                 && state.placeholders.get(&expiry_id).await.is_some()
@@ -454,7 +454,7 @@ impl Socket {
                     id,
                     move || {
                         if let Some(inner) = inner.upgrade() {
-                            tokio::spawn(async move {
+                            super::supervisor::detach("phone request", async move {
                                 match (Socket { inner })
                                     .request_placeholder_resend(&key, None)
                                     .await

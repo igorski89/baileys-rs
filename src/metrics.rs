@@ -43,6 +43,10 @@ pub const COUNTERS: &[(&str, &str)] = &[
         "baileys_worker_panics_total",
         "Socket workers that panicked, by worker; each closes the connection with 500",
     ),
+    (
+        "baileys_task_panics_total",
+        "One-off socket side tasks that panicked, by task; the connection stays open and only that task is lost",
+    ),
 ];
 
 /// Describe the library's counters to the installed recorder, and export

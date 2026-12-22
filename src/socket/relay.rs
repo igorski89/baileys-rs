@@ -584,7 +584,7 @@ impl Socket {
                     socket: socket.clone(),
                     jid: storage.clone(),
                 };
-                tokio::spawn(async move {
+                super::supervisor::detach("privacy token issue", async move {
                     let _guard = guard;
                     let result = async {
                         let repo = privacy_repo.clone();

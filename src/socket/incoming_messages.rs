@@ -246,7 +246,7 @@ impl Socket {
                 let socket = self.clone();
                 let key = key.clone();
                 let data = envelope.clone();
-                tokio::spawn(async move {
+                super::supervisor::detach("placeholder resend", async move {
                     match socket.request_placeholder_resend(&key, Some(data)).await {
                         Ok(Some(request_id)) if request_id != "RESOLVED" => {
                             tracing::debug!(

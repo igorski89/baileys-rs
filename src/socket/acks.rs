@@ -70,7 +70,7 @@ impl Socket {
                     socket: self.clone(),
                     jid: from.clone(),
                 };
-                tokio::spawn(async move {
+                super::supervisor::detach("privacy token recovery", async move {
                     let socket = guard.socket.clone();
                     if let Err(error) = socket.recover_privacy_token(&guard.jid).await {
                         tracing::debug!(?error, "failed 463 token recovery issuance");

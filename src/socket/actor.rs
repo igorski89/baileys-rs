@@ -855,7 +855,7 @@ impl Actor<'_> {
                 // Bad acknowledgements run beside stanza processing, as upstream's listener.
                 if let Some(inner) = self.socket_inner.upgrade() {
                     let ack = node.clone();
-                    tokio::spawn(async move {
+                    super::supervisor::detach("bad ack", async move {
                         if let Err(error) = (super::Socket { inner }).handle_bad_ack(&ack).await {
                             tracing::error!(?error, "unexpected error in 'handling bad ack'");
                         }
@@ -1116,7 +1116,7 @@ impl Actor<'_> {
                     .is_some_and(|d| d.attrs.get("type").is_some_and(|t| t == "groups"))
                     && let Some(inner) = self.socket_inner.upgrade()
                 {
-                    tokio::spawn(async move {
+                    super::supervisor::detach("groups dirty", async move {
                         if let Err(error) = (super::Socket { inner }).handle_groups_dirty().await {
                             tracing::warn!(?error, "groups dirty refresh failed");
                         }
@@ -1126,7 +1126,7 @@ impl Actor<'_> {
                     .is_some_and(|d| d.attrs.get("type").is_some_and(|t| t == "communities"))
                     && let Some(inner) = self.socket_inner.upgrade()
                 {
-                    tokio::spawn(async move {
+                    super::supervisor::detach("communities dirty", async move {
                         if let Err(error) =
                             (super::Socket { inner }).handle_communities_dirty().await
                         {

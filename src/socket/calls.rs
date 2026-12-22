@@ -24,7 +24,7 @@ impl Socket {
                 match calls::message(&call) {
                     Ok(Some(message)) => {
                         let socket = self.clone();
-                        tokio::spawn(async move {
+                        super::supervisor::detach("call message", async move {
                             if let Err(error) = socket
                                 .publish_message(
                                     &message,

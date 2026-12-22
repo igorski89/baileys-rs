@@ -233,7 +233,7 @@ impl Socket {
             }
         });
         let socket = self.clone();
-        tokio::spawn(async move {
+        super::supervisor::detach("pre-key upload", async move {
             let _guard = guard;
             if let Err(error) = socket
                 .upload_pre_keys(crate::defaults::INITIAL_PREKEY_COUNT)
@@ -372,7 +372,7 @@ impl Socket {
         // Token re-issuance runs alongside the session refresh, not after it.
         let socket = self.clone();
         let peer = from.clone();
-        tokio::spawn(async move {
+        super::supervisor::detach("privacy token reissue", async move {
             if let Err(error) = socket.reissue_privacy_token(&peer).await {
                 tracing::debug!(?error, "failed to re-issue tctoken after identity change");
             }
@@ -502,7 +502,7 @@ impl Socket {
         }
         for name in names {
             let socket = self.clone();
-            tokio::spawn(async move {
+            super::supervisor::detach("app state resync", async move {
                 if let Err(error) = socket
                     .resync_app_state(std::slice::from_ref(&name), false)
                     .await

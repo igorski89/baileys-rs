@@ -490,7 +490,7 @@ impl Socket {
             "app state sync key arrived, re-syncing blocked collections"
         );
         let weak = std::sync::Arc::downgrade(&self.inner);
-        tokio::spawn(async move {
+        super::supervisor::detach("blocked collection resync", async move {
             let Some(inner) = weak.upgrade() else { return };
             let socket = Socket { inner };
             if let Err(error) = socket.resync_app_state(&collections, false).await {

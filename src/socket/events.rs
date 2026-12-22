@@ -34,7 +34,7 @@ impl Shared {
             .as_ref()
             .and_then(tokio::sync::mpsc::WeakSender::upgrade);
         if let Some(command) = command {
-            tokio::spawn(async move {
+            super::supervisor::detach("initial-sync counter", async move {
                 let (reply, response) = tokio::sync::oneshot::channel();
                 let result = async {
                     command

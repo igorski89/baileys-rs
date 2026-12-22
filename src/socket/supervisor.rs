@@ -54,6 +54,30 @@ pub(super) fn spawn(
     });
 }
 
+/// Rust-only: `tokio::spawn` for one-off side tasks (a group refresh, a
+/// privacy-token re-issue, a placeholder resend…). A panic there still loses
+/// only that task, and the connection stays open, but it is logged and counted
+/// (`baileys_task_panics_total`) instead of vanishing.
+pub(super) fn detach(task: &'static str, future: impl Future<Output = ()> + Send + 'static) {
+    tokio::spawn(contain(task, future));
+}
+
+/// Run `future`; if it panics, log and count the panic. True if it panicked.
+async fn contain(task: &'static str, future: impl Future<Output = ()>) -> bool {
+    match AssertUnwindSafe(future).catch_unwind().await {
+        Ok(()) => false,
+        Err(panic) => {
+            tracing::error!(
+                task,
+                panic = panic_message(panic.as_ref()),
+                "socket side task panicked; only that task is lost"
+            );
+            crate::metrics::count("baileys_task_panics_total", &[("task", task)]);
+            true
+        }
+    }
+}
+
 pub(super) fn commands(inner: &Inner) -> mpsc::WeakSender<Command> {
     inner.commands.downgrade()
 }
@@ -72,5 +96,14 @@ pub(super) async fn report(
     // A weak sender: a supervisor must not keep a dropped socket's actor alive.
     if let Some(commands) = commands.upgrade() {
         let _ = commands.send(Command::WorkerPanicked { worker }).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[tokio::test]
+    async fn a_side_task_panic_is_contained() {
+        assert!(super::contain("test", async { panic!("boom") }).await);
+        assert!(!super::contain("test", async {}).await);
     }
 }
