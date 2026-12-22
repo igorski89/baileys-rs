@@ -21,6 +21,7 @@ mod notifications;
 pub mod presence;
 mod protocol_messages;
 mod proxy;
+mod queue;
 mod receipts;
 mod relay;
 mod retries;
@@ -705,7 +706,7 @@ struct Inner {
     emit_history_payloads: bool,
     emit_raw_messages: bool,
     media_preparation_hooks: crate::media::PreparationHooks,
-    own_messages: Option<mpsc::UnboundedSender<proto::WebMessageInfo>>,
+    own_messages: Option<queue::Sender<proto::WebMessageInfo>>,
     generation_hooks: crate::messages::generation::GenerationHooks,
     link_previews: LinkPreviewConfig,
     receipt_lock: tokio::sync::Mutex<()>,
@@ -990,18 +991,18 @@ impl Socket {
         ));
         let actor_retry_requests = retry_requests.clone();
         let (receipt_sender, mut receipt_receiver) =
-            mpsc::unbounded_channel::<dispatch::OnlineNode>();
+            queue::unbounded::<dispatch::OnlineNode>("receipt");
         let receipt_sender = config.process_receipts.then_some(receipt_sender);
-        let (message_sender, message_receiver) = mpsc::unbounded_channel();
+        let (message_sender, message_receiver) = queue::unbounded("message");
         let message_sender = config.process_messages.then_some(message_sender);
-        let (notification_sender, notification_receiver) = mpsc::unbounded_channel();
+        let (notification_sender, notification_receiver) = queue::unbounded("notification");
         let notification_sender = (config.process_app_state_notifications
             || config.process_notifications)
             .then_some(notification_sender);
-        let (call_sender, call_receiver) = mpsc::unbounded_channel();
+        let (call_sender, call_receiver) = queue::unbounded("call");
         let call_sender = config.process_calls.then_some(call_sender);
         let (offline_sender, offline_receiver) = mpsc::unbounded_channel();
-        let (own_sender, own_receiver) = mpsc::unbounded_channel();
+        let (own_sender, own_receiver) = queue::unbounded("own message");
         let inner = Arc::new(Inner {
             call_offer_cache: config.call_offer_cache.clone().unwrap_or_default(),
             notification_lock: Arc::new(tokio::sync::Mutex::new(())),
@@ -1072,9 +1073,7 @@ impl Socket {
         notifications::spawn_worker(&inner, notification_receiver);
         let receipt_inner = Arc::downgrade(&inner);
         supervisor::spawn(supervisor::commands(&inner), "receipt", async move {
-            let mut depth = supervisor::Depth::new("receipt");
             while let Some(online) = receipt_receiver.recv().await {
-                depth.observe(receipt_receiver.len());
                 let dispatch::OnlineNode { node, scope } = online;
                 let _scope = scope;
                 let Some(inner) = receipt_inner.upgrade() else {

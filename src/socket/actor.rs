@@ -47,12 +47,12 @@ struct Pending {
     deadline: Instant,
 }
 struct Actor<'a> {
-    calls: Option<mpsc::UnboundedSender<super::dispatch::OnlineNode>>,
+    calls: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
     socket_inner: std::sync::Weak<super::Inner>,
     offline: mpsc::UnboundedSender<BinaryNode>,
-    notifications: Option<mpsc::UnboundedSender<super::dispatch::OnlineNode>>,
-    receipts: Option<mpsc::UnboundedSender<super::dispatch::OnlineNode>>,
-    messages: Option<mpsc::UnboundedSender<super::dispatch::OnlineNode>>,
+    notifications: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
+    receipts: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
+    messages: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
     ws: &'a mut WebSocket,
     noise: &'a mut NoiseHandler,
     config: Config,
@@ -97,11 +97,11 @@ pub(super) async fn run(
     state: watch::Sender<ConnectionState>,
     retry_manager: Option<crate::retry::Manager>,
     retry_requests: Arc<super::retries::RetryRequests>,
-    receipts: Option<mpsc::UnboundedSender<super::dispatch::OnlineNode>>,
-    messages: Option<mpsc::UnboundedSender<super::dispatch::OnlineNode>>,
-    notifications: Option<mpsc::UnboundedSender<super::dispatch::OnlineNode>>,
+    receipts: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
+    messages: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
+    notifications: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
     offline: mpsc::UnboundedSender<BinaryNode>,
-    calls: Option<mpsc::UnboundedSender<super::dispatch::OnlineNode>>,
+    calls: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
     socket_inner: std::sync::Weak<super::Inner>,
 ) {
     let mut actor = Actor {

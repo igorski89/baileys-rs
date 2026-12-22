@@ -5,7 +5,6 @@ use crate::{
     proto, relay, scheduled,
 };
 use std::sync::Arc;
-use tokio::sync::mpsc;
 
 #[derive(Debug, Clone)]
 pub struct SendOptions {
@@ -304,16 +303,14 @@ impl Socket {
 }
 pub(super) fn spawn_own_worker(
     inner: &Arc<Inner>,
-    mut receiver: mpsc::UnboundedReceiver<proto::WebMessageInfo>,
+    mut receiver: super::queue::Receiver<proto::WebMessageInfo>,
 ) {
     let weak = Arc::downgrade(inner);
     super::supervisor::spawn(
         super::supervisor::commands(inner),
         "own message",
         async move {
-            let mut depth = super::supervisor::Depth::new("own message");
             while let Some(message) = receiver.recv().await {
-                depth.observe(receiver.len());
                 let Some(inner) = weak.upgrade() else { break };
                 let result = (Socket { inner })
                     .publish_message(&message, None, own::UpsertKind::Append)

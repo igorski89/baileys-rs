@@ -78,55 +78,6 @@ async fn contain(task: &'static str, future: impl Future<Output = ()>) -> bool {
     }
 }
 
-/// A stanza queue holding this many items is reported as a backlog.
-pub(super) const BACKLOG: usize = 1000;
-
-/// Rust-only: the depth of one of the socket's unbounded worker queues.
-///
-/// The queues stay unbounded on purpose. The connection actor fills them, and
-/// their workers wait on queries that only that actor answers, so a bounded
-/// queue that filled up would deadlock the connection, and dropping stanzas
-/// would lose messages (SOCKET_INVENTORY.md, "Queues"). Their depth is exported
-/// instead (`baileys_socket_queue_depth`), and a backlog is logged once each
-/// time it builds up.
-pub(super) struct Depth {
-    queue: &'static str,
-    warned: bool,
-}
-
-impl Depth {
-    pub(super) fn new(queue: &'static str) -> Self {
-        Self {
-            queue,
-            warned: false,
-        }
-    }
-
-    /// Record the items still queued after one was taken. True if this call
-    /// logged a backlog; the next warning waits until the queue has drained to
-    /// a tenth of [`BACKLOG`].
-    pub(super) fn observe(&mut self, depth: usize) -> bool {
-        crate::metrics::gauge(
-            "baileys_socket_queue_depth",
-            &[("queue", self.queue)],
-            depth as f64,
-        );
-        if depth >= BACKLOG && !self.warned {
-            self.warned = true;
-            tracing::warn!(
-                queue = self.queue,
-                depth,
-                "socket queue backlog: stanzas arrive faster than they are handled"
-            );
-            return true;
-        }
-        if depth < BACKLOG / 10 {
-            self.warned = false;
-        }
-        false
-    }
-}
-
 pub(super) fn commands(inner: &Inner) -> mpsc::WeakSender<Command> {
     inner.commands.downgrade()
 }
@@ -154,18 +105,5 @@ mod tests {
     async fn a_side_task_panic_is_contained() {
         assert!(super::contain("test", async { panic!("boom") }).await);
         assert!(!super::contain("test", async {}).await);
-    }
-
-    #[test]
-    fn a_backlog_is_reported_once_until_the_queue_drains() {
-        use super::{BACKLOG, Depth};
-        let mut depth = Depth::new("test");
-        assert!(!depth.observe(BACKLOG - 1));
-        assert!(depth.observe(BACKLOG));
-        assert!(!depth.observe(BACKLOG + 5));
-        assert!(!depth.observe(BACKLOG / 10));
-        assert!(!depth.observe(BACKLOG));
-        assert!(!depth.observe(BACKLOG / 10 - 1));
-        assert!(depth.observe(BACKLOG));
     }
 }

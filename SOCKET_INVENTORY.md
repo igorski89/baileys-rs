@@ -108,7 +108,7 @@ Done:
   - `socket::Error` is `#[non_exhaustive]`.
   - The re-upload refusal is tested as `media::Error::RetryResult`, so chalet-chat can drop its text match.
 - **Side tasks.** The 15 fire-and-forget tasks run under `supervisor::detach`: a panic is logged and counted (`baileys_task_panics_total`), and the connection stays open.
-- **Queues.** Still unbounded, for the reason above. Five queues export `baileys_socket_queue_depth` and warn at 1000 items.
+- **Queues.** Still unbounded, for the reason above. Five queues export `baileys_socket_queue_depth`, counted where items are added and taken (`socket/queue.rs`), and warn at 1000 items.
 - **Moves.**
   - `groups::request` and `communities::request` build every group and community IQ and read their replies.
   - `socket/groups.rs` and `socket/communities.rs` now hold only I/O.

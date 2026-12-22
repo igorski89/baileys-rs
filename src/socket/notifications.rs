@@ -7,7 +7,6 @@ use crate::{
     receipts,
 };
 use std::sync::Arc;
-use tokio::sync::mpsc;
 
 impl Socket {
     /// Dispatch a server_sync notification once. Disable automatic processing
@@ -556,14 +555,12 @@ impl Drop for PreKeyLow {
 }
 pub(super) fn spawn_worker(
     inner: &Arc<Inner>,
-    mut receiver: mpsc::UnboundedReceiver<super::dispatch::OnlineNode>,
+    mut receiver: super::queue::Receiver<super::dispatch::OnlineNode>,
 ) {
     let weak = Arc::downgrade(inner);
     let commands = super::supervisor::commands(inner);
     super::supervisor::spawn(commands.clone(), "notification", async move {
-        let mut depth = super::supervisor::Depth::new("notification");
         while let Some(online) = receiver.recv().await {
-            depth.observe(receiver.len());
             let super::dispatch::OnlineNode { node, scope } = online;
             let Some(inner) = weak.upgrade() else { break };
             // Acquire in arrival order, but release before ACK completion so

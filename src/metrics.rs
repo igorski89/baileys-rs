@@ -1,7 +1,7 @@
 //! Library metrics, behind the `metrics` feature. Rust-only: upstream has
 //! none.
 //!
-//! With the feature, counters go to whatever recorder the application
+//! With the feature, counters and gauges go to whatever recorder the application
 //! installs with the `metrics` crate (none: nothing is kept). Without it,
 //! every function here is empty. Labels are bounded: no JIDs or message ids.
 
@@ -55,7 +55,7 @@ pub const GAUGES: &[(&str, &str)] = &[(
     "Stanzas waiting in a socket worker's queue, by queue (message, receipt, notification, call, own message)",
 )];
 
-/// Describe the library's counters to the installed recorder, and export
+/// Describe the library's counters and gauges to the installed recorder, and export
 /// the label-less ones at 0 so an alert sees a series from the start.
 #[cfg(feature = "metrics")]
 pub fn describe() {
