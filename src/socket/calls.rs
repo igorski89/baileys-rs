@@ -65,7 +65,9 @@ pub(super) fn spawn_worker(
     super::supervisor::spawn(commands.clone(), "call", async move {
         // The last task of each call id; it drops its sender when done.
         let mut tails: HashMap<String, oneshot::Receiver<()>> = HashMap::new();
+        let mut depth = super::supervisor::Depth::new("call");
         while let Some(online) = receiver.recv().await {
+            depth.observe(receiver.len());
             let super::dispatch::OnlineNode { node, scope } = online;
             let Some(inner) = weak.upgrade() else { break };
             tails.retain(|_, tail| matches!(tail.try_recv(), Err(TryRecvError::Empty)));

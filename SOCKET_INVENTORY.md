@@ -92,6 +92,8 @@ All seven unbounded channels are created in `Socket::connect` (`mod.rs`):
 
 Every stanza queue is fed by the actor's read loop, and every worker on the other end waits for IQ answers that only that same read loop delivers. A bounded `send().await` would deadlock once a queue is full: the actor waits for the worker, and the worker waits for the actor. Dropping stanzas instead would lose messages. So bounding them is a design decision, not a mechanical change.
 
+Checked in the code: the actor's read loop sends to the receipt, message, call and notification queues and to the offline queue (`actor.rs`, the admission block in `node()`). Each worker reaches the actor through the bounded `commands` channel (64), as `send_node` does. The own-message queue is filled by `send_message`, in the caller's task.
+
 ## Supervision
 
 Already done (`supervisor.rs`): the actor, the stanza workers, the offline handlers, the init queries and the event flusher. A panic closes the connection with 500.

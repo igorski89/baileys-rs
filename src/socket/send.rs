@@ -311,7 +311,9 @@ pub(super) fn spawn_own_worker(
         super::supervisor::commands(inner),
         "own message",
         async move {
+            let mut depth = super::supervisor::Depth::new("own message");
             while let Some(message) = receiver.recv().await {
+                depth.observe(receiver.len());
                 let Some(inner) = weak.upgrade() else { break };
                 let result = (Socket { inner })
                     .publish_message(&message, None, own::UpsertKind::Append)

@@ -347,7 +347,9 @@ pub(super) fn spawn_worker(
 ) {
     let weak = Arc::downgrade(inner);
     super::supervisor::spawn(super::supervisor::commands(inner), "message", async move {
+        let mut depth = super::supervisor::Depth::new("message");
         while let Some(online) = receiver.recv().await {
+            depth.observe(receiver.len());
             let super::dispatch::OnlineNode { node, scope } = online;
             let _scope = scope;
             let Some(inner) = weak.upgrade() else { break };

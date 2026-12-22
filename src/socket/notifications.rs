@@ -561,7 +561,9 @@ pub(super) fn spawn_worker(
     let weak = Arc::downgrade(inner);
     let commands = super::supervisor::commands(inner);
     super::supervisor::spawn(commands.clone(), "notification", async move {
+        let mut depth = super::supervisor::Depth::new("notification");
         while let Some(online) = receiver.recv().await {
+            depth.observe(receiver.len());
             let super::dispatch::OnlineNode { node, scope } = online;
             let Some(inner) = weak.upgrade() else { break };
             // Acquire in arrival order, but release before ACK completion so

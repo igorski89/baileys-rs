@@ -250,7 +250,7 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 - The event buffer converts events to JSON and back while buffering.
 - SQLite runs with write-ahead logging and full synchronous writes; `synchronous=NORMAL` would be faster but could lose the last commits (keys, sessions) on a power loss.
 - Slow event subscribers lose events when the broadcast channel lags; the capacity is 256 by default.
-- Receive and worker queues are unbounded.
+- Receive and worker queues are unbounded. Bounding them as they are could deadlock the connection: the actor fills them, and their workers wait on queries only the actor answers (`SOCKET_INVENTORY.md`, "Queues"). Instead, the message, receipt, notification, call and own-message queues export their depth (`baileys_socket_queue_depth`, by queue) and log a warning once a queue holds 1000 items, then again only after it has drained below 100. The offline queue is not measured: its channel hands each stanza straight to the offline processor's own queue. No test checks that each worker loop calls the depth check.
 - Storage calls hop through `spawn_blocking`.
 - Several socket futures are tens of kilobytes (sending, receipts, notifications). The deepest are boxed after a debug-build stack overflow on a 2 MiB test thread, but there is little headroom; `-Zprint-type-sizes` shows the sizes.
 

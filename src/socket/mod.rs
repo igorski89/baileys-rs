@@ -1072,7 +1072,9 @@ impl Socket {
         notifications::spawn_worker(&inner, notification_receiver);
         let receipt_inner = Arc::downgrade(&inner);
         supervisor::spawn(supervisor::commands(&inner), "receipt", async move {
+            let mut depth = supervisor::Depth::new("receipt");
             while let Some(online) = receipt_receiver.recv().await {
+                depth.observe(receipt_receiver.len());
                 let dispatch::OnlineNode { node, scope } = online;
                 let _scope = scope;
                 let Some(inner) = receipt_inner.upgrade() else {

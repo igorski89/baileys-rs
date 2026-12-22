@@ -49,12 +49,21 @@ pub const COUNTERS: &[(&str, &str)] = &[
     ),
 ];
 
+/// The gauges the library exports, with their help text.
+pub const GAUGES: &[(&str, &str)] = &[(
+    "baileys_socket_queue_depth",
+    "Stanzas waiting in a socket worker's queue, by queue (message, receipt, notification, call, own message)",
+)];
+
 /// Describe the library's counters to the installed recorder, and export
 /// the label-less ones at 0 so an alert sees a series from the start.
 #[cfg(feature = "metrics")]
 pub fn describe() {
     for (name, help) in COUNTERS {
         ::metrics::describe_counter!(*name, *help);
+    }
+    for (name, help) in GAUGES {
+        ::metrics::describe_gauge!(*name, *help);
     }
     for name in [
         "baileys_keepalive_timeouts_total",
@@ -86,6 +95,15 @@ pub(crate) fn add(name: &'static str, labels: &[(&'static str, &'static str)], v
 #[cfg(not(feature = "metrics"))]
 #[inline(always)]
 pub(crate) fn add(_name: &'static str, _labels: &[(&'static str, &'static str)], _value: u64) {}
+
+#[cfg(feature = "metrics")]
+pub(crate) fn gauge(name: &'static str, labels: &[(&'static str, &'static str)], value: f64) {
+    ::metrics::gauge!(name, labels).set(value);
+}
+
+#[cfg(not(feature = "metrics"))]
+#[inline(always)]
+pub(crate) fn gauge(_name: &'static str, _labels: &[(&'static str, &'static str)], _value: f64) {}
 
 /// An app-state collection's name as a label: one of the five known, else `other`.
 pub(crate) fn collection(name: &str) -> &'static str {
