@@ -115,3 +115,71 @@ pub fn session_query_with_reason(jids: &[String], force: bool) -> Result<BinaryN
             BinaryNode::new("key").with_content(NodeContent::Children(users)),
         ])))
 }
+
+fn bytes_node(tag: &str, bytes: Vec<u8>) -> BinaryNode {
+    BinaryNode::new(tag).with_content(NodeContent::Bytes(bytes))
+}
+
+/// Upstream's `xmppPreKey`: a one-time pre-key with its 3-byte ID.
+pub fn pre_key_node(id: u32, public: &[u8]) -> BinaryNode {
+    BinaryNode::new("key").with_content(NodeContent::Children(vec![
+        bytes_node("id", id.to_be_bytes()[1..].to_vec()),
+        bytes_node("value", public.to_vec()),
+    ]))
+}
+
+/// Upstream's `xmppSignedPreKey`.
+pub fn signed_pre_key_node(key: &crypto::SignedKeyPair) -> BinaryNode {
+    BinaryNode::new("skey").with_content(NodeContent::Children(vec![
+        bytes_node("id", key.key_id.to_be_bytes()[1..].to_vec()),
+        bytes_node("value", key.key_pair.public.to_vec()),
+        bytes_node("signature", key.signature.clone()),
+    ]))
+}
+
+/// The pre-key upload IQ of upstream's `getNextPreKeysNode`: registration ID,
+/// key bundle type 5, identity key, the one-time pre-keys and the signed one.
+pub fn pre_key_upload(
+    registration_id: u32,
+    identity: &[u8],
+    pre_keys: impl IntoIterator<Item = (u32, [u8; 32])>,
+    signed: &crypto::SignedKeyPair,
+) -> BinaryNode {
+    let list = pre_keys
+        .into_iter()
+        .map(|(id, public)| pre_key_node(id, &public))
+        .collect();
+    BinaryNode::new("iq")
+        .attr("to", crate::jid::S_WHATSAPP_NET)
+        .attr("type", "set")
+        .attr("xmlns", "encrypt")
+        .with_content(NodeContent::Children(vec![
+            bytes_node("registration", registration_id.to_be_bytes().to_vec()),
+            bytes_node("type", vec![5]),
+            bytes_node("identity", identity.to_vec()),
+            BinaryNode::new("list").with_content(NodeContent::Children(list)),
+            signed_pre_key_node(signed),
+        ]))
+}
+
+/// An `encrypt` get IQ with one empty child: `digest` (upstream's
+/// `digestKeyBundle`) or `count` (the pre-key count asked at login).
+pub fn encrypt_get(child: &str) -> BinaryNode {
+    BinaryNode::new("iq")
+        .attr("to", crate::jid::S_WHATSAPP_NET)
+        .attr("type", "get")
+        .attr("xmlns", "encrypt")
+        .with_content(NodeContent::Children(vec![BinaryNode::new(child)]))
+}
+
+/// Upstream's `rotateSignedPreKey` query, with the new signed pre-key.
+pub fn rotate_signed_pre_key(key: &crypto::SignedKeyPair) -> BinaryNode {
+    BinaryNode::new("iq")
+        .attr("to", crate::jid::S_WHATSAPP_NET)
+        .attr("type", "set")
+        .attr("xmlns", "encrypt")
+        .with_content(NodeContent::Children(vec![
+            BinaryNode::new("rotate")
+                .with_content(NodeContent::Children(vec![signed_pre_key_node(key)])),
+        ]))
+}

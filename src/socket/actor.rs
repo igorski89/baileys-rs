@@ -931,11 +931,7 @@ impl Actor<'_> {
                 }
                 if self.config.initialize_session {
                     self.internal_query(
-                        BinaryNode::new("iq")
-                            .attr("to", "@s.whatsapp.net")
-                            .attr("type", "get")
-                            .attr("xmlns", "encrypt")
-                            .with_content(NodeContent::Children(vec![BinaryNode::new("count")])),
+                        crate::signal::wire::encrypt_get("count"),
                         PendingKind::InitCount,
                     )
                     .await?;
@@ -1308,11 +1304,7 @@ impl Actor<'_> {
                     return self.open().await;
                 }
                 self.internal_query(
-                    BinaryNode::new("iq")
-                        .attr("to", "@s.whatsapp.net")
-                        .attr("type", "get")
-                        .attr("xmlns", "encrypt")
-                        .with_content(NodeContent::Children(vec![BinaryNode::new("digest")])),
+                    crate::signal::wire::encrypt_get("digest"),
                     PendingKind::InitDigest,
                 )
                 .await?;
@@ -1401,37 +1393,14 @@ impl Actor<'_> {
             let Some(KeyValue::PreKey(pair)) = keys.get(&id.to_string()) else {
                 return Err(Error::Closed(500));
             };
-            list.push(
-                BinaryNode::new("key").with_content(NodeContent::Children(vec![
-                    bytes_node("id", id.to_be_bytes()[1..].to_vec()),
-                    bytes_node("value", pair.public.to_vec()),
-                ])),
-            );
+            list.push((id, pair.public));
         }
-        let signed = &self.credentials.signed_pre_key;
-        let node = BinaryNode::new("iq")
-            .attr("to", "@s.whatsapp.net")
-            .attr("type", "set")
-            .attr("xmlns", "encrypt")
-            .with_content(NodeContent::Children(vec![
-                bytes_node(
-                    "registration",
-                    u32::from(self.credentials.registration_id)
-                        .to_be_bytes()
-                        .to_vec(),
-                ),
-                bytes_node("type", vec![5]),
-                bytes_node(
-                    "identity",
-                    self.credentials.signed_identity_key.public.to_vec(),
-                ),
-                BinaryNode::new("list").with_content(NodeContent::Children(list)),
-                BinaryNode::new("skey").with_content(NodeContent::Children(vec![
-                    bytes_node("id", signed.key_id.to_be_bytes()[1..].to_vec()),
-                    bytes_node("value", signed.key_pair.public.to_vec()),
-                    bytes_node("signature", signed.signature.clone()),
-                ])),
-            ]));
+        let node = crate::signal::wire::pre_key_upload(
+            u32::from(self.credentials.registration_id),
+            &self.credentials.signed_identity_key.public,
+            list,
+            &self.credentials.signed_pre_key,
+        );
         Ok((node, batch.last_pre_key_id))
     }
     /// Continue startup after its upload, and release callers waiting for any upload.
@@ -1779,10 +1748,6 @@ impl Actor<'_> {
         Ok(())
     }
 }
-fn bytes_node(tag: &str, bytes: Vec<u8>) -> BinaryNode {
-    BinaryNode::new(tag).with_content(NodeContent::Bytes(bytes))
-}
-
 /// A tungstenite error that ws reports only as the socket closing: the
 /// transport failed or ended, rather than a frame breaking the protocol.
 fn transport_closed(error: &tungstenite::Error) -> bool {
