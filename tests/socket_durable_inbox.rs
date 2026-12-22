@@ -1,0 +1,393 @@
+//! The durable inbox (DURABLE_INBOX.md): a received message is kept until the
+//! caller confirms it, and delivered again after a restart.
+#[allow(dead_code)]
+#[path = "support/socket_peer.rs"]
+mod socket_peer;
+#[allow(dead_code)]
+#[path = "support/receipt_helpers.rs"]
+mod support;
+use baileys_rs::{
+    auth::*,
+    binary::{BinaryNode, NodeContent},
+    crypto::KeyPair,
+    messages, proto,
+    signal::direct,
+    socket::{Config, Event, Socket},
+};
+use prost::Message as _;
+use socket_peer::{Peer, ROOT_PRIVATE};
+use support::hex;
+use tokio::{
+    net::TcpListener,
+    sync::broadcast::Receiver,
+    time::{Duration, timeout},
+};
+
+fn paired(store: &SqliteAuthStore) {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/auth.json")).unwrap();
+    let mut creds: Credentials = serde_json::from_value(fixture["empty"].clone()).unwrap();
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/connection.json")).unwrap();
+    let node =
+        baileys_rs::binary::decode(&hex(fixture["pair"][0]["stanza"].as_str().unwrap())).unwrap();
+    baileys_rs::connection::configure_successful_pairing(&node, &creds)
+        .unwrap()
+        .apply(&mut creds);
+    store.save_credentials(&creds).unwrap();
+}
+fn open(temp: &tempfile::TempDir) -> SqliteAuthStore {
+    SqliteAuthStore::open(temp.path()).unwrap()
+}
+async fn listener(inbox: bool) -> (TcpListener, Config) {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let config = Config {
+        fire_init_queries: false,
+        announce_presence_on_connect: false,
+        url: format!("ws://{}", listener.local_addr().unwrap()),
+        noise: baileys_rs::noise::Config {
+            certificate_public_key: KeyPair::from_private(ROOT_PRIVATE).public,
+            ..Default::default()
+        },
+        initialize_session: false,
+        query_timeout: Duration::from_secs(2),
+        durable_inbox: inbox,
+        ..Default::default()
+    };
+    (listener, config)
+}
+fn plaintext(id: &str, text: &str) -> BinaryNode {
+    BinaryNode::new("message")
+        .attr("id", id)
+        .attr("from", "200@s.whatsapp.net")
+        .attr("t", "1700000000")
+        .with_content(NodeContent::Children(vec![
+            BinaryNode::new("plaintext").with_content(NodeContent::Bytes(
+                proto::Message {
+                    conversation: Some(text.into()),
+                    ..Default::default()
+                }
+                .encode_to_vec(),
+            )),
+        ]))
+}
+/// Connect, let the server send `nodes`, and return the socket and events.
+async fn connect(
+    store: SqliteAuthStore,
+    inbox: bool,
+    nodes: Vec<BinaryNode>,
+) -> (Socket, Receiver<Event>, tokio::task::JoinHandle<()>) {
+    let (listener, config) = listener(inbox).await;
+    let server = tokio::spawn(async move {
+        let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+        peer.send(BinaryNode::new("success")).await;
+        for node in nodes {
+            peer.send(node).await;
+        }
+        peer.closed().await;
+    });
+    let (socket, events) = Socket::connect(config, store).await.unwrap();
+    socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+    (socket, events, server)
+}
+/// The next upsert, live or replayed, and whether it was replayed.
+async fn next_upsert(events: &mut Receiver<Event>, within: Duration) -> Option<(String, bool)> {
+    timeout(within, async {
+        loop {
+            match events.recv().await.unwrap() {
+                Event::MessagesUpserted(u) => return (id(&u), false),
+                Event::MessagesReplayed(u) => return (id(&u), true),
+                _ => {}
+            }
+        }
+    })
+    .await
+    .ok()
+}
+fn id(upsert: &messages::own::Upsert) -> String {
+    upsert.messages[0]
+        .key
+        .as_ref()
+        .and_then(|k| k.id.clone())
+        .unwrap_or_default()
+}
+fn key(id: &str) -> proto::MessageKey {
+    proto::MessageKey {
+        remote_jid: Some("200@s.whatsapp.net".into()),
+        from_me: Some(false),
+        id: Some(id.into()),
+        participant: None,
+    }
+}
+async fn finish(socket: Socket, server: tokio::task::JoinHandle<()>) {
+    socket.close().await.unwrap();
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn an_unconfirmed_message_comes_back_after_a_restart_until_confirmed() {
+    timeout(Duration::from_secs(20), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        // Received and delivered, but the caller never confirms it.
+        let (socket, mut events, server) =
+            connect(store.clone(), true, vec![plaintext("KEEP", "kept")]).await;
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_secs(3)).await,
+            Some(("KEEP".into(), false))
+        );
+        assert_eq!(socket.kept_messages().await.unwrap(), 1);
+        finish(socket, server).await;
+
+        // A reconnect in the same process doesn't deliver it again.
+        let (socket, mut events, server) = connect(store, true, vec![]).await;
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_millis(300)).await,
+            None
+        );
+        finish(socket, server).await;
+
+        // After a restart (a new store handle) it is replayed.
+        let (socket, mut events, server) = connect(open(&temp), true, vec![]).await;
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_secs(3)).await,
+            Some(("KEEP".into(), true))
+        );
+        assert_eq!(socket.confirm_messages(&[key("KEEP")]).await.unwrap(), 1);
+        assert_eq!(socket.kept_messages().await.unwrap(), 0);
+        finish(socket, server).await;
+
+        // Confirmed: it never comes back.
+        let (socket, mut events, server) = connect(open(&temp), true, vec![]).await;
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_millis(300)).await,
+            None
+        );
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn without_the_option_nothing_is_kept() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let (socket, mut events, server) =
+            connect(store, false, vec![plaintext("PLAIN", "not kept")]).await;
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_secs(3)).await,
+            Some(("PLAIN".into(), false))
+        );
+        assert_eq!(socket.kept_messages().await.unwrap(), 0);
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+fn sender_for(creds: &Credentials) -> direct::Repository {
+    let sender_auth = SqliteAuthStore::in_memory().unwrap();
+    sender_auth
+        .save_credentials(&Credentials::generate().unwrap())
+        .unwrap();
+    let sender = direct::Repository::new(sender_auth);
+    sender
+        .inject_session(
+            creds.me_id().unwrap(),
+            &direct::Bundle {
+                registration_id: creds.registration_id.into(),
+                identity: baileys_rs::crypto::signal_public_key(&creds.signed_identity_key.public)
+                    .unwrap()
+                    .to_vec(),
+                signed: direct::PublicPreKey {
+                    id: creds.signed_pre_key.key_id,
+                    public: baileys_rs::crypto::signal_public_key(
+                        &creds.signed_pre_key.key_pair.public,
+                    )
+                    .unwrap()
+                    .to_vec(),
+                },
+                signature: creds.signed_pre_key.signature.clone(),
+                pre_key: None,
+            },
+        )
+        .unwrap();
+    sender
+}
+fn encrypted(id: &str, ciphertext: Vec<u8>) -> BinaryNode {
+    BinaryNode::new("message")
+        .attr("id", id)
+        .attr("from", "200@s.whatsapp.net")
+        .attr("t", "1700000000")
+        .with_content(NodeContent::Children(vec![
+            BinaryNode::new("enc")
+                .attr("type", "pkmsg")
+                .with_content(NodeContent::Bytes(ciphertext)),
+        ]))
+}
+
+#[tokio::test]
+async fn a_redelivered_stanza_is_dropped_and_the_kept_row_stays() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let creds = store.load_credentials().unwrap();
+        let ciphertext = sender_for(&creds)
+            .encrypt(
+                creds.me_id().unwrap(),
+                &messages::encode(&proto::Message {
+                    conversation: Some("once".into()),
+                    ..Default::default()
+                })
+                .unwrap(),
+            )
+            .unwrap()
+            .ciphertext;
+        let node = encrypted("TWICE", ciphertext);
+        let (listener, config) = listener(true).await;
+        let (done, ready) = tokio::sync::oneshot::channel();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            peer.send(node.clone()).await;
+            // WhatsApp sends it again, as after a crash before the receipt.
+            peer.send(node).await;
+            loop {
+                let sent = peer.read().await;
+                if sent.tag == "ack" && sent.attrs.get("error").map(String::as_str) == Some("487") {
+                    break;
+                }
+            }
+            done.send(()).unwrap();
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_secs(3)).await,
+            Some(("TWICE".into(), false))
+        );
+        ready.await.unwrap();
+        assert_eq!(socket.kept_messages().await.unwrap(), 1);
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn a_stanza_with_a_part_that_failed_is_not_kept() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let mut node = plaintext("PARTIAL", "half");
+        if let Some(NodeContent::Children(children)) = &mut node.content {
+            children.push(
+                BinaryNode::new("enc")
+                    .attr("type", "msg")
+                    .with_content(NodeContent::Bytes(vec![1, 2, 3])),
+            );
+        }
+        let (socket, mut events, server) = connect(store, true, vec![node]).await;
+        assert!(
+            next_upsert(&mut events, Duration::from_secs(3))
+                .await
+                .is_some()
+        );
+        assert_eq!(socket.kept_messages().await.unwrap(), 0);
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn an_encrypted_store_seals_kept_messages() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("auth.sqlite3");
+        let secret = "a message only the inbox holds";
+        for key in [None, Some([7u8; 32])] {
+            let _ = std::fs::remove_file(&path);
+            let store = match &key {
+                Some(key) => SqliteAuthStore::open_file_with_key(&path, key).unwrap(),
+                None => SqliteAuthStore::open_file(&path).unwrap(),
+            };
+            paired(&store);
+            let (socket, mut events, server) =
+                connect(store, true, vec![plaintext("SEALED", secret)]).await;
+            assert!(
+                next_upsert(&mut events, Duration::from_secs(3))
+                    .await
+                    .is_some()
+            );
+            assert_eq!(socket.kept_messages().await.unwrap(), 1);
+            finish(socket, server).await;
+            let mut bytes = Vec::new();
+            for entry in std::fs::read_dir(temp.path()).unwrap() {
+                bytes.extend(std::fs::read(entry.unwrap().path()).unwrap());
+            }
+            let contains = |needle: &[u8]| bytes.windows(needle.len()).any(|w| w == needle);
+            // The text is never on disk as is: the row holds protobuf.
+            assert!(!contains(secret.as_bytes()));
+            // The row's key is readable without a key, and hashed with one.
+            assert_eq!(
+                contains(b"200@s.whatsapp.net||SEALED|false"),
+                key.is_none(),
+                "readable key id with key {key:?}"
+            );
+            // So is the row's data.
+            assert_eq!(
+                contains(b"\"sender\":\"200@s.whatsapp.net\""),
+                key.is_none(),
+                "readable row data with key {key:?}"
+            );
+            for entry in std::fs::read_dir(temp.path()).unwrap() {
+                std::fs::remove_file(entry.unwrap().path()).unwrap();
+            }
+        }
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn encrypting_a_store_in_place_seals_its_kept_messages() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let path = temp.path().join("auth.sqlite3");
+        let store = SqliteAuthStore::open_file(&path).unwrap();
+        paired(&store);
+        let (socket, mut events, server) =
+            connect(store, true, vec![plaintext("MOVED", "before the key")]).await;
+        assert!(
+            next_upsert(&mut events, Duration::from_secs(3))
+                .await
+                .is_some()
+        );
+        finish(socket, server).await;
+        // Opened with a key, the store is encrypted in place, rows included.
+        let store = SqliteAuthStore::open_file_with_key(&path, &[9; 32]).unwrap();
+        let (socket, mut events, server) = connect(store, true, vec![]).await;
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_secs(3)).await,
+            Some(("MOVED".into(), true))
+        );
+        finish(socket, server).await;
+        let mut bytes = Vec::new();
+        for entry in std::fs::read_dir(temp.path()).unwrap() {
+            bytes.extend(std::fs::read(entry.unwrap().path()).unwrap());
+        }
+        let needle = b"200@s.whatsapp.net||MOVED|false";
+        assert!(!bytes.windows(needle.len()).any(|w| w == needle));
+    })
+    .await
+    .unwrap();
+}

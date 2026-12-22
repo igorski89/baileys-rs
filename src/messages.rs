@@ -3,6 +3,7 @@ pub mod encrypted;
 pub use encrypted::*;
 pub mod generation;
 pub mod group_effects;
+pub mod inbox;
 pub mod incoming;
 pub mod own;
 pub mod protocol;
@@ -440,6 +441,14 @@ pub trait StanzaDecryptor {
         author: &str,
         distribution: &proto::message::SenderKeyDistributionMessage,
     ) -> Result<(), Error>;
+    /// Keep a fully decrypted stanza in the durable inbox, in this stanza's
+    /// transaction; returns its row. A failure never fails the stanza: the
+    /// message is then delivered as without the inbox. The default keeps
+    /// nothing.
+    fn keep(&mut self, key_id: &str, data: &[u8]) -> Option<i64> {
+        let _ = (key_id, data);
+        None
+    }
 }
 struct PerCall<'a, D: ?Sized>(&'a D);
 impl<D: Decryptor + ?Sized> StanzaDecryptor for PerCall<'_, D> {
@@ -471,6 +480,7 @@ impl<D: Decryptor + ?Sized> StanzaDecryptor for PerCall<'_, D> {
 struct SignalStanza<'a, 't> {
     tx: &'a mut crate::auth::AuthTransaction<'t>,
     author: &'a str,
+    inbox: bool,
     /// The author's session address, resolved before the transaction (the
     /// mapping lookup takes the store's lock).
     address: Result<String, signal::Error>,
@@ -530,6 +540,22 @@ impl StanzaDecryptor for SignalStanza<'_, '_> {
             .tx
             .savepoint(|tx| signal::group::process_distribution_in_transaction(tx, &name, bytes))?)
     }
+    fn keep(&mut self, key_id: &str, data: &[u8]) -> Option<i64> {
+        if !self.inbox {
+            return None;
+        }
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        match self.tx.savepoint(|tx| tx.inbox_put(key_id, data, now)) {
+            Ok(seq) => Some(seq),
+            Err(error) => {
+                tracing::error!(?error, "could not keep a message in the durable inbox");
+                crate::metrics::count("baileys_inbox_write_failures_total", &[]);
+                None
+            }
+        }
+    }
 }
 #[derive(Debug)]
 enum StanzaError {
@@ -569,13 +595,22 @@ fn distribution_target<'a>(
 pub struct SignalDecryptor {
     pub direct: signal::direct::Repository,
     pub group: signal::group::Repository,
+    /// Rust-only: keep each fully decrypted stanza in the durable inbox, in
+    /// the transaction that used its keys (DURABLE_INBOX.md).
+    inbox: bool,
 }
 impl SignalDecryptor {
     pub fn new(store: crate::auth::SqliteAuthStore) -> Self {
         Self {
             direct: signal::direct::Repository::new(store.clone()),
             group: signal::group::Repository::new(store),
+            inbox: false,
         }
+    }
+    /// Keep decrypted stanzas in the durable inbox (off by default).
+    pub fn with_inbox(mut self, inbox: bool) -> Self {
+        self.inbox = inbox;
+        self
     }
 }
 impl Decryptor for SignalDecryptor {
@@ -651,6 +686,7 @@ impl Decryptor for SignalDecryptor {
                 work(&mut SignalStanza {
                     tx,
                     author,
+                    inbox: self.inbox,
                     address,
                 })
                 .map_err(StanzaError::Work)
@@ -753,6 +789,8 @@ pub struct Decrypted {
     /// Why decryption failed, for a retry receipt; `None` also for failures
     /// WhatsApp Web reports no reason for.
     pub retry_reason: Option<Reason>,
+    /// The durable-inbox row this stanza was kept in, if any.
+    pub inbox_seq: Option<i64>,
 }
 
 /// One decrypted `Message` protobuf of a received stanza, exactly as the sender
@@ -777,6 +815,8 @@ pub fn decrypt_node(
     let mut mapping_errors = Vec::new();
     let mut raw = Vec::new();
     let mut first_failure = None;
+    let mut failed = false;
+    let mut inbox_seq = None;
     // Mappings and session migrations first: they commit on their own, and
     // the author's session address depends on them.
     for child in node.all_children() {
@@ -866,6 +906,7 @@ pub fn decrypt_node(
                 Ok::<_, Error>(())
             })();
             if let Err(error) = result {
+                failed = true;
                 let kind = match child.attrs.get("type").map(String::as_str) {
                     _ if child.tag == "plaintext" => "plaintext",
                     Some("pkmsg") => "pkmsg",
@@ -912,6 +953,20 @@ pub fn decrypt_node(
                 ciphertext_stub(&mut envelope, reason);
             }
         }
+        // The durable inbox keeps a stanza only if it had content and every
+        // part of it decrypted.
+        if decryptables > 0
+            && !failed
+            && let Some(key) = &envelope.message.key
+        {
+            match inbox::encode(node, &envelope) {
+                Ok(data) => inbox_seq = stanza.keep(&inbox::key_id(key), &data),
+                Err(error) => {
+                    tracing::error!(?error, "could not keep a message in the durable inbox");
+                    crate::metrics::count("baileys_inbox_write_failures_total", &[]);
+                }
+            }
+        }
         Ok(())
     })?;
     if decryptables == 0 && !envelope.key_metadata.is_view_once {
@@ -923,6 +978,7 @@ pub fn decrypt_node(
         mapping_errors,
         raw,
         retry_reason: first_failure.flatten(),
+        inbox_seq,
     })
 }
 /// The reason WhatsApp Web gives for a failed decryption, as upstream 7.2.2's

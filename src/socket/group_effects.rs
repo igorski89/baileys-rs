@@ -120,8 +120,19 @@ impl Socket {
         metadata: Option<messages::EnvelopeMetadata>,
         kind: own::UpsertKind,
     ) -> Result<(), Error> {
+        self.publish_message_as(message, metadata, kind, false)
+            .await
+    }
+    /// [`Self::publish_message`], as [`Event::MessagesReplayed`] when `replay`.
+    pub(super) async fn publish_message_as(
+        &self,
+        message: &proto::WebMessageInfo,
+        metadata: Option<messages::EnvelopeMetadata>,
+        kind: own::UpsertKind,
+        replay: bool,
+    ) -> Result<(), Error> {
         self.with_buffered_events(Box::pin(
-            self.publish_message_inner(message, metadata, kind),
+            self.publish_message_inner(message, metadata, kind, replay),
         ))
         .await
     }
@@ -130,18 +141,22 @@ impl Socket {
         message: &proto::WebMessageInfo,
         metadata: Option<messages::EnvelopeMetadata>,
         kind: own::UpsertKind,
+        replay: bool,
     ) -> Result<(), Error> {
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
-        self.inner
-            .events
-            .send(Event::MessagesUpserted(own::Upsert {
-                messages: vec![message.clone()],
-                kind,
-                request_id: None,
-                metadata: metadata.iter().cloned().collect(),
-                metadata_indices: vec![],
-                runtime_fields: vec![],
-            }))?;
+        let upsert = own::Upsert {
+            messages: vec![message.clone()],
+            kind,
+            request_id: None,
+            metadata: metadata.iter().cloned().collect(),
+            metadata_indices: vec![],
+            runtime_fields: vec![],
+        };
+        self.inner.events.send(if replay {
+            Event::MessagesReplayed(upsert)
+        } else {
+            Event::MessagesUpserted(upsert)
+        })?;
         if let Some(name) = message.push_name.as_ref().filter(|s| !s.is_empty()) {
             let key = message
                 .key

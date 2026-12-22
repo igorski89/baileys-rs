@@ -138,6 +138,7 @@ impl Socket {
             self.learn_usernames(usernames);
         }
         let mut decrypted = decrypted?;
+        let inbox_seq = decrypted.inbox_seq;
         for error in &decrypted.mapping_errors {
             tracing::warn!(?error, "Failed to store LID mapping");
         }
@@ -197,6 +198,10 @@ impl Socket {
                     .and_then(|n| n.attrs.get("type"))
                     .filter(|t| *t == "view_once_unavailable_fanout");
                 let Some(fanout) = fanout.filter(|_| self.inner.report_view_once_fanout) else {
+                    // Never published, so the durable inbox forgets it.
+                    if let Some(seq) = inbox_seq {
+                        self.forget_from_inbox(seq).await;
+                    }
                     return Ok(());
                 };
                 envelope.message.message_stub_type = None;
@@ -310,16 +315,23 @@ impl Socket {
                 }
             }
         }
-        self.deliver(node, envelope, &credentials).await
+        let delivered = self.deliver(node, envelope, &credentials, false).await;
+        if delivered.is_ok()
+            && let Some(seq) = inbox_seq
+        {
+            self.delivered_from_inbox(seq, envelope).await;
+        }
+        delivered
     }
     /// What happens to a received message once it is decrypted and answered:
     /// scheduled-message handling, cleanup, the recent-message cache, then
     /// `messages.upsert` and the processing that follows it.
-    async fn deliver(
+    pub(super) async fn deliver(
         &self,
         node: &BinaryNode,
         envelope: &mut messages::Envelope,
         credentials: &crate::auth::Credentials,
+        replay: bool,
     ) -> Result<(), Error> {
         let key = envelope
             .message
@@ -353,7 +365,7 @@ impl Socket {
             manager.update_recent_message(remote, id, content.clone())?;
         }
         cleaned?;
-        self.publish_message(
+        self.publish_message_as(
             &envelope.message,
             Some(messages::EnvelopeMetadata::from(&*envelope)),
             if node.attrs.get("offline").is_some_and(|s| !s.is_empty()) {
@@ -361,6 +373,7 @@ impl Socket {
             } else {
                 own::UpsertKind::Notify
             },
+            replay,
         )
         .await
     }
