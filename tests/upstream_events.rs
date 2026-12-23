@@ -250,6 +250,7 @@ fn events() -> Vec<Event> {
             metadata: vec![metadata],
             metadata_indices: vec![],
             runtime_fields: vec![],
+            receipt: Default::default(),
         }),
         Event::ChatsUpdated(vec![own::ChatUpdate {
             id: "200@s.whatsapp.net".into(),

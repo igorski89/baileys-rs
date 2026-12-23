@@ -274,6 +274,7 @@ pub(super) fn decode(batch: event_buffer::Batch) -> Result<Vec<Event>, Error> {
                     metadata: metadata_values,
                     metadata_indices: indices,
                     runtime_fields,
+                    receipt: Default::default(),
                 }));
             }
             "messages.update" => {

@@ -1,12 +1,102 @@
 //! Common chat, protocol and reaction effects for generated and received messages.
 use crate::{jid, messages, proto, relay};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum UpsertKind {
     Append,
+    #[default]
     Notify,
 }
-#[derive(Debug, Clone, PartialEq)]
+/// Rust-only: the durable-inbox rows behind an upsert's messages
+/// (DURABLE_INBOX.md). They are deleted once the last copy of the event, and
+/// the last [`Held`], is gone, unless a [`Held`] was dropped unconfirmed.
+/// Empty for messages that were never kept. Receipts never compare: two
+/// upserts are equal whatever their receipts.
+#[derive(Clone, Default)]
+pub struct Receipt(pub(crate) Vec<std::sync::Arc<ReceiptPart>>);
+/// One kept row.
+pub(crate) struct ReceiptPart {
+    pub(crate) seq: i64,
+    confirm: tokio::sync::mpsc::UnboundedSender<i64>,
+    vetoed: std::sync::atomic::AtomicBool,
+}
+impl ReceiptPart {
+    pub(crate) fn new(seq: i64, confirm: tokio::sync::mpsc::UnboundedSender<i64>) -> Self {
+        Self {
+            seq,
+            confirm,
+            vetoed: std::sync::atomic::AtomicBool::new(false),
+        }
+    }
+}
+impl Drop for ReceiptPart {
+    fn drop(&mut self) {
+        if !self.vetoed.load(std::sync::atomic::Ordering::Acquire) {
+            let _ = self.confirm.send(self.seq);
+        }
+    }
+}
+impl Receipt {
+    /// Keep the rows until [`Held::confirm`], for a caller that stores the
+    /// messages after it lets the event go.
+    pub fn hold(&self) -> Held {
+        Held(self.0.clone())
+    }
+    /// How many kept rows this receipt covers.
+    pub fn len(&self) -> usize {
+        self.0.len()
+    }
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+    /// For tests outside the crate: a receipt whose parts, once let go, send
+    /// their `seq`s to `confirm`.
+    #[doc(hidden)]
+    pub fn detached(seqs: &[i64], confirm: tokio::sync::mpsc::UnboundedSender<i64>) -> Self {
+        Self(
+            seqs.iter()
+                .map(|&seq| std::sync::Arc::new(ReceiptPart::new(seq, confirm.clone())))
+                .collect(),
+        )
+    }
+    pub(crate) fn extend(&mut self, other: Receipt) {
+        self.0.extend(other.0);
+    }
+}
+impl std::fmt::Debug for Receipt {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Receipt({})", self.0.len())
+    }
+}
+impl PartialEq for Receipt {
+    fn eq(&self, _: &Self) -> bool {
+        true
+    }
+}
+/// A [`Receipt`] kept past the event. [`Held::confirm`] lets the rows go;
+/// dropping it unconfirmed keeps them, to be replayed after a restart.
+#[must_use = "dropping a Held unconfirmed keeps its messages for replay"]
+pub struct Held(Vec<std::sync::Arc<ReceiptPart>>);
+impl Held {
+    /// The messages are stored: the rows may go once nothing else holds them.
+    pub fn confirm(mut self) {
+        self.0.clear();
+    }
+}
+impl Drop for Held {
+    fn drop(&mut self) {
+        for part in &self.0 {
+            part.vetoed
+                .store(true, std::sync::atomic::Ordering::Release);
+        }
+    }
+}
+impl std::fmt::Debug for Held {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "Held({})", self.0.len())
+    }
+}
+#[derive(Debug, Clone, PartialEq, Default)]
 pub struct Upsert {
     pub messages: Vec<proto::WebMessageInfo>,
     pub kind: UpsertKind,
@@ -19,6 +109,8 @@ pub struct Upsert {
     /// Message-aligned runtime overrides (e.g. nullable fields or JS numbers).
     /// Empty when all messages are fully represented by their protobufs.
     pub runtime_fields: Vec<serde_json::Map<String, serde_json::Value>>,
+    /// Rust-only: see [`Receipt`].
+    pub receipt: Receipt,
 }
 impl Upsert {
     /// Protocol JSON with buffered runtime overrides applied.

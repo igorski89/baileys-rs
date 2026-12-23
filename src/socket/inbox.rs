@@ -1,6 +1,6 @@
 //! Rust-only: the durable inbox on the socket (DURABLE_INBOX.md). Messages
-//! kept by the decryptor are forgotten once the caller confirms them, and
-//! delivered again on connect if this process never delivered them.
+//! kept by the decryptor are forgotten once their event's receipt is let go,
+//! and delivered again on connect if this process never delivered them.
 use super::{ConnectionState, Error, Inner, Socket};
 use crate::messages::{self, incoming};
 use std::sync::Arc;
@@ -15,25 +15,6 @@ fn now() -> u64 {
 }
 
 impl Socket {
-    /// Forget kept messages once they are stored safely: the keys of
-    /// [`super::Event::MessagesUpserted`] or [`super::Event::MessagesReplayed`]
-    /// messages. Returns how many were forgotten. Does nothing without
-    /// [`super::Config::durable_inbox`].
-    pub async fn confirm_messages(
-        &self,
-        keys: &[crate::proto::MessageKey],
-    ) -> Result<usize, Error> {
-        if !self.inner.durable_inbox || keys.is_empty() {
-            return Ok(0);
-        }
-        let ids: Vec<_> = keys.iter().map(messages::inbox::key_id).collect();
-        let store = self.inner.store.clone();
-        Ok(
-            tokio::task::spawn_blocking(move || store.inbox_confirm(&ids))
-                .await
-                .map_err(|_| Error::Task)??,
-        )
-    }
     /// How many messages the durable inbox keeps: delivered but not yet
     /// confirmed, or not yet delivered.
     pub async fn kept_messages(&self) -> Result<usize, Error> {
@@ -42,22 +23,25 @@ impl Socket {
             .await
             .map_err(|_| Error::Task)??)
     }
-    /// Give a kept row the key its message is about to be delivered with.
-    pub(super) async fn rekey_in_inbox(&self, seq: i64, envelope: &messages::Envelope) {
-        let Some(key) = &envelope.message.key else {
-            return;
-        };
-        let id = messages::inbox::key_id(key);
-        let store = self.inner.store.clone();
-        let result = tokio::task::spawn_blocking(move || store.inbox_rekey(seq, &id)).await;
-        if !matches!(result, Ok(Ok(()))) {
-            tracing::warn!(seq, "could not update a durable-inbox row");
-        }
+    /// The receipt that deletes a kept row once the event is let go.
+    pub(super) fn receipt(&self, seq: i64) -> crate::messages::own::Receipt {
+        crate::messages::own::Receipt(vec![Arc::new(crate::messages::own::ReceiptPart::new(
+            seq,
+            self.inner.inbox_confirms.clone(),
+        ))])
     }
     /// A kept message went out: a reconnect doesn't deliver it again.
     pub(super) async fn delivered_from_inbox(&self, seq: i64) {
         let store = self.inner.store.clone();
         let result = tokio::task::spawn_blocking(move || store.inbox_mark_delivered(seq)).await;
+        if !matches!(result, Ok(Ok(()))) {
+            tracing::warn!(seq, "could not update a durable-inbox row");
+        }
+    }
+    /// A kept message whose publish failed: the next connect delivers it.
+    pub(super) async fn undelivered_in_inbox(&self, seq: i64) {
+        let store = self.inner.store.clone();
+        let result = tokio::task::spawn_blocking(move || store.inbox_mark_undelivered(seq)).await;
         if !matches!(result, Ok(Ok(()))) {
             tracing::warn!(seq, "could not update a durable-inbox row");
         }
@@ -163,10 +147,7 @@ impl Socket {
             }
             match Box::pin(self.deliver(&node, &mut envelope, &credentials, Some(seq), true)).await
             {
-                Ok(()) => {
-                    crate::metrics::count("baileys_inbox_replays_total", &[]);
-                    self.delivered_from_inbox(seq).await;
-                }
+                Ok(()) => crate::metrics::count("baileys_inbox_replays_total", &[]),
                 Err(error) => {
                     tracing::warn!(?error, seq, "replaying a durable-inbox message failed");
                 }
@@ -178,9 +159,6 @@ impl Socket {
 
 /// Replay the inbox once the connection opens.
 pub(super) fn spawn_replay(inner: &Arc<Inner>) {
-    if !inner.durable_inbox {
-        return;
-    }
     let weak = Arc::downgrade(inner);
     let mut state = inner.state.clone();
     let commands = super::supervisor::commands(inner);
@@ -200,4 +178,26 @@ pub(super) fn spawn_replay(inner: &Arc<Inner>) {
             tracing::error!(?error, "durable-inbox replay failed");
         }
     });
+}
+
+/// Delete the rows whose receipts were let go. The task ends once the socket
+/// and every receipt are gone, after it deleted what they sent.
+pub(super) fn spawn_confirmer(
+    store: crate::auth::SqliteAuthStore,
+) -> tokio::sync::mpsc::UnboundedSender<i64> {
+    let (sender, mut receiver) = tokio::sync::mpsc::unbounded_channel::<i64>();
+    super::supervisor::detach("inbox confirm", async move {
+        while let Some(seq) = receiver.recv().await {
+            let mut seqs = vec![seq];
+            while let Ok(seq) = receiver.try_recv() {
+                seqs.push(seq);
+            }
+            let store = store.clone();
+            let result = tokio::task::spawn_blocking(move || store.inbox_forget(&seqs)).await;
+            if !matches!(result, Ok(Ok(_))) {
+                tracing::warn!("could not delete confirmed durable-inbox rows");
+            }
+        }
+    });
+    sender
 }

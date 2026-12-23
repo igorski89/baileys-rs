@@ -279,12 +279,11 @@ pub struct Config {
     pub generation_hooks: crate::messages::generation::GenerationHooks,
     pub link_previews: LinkPreviewConfig,
     pub emit_own_events: bool,
-    /// Rust-only: keep each received message in the store, in the transaction
-    /// that used its keys, until [`Socket::confirm_messages`]; one the process
-    /// lost before the caller stored it is delivered again on the next connect
-    /// as [`Event::MessagesReplayed`] (DURABLE_INBOX.md). Off by default.
-    pub durable_inbox: bool,
-    /// Kept messages older than this are dropped on connect, with a warning.
+    /// Rust-only: every received message is kept in the store, in the
+    /// transaction that used its keys, until its event's
+    /// [`crate::messages::own::Receipt`] is let go; one the process lost
+    /// before that is delivered again on the next connect as
+    /// [`Event::MessagesReplayed`] (DURABLE_INBOX.md). Kept messages older than this are dropped on connect, with a warning.
     pub durable_inbox_max_age: Duration,
     pub media_http: Option<crate::media::HttpClient>,
     /// Upload hosts tried before the ones the server lists.
@@ -352,7 +351,6 @@ impl Default for Config {
             generation_hooks: Default::default(),
             link_previews: Default::default(),
             emit_own_events: true,
-            durable_inbox: false,
             durable_inbox_max_age: Duration::from_secs(7 * 24 * 60 * 60),
             media_http: None,
             custom_upload_hosts: vec![],
@@ -513,9 +511,9 @@ pub enum Event {
     MessageReceiptsUpdated(Vec<crate::receipts::UserUpdate>),
     MessagesUpserted(crate::messages::own::Upsert),
     /// Rust-only: a message the durable inbox kept and delivers again, after
-    /// a restart that may have lost it (`Config::durable_inbox`). The same
-    /// payload as `MessagesUpserted`; as upstream JSON it is a
-    /// `messages.upsert`. Confirm it with `Socket::confirm_messages` too.
+    /// a restart that may have lost it. The same payload as
+    /// `MessagesUpserted`, receipt included; as upstream JSON it is a
+    /// `messages.upsert`.
     MessagesReplayed(crate::messages::own::Upsert),
     MessageMutations(Vec<crate::messages::own::Mutation>),
     MessageReactions(Vec<crate::messages::own::ReactionUpdate>),
@@ -704,8 +702,9 @@ struct Inner {
     restricted_recoveries: std::sync::Mutex<std::collections::HashSet<String>>,
     identity_debounce: std::sync::Mutex<std::collections::HashMap<String, tokio::time::Instant>>,
     message_lock: tokio::sync::Mutex<()>,
-    durable_inbox: bool,
     durable_inbox_max_age: Duration,
+    /// Rust-only: kept rows whose receipts were let go, to delete.
+    inbox_confirms: tokio::sync::mpsc::UnboundedSender<i64>,
     scheduled_cache: crate::cache::Cache<crate::scheduled::Entry>,
     /// Serializes the check-and-store of a scheduled message and its reveal key.
     scheduled_lock: tokio::sync::Mutex<()>,
@@ -1034,8 +1033,8 @@ impl Socket {
             restricted_recoveries: Default::default(),
             identity_debounce: Default::default(),
             message_lock: tokio::sync::Mutex::new(()),
-            durable_inbox: config.durable_inbox,
             durable_inbox_max_age: config.durable_inbox_max_age,
+            inbox_confirms: inbox::spawn_confirmer(store.clone()),
             scheduled_cache: config.scheduled_message_cache.clone().unwrap_or_else(|| {
                 crate::cache::Cache::new(crate::cache::MemoryStore::new(
                     crate::scheduled::RETENTION,
@@ -1079,8 +1078,7 @@ impl Socket {
             relay_state: std::sync::Mutex::new(Default::default()),
             store: store.clone(),
             decryptor: Arc::new(
-                crate::messages::SignalDecryptor::new(store.clone())
-                    .with_inbox(config.durable_inbox),
+                crate::messages::SignalDecryptor::new(store.clone()).with_inbox(true),
             ),
             devices: crate::devices::Cache::new(config.devices.clone()),
             commands,

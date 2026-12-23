@@ -17,6 +17,10 @@ struct Shared {
     counter_command: Mutex<Option<tokio::sync::mpsc::WeakSender<super::Command>>>,
     origin: Instant,
     changed: Arc<Notify>,
+    /// Rust-only: durable-inbox receipts of buffered upserts, by message key
+    /// (DURABLE_INBOX.md). The buffer holds events as JSON, so receipts wait
+    /// here and rejoin their messages when the upsert leaves it.
+    receipts: Mutex<std::collections::HashMap<String, crate::messages::own::Receipt>>,
 }
 impl Drop for Shared {
     fn drop(&mut self) {
@@ -86,26 +90,72 @@ impl Shared {
             } else if kind == 2 {
                 let effects = initial.tick(deadline);
                 if effects.flush
-                    && let Err(error) = self.deliver(buffer.flush().1)
+                    && let Err(error) = self.deliver(buffer.flush().1, buffer.is_buffering())
                 {
                     tracing::error!(?error, "initial sync flush failed");
                 }
                 if effects.increment_counter {
                     self.increment_counter();
                 }
-            } else if let Err(error) = self.deliver(buffer.tick(deadline)) {
+            } else if let Err(error) = self.deliver(buffer.tick(deadline), buffer.is_buffering()) {
                 tracing::error!(?error, "buffered event delivery failed");
             }
         }
     }
-    fn deliver(&self, batches: Vec<Batch>) -> Result<usize, Error> {
+    /// Send buffered batches. Once the buffer stopped buffering, receipts
+    /// whose messages were merged away are let go.
+    fn deliver(&self, batches: Vec<Batch>, buffering: bool) -> Result<usize, Error> {
         let mut receivers = 0;
-        for batch in batches {
-            for event in projection::decode(batch)? {
+        let mut result = Ok(());
+        'batches: for batch in batches {
+            let events = match projection::decode(batch) {
+                Ok(events) => events,
+                Err(error) => {
+                    result = Err(error);
+                    break 'batches;
+                }
+            };
+            for mut event in events {
+                if let Event::MessagesUpserted(upsert) = &mut event {
+                    self.attach_receipts(upsert);
+                }
                 receivers = self.sender.send(event).unwrap_or(0);
             }
         }
-        Ok(receivers)
+        if !buffering {
+            let leftover = std::mem::take(&mut *self.receipts.lock().expect("receipts mutex"));
+            drop(leftover);
+        }
+        result.map(|()| receivers)
+    }
+    /// Keep a buffered upsert's receipt for when it leaves the buffer.
+    fn stash_receipt(&self, upsert: &mut crate::messages::own::Upsert) {
+        if upsert.receipt.is_empty() {
+            return;
+        }
+        let Some(key) = upsert.messages.first().and_then(|m| m.key.as_ref()) else {
+            return;
+        };
+        let receipt = std::mem::take(&mut upsert.receipt);
+        self.receipts
+            .lock()
+            .expect("receipts mutex")
+            .entry(crate::messages::inbox::key_id(key))
+            .or_default()
+            .extend(receipt);
+    }
+    fn attach_receipts(&self, upsert: &mut crate::messages::own::Upsert) {
+        let mut receipts = self.receipts.lock().expect("receipts mutex");
+        if receipts.is_empty() {
+            return;
+        }
+        for message in &upsert.messages {
+            if let Some(key) = &message.key
+                && let Some(receipt) = receipts.remove(&crate::messages::inbox::key_id(key))
+            {
+                upsert.receipt.extend(receipt);
+            }
+        }
     }
 }
 impl Emitter {
@@ -119,6 +169,7 @@ impl Emitter {
             counter_command: Mutex::new(None),
             origin: Instant::now(),
             changed: Arc::new(Notify::new()),
+            receipts: Default::default(),
         });
         let weak = Arc::downgrade(&shared);
         let supervisor = weak.clone();
@@ -189,6 +240,10 @@ impl Emitter {
         if !buffer.is_buffering() {
             return Ok(self.0.sender.send(event).unwrap_or(0));
         }
+        let mut event = event;
+        if let Event::MessagesUpserted(upsert) = &mut event {
+            self.0.stash_receipt(upsert);
+        }
         let mut receivers = 0;
         for action in projection::project(event)? {
             let result = match action {
@@ -200,9 +255,10 @@ impl Emitter {
                 projection::Action::Chats(updates) => buffer.emit_native_chat_updates(updates),
             };
             match result {
-                Ok(batches) => receivers = self.0.deliver(batches)?,
+                Ok(batches) => receivers = self.0.deliver(batches, buffer.is_buffering())?,
                 Err(error) => {
-                    self.0.deliver(buffer.take_failed_emissions())?;
+                    self.0
+                        .deliver(buffer.take_failed_emissions(), buffer.is_buffering())?;
                     return Err(error.into());
                 }
             }
@@ -262,7 +318,7 @@ impl Emitter {
             .expect("initial sync mutex")
             .history_notification(eligible);
         if effects.flush {
-            self.0.deliver(buffer.flush().1)?;
+            self.0.deliver(buffer.flush().1, buffer.is_buffering())?;
         }
         self.0.changed.notify_one();
         Ok(())
@@ -274,7 +330,7 @@ impl Emitter {
             .lock()
             .expect("initial sync mutex")
             .sync_completed();
-        self.0.deliver(buffer.flush().1)?;
+        self.0.deliver(buffer.flush().1, buffer.is_buffering())?;
         self.0.changed.notify_one();
         Ok(())
     }
@@ -306,7 +362,7 @@ impl Emitter {
     pub fn flush(&self) -> Result<bool, Error> {
         let mut buffer = self.0.buffer.lock().expect("event buffer mutex");
         let (flushed, batches) = buffer.flush();
-        let result = self.0.deliver(batches);
+        let result = self.0.deliver(batches, buffer.is_buffering());
         self.0.changed.notify_one();
         result.map(|_| flushed)
     }
@@ -390,6 +446,7 @@ mod tests {
             metadata: metadata.into_iter().collect(),
             metadata_indices: vec![],
             runtime_fields: vec![],
+            receipt: Default::default(),
         })
     }
     /// A message the phone sent back for a placeholder resend.
@@ -518,6 +575,7 @@ mod tests {
                 metadata: metadata.into_iter().collect(),
                 metadata_indices: vec![],
                 runtime_fields: vec![],
+                receipt: Default::default(),
             })
         };
         let first = |event: Event| event.upstream().unwrap()[0].1["messages"][0].clone();

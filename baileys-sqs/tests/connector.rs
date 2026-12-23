@@ -373,6 +373,7 @@ async fn key_material_is_not_published() {
             metadata: vec![],
             metadata_indices: vec![],
             runtime_fields: vec![],
+            receipt: Default::default(),
         }),
     )
     .await;
@@ -468,6 +469,7 @@ async fn events_are_forwarded_with_metadata_media_and_ephemeral_learning() {
             metadata: vec![received],
             metadata_indices: vec![],
             runtime_fields: vec![],
+            receipt: Default::default(),
         }),
     )
     .await;
@@ -481,6 +483,7 @@ async fn events_are_forwarded_with_metadata_media_and_ephemeral_learning() {
             metadata: vec![],
             metadata_indices: vec![],
             runtime_fields: vec![],
+            receipt: Default::default(),
         }),
     )
     .await;
@@ -819,6 +822,7 @@ async fn shutdown_publishes_the_queued_events_before_returning() {
             metadata: vec![],
             metadata_indices: vec![],
             runtime_fields: vec![],
+            receipt: Default::default(),
         })
     };
     // The socket's close emits Closed after the events already emitted.
@@ -1095,6 +1099,7 @@ async fn a_kept_scheduled_placeholder_is_revealed_on_request() {
             }],
             metadata_indices: vec![],
             runtime_fields: vec![],
+            receipt: Default::default(),
         }))
         .unwrap();
     events
@@ -1295,8 +1300,8 @@ async fn the_event_loop_ends_with_its_events_although_commands_can_publish() {
     assert_eq!(ended, Ok(None));
 }
 
-/// Durable inbox: a message is confirmed only once the queue has it, and a
-/// replayed one is published as a `messages.upsert`.
+/// Durable inbox: a kept message is confirmed only once the queue has it, and
+/// a replayed one is published as a `messages.upsert`.
 #[tokio::test]
 async fn messages_are_confirmed_only_once_on_the_queue() {
     let queues = Queues::start(&[("output", false)]).await;
@@ -1307,22 +1312,20 @@ async fn messages_are_confirmed_only_once_on_the_queue() {
         id: Some("KEPT".into()),
         participant: None,
     };
-    let upsert = baileys_rs::messages::own::Upsert {
-        messages: vec![proto::WebMessageInfo {
-            key: Some(key.clone()),
-            message: Some(proto::Message {
-                conversation: Some("kept".into()),
-                ..Default::default()
-            }),
-            ..Default::default()
-        }],
-        kind: baileys_rs::messages::own::UpsertKind::Notify,
-        request_id: None,
-        metadata: vec![],
-        metadata_indices: vec![],
-        runtime_fields: vec![],
-    };
     for (queue, sent) in [("output", true), ("missing", false)] {
+        let (confirm, mut confirmed) = tokio::sync::mpsc::unbounded_channel();
+        let upsert = baileys_rs::messages::own::Upsert {
+            messages: vec![proto::WebMessageInfo {
+                key: Some(key.clone()),
+                message: Some(proto::Message {
+                    conversation: Some("kept".into()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }],
+            receipt: baileys_rs::messages::own::Receipt::detached(&[7], confirm),
+            ..Default::default()
+        };
         let fake = Arc::new(Fake::default());
         let commands = commands(&queues, queue, Some(fake.clone()), &dir);
         let mut settings = Settings::from_env().unwrap();
@@ -1337,23 +1340,15 @@ async fn messages_are_confirmed_only_once_on_the_queue() {
             shutdown: tokio::sync::watch::channel(false).1,
             pairing_code_sent: Default::default(),
         };
-        app.forward(fake.as_ref(), &Event::MessagesReplayed(upsert.clone()))
-            .await;
-        let confirmed: Vec<_> = fake
-            .calls
-            .lock()
-            .unwrap()
-            .iter()
-            .filter_map(|call| match call {
-                Call::Confirm(keys) => Some(keys.clone()),
-                _ => None,
-            })
-            .collect();
+        let event = Event::MessagesReplayed(upsert);
+        app.forward(fake.as_ref(), &event).await;
+        drop(event);
+        let confirmed: Vec<_> = std::iter::from_fn(|| confirmed.try_recv().ok()).collect();
         if sent {
             let events = queues.drain("output", 1).await;
             assert_eq!(events[0]["event"], "messages.upsert");
             assert_eq!(events[0]["payload"]["messages"][0]["key"]["id"], "KEPT");
-            assert_eq!(confirmed, vec![vec![key.clone()]]);
+            assert_eq!(confirmed, vec![7]);
         } else {
             assert!(
                 confirmed.is_empty(),

@@ -381,6 +381,7 @@ impl Socket {
                     }],
                     metadata_indices: vec![],
                     runtime_fields: vec![],
+                    receipt: Default::default(),
                 }))?;
             self.inner
                 .events

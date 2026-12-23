@@ -1,5 +1,5 @@
-//! The durable inbox (DURABLE_INBOX.md): a received message is kept until the
-//! caller confirms it, and delivered again after a restart.
+//! The durable inbox (DURABLE_INBOX.md): a received message is kept until its
+//! event's receipt is let go, and delivered again after a restart.
 #[allow(dead_code)]
 #[path = "support/socket_peer.rs"]
 mod socket_peer;
@@ -39,7 +39,7 @@ fn paired(store: &SqliteAuthStore) {
 fn open(temp: &tempfile::TempDir) -> SqliteAuthStore {
     SqliteAuthStore::open(temp.path()).unwrap()
 }
-async fn listener(inbox: bool) -> (TcpListener, Config) {
+async fn listener() -> (TcpListener, Config) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let config = Config {
         fire_init_queries: false,
@@ -51,7 +51,6 @@ async fn listener(inbox: bool) -> (TcpListener, Config) {
         },
         initialize_session: false,
         query_timeout: Duration::from_secs(2),
-        durable_inbox: inbox,
         ..Default::default()
     };
     (listener, config)
@@ -74,18 +73,16 @@ fn plaintext(id: &str, text: &str) -> BinaryNode {
 /// Connect, let the server send `nodes`, and return the socket and events.
 async fn connect(
     store: SqliteAuthStore,
-    inbox: bool,
     nodes: Vec<BinaryNode>,
 ) -> (Socket, Receiver<Event>, tokio::task::JoinHandle<()>) {
-    connect_with(store, inbox, nodes, |_| {}).await
+    connect_with(store, nodes, |_| {}).await
 }
 async fn connect_with(
     store: SqliteAuthStore,
-    inbox: bool,
     nodes: Vec<BinaryNode>,
     adjust: impl FnOnce(&mut Config),
 ) -> (Socket, Receiver<Event>, tokio::task::JoinHandle<()>) {
-    let (listener, mut config) = listener(inbox).await;
+    let (listener, mut config) = listener().await;
     adjust(&mut config);
     let server = tokio::spawn(async move {
         let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
@@ -100,18 +97,47 @@ async fn connect_with(
     (socket, events, server)
 }
 /// The next upsert, live or replayed, and whether it was replayed.
-async fn next_upsert(events: &mut Receiver<Event>, within: Duration) -> Option<(String, bool)> {
+async fn next(
+    events: &mut Receiver<Event>,
+    within: Duration,
+) -> Option<(String, bool, messages::own::Upsert)> {
     timeout(within, async {
         loop {
             match events.recv().await.unwrap() {
-                Event::MessagesUpserted(u) => return (id(&u), false),
-                Event::MessagesReplayed(u) => return (id(&u), true),
+                Event::MessagesUpserted(u) => return (id(&u), false, u),
+                Event::MessagesReplayed(u) => return (id(&u), true, u),
                 _ => {}
             }
         }
     })
     .await
     .ok()
+}
+/// The next upsert, let go at once: its kept rows are confirmed.
+async fn next_upsert(events: &mut Receiver<Event>, within: Duration) -> Option<(String, bool)> {
+    next(events, within)
+        .await
+        .map(|(id, replayed, _)| (id, replayed))
+}
+/// The next upsert, from a caller that couldn't store it: held and dropped
+/// unconfirmed, so its kept rows stay.
+async fn next_unstored(events: &mut Receiver<Event>, within: Duration) -> Option<(String, bool)> {
+    next(events, within).await.map(|(id, replayed, upsert)| {
+        drop(upsert.receipt.hold());
+        (id, replayed)
+    })
+}
+/// The kept rows, once they settle at `expected` (deletion is asynchronous).
+async fn kept(socket: &Socket, expected: usize) -> usize {
+    let mut count = socket.kept_messages().await.unwrap();
+    for _ in 0..40 {
+        if count == expected {
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        count = socket.kept_messages().await.unwrap();
+    }
+    count
 }
 fn id(upsert: &messages::own::Upsert) -> String {
     upsert.messages[0]
@@ -120,55 +146,46 @@ fn id(upsert: &messages::own::Upsert) -> String {
         .and_then(|k| k.id.clone())
         .unwrap_or_default()
 }
-fn key(id: &str) -> proto::MessageKey {
-    proto::MessageKey {
-        remote_jid: Some("200@s.whatsapp.net".into()),
-        from_me: Some(false),
-        id: Some(id.into()),
-        participant: None,
-    }
-}
 async fn finish(socket: Socket, server: tokio::task::JoinHandle<()>) {
     socket.close().await.unwrap();
     server.await.unwrap();
 }
 
 #[tokio::test]
-async fn an_unconfirmed_message_comes_back_after_a_restart_until_confirmed() {
+async fn an_unstored_message_comes_back_after_a_restart_until_let_go() {
     timeout(Duration::from_secs(20), async {
         let temp = tempfile::tempdir().unwrap();
         let store = open(&temp);
         paired(&store);
-        // Received and delivered, but the caller never confirms it.
+        // Received and delivered, but the caller couldn't store it.
         let (socket, mut events, server) =
-            connect(store.clone(), true, vec![plaintext("KEEP", "kept")]).await;
+            connect(store.clone(), vec![plaintext("KEEP", "kept")]).await;
         assert_eq!(
-            next_upsert(&mut events, Duration::from_secs(3)).await,
+            next_unstored(&mut events, Duration::from_secs(3)).await,
             Some(("KEEP".into(), false))
         );
-        assert_eq!(socket.kept_messages().await.unwrap(), 1);
+        assert_eq!(kept(&socket, 1).await, 1);
         finish(socket, server).await;
 
         // A reconnect in the same process doesn't deliver it again.
-        let (socket, mut events, server) = connect(store, true, vec![]).await;
+        let (socket, mut events, server) = connect(store, vec![]).await;
         assert_eq!(
             next_upsert(&mut events, Duration::from_millis(300)).await,
             None
         );
         finish(socket, server).await;
 
-        // After a restart (a new store handle) it is replayed.
-        let (socket, mut events, server) = connect(open(&temp), true, vec![]).await;
+        // After a restart (a new store handle) it is replayed, and let go.
+        let (socket, mut events, server) = connect(open(&temp), vec![]).await;
         assert_eq!(
             next_upsert(&mut events, Duration::from_secs(3)).await,
             Some(("KEEP".into(), true))
         );
-        assert_eq!(socket.confirm_messages(&[key("KEEP")]).await.unwrap(), 1);
-        assert_eq!(socket.kept_messages().await.unwrap(), 0);
+        assert_eq!(kept(&socket, 0).await, 0);
         finish(socket, server).await;
 
-        // Confirmed: it never comes back.
-        let (socket, mut events, server) = connect(open(&temp), true, vec![]).await;
+        // Let go: it never comes back.
+        let (socket, mut events, server) = connect(open(&temp), vec![]).await;
         assert_eq!(
             next_upsert(&mut events, Duration::from_millis(300)).await,
             None
@@ -180,18 +197,57 @@ async fn an_unconfirmed_message_comes_back_after_a_restart_until_confirmed() {
 }
 
 #[tokio::test]
-async fn without_the_option_nothing_is_kept() {
+async fn a_held_message_stays_kept_until_confirmed() {
     timeout(Duration::from_secs(10), async {
         let temp = tempfile::tempdir().unwrap();
         let store = open(&temp);
         paired(&store);
-        let (socket, mut events, server) =
-            connect(store, false, vec![plaintext("PLAIN", "not kept")]).await;
+        let (socket, mut events, server) = connect(store, vec![plaintext("HELD", "held")]).await;
+        let (_, _, upsert) = next(&mut events, Duration::from_secs(3)).await.unwrap();
+        assert_eq!(upsert.receipt.len(), 1);
+        let held = upsert.receipt.hold();
+        drop(upsert);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert_eq!(socket.kept_messages().await.unwrap(), 1);
+        // Confirmed from another task, as a caller storing it elsewhere would.
+        tokio::spawn(async move { held.confirm() }).await.unwrap();
+        assert_eq!(kept(&socket, 0).await, 0);
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn a_receiver_that_has_not_read_the_event_delays_the_confirmation() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let (listener, config) = listener().await;
+        let (go, send) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            send.await.unwrap();
+            peer.send(plaintext("TWO", "two receivers")).await;
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let mut second = socket.subscribe();
+        go.send(()).unwrap();
         assert_eq!(
             next_upsert(&mut events, Duration::from_secs(3)).await,
-            Some(("PLAIN".into(), false))
+            Some(("TWO".into(), false))
         );
-        assert_eq!(socket.kept_messages().await.unwrap(), 0);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert_eq!(socket.kept_messages().await.unwrap(), 1);
+        assert_eq!(
+            next_upsert(&mut second, Duration::from_secs(3)).await,
+            Some(("TWO".into(), false))
+        );
+        assert_eq!(kept(&socket, 0).await, 0);
         finish(socket, server).await;
     })
     .await
@@ -258,7 +314,7 @@ async fn a_redelivered_stanza_is_dropped_and_the_kept_row_stays() {
             .unwrap()
             .ciphertext;
         let node = encrypted("TWICE", ciphertext);
-        let (listener, config) = listener(true).await;
+        let (listener, config) = listener().await;
         let (done, ready) = tokio::sync::oneshot::channel();
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
@@ -278,11 +334,11 @@ async fn a_redelivered_stanza_is_dropped_and_the_kept_row_stays() {
         let (socket, mut events) = Socket::connect(config, store).await.unwrap();
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
         assert_eq!(
-            next_upsert(&mut events, Duration::from_secs(3)).await,
+            next_unstored(&mut events, Duration::from_secs(3)).await,
             Some(("TWICE".into(), false))
         );
         ready.await.unwrap();
-        assert_eq!(socket.kept_messages().await.unwrap(), 1);
+        assert_eq!(kept(&socket, 1).await, 1);
         socket.close().await.unwrap();
         server.await.unwrap();
     })
@@ -304,12 +360,12 @@ async fn a_stanza_with_a_part_that_failed_is_not_kept() {
                     .with_content(NodeContent::Bytes(vec![1, 2, 3])),
             );
         }
-        let (socket, mut events, server) = connect(store, true, vec![node]).await;
-        assert!(
-            next_upsert(&mut events, Duration::from_secs(3))
-                .await
-                .is_some()
-        );
+        let (socket, mut events, server) = connect(store, vec![node]).await;
+        // Held, so an empty inbox can't be a confirmation.
+        let (_, _, upsert) = next(&mut events, Duration::from_secs(3)).await.unwrap();
+        assert!(upsert.receipt.is_empty());
+        let _held = upsert.receipt.hold();
+        tokio::time::sleep(Duration::from_millis(200)).await;
         assert_eq!(socket.kept_messages().await.unwrap(), 0);
         finish(socket, server).await;
     })
@@ -331,13 +387,13 @@ async fn an_encrypted_store_seals_kept_messages() {
             };
             paired(&store);
             let (socket, mut events, server) =
-                connect(store, true, vec![plaintext("SEALED", secret)]).await;
+                connect(store, vec![plaintext("SEALED", secret)]).await;
             assert!(
-                next_upsert(&mut events, Duration::from_secs(3))
+                next_unstored(&mut events, Duration::from_secs(3))
                     .await
                     .is_some()
             );
-            assert_eq!(socket.kept_messages().await.unwrap(), 1);
+            assert_eq!(kept(&socket, 1).await, 1);
             finish(socket, server).await;
             let mut bytes = Vec::new();
             for entry in std::fs::read_dir(temp.path()).unwrap() {
@@ -375,16 +431,16 @@ async fn encrypting_a_store_in_place_seals_its_kept_messages() {
         let store = SqliteAuthStore::open_file(&path).unwrap();
         paired(&store);
         let (socket, mut events, server) =
-            connect(store, true, vec![plaintext("MOVED", "before the key")]).await;
+            connect(store, vec![plaintext("MOVED", "before the key")]).await;
         assert!(
-            next_upsert(&mut events, Duration::from_secs(3))
+            next_unstored(&mut events, Duration::from_secs(3))
                 .await
                 .is_some()
         );
         finish(socket, server).await;
         // Opened with a key, the store is encrypted in place, rows included.
         let store = SqliteAuthStore::open_file_with_key(&path, &[9; 32]).unwrap();
-        let (socket, mut events, server) = connect(store, true, vec![]).await;
+        let (socket, mut events, server) = connect(store, vec![]).await;
         assert_eq!(
             next_upsert(&mut events, Duration::from_secs(3)).await,
             Some(("MOVED".into(), true))
@@ -402,24 +458,24 @@ async fn encrypting_a_store_in_place_seals_its_kept_messages() {
 }
 
 #[tokio::test]
-async fn an_unconfirmed_message_survives_more_restarts_than_the_attempts_cap() {
+async fn an_unstored_message_survives_more_restarts_than_the_attempts_cap() {
     timeout(Duration::from_secs(20), async {
         let temp = tempfile::tempdir().unwrap();
         let store = open(&temp);
         paired(&store);
         let (socket, mut events, server) =
-            connect(store, true, vec![plaintext("OUTAGE", "queue down")]).await;
+            connect(store, vec![plaintext("OUTAGE", "queue down")]).await;
         assert!(
-            next_upsert(&mut events, Duration::from_secs(3))
+            next_unstored(&mut events, Duration::from_secs(3))
                 .await
                 .is_some()
         );
         finish(socket, server).await;
         // The caller can't store it (say its queue is down) through five restarts.
         for _ in 0..5 {
-            let (socket, mut events, server) = connect(open(&temp), true, vec![]).await;
+            let (socket, mut events, server) = connect(open(&temp), vec![]).await;
             assert_eq!(
-                next_upsert(&mut events, Duration::from_secs(3)).await,
+                next_unstored(&mut events, Duration::from_secs(3)).await,
                 Some(("OUTAGE".into(), true))
             );
             finish(socket, server).await;
@@ -435,16 +491,15 @@ async fn kept_messages_past_the_maximum_age_are_dropped() {
         let temp = tempfile::tempdir().unwrap();
         let store = open(&temp);
         paired(&store);
-        let (socket, mut events, server) =
-            connect(store, true, vec![plaintext("OLD", "too old")]).await;
+        let (socket, mut events, server) = connect(store, vec![plaintext("OLD", "too old")]).await;
         assert!(
-            next_upsert(&mut events, Duration::from_secs(3))
+            next_unstored(&mut events, Duration::from_secs(3))
                 .await
                 .is_some()
         );
         finish(socket, server).await;
         tokio::time::sleep(Duration::from_millis(1100)).await;
-        let (socket, mut events, server) = connect_with(open(&temp), true, vec![], |config| {
+        let (socket, mut events, server) = connect_with(open(&temp), vec![], |config| {
             config.durable_inbox_max_age = Duration::ZERO;
         })
         .await;
@@ -465,7 +520,7 @@ async fn manual_decryption_keeps_nothing() {
         let temp = tempfile::tempdir().unwrap();
         let store = open(&temp);
         paired(&store);
-        let (socket, _events, server) = connect_with(store, true, vec![], |config| {
+        let (socket, _events, server) = connect_with(store, vec![], |config| {
             config.process_messages = false;
         })
         .await;
@@ -482,28 +537,26 @@ async fn manual_decryption_keeps_nothing() {
 }
 
 #[tokio::test]
-async fn the_key_a_caller_is_given_confirms_the_message() {
+async fn the_receipt_rejoins_a_message_whose_key_cleanup_rewrote() {
     timeout(Duration::from_secs(10), async {
         let temp = tempfile::tempdir().unwrap();
         let store = open(&temp);
         paired(&store);
-        // A hosted device's JID: cleanup rewrites it before the upsert.
+        // A hosted device's JID: cleanup rewrites it before the upsert, which
+        // leaves the event buffer with the receipt.
         let mut node = plaintext("HOSTED", "from a hosted device");
         node.attrs.insert("from".into(), "200:99@hosted".into());
-        let (socket, mut events, server) = connect(store, true, vec![node]).await;
-        let upsert = timeout(Duration::from_secs(3), async {
-            loop {
-                if let Event::MessagesUpserted(u) = events.recv().await.unwrap() {
-                    return u;
-                }
-            }
-        })
-        .await
-        .unwrap();
+        let (socket, mut events, server) = connect(store, vec![node]).await;
+        let (_, _, upsert) = next(&mut events, Duration::from_secs(3)).await.unwrap();
         let key = upsert.messages[0].key.clone().unwrap();
         assert_ne!(key.remote_jid.as_deref(), Some("200:99@hosted"), "{key:?}");
-        assert_eq!(socket.confirm_messages(&[key]).await.unwrap(), 1);
-        assert_eq!(socket.kept_messages().await.unwrap(), 0);
+        assert_eq!(upsert.receipt.len(), 1);
+        let held = upsert.receipt.hold();
+        drop(upsert);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert_eq!(socket.kept_messages().await.unwrap(), 1);
+        held.confirm();
+        assert_eq!(kept(&socket, 0).await, 0);
         finish(socket, server).await;
     })
     .await
@@ -521,12 +574,12 @@ async fn peer_stanzas_from_our_own_phone_are_not_kept() {
         let mut node = plaintext("PEER", "from our phone");
         node.attrs.insert("from".into(), own);
         node.attrs.insert("category".into(), "peer".into());
-        let (socket, mut events, server) = connect(store, true, vec![node]).await;
-        assert!(
-            next_upsert(&mut events, Duration::from_secs(3))
-                .await
-                .is_some()
-        );
+        let (socket, mut events, server) = connect(store, vec![node]).await;
+        // Held, so an empty inbox can't be a confirmation.
+        let (_, _, upsert) = next(&mut events, Duration::from_secs(3)).await.unwrap();
+        assert!(upsert.receipt.is_empty());
+        let _held = upsert.receipt.hold();
+        tokio::time::sleep(Duration::from_millis(200)).await;
         assert_eq!(socket.kept_messages().await.unwrap(), 0);
         finish(socket, server).await;
     })
@@ -549,14 +602,14 @@ async fn a_replayed_message_brings_its_raw_bytes() {
             _ => unreachable!(),
         };
         let raw = |config: &mut Config| config.emit_raw_messages = true;
-        let (socket, mut events, server) = connect_with(store, true, vec![node], raw).await;
+        let (socket, mut events, server) = connect_with(store, vec![node], raw).await;
         assert!(
-            next_upsert(&mut events, Duration::from_secs(3))
+            next_unstored(&mut events, Duration::from_secs(3))
                 .await
                 .is_some()
         );
         finish(socket, server).await;
-        let (socket, mut events, server) = connect_with(open(&temp), true, vec![], raw).await;
+        let (socket, mut events, server) = connect_with(open(&temp), vec![], raw).await;
         let bytes = timeout(Duration::from_secs(3), async {
             loop {
                 if let Event::RawMessage(raw) = events.recv().await.unwrap() {

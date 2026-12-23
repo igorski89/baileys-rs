@@ -257,6 +257,7 @@ impl Socket {
                         metadata: metadata.into_iter().collect(),
                         metadata_indices: vec![],
                         runtime_fields: vec![],
+                        receipt: Default::default(),
                     }));
                 }
             }

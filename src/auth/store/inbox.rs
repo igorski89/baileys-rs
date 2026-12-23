@@ -103,28 +103,31 @@ impl SqliteAuthStore {
         }
         Ok(())
     }
-    /// Forget the kept messages with these keys, once the caller has them;
-    /// returns how many rows went.
-    pub(crate) fn inbox_confirm(&self, key_ids: &[String]) -> Result<usize, Error> {
-        let cipher = self.cipher.as_deref();
+    /// Forget kept messages whose receipts were let go; returns how many
+    /// rows went.
+    pub(crate) fn inbox_forget(&self, seqs: &[i64]) -> Result<usize, Error> {
         let removed = self.with_connection(|c| {
-            let mut removed = vec![];
-            let mut statement = c.prepare("DELETE FROM inbox WHERE key_id=?1 RETURNING seq")?;
-            for key_id in key_ids {
-                let seqs =
-                    statement.query_map([stored_key(cipher, key_id)], |r| r.get::<_, i64>(0))?;
-                for seq in seqs {
-                    removed.push(seq?);
-                }
+            let mut statement = c.prepare("DELETE FROM inbox WHERE seq=?1")?;
+            let mut removed = 0;
+            for seq in seqs {
+                removed += statement.execute([seq])?;
             }
             Ok(removed)
         })?;
         if let Ok(mut delivered) = self.delivered.lock() {
-            for seq in &removed {
+            for seq in seqs {
                 delivered.remove(seq);
             }
         }
-        Ok(removed.len())
+        Ok(removed)
+    }
+    /// This process no longer counts a row as delivered.
+    pub(crate) fn inbox_mark_undelivered(&self, seq: i64) -> Result<(), Error> {
+        self.delivered
+            .lock()
+            .map_err(|_| Error::Poisoned)?
+            .remove(&seq);
+        Ok(())
     }
     /// Whether a row is still kept and this process hasn't delivered it.
     pub(crate) fn inbox_pending(&self, seq: i64) -> Result<bool, Error> {
@@ -142,31 +145,6 @@ impl SqliteAuthStore {
                     .optional()?
                     .is_some(),
             )
-        })
-    }
-    /// Give a kept message the key its delivery ended with.
-    pub(crate) fn inbox_rekey(&self, seq: i64, key_id: &str) -> Result<(), Error> {
-        let cipher = self.cipher.as_deref();
-        self.with_connection(|c| {
-            let row: Option<(String, Vec<u8>)> = c
-                .query_row("SELECT key_id,data FROM inbox WHERE seq=?1", [seq], |r| {
-                    Ok((r.get(0)?, r.get(1)?))
-                })
-                .optional()?;
-            let Some((old, data)) = row else {
-                return Ok(());
-            };
-            let stored = stored_key(cipher, key_id);
-            if stored == old {
-                return Ok(());
-            }
-            let data = open(cipher, &old, data)?;
-            let sealed = seal(cipher, &stored, &data)?;
-            c.execute(
-                "UPDATE inbox SET key_id=?1, data=?2 WHERE seq=?3",
-                params![stored, sealed.as_slice(), seq],
-            )?;
-            Ok(())
         })
     }
     /// Note that this process has delivered a row, so a reconnect on this

@@ -120,7 +120,7 @@ impl Socket {
         metadata: Option<messages::EnvelopeMetadata>,
         kind: own::UpsertKind,
     ) -> Result<(), Error> {
-        self.publish_message_as(message, metadata, kind, false)
+        self.publish_message_as(message, metadata, kind, false, own::Receipt::default())
             .await
     }
     /// [`Self::publish_message`], as [`Event::MessagesReplayed`] when `replay`.
@@ -130,9 +130,10 @@ impl Socket {
         metadata: Option<messages::EnvelopeMetadata>,
         kind: own::UpsertKind,
         replay: bool,
+        receipt: own::Receipt,
     ) -> Result<(), Error> {
         self.with_buffered_events(Box::pin(
-            self.publish_message_inner(message, metadata, kind, replay),
+            self.publish_message_inner(message, metadata, kind, replay, receipt),
         ))
         .await
     }
@@ -142,6 +143,7 @@ impl Socket {
         metadata: Option<messages::EnvelopeMetadata>,
         kind: own::UpsertKind,
         replay: bool,
+        receipt: own::Receipt,
     ) -> Result<(), Error> {
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
         let upsert = own::Upsert {
@@ -151,6 +153,7 @@ impl Socket {
             metadata: metadata.iter().cloned().collect(),
             metadata_indices: vec![],
             runtime_fields: vec![],
+            receipt,
         };
         self.inner.events.send(if replay {
             Event::MessagesReplayed(upsert)

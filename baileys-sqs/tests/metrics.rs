@@ -29,6 +29,7 @@ fn upsert(message: proto::WebMessageInfo, kind: UpsertKind, request_id: Option<&
         metadata: vec![],
         metadata_indices: vec![],
         runtime_fields: vec![],
+        receipt: Default::default(),
     })
 }
 

@@ -718,6 +718,7 @@ impl Commands {
             }],
             metadata_indices: vec![],
             runtime_fields: vec![],
+            receipt: Default::default(),
         });
         let sent = self
             .inject

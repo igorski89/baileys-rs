@@ -1,4 +1,4 @@
-# Durable inbox: design for step 2 (2026-12-22, built on branch `durable-inbox`)
+# Durable inbox: design for step 2 (2026-12-22; always on since 2026-12-23)
 
 The code is authoritative where this note differs. Changes made while building:
 - Newsletter messages are published, so they keep their row like any other.
@@ -76,9 +76,25 @@ A row exists only if the stanza has at least one `enc` or `plaintext` part and *
   - `Event` is not `#[non_exhaustive]`, so a new variant breaks exhaustive matches. Check chalet-chat's matches first, and mark `Event` `#[non_exhaustive]` in the same release, with a migration note.
   - The other side effects of `publish_message` run again on replay, such as contact names and protocol messages.
 
-## Deleting
+## Confirming: receipts (2026-12-23)
 
-- **The caller confirms:** `Socket::confirm_messages(&[MessageKey])` deletes those rows.
+The inbox is always on; there is no switch and no `confirm_messages` call.
+
+- **Every kept message's event carries a receipt.** `Upsert::receipt` holds one part per kept row, by `seq`. It is empty for messages that were never kept.
+- **Automatic confirmation:** once the last copy of the event is gone, the rows are deleted. A plain app that handles each event and drops it confirms without calling anything.
+  - tokio's broadcast channel keeps an event in its slot until every receiver that existed when it was sent has read it.
+  - So a receiver that is alive but doesn't read delays the confirmation. It lasts until the receiver reads the event, is dropped, or falls `Config::event_capacity` events behind and the slot is overwritten.
+  - In the overwritten case the event counts as lost for that receiver, and the confirmation goes ahead. On an idle socket, a receiver that never reads holds it until it is dropped. The age cap still applies.
+- **A later confirmation point:** `upsert.receipt.hold()` returns an owned `Held` (Send, 'static).
+  - `held.confirm()` releases it.
+  - Dropping a `Held` unconfirmed **vetoes** the confirmation. The rows stay and come back after the next restart.
+  - Rows are deleted only when the last copy and the last `Held` are gone, with no veto.
+  - The connector holds each `messages.upsert` until SQS accepts the send. chalet-chat holds until its archive flush.
+- **Deletion is asynchronous:** the last drop sends the `seq`s to a task that deletes them. A process that exits right after may replay them once more, which is the at-least-once trade.
+- **The event buffer** turns events into JSON and merges them, so receipts can't travel inside it.
+  - While buffering, the emitter takes an upsert's receipt and files each part under its message's key (`remoteJid|participant|id|fromMe`).
+  - When a `messages.upsert` leaves the buffer, the parts for its messages' keys are attached.
+  - Parts left over once the buffer stops buffering, because their message was merged away, are dropped, which confirms them.
 - **Messages that are never published delete their own row, by its `seq`**, never by key, at the end of `incoming_message_work`:
   - `Plan::Drop` (also the fan-out stub);
   - `Plan::Newsletter`.
@@ -113,13 +129,16 @@ The sender may see the message as not delivered, because no delivery receipt wen
   - fromMe messages create nothing.
   - Scheduled-message handling is keyed, so it is idempotent.
   - **Poll votes are not deduplicated** (`handle_poll_vote`): every delivery creates an `acceptance.events` row and a `TermsAcceptanceRespondedJob`. That includes votes from contacts, which is the live case.
-  - Replays stay off for mimi until that handler has a guard.
+  - Replays stay off for mimi until that handler has a guard. mimi-app-01 wrote the guard on 2026-12-23; it must be deployed before mimi's prod runs the always-on build.
 - **chalet-chat** gets the distinct replay event. Its projections are idempotent.
 
 ## Config
 
-- `Config::durable_inbox: bool` is off by default. With it off, nothing is written and nothing changes.
-- The connector turns it on with `DURABLE_INBOX=1` and confirms each upsert's keys after a successful SQS send.
+- The inbox is always on; `Config::durable_inbox` and the connector's `DURABLE_INBOX` were removed on 2026-12-23. A store kept in memory keeps rows in memory, which saves nothing across a crash.
+- `Config::durable_inbox_max_age` stays.
+- Delivery is now at-least-once for every caller: after a crash a message can arrive twice, the second time as `Event::MessagesReplayed`.
+  - mimi's poll-vote guard must be in prod before mimi's prod gets this build.
+  - chalet-chat holds receipts until its archive flush (agreed 2026-12-23).
 
 ## Tests
 

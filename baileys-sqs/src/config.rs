@@ -137,10 +137,6 @@ pub struct Settings {
     pub metrics_host: String,
     pub auth_token: Option<String>,
     pub log_level: String,
-    /// `DURABLE_INBOX` (`1` or `true`): keep each received message in the
-    /// session database until it is on the output queue, and publish it again
-    /// after a restart that lost it (Rust-only).
-    pub durable_inbox: bool,
 }
 
 impl Settings {
@@ -203,7 +199,6 @@ impl Settings {
             http_host: var("HTTP_HOST").unwrap_or_else(|| "0.0.0.0".into()),
             auth_token: auth_token(std::env::var_os("AUTH_TOKEN"))?,
             log_level: var("LOG_LEVEL").unwrap_or_else(|| "debug".into()),
-            durable_inbox: matches!(var("DURABLE_INBOX").as_deref(), Some("1" | "true")),
         })
     }
 }

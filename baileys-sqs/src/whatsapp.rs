@@ -56,11 +56,6 @@ pub trait WhatsApp: Send + Sync {
     ) -> BoxFuture<'a, Result<Vec<u8>>>;
     /// `requestPairingCode(phone)`: the code to enter on the phone.
     fn request_pairing_code<'a>(&'a self, phone: &'a str) -> BoxFuture<'a, Result<String>>;
-    /// Durable inbox (Rust-only): these messages are on the queue.
-    fn confirm_messages<'a>(&'a self, keys: Vec<proto::MessageKey>) -> BoxFuture<'a, Result<()>> {
-        let _ = keys;
-        Box::pin(async { Ok(()) })
-    }
 }
 
 /// A connected baileys-rs socket and its credential store.
@@ -71,12 +66,6 @@ pub struct Live {
 }
 
 impl WhatsApp for Live {
-    fn confirm_messages<'a>(&'a self, keys: Vec<proto::MessageKey>) -> BoxFuture<'a, Result<()>> {
-        Box::pin(async move {
-            self.socket.confirm_messages(&keys).await?;
-            Ok(())
-        })
-    }
     fn request_pairing_code<'a>(&'a self, phone: &'a str) -> BoxFuture<'a, Result<String>> {
         Box::pin(async move { Ok(self.socket.request_pairing_code(phone, None).await?) })
     }

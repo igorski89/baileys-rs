@@ -155,6 +155,7 @@ fn mutated_messages_convert_to_upstream_json_without_panicking() {
                 metadata: vec![],
                 metadata_indices: vec![],
                 runtime_fields: vec![],
+                receipt: Default::default(),
             });
             let _ = event.upstream();
             converted += 1;

@@ -187,7 +187,6 @@ impl WhatsAppLoop {
         // high-quality previews.
         config.link_previews.enabled = true;
         config.link_previews.high_quality = true;
-        config.durable_inbox = self.settings.durable_inbox;
         config
     }
 
@@ -391,6 +390,15 @@ impl WhatsAppLoop {
     /// Forward the event's upstream entries, except connection and
     /// credential updates, which are handled above.
     pub async fn forward(&self, whatsapp: &dyn WhatsApp, event: &Event) {
+        // Durable inbox: kept messages go only once the queue has their
+        // `messages.upsert`. Any other way out of here keeps them, to be
+        // published again after the next restart.
+        let mut held = match event {
+            Event::MessagesUpserted(upsert) | Event::MessagesReplayed(upsert) => {
+                Some(upsert.receipt.hold())
+            }
+            _ => None,
+        };
         let entries = match event.upstream() {
             Ok(entries) => entries,
             Err(err) => {
@@ -522,21 +530,11 @@ impl WhatsAppLoop {
                     "payload": data,
                 }))
                 .await;
-            // Durable inbox: a message is forgotten only once it is on the
-            // queue. One whose send failed stays kept, and is published again
-            // after the next restart.
             if sent
                 && name == "messages.upsert"
-                && let Event::MessagesUpserted(upsert) | Event::MessagesReplayed(upsert) = event
+                && let Some(held) = held.take()
             {
-                let keys = upsert
-                    .messages
-                    .iter()
-                    .filter_map(|m| m.key.clone())
-                    .collect::<Vec<_>>();
-                if let Err(err) = whatsapp.confirm_messages(keys).await {
-                    tracing::warn!(%err, "could not confirm messages in the durable inbox");
-                }
+                held.confirm();
             }
         }
     }
