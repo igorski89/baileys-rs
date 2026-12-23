@@ -103,7 +103,8 @@ impl Shared {
         }
     }
     /// Send buffered batches. Once the buffer stopped buffering, receipts
-    /// whose messages were merged away are let go.
+    /// whose messages were merged away are dropped: no receiver took them,
+    /// so their rows stay for the next restart.
     fn deliver(&self, batches: Vec<Batch>, buffering: bool) -> Result<usize, Error> {
         let mut receivers = 0;
         let mut result = Ok(());

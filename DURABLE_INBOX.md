@@ -6,7 +6,7 @@ The code is authoritative where this note differs. Changes made while building:
 - A successful replay resets `attempts`.
 - `peer` stanzas are not kept.
 - Raw payloads are kept for `Event::RawMessage`.
-- Rows are rekeyed before the event goes out.
+- Rows were rekeyed before the event went out; since 2026-12-23 rows are deleted by `seq`, so there is no rekey.
 - A replay skips rows delivered or confirmed after it read them.
 
 This is the design behind STRATEGY.md §4.1. Step 1, decrypting a stanza's parts in one transaction, is `0a61d3c`.
@@ -81,10 +81,11 @@ A row exists only if the stanza has at least one `enc` or `plaintext` part and *
 The inbox is always on; there is no switch and no `confirm_messages` call.
 
 - **Every kept message's event carries a receipt.** `Upsert::receipt` holds one part per kept row, by `seq`. It is empty for messages that were never kept.
-- **Automatic confirmation:** once the last copy of the event is gone, the rows are deleted. A plain app that handles each event and drops it confirms without calling anything.
+- **Automatic confirmation:** once a receiver has taken the event and the last copy is gone, the rows are deleted.
+  - Every broadcast `recv` clones the event, and cloning a receipt marks it taken. An event no receiver took keeps its rows: it lagged out of the channel, nobody was subscribed, or it was left in the buffer. Those rows come back after the next restart. A plain app that handles each event and drops it confirms without calling anything.
   - tokio's broadcast channel keeps an event in its slot until every receiver that existed when it was sent has read it.
   - So a receiver that is alive but doesn't read delays the confirmation. It lasts until the receiver reads the event, is dropped, or falls `Config::event_capacity` events behind and the slot is overwritten.
-  - In the overwritten case the event counts as lost for that receiver, and the confirmation goes ahead. On an idle socket, a receiver that never reads holds it until it is dropped. The age cap still applies.
+  - In the overwritten case the event counts as lost for that receiver. The confirmation goes ahead only if another receiver took it, since the mark doesn't say which receiver. On an idle socket, a receiver that never reads holds it until it is dropped. The age cap still applies.
 - **A later confirmation point:** `upsert.receipt.hold()` returns an owned `Held` (Send, 'static).
   - `held.confirm()` releases it.
   - Dropping a `Held` unconfirmed **vetoes** the confirmation. The rows stay and come back after the next restart.
@@ -94,7 +95,7 @@ The inbox is always on; there is no switch and no `confirm_messages` call.
 - **The event buffer** turns events into JSON and merges them, so receipts can't travel inside it.
   - While buffering, the emitter takes an upsert's receipt and files each part under its message's key (`remoteJid|participant|id|fromMe`).
   - When a `messages.upsert` leaves the buffer, the parts for its messages' keys are attached.
-  - Parts left over once the buffer stops buffering, because their message was merged away, are dropped, which confirms them.
+  - Parts left over once the buffer stops buffering, because their message was merged away or a batch failed to decode, are dropped untaken, so their rows stay for the next restart.
 - **Messages that are never published delete their own row, by its `seq`**, never by key, at the end of `incoming_message_work`:
   - `Plan::Drop` (also the fan-out stub);
   - `Plan::Newsletter`.
@@ -143,9 +144,9 @@ The sender may see the message as not delivered, because no delivery receipt wen
 ## Tests
 
 - **Atomic write:** make the row write fail, and the same ciphertext decrypts again. Mutant: write the row outside the transaction.
-- **Crash window:** decrypt, drop the socket before delivery, reconnect on the same store. The message is replayed once, and after `confirm_messages` it is gone.
+- **Crash window:** a message held and dropped unconfirmed is not replayed on a reconnect, is replayed after a restart, and is gone once its replay is let go.
+- **Receipts:** held until confirmed, from another task; a second receiver that hasn't read delays deletion; a lagged receiver's and a receiver-less message stay kept; group, offline and hosted-JID messages keep their receipt through the buffer.
 - **Paths that never publish:** each leaves no row.
 - **Redelivered stanza:** nacked, and the row is unchanged.
-- **Option off:** no rows, and fixtures unchanged.
 - **Encrypted store:** the row's data and key_id are sealed.
 - **Live:** SIGKILL the test container mid-traffic with mimi-app-01 and wa-lab-01, then check that every message arrives.

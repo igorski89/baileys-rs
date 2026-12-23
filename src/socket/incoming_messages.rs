@@ -387,7 +387,12 @@ impl Socket {
             )
             .await;
         match &published {
-            Ok(()) => held.confirm(),
+            Ok(()) => {
+                held.confirm();
+                if let Some(seq) = inbox_seq {
+                    self.published_from_inbox(seq).await;
+                }
+            }
             Err(_) => {
                 drop(held);
                 if let Some(seq) = inbox_seq {

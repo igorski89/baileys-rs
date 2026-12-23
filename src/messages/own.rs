@@ -9,29 +9,43 @@ pub enum UpsertKind {
 }
 /// Rust-only: the durable-inbox rows behind an upsert's messages
 /// (DURABLE_INBOX.md). They are deleted once the last copy of the event, and
-/// the last [`Held`], is gone, unless a [`Held`] was dropped unconfirmed.
-/// Empty for messages that were never kept. Receipts never compare: two
-/// upserts are equal whatever their receipts.
-#[derive(Clone, Default)]
+/// the last [`Held`], is gone, if a receiver took the event and no [`Held`]
+/// was dropped unconfirmed. Every broadcast `recv` clones the event, so a
+/// clone counts as taken; an event no receiver took (it lagged, or nobody
+/// listened) keeps its rows. Empty for messages that were never kept.
+/// Receipts never compare: two upserts are equal whatever their receipts.
+#[derive(Default)]
 pub struct Receipt(pub(crate) Vec<std::sync::Arc<ReceiptPart>>);
 /// One kept row.
 pub(crate) struct ReceiptPart {
     pub(crate) seq: i64,
     confirm: tokio::sync::mpsc::UnboundedSender<i64>,
+    taken: std::sync::atomic::AtomicBool,
     vetoed: std::sync::atomic::AtomicBool,
+}
+impl Clone for Receipt {
+    fn clone(&self) -> Self {
+        for part in &self.0 {
+            part.taken.store(true, std::sync::atomic::Ordering::Release);
+        }
+        Self(self.0.clone())
+    }
 }
 impl ReceiptPart {
     pub(crate) fn new(seq: i64, confirm: tokio::sync::mpsc::UnboundedSender<i64>) -> Self {
         Self {
             seq,
             confirm,
+            taken: std::sync::atomic::AtomicBool::new(false),
             vetoed: std::sync::atomic::AtomicBool::new(false),
         }
     }
 }
 impl Drop for ReceiptPart {
     fn drop(&mut self) {
-        if !self.vetoed.load(std::sync::atomic::Ordering::Acquire) {
+        if self.taken.load(std::sync::atomic::Ordering::Acquire)
+            && !self.vetoed.load(std::sync::atomic::Ordering::Acquire)
+        {
             let _ = self.confirm.send(self.seq);
         }
     }
@@ -49,15 +63,17 @@ impl Receipt {
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
-    /// For tests outside the crate: a receipt whose parts, once let go, send
-    /// their `seq`s to `confirm`.
+    /// For tests outside the crate: a receipt, as a receiver took it, whose
+    /// parts, once let go, send their `seq`s to `confirm`.
     #[doc(hidden)]
     pub fn detached(seqs: &[i64], confirm: tokio::sync::mpsc::UnboundedSender<i64>) -> Self {
-        Self(
+        let receipt = Self(
             seqs.iter()
                 .map(|&seq| std::sync::Arc::new(ReceiptPart::new(seq, confirm.clone())))
                 .collect(),
-        )
+        );
+        let _taken = receipt.clone();
+        receipt
     }
     pub(crate) fn extend(&mut self, other: Receipt) {
         self.0.extend(other.0);
@@ -78,7 +94,8 @@ impl PartialEq for Receipt {
 #[must_use = "dropping a Held unconfirmed keeps its messages for replay"]
 pub struct Held(Vec<std::sync::Arc<ReceiptPart>>);
 impl Held {
-    /// The messages are stored: the rows may go once nothing else holds them.
+    /// The messages are stored: the rows may go once nothing else holds them
+    /// (and a receiver took the event).
     pub fn confirm(mut self) {
         self.0.clear();
     }

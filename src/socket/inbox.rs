@@ -38,6 +38,14 @@ impl Socket {
             tracing::warn!(seq, "could not update a durable-inbox row");
         }
     }
+    /// A kept message went out: replay counts no failed attempt for it.
+    pub(super) async fn published_from_inbox(&self, seq: i64) {
+        let store = self.inner.store.clone();
+        let result = tokio::task::spawn_blocking(move || store.inbox_reset_attempts(seq)).await;
+        if !matches!(result, Ok(Ok(()))) {
+            tracing::warn!(seq, "could not update a durable-inbox row");
+        }
+    }
     /// A kept message whose publish failed: the next connect delivers it.
     pub(super) async fn undelivered_in_inbox(&self, seq: i64) {
         let store = self.inner.store.clone();

@@ -167,13 +167,16 @@ async fn an_unstored_message_comes_back_after_a_restart_until_let_go() {
         assert_eq!(kept(&socket, 1).await, 1);
         finish(socket, server).await;
 
-        // A reconnect in the same process doesn't deliver it again.
-        let (socket, mut events, server) = connect(store, vec![]).await;
-        assert_eq!(
-            next_upsert(&mut events, Duration::from_millis(300)).await,
-            None
-        );
-        finish(socket, server).await;
+        // Reconnects in the same process don't deliver it again, and don't
+        // count as failed attempts.
+        for _ in 0..4 {
+            let (socket, mut events, server) = connect(store.clone(), vec![]).await;
+            assert_eq!(
+                next_upsert(&mut events, Duration::from_millis(300)).await,
+                None
+            );
+            finish(socket, server).await;
+        }
 
         // After a restart (a new store handle) it is replayed, and let go.
         let (socket, mut events, server) = connect(open(&temp), vec![]).await;
@@ -620,6 +623,107 @@ async fn a_replayed_message_brings_its_raw_bytes() {
         .await
         .unwrap();
         assert_eq!(bytes, expected);
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn messages_a_lagging_receiver_never_took_stay_kept() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let nodes = (0..4)
+            .map(|i| plaintext(&format!("LAG{i}"), "overflow"))
+            .collect();
+        let (socket, mut events, server) = connect_with(store, nodes, |config| {
+            config.event_capacity = 1;
+        })
+        .await;
+        assert_eq!(kept(&socket, 4).await, 4);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        let mut received = 0;
+        loop {
+            match events.try_recv() {
+                Ok(Event::MessagesUpserted(_)) => received += 1,
+                Ok(_) | Err(tokio::sync::broadcast::error::TryRecvError::Lagged(_)) => {}
+                Err(_) => break,
+            }
+        }
+        assert!(received < 4, "nothing lagged");
+        assert_eq!(kept(&socket, 4 - received).await, 4 - received);
+        finish(socket, server).await;
+        // After a restart the ones it never took come back.
+        let (socket, mut events, server) = connect(open(&temp), vec![]).await;
+        for _ in 0..4 - received {
+            let (_, replayed) = next_upsert(&mut events, Duration::from_secs(3))
+                .await
+                .unwrap();
+            assert!(replayed);
+        }
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn a_message_with_no_receiver_stays_kept() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let (socket, events, server) = connect(store, vec![plaintext("NOBODY", "unheard")]).await;
+        drop(events);
+        assert_eq!(kept(&socket, 1).await, 1);
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert_eq!(socket.kept_messages().await.unwrap(), 1);
+        finish(socket, server).await;
+        let (socket, mut events, server) = connect(open(&temp), vec![]).await;
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_secs(3)).await,
+            Some(("NOBODY".into(), true))
+        );
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+#[tokio::test]
+async fn group_and_offline_messages_keep_their_receipts_through_the_buffer() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let mut group = plaintext("GROUP", "in a group");
+        group.attrs.insert("from".into(), "123-456@g.us".into());
+        group
+            .attrs
+            .insert("participant".into(), "200@s.whatsapp.net".into());
+        let mut offline = plaintext("OFFLINE", "while away");
+        offline.attrs.insert("offline".into(), "1".into());
+        let (socket, mut events, server) = connect(store, vec![group, offline]).await;
+        let mut seen = std::collections::BTreeMap::new();
+        while seen.len() < 2 {
+            let (id, _, upsert) = next(&mut events, Duration::from_secs(3)).await.unwrap();
+            if id == "GROUP" {
+                assert!(
+                    upsert.messages[0]
+                        .key
+                        .as_ref()
+                        .unwrap()
+                        .participant
+                        .is_some()
+                );
+            }
+            seen.insert(id, (upsert.kind, upsert.receipt.len()));
+        }
+        assert_eq!(seen["GROUP"].1, 1);
+        assert_eq!(seen["OFFLINE"], (messages::own::UpsertKind::Append, 1));
+        assert_eq!(kept(&socket, 0).await, 0);
         finish(socket, server).await;
     })
     .await

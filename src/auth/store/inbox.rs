@@ -150,15 +150,17 @@ impl SqliteAuthStore {
     /// Note that this process has delivered a row, so a reconnect on this
     /// store doesn't deliver it again.
     pub(crate) fn inbox_mark_delivered(&self, seq: i64) -> Result<(), Error> {
-        // A delivery that worked is no failed attempt.
-        self.with_connection(|c| {
-            c.execute("UPDATE inbox SET attempts=0 WHERE seq=?1", [seq])?;
-            Ok(())
-        })?;
         if let Ok(mut delivered) = self.delivered.lock() {
             delivered.insert(seq);
         }
         Ok(())
+    }
+    /// A delivery that worked is no failed attempt.
+    pub(crate) fn inbox_reset_attempts(&self, seq: i64) -> Result<(), Error> {
+        self.with_connection(|c| {
+            c.execute("UPDATE inbox SET attempts=0 WHERE seq=?1", [seq])?;
+            Ok(())
+        })
     }
     /// The kept messages this process hasn't delivered, oldest first.
     pub(crate) fn inbox_undelivered(&self) -> Result<Vec<InboxRow>, Error> {
