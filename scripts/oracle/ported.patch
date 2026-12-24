@@ -394,7 +394,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  		if (ignoreJid && ignoreJid !== S_WHATSAPP_NET && shouldIgnoreJid(ignoreJid)) {
 diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
 --- a/Socket/messages-send.ts	2026-12-04 17:51:36
-+++ b/Socket/messages-send.ts	2026-12-24 11:51:17
++++ b/Socket/messages-send.ts	2026-12-24 12:12:00
 @@ -24,6 +24,7 @@
  	encodeWAMessage,
  	encryptMediaRetryRequest,
@@ -527,7 +527,22 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			}
  
  			if (isGroupOrStatus && !isRetryResend) {
-@@ -877,20 +915,14 @@
+@@ -744,7 +782,13 @@
+ 				}
+ 
+ 				const additionalDevices = await getUSyncDevices(participantsList, !!useUserDevicesCache, false)
+-				devices.push(...additionalDevices)
++				// 7.3.0 (3e43614f): cached device lists can include this socket even when a fresh lookup excludes it.
++				const senderDevice = jidDecode(meId)!.device ?? 0
++				for (const device of additionalDevices) {
++					if ((device.device ?? 0) !== senderDevice || !isOwnDevice(device.jid)) {
++						devices.push(device)
++					}
++				}
+ 
+ 				if (isGroup) {
+ 					additionalAttributes = {
+@@ -877,20 +921,14 @@
  				const allRecipients: string[] = []
  				const meRecipients: string[] = []
  				const otherRecipients: string[] = []
@@ -550,7 +565,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  						meRecipients.push(jid)
  					} else {
  						otherRecipients.push(jid)
-@@ -920,8 +952,7 @@
+@@ -920,8 +958,7 @@
  			}
  
  			if (isRetryResend) {
@@ -560,7 +575,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  
  				let messageToSend = message
  				if (isGroupOrStatus) {
-@@ -960,6 +991,9 @@
+@@ -960,6 +997,9 @@
  						})
  					: encodeWAMessage(messageToSend)
  
@@ -570,7 +585,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  				const { type, ciphertext: encryptedContent } = await signalRepository.encryptMessage({
  					data: encodedMessageToSend,
  					jid: participant!.jid
-@@ -970,7 +1004,10 @@
+@@ -970,7 +1010,10 @@
  					attrs: {
  						v: '2',
  						type,
@@ -582,7 +597,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  					},
  					content: encryptedContent
  				})
-@@ -1007,10 +1044,12 @@
+@@ -1007,10 +1050,12 @@
  			// ensure the message is only sent to that person
  			// if a retry receipt is sent to everyone -- it'll fail decryption for everyone else who received the msg
  			if (participant) {
@@ -597,7 +612,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  					stanza.attrs.to = participant.jid
  					stanza.attrs.recipient = destinationJid
  				} else {
-@@ -1163,6 +1202,8 @@
+@@ -1163,6 +1208,8 @@
  			normalizedMessage.pollCreationMessage ||
  			normalizedMessage.pollCreationMessageV2 ||
  			normalizedMessage.pollCreationMessageV3 ||
@@ -606,7 +621,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			normalizedMessage.pollUpdateMessage
  		) {
  			return 'poll'
-@@ -1196,6 +1237,9 @@
+@@ -1196,6 +1243,9 @@
  			return 'livelocation'
  		} else if (message.stickerMessage) {
  			return 'sticker'
@@ -616,7 +631,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  		} else if (message.listMessage) {
  			return 'list'
  		} else if (message.listResponseMessage) {
-@@ -1279,8 +1323,10 @@
+@@ -1279,8 +1329,10 @@
  		messageRetryManager,
  		updateMemberLabel,
  		updateMediaMessage: async (message: WAMessage) => {
@@ -629,7 +644,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			const meId = authState.creds.me!.id
  			const node = encryptMediaRetryRequest(message.key, mediaKey, meId)
  
-@@ -1303,8 +1349,16 @@
+@@ -1303,8 +1355,16 @@
  									})
  								}
  
@@ -1211,6 +1226,36 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  		}
  	} else if (content?.reactionMessage) {
  		const reaction: proto.IReaction = {
+diff --color -ruN a/Utils/signal.ts b/Utils/signal.ts
+--- a/Utils/signal.ts	2026-12-04 17:51:36
++++ b/Utils/signal.ts	2026-12-24 12:11:53
+@@ -184,7 +184,8 @@
+ 	myLid: string,
+ 	excludeZeroDevices: boolean
+ ) => {
+-	const { user: myUser, device: myDevice } = jidDecode(myJid)!
++	const { user: myUser, device: myDevice = 0 } = jidDecode(myJid)!
++	const myLidUser = jidDecode(myLid)?.user ?? myLid
+ 
+ 	const extracted: FullJid[] = []
+ 
+@@ -193,12 +194,15 @@
+ 		const decoded = jidDecode(id)!,
+ 			{ user, server } = decoded
+ 		let { domainType } = decoded
++		// 7.3.0 (3e43614f): a phone number and another account's LID can have the same digits.
++		const lidDomain = decoded.domainType === WAJIDDomains.LID || decoded.domainType === WAJIDDomains.HOSTED_LID
++		const ownUser = lidDomain ? myLidUser : myUser
+ 		const deviceList = devices?.deviceList as DeviceListData[]
+ 		if (!Array.isArray(deviceList)) continue
+ 		for (const { id: device, keyIndex, isHosted } of deviceList) {
+ 			if (
+ 				(!excludeZeroDevices || device !== 0) && // if zero devices are not-excluded, or device is non zero
+-				((myUser !== user && myLid !== user) || myDevice !== device) && // either different user or if me user, not this device
++				(ownUser !== user || myDevice !== device) &&
+ 				(device === 0 || !!keyIndex) // ensure that "key-index" is specified for "non-zero" devices, produces a bad req otherwise
+ 			) {
+ 				if (isHosted) {
 diff --color -ruN a/WAUSync/Protocols/UsyncBotProfileProtocol.ts b/WAUSync/Protocols/UsyncBotProfileProtocol.ts
 --- a/WAUSync/Protocols/UsyncBotProfileProtocol.ts	2026-12-04 17:51:36
 +++ b/WAUSync/Protocols/UsyncBotProfileProtocol.ts	2026-12-24 11:33:56

@@ -260,3 +260,40 @@ fn custom_protocols_extend_requests_and_parse_their_own_results() {
             .is_ok()
     );
 }
+/// Upstream 7.3.0 (3e43614f): this socket's device is left out by LID only
+/// for LID users. `my_lid` is a full JID; before, its user was never matched,
+/// so our own LID device stayed in group key distribution. A phone number
+/// with the same digits as our LID is someone else.
+#[test]
+fn own_device_is_left_out_by_the_address_type_it_is_listed_under() {
+    let user = |id: &str| -> usync::ResultUser {
+        serde_json::from_value(serde_json::json!({
+            "id": id,
+            "devices": {"deviceList": [
+                {"id": 0, "keyIndex": null, "isHosted": false},
+                {"id": 4, "keyIndex": 1, "isHosted": false},
+            ]},
+        }))
+        .unwrap()
+    };
+    let results = [
+        user("123@lid"),
+        user("123@s.whatsapp.net"),
+        user("999@s.whatsapp.net"),
+    ];
+    let extracted =
+        usync::extract_device_jids(&results, "999:4@s.whatsapp.net", "123:4@lid", false)
+            .unwrap()
+            .into_iter()
+            .map(|j| baileys_rs::jid::encode(&j.user, &j.server, j.device, None))
+            .collect::<Vec<_>>();
+    assert_eq!(
+        extracted,
+        [
+            "123@lid",
+            "123@s.whatsapp.net",
+            "123:4@s.whatsapp.net",
+            "999@s.whatsapp.net",
+        ]
+    );
+}

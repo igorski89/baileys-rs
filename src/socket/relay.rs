@@ -270,8 +270,23 @@ impl Socket {
             {
                 sender = me_lid.clone().unwrap_or_else(|| me.clone());
             }
-            self.get_usync_devices(&users, options.use_user_devices_cache, false)
+            // Upstream 7.3.0 (3e43614f): a cached device list can include this
+            // socket even when a fresh lookup excludes it.
+            let sender_device = Jid::parse(&me).and_then(|j| j.device).unwrap_or(0);
+            let mut devices = vec![];
+            for device in self
+                .get_usync_devices(&users, options.use_user_devices_cache, false)
                 .await?
+            {
+                let own = Jid::parse(&device.jid)
+                    .map(|jid| relay::is_own_device(&jid, &me, me_lid.as_deref()))
+                    .transpose()?
+                    .unwrap_or(false);
+                if device.device.unwrap_or(0) != sender_device || !own {
+                    devices.push(device);
+                }
+            }
+            devices
         } else {
             let own = if target.is_lid_user() {
                 me_lid.as_deref().unwrap_or(&me)

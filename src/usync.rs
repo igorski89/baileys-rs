@@ -545,16 +545,26 @@ pub fn extract_device_jids(
     exclude_zero: bool,
 ) -> Result<Vec<Jid>, Error> {
     let me = Jid::parse(my_jid).ok_or(Error::Invalid("own JID"))?;
+    let my_device = me.device.unwrap_or(0);
+    // Upstream 7.3.0 (3e43614f): our LID user is compared with LID users
+    // only, as a phone number and another account's LID can share digits;
+    // `my_lid` is a full JID (`123:4@lid`), so its user is taken.
+    let my_lid_user = Jid::parse(my_lid).map_or_else(|| my_lid.to_owned(), |j| j.user);
     let mut extracted = vec![];
     for result in results {
         let decoded = Jid::parse(&result.id).ok_or(Error::Invalid("result JID"))?;
         let Some(Value::Devices(devices)) = result.protocols.get("devices") else {
             continue;
         };
+        let own_user = if matches!(decoded.domain_type, 1 | 129) {
+            &my_lid_user
+        } else {
+            &me.user
+        };
         for device in &devices.device_list {
             let Some(id) = device.id else { continue };
             if (exclude_zero && id == 0)
-                || ((me.user == decoded.user || my_lid == decoded.user) && me.device == Some(id))
+                || (*own_user == decoded.user && my_device == id)
                 || (id != 0 && device.key_index.is_none_or(|i| i == 0))
             {
                 continue;

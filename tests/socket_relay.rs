@@ -1057,3 +1057,105 @@ async fn poll_votes_keep_their_markers_on_retries() {
     .await
     .unwrap();
 }
+/// A device store that always answers with fixed lists.
+struct FixedDevices(std::collections::HashMap<String, Vec<baileys_rs::devices::Device>>);
+impl baileys_rs::devices::Store for FixedDevices {
+    fn get<'a>(
+        &'a self,
+        user: &'a str,
+    ) -> futures_util::future::BoxFuture<'a, Option<Vec<baileys_rs::devices::Device>>> {
+        Box::pin(async move { self.0.get(user).cloned() })
+    }
+    fn set<'a>(
+        &'a self,
+        _: &'a str,
+        _: Vec<baileys_rs::devices::Device>,
+    ) -> futures_util::future::BoxFuture<'a, ()> {
+        Box::pin(async {})
+    }
+    fn del<'a>(&'a self, _: &'a str) -> futures_util::future::BoxFuture<'a, ()> {
+        Box::pin(async {})
+    }
+    fn flush_all(&self) -> futures_util::future::BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
+}
+/// Upstream 7.3.0 (3e43614f): a cached device list can include this socket;
+/// a group send leaves it out of the key distribution. Another account's
+/// device with the same number stays.
+#[tokio::test]
+async fn a_group_send_leaves_this_socket_out_of_a_cached_device_list() {
+    timeout(Duration::from_secs(8), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let (listener, mut config) = listener().await;
+        let device = |jid: &str| {
+            baileys_rs::devices::Device::from(baileys_rs::jid::Jid::parse(jid).unwrap())
+        };
+        config.devices.store = Some(baileys_rs::devices::ExternalStore::new(FixedDevices(
+            [
+                (
+                    "987654".to_owned(),
+                    vec![device("987654:7@lid"), device("987654:2@lid")],
+                ),
+                (
+                    "800".to_owned(),
+                    vec![device("800:1@lid"), device("800:7@lid")],
+                ),
+            ]
+            .into(),
+        )));
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let query = peer.read().await;
+            assert_eq!(query.attrs["xmlns"], "encrypt", "{query:?}");
+            let mut asked = query
+                .child("key")
+                .unwrap()
+                .children("user")
+                .map(|u| u.attrs["jid"].clone())
+                .collect::<Vec<_>>();
+            asked.sort();
+            assert_eq!(asked, ["800:1@lid", "800:7@lid", "987654:2@lid"]);
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", &query.attrs["id"])
+                    .attr("type", "error")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("error").attr("code", "500"),
+                    ])),
+            )
+            .await;
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let mut metadata = baileys_rs::groups::extract_metadata(&group_query_result(
+            &BinaryNode::new("iq").attr("id", "cached"),
+        ))
+        .unwrap();
+        let mut own = metadata.participants[0].clone();
+        own.id = Some("987654@lid".into());
+        metadata.participants.push(own);
+        let mut group = options("OWNCACHED");
+        group.cached_group_metadata = Some(metadata);
+        // Every key fetch fails, so the send fails; only the fetch matters here.
+        let _ = socket
+            .relay_message(
+                "group@g.us",
+                proto::Message {
+                    conversation: Some("hello".into()),
+                    ..Default::default()
+                },
+                group,
+            )
+            .await;
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
