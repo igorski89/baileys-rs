@@ -132,6 +132,44 @@ fn retry_payload_and_newsletter_bytes_match_original() {
         let distribution = (destination != "200@s.whatsapp.net"
             && !case["available"].as_array().unwrap().is_empty())
         .then_some([3, 4]);
+        // Upstream 7.3.0: the resend goes through the patch hook. The modes
+        // mirror the generator's synthetic hooks.
+        let calls = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+        let seen = calls.clone();
+        let mode = case["patch"].as_str().map(str::to_owned);
+        let patch = relay::MessagePatch::new(move |message, recipients| {
+            seen.lock()
+                .unwrap()
+                .push(recipients.map(<[String]>::to_vec));
+            let mut patched = message.clone();
+            Ok(match mode.as_deref() {
+                Some("shared") => {
+                    patched.conversation = Some("patched shared".into());
+                    relay::Patch::Shared(Box::new(patched))
+                }
+                Some("array") => {
+                    patched.conversation = Some("patched array".into());
+                    relay::Patch::PerRecipient(match recipients {
+                        Some(recipients) => recipients
+                            .iter()
+                            .map(|jid| relay::PatchedMessage {
+                                recipient_jid: Some(jid.clone()),
+                                message: patched.clone(),
+                            })
+                            .collect(),
+                        None => vec![relay::PatchedMessage {
+                            recipient_jid: None,
+                            message: patched,
+                        }],
+                    })
+                }
+                Some("missing") => relay::Patch::PerRecipient(vec![relay::PatchedMessage {
+                    recipient_jid: Some("999:9@s.whatsapp.net".into()),
+                    message: patched,
+                }]),
+                _ => relay::Patch::Shared(Box::new(patched)),
+            })
+        });
         let payload = relay::retry_payload(
             destination,
             &message,
@@ -139,8 +177,17 @@ fn retry_payload_and_newsletter_bytes_match_original() {
             "100:7@s.whatsapp.net",
             Some("900:7@lid"),
             distribution.as_ref().map(|b| b.as_slice()),
-        )
-        .unwrap();
+            &patch,
+        );
+        if case.get("error").is_some() {
+            assert_eq!(case["error"], 400, "{case}");
+            assert!(matches!(payload, Err(relay::Error::Patch(_))), "{case}");
+            continue;
+        }
+        let payload = payload.unwrap();
+        if let Some(hook) = case.get("hook") {
+            assert_eq!(serde_json::json!(*calls.lock().unwrap()), *hook, "{case}");
+        }
         assert_eq!(
             messages::pad_with_byte(&payload.encode_to_vec(), 8),
             hex(case["wire"].as_str().unwrap())

@@ -255,6 +255,22 @@ pub fn is_one_to_one(destination: &str, options: &StanzaOptions) -> Result<bool,
 }
 /// Group retries include a current SKDM when available. Own-device retries wrap the
 /// payload in DSM without copying root context, matching the source retry path.
+/// Whether the first send went pairwise (a `<participants>` fan-out) rather
+/// than with the group sender key: always outside groups and status, and for
+/// group history bundles. Upstream 7.3.0 also counts status reactions, which
+/// baileys-rs sends with the sender key like other status messages.
+pub fn retry_is_pairwise(destination: &str, message: &proto::Message) -> Result<bool, Error> {
+    let destination_jid = Jid::parse(destination).ok_or(Error::Recipient)?;
+    let group = destination_jid.is_group() || destination == jid::STORIES_JID;
+    Ok(!group
+        || crate::relay::normalize(Some(message))
+            .is_some_and(|m| m.message_history_bundle.is_some()))
+}
+/// The message a resend encrypts for `recipient` (upstream 7.3.0: 646df47e,
+/// 23a65ec4, 535baf0d). It goes through the patch hook as the first send
+/// did: our own device's copy of a pairwise send is wrapped before the hook
+/// sees it, and the hook gets the requester as recipient only for a pairwise
+/// send. `distribution` is added only to a sender-key send's resend.
 pub fn retry_payload(
     destination: &str,
     message: &proto::Message,
@@ -262,22 +278,41 @@ pub fn retry_payload(
     me: &str,
     me_lid: Option<&str>,
     distribution: Option<&[u8]>,
+    patch: &crate::relay::MessagePatch,
 ) -> Result<proto::Message, Error> {
     let target = Jid::parse(recipient).ok_or(Error::Recipient)?;
-    let mut payload = message.clone();
-    let destination_jid = Jid::parse(destination).ok_or(Error::Recipient)?;
-    if (destination_jid.is_group() || destination == jid::STORIES_JID)
-        && let Some(distribution) = distribution
-    {
+    let is_me = is_own_device(&target, me, me_lid)?;
+    let pairwise = retry_is_pairwise(destination, message)?;
+    let wrap_before = is_me && pairwise;
+    let input = if wrap_before {
+        device_sent_message(destination, message)
+    } else {
+        message.clone()
+    };
+    let recipients = [recipient.to_owned()];
+    let patched = match patch.apply(&input, pairwise.then_some(&recipients[..]))? {
+        crate::relay::Patch::Shared(message) => *message,
+        crate::relay::Patch::PerRecipient(messages) => messages
+            .into_iter()
+            .find(|m| m.recipient_jid.as_deref() == Some(recipient))
+            .map(|m| m.message)
+            .ok_or_else(|| {
+                Error::Patch(
+                    "patchMessageBeforeSending returned no message for the device that asked for a resend"
+                        .into(),
+                )
+            })?,
+    };
+    let mut payload = patched;
+    if !pairwise && let Some(distribution) = distribution {
         payload.sender_key_distribution_message =
             Some(proto::message::SenderKeyDistributionMessage {
                 group_id: Some(destination.into()),
                 axolotl_sender_key_distribution_message: Some(distribution.to_vec()),
             });
     }
-    if is_own_device(&target, me, me_lid)? {
+    if is_me && !wrap_before {
         payload = device_sent_message(destination, &payload);
-        payload.message_context_info = None;
     }
     Ok(payload)
 }

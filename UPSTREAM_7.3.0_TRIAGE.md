@@ -4,7 +4,7 @@ Written 2026-12-24 from the diff `v7.2.4..v7.3.0` (release 2026-12-22) and this 
 
 Four read-only reviewers each took one area and checked every commit against our code; I then checked the urgent row myself. Upstream says 7.2.4 auth state keeps working without a relink and nothing was removed from the public API.
 
-Status: the user approved the proposed order on 2026-12-24. Round A's first part (row 1 and the version) was merged on 2026-12-24 (`e3e1cf4`); rows 0, 2 and 7 are on branch `port-7.3.0-a2`.
+Status: the user approved the proposed order on 2026-12-24. Round A's first part (row 1 and the version) was merged on 2026-12-24 (`e3e1cf4`); rows 0, 2, 5 and 7 are on branch `port-7.3.0-a2`.
 
 Left out on policy: Bun support, buttons, lists, offer cards and interactive sending (parked); voip and calls; catalogs and business uploads; Node fetch and agent plumbing; docs.
 

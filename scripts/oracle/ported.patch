@@ -394,7 +394,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  		if (ignoreJid && ignoreJid !== S_WHATSAPP_NET && shouldIgnoreJid(ignoreJid)) {
 diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
 --- a/Socket/messages-send.ts	2026-12-04 17:51:36
-+++ b/Socket/messages-send.ts	2026-12-24 12:12:00
++++ b/Socket/messages-send.ts	2026-12-24 12:25:39
 @@ -24,6 +24,7 @@
  	encodeWAMessage,
  	encryptMediaRetryRequest,
@@ -452,7 +452,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  export const makeMessagesSocket = (config: SocketConfig) => {
  	const {
  		logger,
-@@ -532,6 +575,14 @@
+@@ -532,6 +575,37 @@
  		return msgId
  	}
  
@@ -464,10 +464,33 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
 +			: areJidsSameUser(deviceJid, authState.creds.me!.id)
 +	}
 +
++	// 7.3.0 (646df47e): pairs each recipient with its own message
++	const patchForRecipients = async (
++		message: proto.IMessage,
++		recipientJids: string[],
++		/** false for messages that went out with a sender key: the hook gets no recipients for those */
++		pairwise = true
++	): Promise<{ perRecipient: boolean; messages: { recipientJid?: string; message: proto.IMessage }[] }> => {
++		const patched = await (pairwise
++			? patchMessageBeforeSending(message, recipientJids)
++			: patchMessageBeforeSending(message))
++		// the declared per-recipient shape is the message itself plus `recipientJid`; `{ recipientJid, message }` is also accepted
++		if (!Array.isArray(patched)) {
++			return { perRecipient: false, messages: recipientJids.map(jid => ({ recipientJid: jid, message: patched })) }
++		}
++
++		const messages = patched.map(item => {
++			const { recipientJid, ...rest } = item
++			const legacy = (item as { message?: proto.IMessage }).message
++			return { recipientJid, message: legacy && typeof legacy === 'object' ? legacy : rest }
++		})
++		return { perRecipient: true, messages }
++	}
++
  	const createParticipantNodes = async (
  		recipientJids: string[],
  		message: proto.IMessage,
-@@ -550,7 +601,6 @@
+@@ -550,7 +624,6 @@
  		let shouldIncludeDeviceIdentity = false
  		const meId = authState.creds.me!.id
  		const meLid = authState.creds.me?.lid
@@ -475,7 +498,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  
  		const encryptionPromises = (patchedMessages as any).map(
  			async ({ recipientJid: jid, message: patchedMessage }: any) => {
-@@ -560,16 +610,11 @@
+@@ -560,16 +633,11 @@
  					let msgToEncrypt = patchedMessage
  
  					if (dsmMessage) {
@@ -494,7 +517,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  						}
  					}
  
-@@ -660,17 +705,10 @@
+@@ -660,17 +728,10 @@
  
  		const extraAttrs: BinaryNodeAttributes = {}
  
@@ -516,7 +539,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  		}
  
  		await authState.keys.transaction(async () => {
-@@ -702,8 +740,8 @@
+@@ -702,8 +763,8 @@
  				return
  			}
  
@@ -527,7 +550,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			}
  
  			if (isGroupOrStatus && !isRetryResend) {
-@@ -744,7 +782,13 @@
+@@ -744,7 +805,13 @@
  				}
  
  				const additionalDevices = await getUSyncDevices(participantsList, !!useUserDevicesCache, false)
@@ -542,7 +565,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  
  				if (isGroup) {
  					additionalAttributes = {
-@@ -877,20 +921,14 @@
+@@ -877,20 +944,14 @@
  				const allRecipients: string[] = []
  				const meRecipients: string[] = []
  				const otherRecipients: string[] = []
@@ -565,19 +588,69 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  						meRecipients.push(jid)
  					} else {
  						otherRecipients.push(jid)
-@@ -920,8 +958,7 @@
+@@ -920,11 +981,29 @@
  			}
  
  			if (isRetryResend) {
 -				const isParticipantLid = isLidUser(participant!.jid)
 -				const isMe = areJidsSameUser(participant!.jid, isParticipantLid ? meLid : meId)
 +				const isMe = isOwnDevice(participant!.jid)
++				// 7.3.0 (646df47e, 23a65ec4, 535baf0d): the resend goes through the same hook as the first send,
++				// which hands it our own pairwise copies wrapped. baileys-rs sends status reactions with the
++				// sender key like other status messages, so 7.3.0's isStatusReaction case is left out here.
++				const normalizedMsg = normalizeMessageContent(message)
++				const wasPairwise = !isGroupOrStatus || !!normalizedMsg?.messageHistoryBundle
++				const wrapBeforePatch = isMe && wasPairwise
++				const { messages } = await patchForRecipients(
++					wrapBeforePatch ? meMsg : message,
++					[participant!.jid],
++					wasPairwise
++				)
++				const patchedMessage = messages.find(item => item.recipientJid === participant!.jid)?.message
++				if (!patchedMessage) {
++					throw new Boom('patchMessageBeforeSending returned no message for the device that asked for a resend', {
++						statusCode: 400,
++						data: { jid: participant!.jid }
++					})
++				}
  
- 				let messageToSend = message
- 				if (isGroupOrStatus) {
-@@ -960,6 +997,9 @@
- 						})
- 					: encodeWAMessage(messageToSend)
+-				let messageToSend = message
+-				if (isGroupOrStatus) {
++				let messageToSend = patchedMessage
++				// pairwise sends never carried the sender key, so their resends don't either
++				if (!wasPairwise) {
+ 					let groupSenderIdentity: string | undefined
+ 					if (meLid && (await signalRepository.hasSenderKey({ group: destinationJid, meId: meLid }))) {
+ 						groupSenderIdentity = meLid
+@@ -939,7 +1018,7 @@
+ 								meId: groupSenderIdentity
+ 							})
+ 							messageToSend = {
+-								...message,
++								...patchedMessage,
+ 								senderKeyDistributionMessage: {
+ 									groupId: destinationJid,
+ 									axolotlSenderKeyDistributionMessage: skdm
+@@ -951,15 +1030,19 @@
+ 					}
+ 				}
+ 
+-				const encodedMessageToSend = isMe
+-					? encodeWAMessage({
+-							deviceSentMessage: {
+-								destinationJid,
+-								message: messageToSend
++				const retryMessage =
++					isMe && !wrapBeforePatch
++						? {
++								deviceSentMessage: { destinationJid, message: messageToSend },
++								messageContextInfo: messageToSend.messageContextInfo
+ 							}
+-						})
+-					: encodeWAMessage(messageToSend)
++						: messageToSend
++				// (7.3.0 adapts copy buttons per device here; button sending is parked in baileys-rs)
++				const encodedMessageToSend = encodeWAMessage(retryMessage)
  
 +				// WAWebHandleRetryRequest ensures the requester's session before resending
 +				await assertSessions([participant!.jid])
@@ -585,7 +658,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  				const { type, ciphertext: encryptedContent } = await signalRepository.encryptMessage({
  					data: encodedMessageToSend,
  					jid: participant!.jid
-@@ -970,7 +1010,10 @@
+@@ -970,7 +1053,10 @@
  					attrs: {
  						v: '2',
  						type,
@@ -597,7 +670,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  					},
  					content: encryptedContent
  				})
-@@ -1007,10 +1050,12 @@
+@@ -1007,10 +1093,12 @@
  			// ensure the message is only sent to that person
  			// if a retry receipt is sent to everyone -- it'll fail decryption for everyone else who received the msg
  			if (participant) {
@@ -612,7 +685,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  					stanza.attrs.to = participant.jid
  					stanza.attrs.recipient = destinationJid
  				} else {
-@@ -1163,6 +1208,8 @@
+@@ -1163,6 +1251,8 @@
  			normalizedMessage.pollCreationMessage ||
  			normalizedMessage.pollCreationMessageV2 ||
  			normalizedMessage.pollCreationMessageV3 ||
@@ -621,7 +694,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			normalizedMessage.pollUpdateMessage
  		) {
  			return 'poll'
-@@ -1196,6 +1243,9 @@
+@@ -1196,6 +1286,9 @@
  			return 'livelocation'
  		} else if (message.stickerMessage) {
  			return 'sticker'
@@ -631,7 +704,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  		} else if (message.listMessage) {
  			return 'list'
  		} else if (message.listResponseMessage) {
-@@ -1279,8 +1329,10 @@
+@@ -1279,8 +1372,10 @@
  		messageRetryManager,
  		updateMemberLabel,
  		updateMediaMessage: async (message: WAMessage) => {
@@ -644,7 +717,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			const meId = authState.creds.me!.id
  			const node = encryptMediaRetryRequest(message.key, mediaKey, meId)
  
-@@ -1303,8 +1355,16 @@
+@@ -1303,8 +1398,16 @@
  									})
  								}
  

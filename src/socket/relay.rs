@@ -493,8 +493,16 @@ impl Socket {
                     }
                 }
                 if let Some(participant) = &options.stanza.retry {
-                    let distribution =
-                        relay::retry_distribution(tx, &destination_owned, &me, me_lid.as_deref())?;
+                    // Pairwise sends never carried the sender key, so their
+                    // resends don't either (upstream 7.3.0, 535baf0d).
+                    let distribution = if relay::retry_is_pairwise(&destination_owned, &message)? {
+                        relay::RetryDistribution {
+                            bytes: None,
+                            warning: None,
+                        }
+                    } else {
+                        relay::retry_distribution(tx, &destination_owned, &me, me_lid.as_deref())?
+                    };
                     if let Some(error) = distribution.warning {
                         tracing::warn!(
                             ?error,
@@ -509,6 +517,7 @@ impl Socket {
                         &me,
                         me_lid.as_deref(),
                         distribution.bytes.as_deref(),
+                        &patch,
                     )?;
                     content.push(relay::encrypt_retry(participant, &payload, &attrs, tx)?);
                 }

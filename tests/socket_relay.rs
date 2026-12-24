@@ -756,7 +756,7 @@ async fn relay_patch_hooks_cover_group_distribution_retry_newsletter_and_rollbac
                 plaintext(&bob, &me, retry.child("enc").unwrap())
                     .conversation
                     .as_deref(),
-                Some("Original")
+                Some("Patched group")
             );
             assert!(retry.child("participants").is_none(), "{retry:?}");
             assert_eq!(retry.children("enc").count(), 1, "{retry:?}");
@@ -842,7 +842,46 @@ async fn relay_patch_hooks_cover_group_distribution_retry_newsletter_and_rollbac
             count: 1,
         });
         // Upstream 7.2.1 (#3082): a resend is encrypted once, for the device
-        // that asked, and (as 7.2.4) not passed through the patch hook.
+        // that asked. Upstream 7.3.0 (646df47e): it goes through the patch
+        // hook like the first send, with no recipients for a sender-key send;
+        // a hook that leaves out the requester fails it, and nothing is kept.
+        let snapshot = || {
+            (
+                serde_json::to_value(
+                    store
+                        .get(KeyCategory::Session, &["800_1.1".into(), "900_1.1".into()])
+                        .unwrap(),
+                )
+                .unwrap(),
+                serde_json::to_value(
+                    store
+                        .get(
+                            KeyCategory::SenderKey,
+                            &[signal::SenderKeyName::new("group@g.us", "987654:7@lid")
+                                .unwrap()
+                                .to_string()],
+                        )
+                        .unwrap(),
+                )
+                .unwrap(),
+            )
+        };
+        let before = snapshot();
+        assert!(matches!(
+            socket
+                .relay_message(
+                    "group@g.us",
+                    proto::Message {
+                        conversation: Some("Reject group array".into()),
+                        ..Default::default()
+                    },
+                    retry.clone()
+                )
+                .await
+                .unwrap_err(),
+            baileys_rs::socket::Error::Relay(relay::Error::Patch(_))
+        ));
+        assert_eq!(snapshot(), before);
         socket
             .relay_message("group@g.us", original.clone(), retry)
             .await
@@ -888,15 +927,19 @@ async fn relay_patch_hooks_cover_group_distribution_retry_newsletter_and_rollbac
         socket.close().await.unwrap();
         server.await.unwrap();
         let calls = calls.lock().unwrap();
-        assert_eq!(calls.len(), 7);
+        assert_eq!(calls.len(), 9);
         assert_eq!(calls[0].1, None);
         assert_eq!(calls[1].1, Some(vec!["800:1@lid".into()]));
         assert!(calls[1].2);
         assert_eq!(calls[2].1, None);
         assert_eq!(calls[3].1, None);
         assert!(calls[4].2);
-        assert_eq!(calls[5].1, Some(vec![]));
-        assert_eq!(calls[6].1, Some(vec![]));
+        // The two resends: a group send went out with the sender key, so the
+        // hook gets no recipients.
+        assert_eq!(calls[5], (Some("Reject group array".into()), None, false));
+        assert_eq!(calls[6], (Some("Original".into()), None, false));
+        assert_eq!(calls[7].1, Some(vec![]));
+        assert_eq!(calls[8].1, Some(vec![]));
     })
     .await
     .unwrap();
