@@ -719,3 +719,144 @@ async fn a_resend_to_a_device_without_a_session_fetches_it_and_encrypts_once() {
     .await
     .unwrap();
 }
+/// Upstream 7.3.0 (d06534ee, 39e1ebd7): a group retry forgets the sender key
+/// for the requesting device only, found under its LID or phone number with
+/// the same address type and device. With no mapping, the whole group gets
+/// the key again.
+#[tokio::test]
+async fn a_group_retry_forgets_the_sender_key_for_the_requesting_device_only() {
+    use std::collections::BTreeMap;
+    timeout(Duration::from_secs(8), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let bob_store = SqliteAuthStore::in_memory().unwrap();
+        let mut bob_creds = bob_store.load_credentials().unwrap();
+        bob_creds.account = Some(Default::default());
+        direct::Repository::new(store.clone())
+            .lid_mapping()
+            .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                pn: "555@s.whatsapp.net".into(),
+                lid: "800@lid".into(),
+            }])
+            .unwrap();
+        let memory: BTreeMap<String, bool> = [
+            "800@lid",
+            "800:1@lid",
+            "800:2@lid",
+            "800:1@s.whatsapp.net",
+            "900:1@lid",
+        ]
+        .into_iter()
+        .map(|jid| (jid.to_owned(), true))
+        .collect();
+        let seed = |memory: &BTreeMap<String, bool>| {
+            store
+                .set(&[KeyMutation::put(
+                    "group@g.us",
+                    KeyValue::SenderKeyMemory(memory.clone()),
+                )])
+                .unwrap()
+        };
+        let read = {
+            let store = store.clone();
+            move || match store
+                .get(KeyCategory::SenderKeyMemory, &["group@g.us".into()])
+                .unwrap()
+                .remove("group@g.us")
+            {
+                Some(KeyValue::SenderKeyMemory(memory)) => {
+                    Some(memory.into_keys().collect::<Vec<_>>())
+                }
+                None => None,
+                _ => panic!(),
+            }
+        };
+        seed(&memory);
+        let (listener, config) = listener().await;
+        let (step_tx, mut step_rx) = tokio::sync::mpsc::unbounded_channel::<()>();
+        let (next_tx, mut next_rx) = tokio::sync::mpsc::unbounded_channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            for device in [
+                "800:1@lid",
+                "555:2@s.whatsapp.net",
+                "777:1@lid",
+                "900:3@lid",
+                "800@lid",
+            ] {
+                let incoming = BinaryNode::new("message")
+                    .attr("id", "GONE")
+                    .attr("from", "group@g.us")
+                    .attr("participant", device)
+                    .attr("t", "1700000000");
+                let mut receipt = baileys_rs::retry::request::receipt(
+                    &incoming, "GONE", 1, &bob_creds, None, None,
+                )
+                .unwrap();
+                receipt.attrs.shift_remove("to");
+                receipt.attrs.insert("from".into(), "group@g.us".into());
+                receipt.attrs.insert("participant".into(), device.into());
+                peer.send(receipt.clone()).await;
+                let ack = peer.read().await;
+                assert_eq!(ack.tag, "ack", "{ack:?}");
+                step_tx.send(()).unwrap();
+                next_rx.recv().await.unwrap();
+            }
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let expected: [Option<&[&str]>; 5] = [
+            // By LID: only that device.
+            Some(&["800:1@s.whatsapp.net", "800:2@lid", "800@lid", "900:1@lid"]),
+            // By phone number: found under its LID (800:2), same device.
+            Some(&["800:1@s.whatsapp.net", "800@lid", "900:1@lid"]),
+            // No mapping and not listed: everyone gets the key again.
+            None,
+            // Mapped (after reseeding) but not listed: nothing changes.
+            Some(&[
+                "800:1@lid",
+                "800:1@s.whatsapp.net",
+                "800:2@lid",
+                "800@lid",
+                "900:1@lid",
+            ]),
+            // A primary phone is device 0.
+            Some(&[
+                "800:1@lid",
+                "800:1@s.whatsapp.net",
+                "800:2@lid",
+                "900:1@lid",
+            ]),
+        ];
+        for (step, expected) in expected.into_iter().enumerate() {
+            step_rx.recv().await.unwrap();
+            assert_eq!(
+                read(),
+                expected.map(|e| e.iter().map(|s| s.to_string()).collect::<Vec<_>>()),
+                "step {step}"
+            );
+            if step == 2 {
+                seed(&memory);
+                direct::Repository::new(store.clone())
+                    .lid_mapping()
+                    .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                        pn: "333@s.whatsapp.net".into(),
+                        lid: "900@lid".into(),
+                    }])
+                    .unwrap();
+            }
+            if step == 3 {
+                seed(&memory);
+            }
+            next_tx.send(()).unwrap();
+        }
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

@@ -1,6 +1,5 @@
 use super::{Error, Event, RelayOptions, Socket, load_credentials};
 use crate::{
-    auth::{KeyCategory, KeyMutation, KeyStore},
     binary::BinaryNode,
     proto, receipts, relay,
     signal::{self, wire},
@@ -90,6 +89,80 @@ impl Socket {
             }
         }
         accepted
+    }
+    /// Upstream 7.3.0 (d06534ee, 39e1ebd7): only the device that asked
+    /// forgets the group's sender key, so only it gets the key again with
+    /// the next send. The memory is keyed in the group's addressing and the
+    /// request may come in the other one, so the device's LID or phone number
+    /// counts too, with the same address type and device. Without a mapping
+    /// the device may be listed under an address we can't match, so the
+    /// whole group gets the key again (as before 7.3.0).
+    async fn forget_group_sender_key(&self, group: &str, device: &str) -> Result<(), Error> {
+        let is_lid = |jid: &crate::jid::Jid| jid.is_lid_user() || jid.is_hosted_lid_user();
+        let target = crate::jid::Jid::parse(device).ok_or(relay::Error::Recipient)?;
+        let mapping = self.inner.decryptor.direct.lid_mapping().clone();
+        let lookup = device.to_owned();
+        let lid = is_lid(&target);
+        let alternate = match tokio::task::spawn_blocking(move || {
+            if lid {
+                mapping.get_pn_for_lid(&lookup)
+            } else {
+                mapping.get_lid_for_pn(&lookup)
+            }
+        })
+        .await
+        .map_err(|_| Error::Task)?
+        {
+            Ok(alternate) => alternate,
+            Err(error) => {
+                tracing::warn!(
+                    ?error,
+                    device,
+                    "failed to map the device that needs the sender key"
+                );
+                None
+            }
+        };
+        let targets = std::iter::once(target)
+            .chain(alternate.as_deref().and_then(crate::jid::Jid::parse))
+            .collect::<Vec<_>>();
+        let reset_all = alternate.is_none();
+        let is_device = move |jid: &str| {
+            crate::jid::Jid::parse(jid).is_some_and(|jid| {
+                targets.iter().any(|device| {
+                    is_lid(&jid) == is_lid(device)
+                        && jid.user == device.user
+                        && jid.device.unwrap_or(0) == device.device.unwrap_or(0)
+                })
+            })
+        };
+        // As a group send: under the relay lock, in one store transaction, so
+        // a concurrent send can't write the old memory back.
+        let _serial = self.inner.relay_lock.lock().await;
+        let store = self.inner.store.clone();
+        let group = group.to_owned();
+        tokio::task::spawn_blocking(move || {
+            relay::Repository::new(store).transaction(&[], |tx| {
+                let memory = tx.sender_key_memory(&group)?;
+                if memory.is_empty() {
+                    return Ok(());
+                }
+                let total = memory.len();
+                let kept = memory
+                    .into_iter()
+                    .filter(|(jid, _)| !is_device(jid))
+                    .collect::<std::collections::BTreeMap<_, _>>();
+                if kept.len() < total {
+                    tx.save_sender_key_memory(&group, kept)?;
+                } else if reset_all {
+                    tx.delete_sender_key_memory(&group)?;
+                }
+                Ok(())
+            })
+        })
+        .await
+        .map_err(|_| Error::Task)??;
+        Ok(())
     }
     async fn send_messages_again(
         &self,
@@ -226,13 +299,7 @@ impl Socket {
             self.assert_sessions(&[participant.into()], false).await?;
         }
         if remote.ends_with("@g.us") {
-            let store = self.inner.store.clone();
-            let remote = remote.to_owned();
-            tokio::task::spawn_blocking(move || {
-                store.set(&[KeyMutation::delete(KeyCategory::SenderKeyMemory, remote)])
-            })
-            .await
-            .map_err(|_| Error::Task)??;
+            self.forget_group_sender_key(remote, participant).await?;
         }
         // Upstream 7.3.0 (9cb5a16c): only the device that asked gets the
         // resend, a primary phone too (WAWebSendRetryMsgJob). Before, a

@@ -179,6 +179,12 @@ impl Transaction<'_, '_> {
             .borrow_mut()
             .set(&[KeyMutation::put(jid, KeyValue::SenderKeyMemory(memory))])?)
     }
+    pub fn delete_sender_key_memory(&self, jid: &str) -> Result<(), Error> {
+        Ok(self
+            .tx
+            .borrow_mut()
+            .set(&[KeyMutation::delete(KeyCategory::SenderKeyMemory, jid)])?)
+    }
     pub fn group_fanout(&self, input: GroupFanout<'_>) -> Result<GroupNodes, Error> {
         self.group_fanout_patched(input, |message, _| {
             Ok(super::Patch::Shared(Box::new(message.clone())))
