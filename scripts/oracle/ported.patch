@@ -3,7 +3,7 @@ diff --color -ruN a/Defaults/baileys-version.json b/Defaults/baileys-version.jso
 +++ b/Defaults/baileys-version.json	2026-12-21 23:02:06
 @@ -1 +1 @@
 -{"version":[2,3000,1056491763]}
-+{"version":[2,3000,1058448691]}
++{"version":[2,3000,1060042243]}
 diff --color -ruN a/Defaults/index.ts b/Defaults/index.ts
 --- a/Defaults/index.ts	2026-12-04 17:51:36
 +++ b/Defaults/index.ts	2026-12-21 23:02:06
@@ -12,7 +12,7 @@ diff --color -ruN a/Defaults/index.ts b/Defaults/index.ts
  import logger from '../Utils/logger'
  
 -const version = [2, 3000, 1056491763]
-+const version = [2, 3000, 1058448691]
++const version = [2, 3000, 1060042243]
  
  export const UNAUTHORIZED_CODES = [401, 403, 419]
  
@@ -780,7 +780,7 @@ diff --color -ruN a/Utils/generics.ts b/Utils/generics.ts
  import type Long from 'long'
  import { proto } from '../../WAProto/index.js'
 -const baileysVersion = [2, 3000, 1056491763]
-+const baileysVersion = [2, 3000, 1058448691]
++const baileysVersion = [2, 3000, 1060042243]
  import type {
  	BaileysEventEmitter,
  	BaileysEventMap,

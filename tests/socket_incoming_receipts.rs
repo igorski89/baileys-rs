@@ -396,3 +396,209 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_charge_each_
     .await
     .unwrap();
 }
+/// Upstream 7.3.0 (42522182, 9cb5a16c): a retry receipt without a key bundle
+/// fetches keys only when a message will be resent and no session is left,
+/// and never with `reason="identity"`. A forced fetch for a message we no
+/// longer have used up one of the requester's prekeys for a session that
+/// never encrypts.
+#[tokio::test]
+async fn a_retry_receipt_without_a_key_bundle_fetches_keys_only_to_resend() {
+    timeout(Duration::from_secs(12), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let creds = store.load_credentials().unwrap();
+        let me = creds.me_id().unwrap().to_owned();
+        let bob_store = SqliteAuthStore::in_memory().unwrap();
+        let bob = direct::Repository::new(bob_store.clone());
+        let mut bob_creds = bob_store.load_credentials().unwrap();
+        bob_creds.account = Some(Default::default());
+        let (listener, mut config) = listener().await;
+        config.get_message = relay::MessageLookup::new(|key| async move {
+            let id = key.id.unwrap();
+            Ok((id != "Z").then(|| proto::Message {
+                conversation: Some(format!("kept {id}")),
+                ..Default::default()
+            }))
+        });
+        let (done_tx, done_rx) = tokio::sync::oneshot::channel();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let receipt = |id: &str, device: &str, count: u64, prekey: Option<(u32, &KeyPair)>| {
+                let incoming = BinaryNode::new("message")
+                    .attr("id", id)
+                    .attr("from", "800@lid")
+                    .attr("participant", device)
+                    .attr("t", "1700000000");
+                let mut receipt = baileys_rs::retry::request::receipt(
+                    &incoming, id, count, &bob_creds, prekey, None,
+                )
+                .unwrap();
+                let from = receipt.attrs.shift_remove("to").unwrap();
+                receipt.attrs.insert("from".into(), from);
+                receipt
+            };
+            // 1. With a key bundle: the session is built from it, no fetch.
+            let key = KeyPair::generate().unwrap();
+            bob_store
+                .set(&[KeyMutation::put(
+                    "1".to_string(),
+                    KeyValue::PreKey(key.clone()),
+                )])
+                .unwrap();
+            let first = receipt("B", "800:1@lid", 1, Some((1, &key)));
+            peer.send(first.clone()).await;
+            let sent = peer.read().await;
+            assert_eq!(sent.tag, "message", "{sent:?}");
+            assert_eq!(
+                encrypted_message(&bob, &me, sent.child("enc").unwrap()).conversation,
+                Some("kept B".into())
+            );
+            assert_eq!(
+                peer.read().await,
+                baileys_rs::receipts::acknowledgement(&first, None, None)
+            );
+            // 2. Nothing to resend: no key fetch, just the ack. A second
+            // retry would also recreate the session if a message were resent;
+            // with none, the working session stays (step 3 needs no fetch).
+            let gone = receipt("Z", "800:1@lid", 2, None);
+            peer.send(gone.clone()).await;
+            assert_eq!(
+                peer.read().await,
+                baileys_rs::receipts::acknowledgement(&gone, None, None)
+            );
+            // Nor for a device without a session.
+            let gone = receipt("Z", "800:3@lid", 1, None);
+            peer.send(gone.clone()).await;
+            assert_eq!(
+                peer.read().await,
+                baileys_rs::receipts::acknowledgement(&gone, None, None)
+            );
+            // 3. A message and a session: resent at once, no forced fetch.
+            let again = receipt("B", "800:1@lid", 1, None);
+            peer.send(again.clone()).await;
+            let sent = peer.read().await;
+            assert_eq!(sent.tag, "message", "{sent:?}");
+            assert_eq!(sent.attrs["id"], "B");
+            assert_eq!(
+                peer.read().await,
+                baileys_rs::receipts::acknowledgement(&again, None, None)
+            );
+            // 4. A message but no session for this device: one plain fetch,
+            // also when another id of the receipt is gone.
+            let mut other = receipt("C", "800:2@lid", 1, None);
+            let Some(NodeContent::Children(children)) = &mut other.content else {
+                panic!()
+            };
+            children.insert(
+                0,
+                BinaryNode::new("list").with_content(NodeContent::Children(vec![
+                    BinaryNode::new("item").attr("id", "Z"),
+                ])),
+            );
+            peer.send(other.clone()).await;
+            let query = peer.read().await;
+            assert_eq!(query.attrs["xmlns"], "encrypt", "{query:?}");
+            let users = query.child("key").unwrap().all_children();
+            assert_eq!(users.len(), 1);
+            assert_eq!(users[0].attrs["jid"], "800:2@lid");
+            assert!(!users[0].attrs.contains_key("reason"), "{query:?}");
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", &query.attrs["id"])
+                    .attr("type", "error")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("error").attr("code", "406"),
+                    ])),
+            )
+            .await;
+            assert_eq!(
+                peer.read().await,
+                baileys_rs::receipts::acknowledgement(&other, None, None)
+            );
+            // 5. A second retry that resends B (Z is gone) recreates the
+            // session: one plain fetch, answered with Bob's keys, then B goes
+            // out as a pre-key message.
+            let mut recreate = receipt("B", "800:1@lid", 2, None);
+            let Some(NodeContent::Children(children)) = &mut recreate.content else {
+                panic!()
+            };
+            children.insert(
+                0,
+                BinaryNode::new("list").with_content(NodeContent::Children(vec![
+                    BinaryNode::new("item").attr("id", "Z"),
+                ])),
+            );
+            peer.send(recreate.clone()).await;
+            let query = peer.read().await;
+            assert_eq!(query.attrs["xmlns"], "encrypt", "{query:?}");
+            let users = query.child("key").unwrap().all_children();
+            assert_eq!(users.len(), 1);
+            assert_eq!(users[0].attrs["jid"], "800:1@lid");
+            assert!(!users[0].attrs.contains_key("reason"), "{query:?}");
+            let buffer = |tag: &str, bytes: Vec<u8>| {
+                BinaryNode::new(tag).with_content(NodeContent::Bytes(bytes))
+            };
+            let signed = &bob_creds.signed_pre_key;
+            let user = BinaryNode::new("user")
+                .attr("jid", "800:1@lid")
+                .with_content(NodeContent::Children(vec![
+                    buffer(
+                        "registration",
+                        u32::from(bob_creds.registration_id).to_be_bytes().to_vec(),
+                    ),
+                    buffer(
+                        "identity",
+                        baileys_rs::crypto::signal_public_key(
+                            &bob_creds.signed_identity_key.public,
+                        )
+                        .unwrap()[1..]
+                            .to_vec(),
+                    ),
+                    BinaryNode::new("skey").with_content(NodeContent::Children(vec![
+                        buffer("id", signed.key_id.to_be_bytes()[1..].to_vec()),
+                        buffer(
+                            "value",
+                            baileys_rs::crypto::signal_public_key(&signed.key_pair.public).unwrap()
+                                [1..]
+                                .to_vec(),
+                        ),
+                        buffer("signature", signed.signature.clone()),
+                    ])),
+                ]));
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", &query.attrs["id"])
+                    .attr("type", "result")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("list").with_content(NodeContent::Children(vec![user])),
+                    ])),
+            )
+            .await;
+            let sent = peer.read().await;
+            assert_eq!(sent.tag, "message", "{sent:?}");
+            assert_eq!(sent.attrs["id"], "B");
+            let enc = sent.child("enc").unwrap();
+            assert_eq!(enc.attrs["type"], "pkmsg");
+            assert_eq!(
+                encrypted_message(&bob, &me, enc).conversation,
+                Some("kept B".into())
+            );
+            assert_eq!(
+                peer.read().await,
+                baileys_rs::receipts::acknowledgement(&recreate, None, None)
+            );
+            done_tx.send(()).unwrap();
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        done_rx.await.unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

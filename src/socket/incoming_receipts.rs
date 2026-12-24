@@ -139,7 +139,11 @@ impl Socket {
         let manager = self.inner.retry_manager.clone();
         let node = node.clone();
         let msg_id = ids.first().cloned().flatten();
-        let auto = self.inner.enable_auto_session_recreation;
+        // Upstream 7.3.0 (42522182, 9cb5a16c): with nothing to resend, no
+        // session work beyond the bundle and the base-key check, so a receipt
+        // for a message we no longer have doesn't use up a prekey.
+        let has_message = messages.iter().any(Option::is_some);
+        let auto = self.inner.enable_auto_session_recreation && has_message;
         let injected = tokio::task::spawn_blocking(move || {
             let injected = if let Some(bundle) = wire::extract_retry_bundle(&node) {
                 match repository.inject_session(&target, &bundle) {
@@ -215,8 +219,11 @@ impl Socket {
         })
         .await
         .map_err(|_| Error::Task)??;
-        if !injected {
-            self.assert_sessions(&[participant.into()], true).await?;
+        // Keys are fetched only when no session is left (WAWebManageE2ESessionsJob,
+        // identityChanged: false); the checks above already dropped a stale one.
+        // The server answers a forced fetch (`reason="identity"`) here with 406.
+        if !injected && has_message {
+            self.assert_sessions(&[participant.into()], false).await?;
         }
         if remote.ends_with("@g.us") {
             let store = self.inner.store.clone();
