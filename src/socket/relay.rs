@@ -209,10 +209,14 @@ impl Socket {
             None
         };
         let mut sender = me.clone();
+        // Upstream 7.2.1 (#3082, 9e02804b): a retry is encrypted once, in the
+        // retry block below (WAWebSendMsgCreateDeviceStanza builds one <enc>).
+        // Putting the requester into the fan-out as well encrypted it twice;
+        // the server rejects that stanza with 479, and the session advances
+        // twice. 7.0.2 did the same.
         let devices = if let Some(participant) = &options.stanza.retry {
-            vec![Device::from(
-                Jid::parse(&participant.jid).ok_or(relay::Error::Recipient)?,
-            )]
+            Jid::parse(&participant.jid).ok_or(relay::Error::Recipient)?;
+            vec![]
         } else if group {
             let metadata = if target.is_group() {
                 match options
@@ -348,6 +352,11 @@ impl Socket {
                 Some(error)
             }
         };
+        if let Some(participant) = &options.stanza.retry {
+            // WAWebHandleRetryRequest ensures the requester's session before resending.
+            self.assert_sessions(std::slice::from_ref(&participant.jid), false)
+                .await?;
+        }
         let one_to_one = relay::is_one_to_one(destination, &options.stanza)?;
         if one_to_one && target.is_pn_user() {
             self.resolve_lid_mappings(&[destination.into()]).await?;
@@ -427,6 +436,7 @@ impl Socket {
                     );
                     participants.extend(nodes.participants.nodes);
                 } else {
+                    // Empty on a retry: the requester is encrypted to below.
                     for (targets, payload, override_dsm) in [
                         (&recipients.own, &dsm, None),
                         (&recipients.other, &message, Some(&dsm)),

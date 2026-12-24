@@ -319,13 +319,8 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_charge_each_
                         format!("lookup {id}")
                     };
                     assert_eq!(payload.conversation.as_deref(), Some(expected.as_str()));
-                    let participants = sent.child("participants").unwrap().all_children();
-                    assert_eq!(
-                        encrypted_message(&bob, &me, participants[0].child("enc").unwrap())
-                            .conversation
-                            .as_deref(),
-                        Some(expected.as_str())
-                    );
+                    // Upstream 7.2.1 (#3082): encrypted once, no fan-out copy.
+                    assert!(sent.child("participants").is_none(), "{sent:?}");
                 }
                 assert_eq!(peer.read().await, ack);
             }
@@ -452,6 +447,7 @@ async fn a_retry_receipt_without_a_key_bundle_fetches_keys_only_to_resend() {
             peer.send(first.clone()).await;
             let sent = peer.read().await;
             assert_eq!(sent.tag, "message", "{sent:?}");
+            assert!(sent.child("participants").is_none(), "{sent:?}");
             assert_eq!(
                 encrypted_message(&bob, &me, sent.child("enc").unwrap()).conversation,
                 Some("kept B".into())
@@ -482,6 +478,7 @@ async fn a_retry_receipt_without_a_key_bundle_fetches_keys_only_to_resend() {
             let sent = peer.read().await;
             assert_eq!(sent.tag, "message", "{sent:?}");
             assert_eq!(sent.attrs["id"], "B");
+            assert!(sent.child("participants").is_none(), "{sent:?}");
             assert_eq!(
                 peer.read().await,
                 baileys_rs::receipts::acknowledgement(&again, None, None)
@@ -580,6 +577,7 @@ async fn a_retry_receipt_without_a_key_bundle_fetches_keys_only_to_resend() {
             let sent = peer.read().await;
             assert_eq!(sent.tag, "message", "{sent:?}");
             assert_eq!(sent.attrs["id"], "B");
+            assert!(sent.child("participants").is_none(), "{sent:?}");
             let enc = sent.child("enc").unwrap();
             assert_eq!(enc.attrs["type"], "pkmsg");
             assert_eq!(
@@ -596,6 +594,104 @@ async fn a_retry_receipt_without_a_key_bundle_fetches_keys_only_to_resend() {
         let (socket, _) = Socket::connect(config, store).await.unwrap();
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
         done_rx.await.unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+/// The server's answer to a pre-key fetch, with `creds`' signed pre-key.
+fn bundle_reply(query: &BinaryNode, creds: &Credentials, jid: &str) -> BinaryNode {
+    let buffer =
+        |tag: &str, bytes: Vec<u8>| BinaryNode::new(tag).with_content(NodeContent::Bytes(bytes));
+    let signed = &creds.signed_pre_key;
+    let key = |k: &[u8; 32]| baileys_rs::crypto::signal_public_key(k).unwrap()[1..].to_vec();
+    let user = BinaryNode::new("user")
+        .attr("jid", jid)
+        .with_content(NodeContent::Children(vec![
+            buffer(
+                "registration",
+                u32::from(creds.registration_id).to_be_bytes().to_vec(),
+            ),
+            buffer("identity", key(&creds.signed_identity_key.public)),
+            BinaryNode::new("skey").with_content(NodeContent::Children(vec![
+                buffer("id", signed.key_id.to_be_bytes()[1..].to_vec()),
+                buffer("value", key(&signed.key_pair.public)),
+                buffer("signature", signed.signature.clone()),
+            ])),
+        ]));
+    BinaryNode::new("iq")
+        .attr("id", &query.attrs["id"])
+        .attr("type", "result")
+        .with_content(NodeContent::Children(vec![
+            BinaryNode::new("list").with_content(NodeContent::Children(vec![user])),
+        ]))
+}
+/// Upstream 7.2.1 (#3082): a resend is encrypted once, for the device that
+/// asked, after making sure it has a session (WAWebHandleRetryRequest).
+#[tokio::test]
+async fn a_resend_to_a_device_without_a_session_fetches_it_and_encrypts_once() {
+    timeout(Duration::from_secs(8), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let me = store
+            .load_credentials()
+            .unwrap()
+            .me_id()
+            .unwrap()
+            .to_owned();
+        let bob_store = SqliteAuthStore::in_memory().unwrap();
+        let bob = direct::Repository::new(bob_store.clone());
+        let bob_creds = bob_store.load_credentials().unwrap();
+        let (listener, config) = listener().await;
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let query = peer.read().await;
+            assert_eq!(query.attrs["xmlns"], "encrypt", "{query:?}");
+            let users = query.child("key").unwrap().all_children();
+            assert_eq!(users.len(), 1);
+            assert_eq!(users[0].attrs["jid"], "800:5@lid");
+            assert!(!users[0].attrs.contains_key("reason"), "{query:?}");
+            peer.send(bundle_reply(&query, &bob_creds, "800:5@lid"))
+                .await;
+            let sent = peer.read().await;
+            assert_eq!(sent.attrs["id"], "AGAIN");
+            assert_eq!(sent.attrs["device_fanout"], "false");
+            assert!(sent.child("participants").is_none(), "{sent:?}");
+            let encs = sent.children("enc").collect::<Vec<_>>();
+            assert_eq!(encs.len(), 1, "{sent:?}");
+            assert_eq!(encs[0].attrs["type"], "pkmsg");
+            assert_eq!(encs[0].attrs["count"], "3");
+            assert_eq!(
+                encrypted_message(&bob, &me, encs[0]).conversation,
+                Some("again".into())
+            );
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let mut options = baileys_rs::socket::RelayOptions {
+            message_id: Some("AGAIN".into()),
+            ..Default::default()
+        };
+        options.stanza.retry = Some(relay::Retry {
+            jid: "800:5@lid".into(),
+            count: 3,
+        });
+        socket
+            .relay_message(
+                "800@lid",
+                proto::Message {
+                    conversation: Some("again".into()),
+                    ..Default::default()
+                },
+                options,
+            )
+            .await
+            .unwrap();
         socket.close().await.unwrap();
         server.await.unwrap();
     })

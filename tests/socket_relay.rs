@@ -354,16 +354,7 @@ async fn relay_discovers_devices_encrypts_direct_group_status_retry_and_peer_and
             let payload = plaintext(&bob, &me, retry.child("enc").unwrap());
             assert!(payload.sender_key_distribution_message.is_some());
             assert_eq!(payload.conversation, expected.conversation);
-            assert_eq!(
-                plaintext(
-                    &bob,
-                    &me,
-                    retry.child("participants").unwrap().all_children()[0]
-                        .child("enc")
-                        .unwrap()
-                ),
-                expected
-            );
+            assert!(retry.child("participants").is_none(), "{retry:?}");
             assert!(retry.child("device-identity").is_some());
             let peer_message = peer.read().await;
             assert_eq!(peer_message.attrs["category"], "peer");
@@ -661,7 +652,7 @@ async fn relay_patch_hooks_cover_group_distribution_retry_newsletter_and_rollbac
             .unwrap()
             .to_owned();
         let (bob_store, bob, bundle) = receiver();
-        let (_, carol, carol_bundle) = receiver();
+        let (_, _carol, carol_bundle) = receiver();
         let sending = direct::Repository::new(store.clone());
         sending.inject_session("800:1@lid", &bundle).unwrap();
         sending
@@ -767,14 +758,8 @@ async fn relay_patch_hooks_cover_group_distribution_retry_newsletter_and_rollbac
                     .as_deref(),
                 Some("Original")
             );
-            let participant = &retry.child("participants").unwrap().all_children()[0];
-            assert_eq!(participant.attrs["jid"], "500:1@s.whatsapp.net");
-            assert_eq!(
-                plaintext(&carol, &me, participant.child("enc").unwrap())
-                    .conversation
-                    .as_deref(),
-                Some("Patched extra recipient")
-            );
+            assert!(retry.child("participants").is_none(), "{retry:?}");
+            assert_eq!(retry.children("enc").count(), 1, "{retry:?}");
             let newsletter = peer.read().await;
             assert_eq!(newsletter.attrs["id"], "PATCHNEWS");
             assert_eq!(
@@ -806,23 +791,6 @@ async fn relay_patch_hooks_cover_group_distribution_retry_newsletter_and_rollbac
             .relay_message("group@g.us", original.clone(), group.clone())
             .await
             .unwrap();
-        let session_before = serde_json::to_value(
-            store
-                .get(KeyCategory::Session, &["800_1.1".into(), "900_1.1".into()])
-                .unwrap(),
-        )
-        .unwrap();
-        let group_before = serde_json::to_value(
-            store
-                .get(
-                    KeyCategory::SenderKey,
-                    &[signal::SenderKeyName::new("group@g.us", "987654:7@lid")
-                        .unwrap()
-                        .to_string()],
-                )
-                .unwrap(),
-        )
-        .unwrap();
         let rejected = proto::Message {
             conversation: Some("Reject group array".into()),
             ..Default::default()
@@ -873,40 +841,8 @@ async fn relay_patch_hooks_cover_group_distribution_retry_newsletter_and_rollbac
             jid: "800:1@lid".into(),
             count: 1,
         });
-        let rejected = proto::Message {
-            conversation: Some("Reject fanout".into()),
-            ..Default::default()
-        };
-        assert!(matches!(
-            socket
-                .relay_message("group@g.us", rejected, retry.clone())
-                .await
-                .unwrap_err(),
-            baileys_rs::socket::Error::Relay(relay::Error::Patch(_))
-        ));
-        assert_eq!(
-            serde_json::to_value(
-                store
-                    .get(KeyCategory::Session, &["800_1.1".into(), "900_1.1".into()])
-                    .unwrap()
-            )
-            .unwrap(),
-            session_before
-        );
-        assert_eq!(
-            serde_json::to_value(
-                store
-                    .get(
-                        KeyCategory::SenderKey,
-                        &[signal::SenderKeyName::new("group@g.us", "987654:7@lid")
-                            .unwrap()
-                            .to_string()]
-                    )
-                    .unwrap()
-            )
-            .unwrap(),
-            group_before
-        );
+        // Upstream 7.2.1 (#3082): a resend is encrypted once, for the device
+        // that asked, and (as 7.2.4) not passed through the patch hook.
         socket
             .relay_message("group@g.us", original.clone(), retry)
             .await
@@ -952,15 +888,15 @@ async fn relay_patch_hooks_cover_group_distribution_retry_newsletter_and_rollbac
         socket.close().await.unwrap();
         server.await.unwrap();
         let calls = calls.lock().unwrap();
-        assert_eq!(calls.len(), 9);
+        assert_eq!(calls.len(), 7);
         assert_eq!(calls[0].1, None);
         assert_eq!(calls[1].1, Some(vec!["800:1@lid".into()]));
         assert!(calls[1].2);
         assert_eq!(calls[2].1, None);
         assert_eq!(calls[3].1, None);
         assert!(calls[4].2);
-        assert_eq!(calls[7].1, Some(vec![]));
-        assert_eq!(calls[8].1, Some(vec![]));
+        assert_eq!(calls[5].1, Some(vec![]));
+        assert_eq!(calls[6].1, Some(vec![]));
     })
     .await
     .unwrap();
