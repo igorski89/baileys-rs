@@ -134,6 +134,10 @@ impl Socket {
         let me = jid::Jid::parse(credentials.me_id()?)
             .ok_or(relay::Error::Recipient)?
             .normalized();
+        // Upstream 7.3.0 (aa87fba6): WhatsApp Web marks only on-demand history
+        // requests as privacy sensitive.
+        let history = request.peer_data_operation_request_type
+            == Some(proto::message::PeerDataOperationRequestType::HistorySyncOnDemand as i32);
         let message = proto::Message {
             protocol_message: Some(Box::new(proto::message::ProtocolMessage {
                 peer_data_operation_request_message: Some(request),
@@ -153,6 +157,12 @@ impl Socket {
             .stanza
             .additional_attributes
             .insert("push_priority".into(), "high_force".into());
+        if history {
+            options
+                .stanza
+                .additional_attributes
+                .insert("privacy_sensitive".into(), "1".into());
+        }
         options
             .stanza
             .additional_nodes

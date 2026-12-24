@@ -394,7 +394,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  		if (ignoreJid && ignoreJid !== S_WHATSAPP_NET && shouldIgnoreJid(ignoreJid)) {
 diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
 --- a/Socket/messages-send.ts	2026-12-04 17:51:36
-+++ b/Socket/messages-send.ts	2026-12-24 12:25:39
++++ b/Socket/messages-send.ts	2026-12-24 22:48:32
 @@ -24,6 +24,7 @@
  	encodeWAMessage,
  	encryptMediaRetryRequest,
@@ -452,7 +452,25 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  export const makeMessagesSocket = (config: SocketConfig) => {
  	const {
  		logger,
-@@ -532,6 +575,37 @@
+@@ -515,11 +558,15 @@
+ 
+ 		const meJid = jidNormalizedUser(authState.creds.me.id)
+ 
++		const isHistorySync =
++			pdoMessage.peerDataOperationRequestType === proto.Message.PeerDataOperationRequestType.HISTORY_SYNC_ON_DEMAND
++
+ 		const msgId = await relayMessage(meJid, protocolMessage, {
+ 			additionalAttributes: {
+ 				category: 'peer',
+-
+-				push_priority: 'high_force'
++				push_priority: 'high_force',
++				// WhatsApp Web attaches privacy_sensitive="1" only to on-demand history sync PDO stanzas
++				...(isHistorySync ? { privacy_sensitive: '1' } : {})
+ 			},
+ 			additionalNodes: [
+ 				{
+@@ -532,6 +579,37 @@
  		return msgId
  	}
  
@@ -490,7 +508,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  	const createParticipantNodes = async (
  		recipientJids: string[],
  		message: proto.IMessage,
-@@ -550,7 +624,6 @@
+@@ -550,7 +628,6 @@
  		let shouldIncludeDeviceIdentity = false
  		const meId = authState.creds.me!.id
  		const meLid = authState.creds.me?.lid
@@ -498,7 +516,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  
  		const encryptionPromises = (patchedMessages as any).map(
  			async ({ recipientJid: jid, message: patchedMessage }: any) => {
-@@ -560,16 +633,11 @@
+@@ -560,16 +637,11 @@
  					let msgToEncrypt = patchedMessage
  
  					if (dsmMessage) {
@@ -517,7 +535,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  						}
  					}
  
-@@ -660,17 +728,10 @@
+@@ -660,17 +732,10 @@
  
  		const extraAttrs: BinaryNodeAttributes = {}
  
@@ -539,7 +557,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  		}
  
  		await authState.keys.transaction(async () => {
-@@ -702,8 +763,8 @@
+@@ -702,8 +767,8 @@
  				return
  			}
  
@@ -550,7 +568,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			}
  
  			if (isGroupOrStatus && !isRetryResend) {
-@@ -744,7 +805,13 @@
+@@ -744,7 +809,13 @@
  				}
  
  				const additionalDevices = await getUSyncDevices(participantsList, !!useUserDevicesCache, false)
@@ -565,7 +583,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  
  				if (isGroup) {
  					additionalAttributes = {
-@@ -877,20 +944,14 @@
+@@ -877,20 +948,14 @@
  				const allRecipients: string[] = []
  				const meRecipients: string[] = []
  				const otherRecipients: string[] = []
@@ -588,7 +606,16 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  						meRecipients.push(jid)
  					} else {
  						otherRecipients.push(jid)
-@@ -920,11 +981,29 @@
+@@ -906,7 +971,7 @@
+ 					{ nodes: otherNodes, shouldIncludeDeviceIdentity: s2 }
+ 				] = await Promise.all([
+ 					// For own devices: use DSM if available (1:1 chats only)
+-					createParticipantNodes(meRecipients, meMsg || message, extraAttrs),
++					createParticipantNodes(meRecipients, additionalAttributes?.['category'] === 'peer' ? message : meMsg || message, extraAttrs),
+ 					createParticipantNodes(otherRecipients, message, extraAttrs, meMsg)
+ 				])
+ 				participants.push(...meNodes)
+@@ -920,11 +985,29 @@
  			}
  
  			if (isRetryResend) {
@@ -622,7 +649,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  					let groupSenderIdentity: string | undefined
  					if (meLid && (await signalRepository.hasSenderKey({ group: destinationJid, meId: meLid }))) {
  						groupSenderIdentity = meLid
-@@ -939,7 +1018,7 @@
+@@ -939,7 +1022,7 @@
  								meId: groupSenderIdentity
  							})
  							messageToSend = {
@@ -631,7 +658,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  								senderKeyDistributionMessage: {
  									groupId: destinationJid,
  									axolotlSenderKeyDistributionMessage: skdm
-@@ -951,15 +1030,19 @@
+@@ -951,15 +1034,19 @@
  					}
  				}
  
@@ -658,7 +685,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  				const { type, ciphertext: encryptedContent } = await signalRepository.encryptMessage({
  					data: encodedMessageToSend,
  					jid: participant!.jid
-@@ -970,7 +1053,10 @@
+@@ -970,7 +1057,10 @@
  					attrs: {
  						v: '2',
  						type,
@@ -670,7 +697,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  					},
  					content: encryptedContent
  				})
-@@ -1007,10 +1093,12 @@
+@@ -1007,10 +1097,12 @@
  			// ensure the message is only sent to that person
  			// if a retry receipt is sent to everyone -- it'll fail decryption for everyone else who received the msg
  			if (participant) {
@@ -685,7 +712,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  					stanza.attrs.to = participant.jid
  					stanza.attrs.recipient = destinationJid
  				} else {
-@@ -1163,6 +1251,8 @@
+@@ -1163,6 +1255,8 @@
  			normalizedMessage.pollCreationMessage ||
  			normalizedMessage.pollCreationMessageV2 ||
  			normalizedMessage.pollCreationMessageV3 ||
@@ -694,7 +721,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			normalizedMessage.pollUpdateMessage
  		) {
  			return 'poll'
-@@ -1196,6 +1286,9 @@
+@@ -1196,6 +1290,9 @@
  			return 'livelocation'
  		} else if (message.stickerMessage) {
  			return 'sticker'
@@ -704,7 +731,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  		} else if (message.listMessage) {
  			return 'list'
  		} else if (message.listResponseMessage) {
-@@ -1279,8 +1372,10 @@
+@@ -1279,8 +1376,10 @@
  		messageRetryManager,
  		updateMemberLabel,
  		updateMediaMessage: async (message: WAMessage) => {
@@ -717,7 +744,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			const meId = authState.creds.me!.id
  			const node = encryptMediaRetryRequest(message.key, mediaKey, meId)
  
-@@ -1303,8 +1398,16 @@
+@@ -1303,8 +1402,16 @@
  									})
  								}
  

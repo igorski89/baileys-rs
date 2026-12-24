@@ -115,6 +115,8 @@ async fn socket_retry_counts_limits_prekeys_recreation_and_fallback_phone_reques
                     let pdo = peer.read().await;
                     assert_eq!(pdo.attrs["category"], "peer");
                     assert_eq!(pdo.attrs["push_priority"], "high_force");
+                    // Only an on-demand history request is privacy sensitive.
+                    assert!(!pdo.attrs.contains_key("privacy_sensitive"));
                     assert_eq!(pdo.child("meta").unwrap().attrs["appdata"], "default");
                     let enc = pdo.child("enc").unwrap();
                     let kind = if enc.attrs["type"] == "pkmsg" {
@@ -127,11 +129,8 @@ async fn socket_retry_counts_limits_prekeys_recreation_and_fallback_phone_reques
                     };
                     let bytes = phone.decrypt(&me, kind, ciphertext).unwrap();
                     let message = proto::Message::decode(messages::unpad(&bytes).unwrap()).unwrap();
-                    let dsm = message.device_sent_message.unwrap();
-                    assert_eq!(dsm.destination_jid.as_deref(), Some(own.as_str()));
-                    let request = dsm
-                        .message
-                        .unwrap()
+                    assert!(message.device_sent_message.is_none());
+                    let request = message
                         .protocol_message
                         .unwrap()
                         .peer_data_operation_request_message
@@ -273,11 +272,8 @@ async fn scheduled_resend_and_resolved_placeholder_and_failed_key_preparation() 
                 .decrypt(&me, direct::MessageType::PreKey, ciphertext)
                 .unwrap();
             let payload = proto::Message::decode(messages::unpad(&bytes).unwrap()).unwrap();
-            let dsm = payload.device_sent_message.unwrap();
-            assert_eq!(dsm.destination_jid.as_deref(), Some(own.as_str()));
-            let request = dsm
-                .message
-                .unwrap()
+            assert!(payload.device_sent_message.is_none());
+            let request = payload
                 .protocol_message
                 .unwrap()
                 .peer_data_operation_request_message
@@ -626,6 +622,93 @@ async fn closing_the_socket_clears_pending_requests_from_a_callers_cache() {
         .await
         .unwrap();
         assert_eq!(request.await.unwrap().unwrap().as_deref(), Some("RESOLVED"));
+    })
+    .await
+    .unwrap();
+}
+/// Upstream 7.3.0 (aa87fba6, 6d0b4a92): an on-demand history request reaches
+/// the phone unwrapped and marked `privacy_sensitive="1"`.
+#[tokio::test]
+async fn an_on_demand_history_request_is_privacy_sensitive_and_unwrapped() {
+    timeout(Duration::from_secs(12), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let creds = store.load_credentials().unwrap();
+        let me = creds.me_id().unwrap().to_owned();
+        let own = jid::Jid::parse(&me).unwrap().normalized();
+        let (phone, bundle) = receiver();
+        let sending = direct::Repository::new(store.clone());
+        sending
+            .lid_mapping()
+            .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                pn: own.clone(),
+                lid: "987654@lid".into(),
+            }])
+            .unwrap();
+        sending.inject_session("987654@lid", &bundle).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = Config {
+            fire_init_queries: false,
+            announce_presence_on_connect: false,
+            url: format!("ws://{}", listener.local_addr().unwrap()),
+            noise: baileys_rs::noise::Config {
+                certificate_public_key: KeyPair::from_private(ROOT_PRIVATE).public,
+                ..Default::default()
+            },
+            initialize_session: false,
+            query_timeout: Duration::from_secs(2),
+            ..Default::default()
+        };
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let pdo = peer.read().await;
+            assert_eq!(pdo.attrs["to"], own.to_string());
+            assert_eq!(pdo.attrs["category"], "peer");
+            assert_eq!(pdo.attrs["push_priority"], "high_force");
+            assert_eq!(pdo.attrs["privacy_sensitive"], "1");
+            let enc = pdo.child("enc").unwrap();
+            let kind = if enc.attrs["type"] == "pkmsg" {
+                direct::MessageType::PreKey
+            } else {
+                direct::MessageType::Signal
+            };
+            let Some(binary::NodeContent::Bytes(ciphertext)) = &enc.content else {
+                panic!("missing cipher bytes")
+            };
+            let bytes = phone.decrypt(&me, kind, ciphertext).unwrap();
+            let payload = proto::Message::decode(messages::unpad(&bytes).unwrap()).unwrap();
+            assert!(payload.device_sent_message.is_none(), "{payload:?}");
+            let request = payload
+                .protocol_message
+                .unwrap()
+                .peer_data_operation_request_message
+                .unwrap();
+            assert_eq!(
+                request.peer_data_operation_request_type,
+                Some(proto::message::PeerDataOperationRequestType::HistorySyncOnDemand as i32)
+            );
+            let history = request.history_sync_on_demand_request.unwrap();
+            assert_eq!(history.oldest_msg_id.as_deref(), Some("OLDEST"));
+            assert_eq!(history.on_demand_msg_count, Some(50));
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let oldest = proto::MessageKey {
+            remote_jid: Some("200@s.whatsapp.net".into()),
+            from_me: Some(false),
+            id: Some("OLDEST".into()),
+            ..Default::default()
+        };
+        socket
+            .fetch_message_history(50, &oldest, 1_700_000_000)
+            .await
+            .unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
     })
     .await
     .unwrap();

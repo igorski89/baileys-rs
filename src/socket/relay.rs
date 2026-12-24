@@ -196,6 +196,11 @@ impl Socket {
         }
         let group = target.is_group() || destination == jid::STORIES_JID;
         let retry = options.stanza.retry.is_some();
+        let peer_category = options
+            .stanza
+            .additional_attributes
+            .get("category")
+            .is_some_and(|s| s == "peer");
         let mut reporting_message = if !group && !retry {
             let patch = patch.clone();
             let original = message.clone();
@@ -452,8 +457,11 @@ impl Socket {
                     participants.extend(nodes.participants.nodes);
                 } else {
                     // Empty on a retry: the requester is encrypted to below.
+                    // Upstream 7.3.0 (6d0b4a92): a peer control message goes to our
+                    // phone as it is; only an ordinary copy is wrapped.
+                    let own_payload = if peer_category { &message } else { &dsm };
                     for (targets, payload, override_dsm) in [
-                        (&recipients.own, &dsm, None),
+                        (&recipients.own, own_payload, None),
                         (&recipients.other, &message, Some(&dsm)),
                     ] {
                         // Upstream 7.2.2 (#3101): our other devices only get a copy,

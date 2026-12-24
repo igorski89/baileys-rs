@@ -361,14 +361,9 @@ async fn relay_discovers_devices_encrypts_direct_group_status_retry_and_peer_and
             assert!(peer_message.child("participants").is_none());
             assert!(peer_message.child("tctoken").is_none());
             let payload = plaintext(&phone, &me, peer_message.child("enc").unwrap());
-            assert_eq!(
-                payload
-                    .device_sent_message
-                    .unwrap()
-                    .destination_jid
-                    .as_deref(),
-                Some("987654@lid")
-            );
+            // Upstream 7.3.0 (6d0b4a92): a peer message reaches the phone unwrapped.
+            assert!(payload.device_sent_message.is_none(), "{payload:?}");
+            assert!(payload.protocol_message.is_some());
             // A member label is an ordinary group relay with one extra stanza child.
             let query = peer.read().await;
             assert_eq!(query.attrs["xmlns"], "w:g2");
