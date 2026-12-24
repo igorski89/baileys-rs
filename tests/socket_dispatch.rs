@@ -135,14 +135,12 @@ async fn ignored_nodes_ack_before_processing_and_do_not_enter_buffers_or_offline
                 peer.send(n.clone()).await;
                 let ack = peer.read().await;
                 // A group receipt filters the group, not its participant, and processes normally.
+                // Upstream 7.3.0 (9cb5a16c): an ignored chat gets a plain ack, no error 500.
                 assert_eq!(
                     ack,
-                    receipts::acknowledgement(
-                        &n,
-                        matches!(tag, "message" | "status").then_some(500),
-                        Some("100:2@s.whatsapp.net")
-                    )
+                    receipts::acknowledgement(&n, None, Some("100:2@s.whatsapp.net"))
                 );
+                assert!(!ack.attrs.contains_key("error"), "{ack:?}");
             }
             done.send(()).unwrap();
             let probe = peer.read().await;

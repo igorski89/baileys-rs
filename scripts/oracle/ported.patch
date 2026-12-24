@@ -394,7 +394,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  		if (ignoreJid && ignoreJid !== S_WHATSAPP_NET && shouldIgnoreJid(ignoreJid)) {
 diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
 --- a/Socket/messages-send.ts	2026-12-04 17:51:36
-+++ b/Socket/messages-send.ts	2026-12-24 11:34:09
++++ b/Socket/messages-send.ts	2026-12-24 11:51:17
 @@ -24,6 +24,7 @@
  	encodeWAMessage,
  	encryptMediaRetryRequest,
@@ -582,8 +582,13 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  					},
  					content: encryptedContent
  				})
-@@ -1010,7 +1047,8 @@
- 				if (isJidGroup(destinationJid)) {
+@@ -1007,10 +1044,12 @@
+ 			// ensure the message is only sent to that person
+ 			// if a retry receipt is sent to everyone -- it'll fail decryption for everyone else who received the msg
+ 			if (participant) {
+-				if (isJidGroup(destinationJid)) {
++				// 7.3.0 (9cb5a16c): a status resend goes to status@broadcast with the device as participant
++				if (isGroupOrStatus) {
  					stanza.attrs.to = destinationJid
  					stanza.attrs.participant = participant.jid
 -				} else if (areJidsSameUser(participant.jid, meId)) {
@@ -592,7 +597,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  					stanza.attrs.to = participant.jid
  					stanza.attrs.recipient = destinationJid
  				} else {
-@@ -1163,6 +1201,8 @@
+@@ -1163,6 +1202,8 @@
  			normalizedMessage.pollCreationMessage ||
  			normalizedMessage.pollCreationMessageV2 ||
  			normalizedMessage.pollCreationMessageV3 ||
@@ -601,7 +606,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			normalizedMessage.pollUpdateMessage
  		) {
  			return 'poll'
-@@ -1196,6 +1236,9 @@
+@@ -1196,6 +1237,9 @@
  			return 'livelocation'
  		} else if (message.stickerMessage) {
  			return 'sticker'
@@ -611,7 +616,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  		} else if (message.listMessage) {
  			return 'list'
  		} else if (message.listResponseMessage) {
-@@ -1279,8 +1322,10 @@
+@@ -1279,8 +1323,10 @@
  		messageRetryManager,
  		updateMemberLabel,
  		updateMediaMessage: async (message: WAMessage) => {
@@ -624,7 +629,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			const meId = authState.creds.me!.id
  			const node = encryptMediaRetryRequest(message.key, mediaKey, meId)
  
-@@ -1303,8 +1348,16 @@
+@@ -1303,8 +1349,16 @@
  									})
  								}
  

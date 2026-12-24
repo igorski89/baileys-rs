@@ -341,7 +341,9 @@ pub fn assemble(mut input: Stanza<'_>) -> Result<Assembled, Error> {
     node.attrs.extend(attrs);
     if let Some(retry) = &input.options.retry {
         let retry_jid = Jid::parse(&retry.jid).ok_or(Error::Recipient)?;
-        if destination.is_group() {
+        // Upstream 7.3.0 (9cb5a16c): a status resend is addressed like a
+        // group one, to status@broadcast with the device as participant.
+        if destination.is_group() || input.destination == jid::STORIES_JID {
             node.attrs.insert("to".into(), input.destination.into());
             node.attrs.insert("participant".into(), retry.jid.clone());
         } else {

@@ -785,9 +785,11 @@ impl Actor<'_> {
         };
         let ignored = admission == super::dispatch::Admission::Ignored;
         if ignored {
+            // Upstream 7.3.0 (9cb5a16c): a plain ack. Ignoring a chat is the
+            // caller's choice, not a failure to report to the server.
             let ack = crate::receipts::acknowledgement(
                 &node,
-                (kind == "message").then_some(500),
+                None,
                 self.credentials.me.as_ref().map(|m| m.id.as_str()),
             );
             if let Err(error) = self.send(&ack).await {

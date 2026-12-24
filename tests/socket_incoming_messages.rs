@@ -298,13 +298,14 @@ async fn automatic_failures_nacks_retry_and_newsletter_processing_keep_queries_r
                     retry = true;
                 }
             }
-            // The receipt was the answer, so the next node is the nack of the
-            // same message past the retry limit, which gets no receipt.
+            // The receipt was the answer, so the next node is the ack of the
+            // same message past the retry limit, which gets no receipt: a
+            // plain ack since upstream 7.3.0 (9cb5a16c), no error 500.
             peer.send(failure).await;
-            let nack = peer.read().await;
-            assert_eq!(nack.tag, "ack");
-            assert_eq!(nack.attrs["id"], "RETRY");
-            assert_eq!(nack.attrs["error"], "500");
+            let ack = peer.read().await;
+            assert_eq!(ack.tag, "ack");
+            assert_eq!(ack.attrs["id"], "RETRY");
+            assert!(!ack.attrs.contains_key("error"), "{ack:?}");
             let news = stanza(
                 "NEWS",
                 "channel@newsletter",

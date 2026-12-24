@@ -234,10 +234,11 @@ impl Socket {
                 }
                 *acked = true;
                 // The receipt already answers the stanza: WhatsApp Web sends
-                // nothing after it (upstream 7.2.2, #3113). Without one, a nack
-                // keeps the server from redelivering the message.
+                // nothing after it (upstream 7.2.2, #3113). Without one, a
+                // plain ack (upstream 7.3.0, 9cb5a16c) keeps the server from
+                // redelivering the message.
                 if !sent && !closed() {
-                    self.send_message_ack(node, Some(500)).await?;
+                    self.send_message_ack(node, None).await?;
                 }
             }
             Plan::SenderDrop(reason) => {

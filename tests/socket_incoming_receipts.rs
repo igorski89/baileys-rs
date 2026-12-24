@@ -588,6 +588,27 @@ async fn a_retry_receipt_without_a_key_bundle_fetches_keys_only_to_resend() {
                 peer.read().await,
                 baileys_rs::receipts::acknowledgement(&recreate, None, None)
             );
+            // 6. A primary phone's request (device 0): resent to that device
+            // only, as a retry, not as a new send to every device (upstream
+            // 7.3.0, 9cb5a16c). Its session is fetched first.
+            let phone = receipt("B", "800@lid", 1, None);
+            peer.send(phone.clone()).await;
+            let query = peer.read().await;
+            assert_eq!(query.attrs["xmlns"], "encrypt", "{query:?}");
+            let users = query.child("key").unwrap().all_children();
+            assert_eq!(users[0].attrs["jid"], "800@lid");
+            peer.send(bundle_reply(&query, &bob_creds, "800@lid")).await;
+            let sent = peer.read().await;
+            assert_eq!(sent.tag, "message", "{sent:?}");
+            assert_eq!(sent.attrs["to"], "800@lid");
+            assert!(sent.child("participants").is_none(), "{sent:?}");
+            let encs = sent.children("enc").collect::<Vec<_>>();
+            assert_eq!(encs.len(), 1, "{sent:?}");
+            assert_eq!(encs[0].attrs["count"], "1");
+            assert_eq!(
+                peer.read().await,
+                baileys_rs::receipts::acknowledgement(&phone, None, None)
+            );
             done_tx.send(()).unwrap();
             peer.closed().await;
         });

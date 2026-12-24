@@ -234,8 +234,12 @@ impl Socket {
             .await
             .map_err(|_| Error::Task)??;
         }
-        let send_all =
-            crate::jid::Jid::parse(participant).is_none_or(|j| j.device.unwrap_or(0) == 0);
+        // Upstream 7.3.0 (9cb5a16c): only the device that asked gets the
+        // resend, a primary phone too (WAWebSendRetryMsgJob). Before, a
+        // phone's request went out as a new send to every device.
+        if !count.is_finite() || count < 0.0 || count.fract() != 0.0 || count > u32::MAX as f64 {
+            return Err(Error::Config);
+        }
         for (id, message) in ids.iter().zip(messages) {
             // Every id was checked and charged once by `accept_retry_ids`.
             if let (Some(id), Some(message)) = (id.as_deref().filter(|s| !s.is_empty()), message) {
@@ -243,21 +247,10 @@ impl Socket {
                     message_id: Some(id.into()),
                     ..Default::default()
                 };
-                if send_all {
-                    options.use_user_devices_cache = false;
-                } else {
-                    if !raw_count.is_finite()
-                        || raw_count < 0.0
-                        || raw_count.fract() != 0.0
-                        || raw_count > u32::MAX as f64
-                    {
-                        return Err(Error::Config);
-                    }
-                    options.stanza.retry = Some(relay::Retry {
-                        jid: participant.into(),
-                        count: raw_count as u32,
-                    });
-                }
+                options.stanza.retry = Some(relay::Retry {
+                    jid: participant.into(),
+                    count: count as u32,
+                });
                 self.relay_message(remote, message, options).await?;
             }
         }
