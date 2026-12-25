@@ -128,7 +128,7 @@ fn write_string(value: &str, out: &mut Vec<u8>) -> Result<(), Error> {
             .all(|b| b.is_ascii_digit() || (b'A'..=b'F').contains(&b))
     {
         write_packed(value, HEX_8, out);
-    } else if let Some(jid) = Jid::parse(value) {
+    } else if let Some(jid) = lossless_jid(value) {
         if let Some(device) = jid.device {
             out.extend_from_slice(&[AD_JID, jid.domain_type, device as u8]);
             write_string(&jid.user, out)?;
@@ -145,6 +145,42 @@ fn write_string(value: &str, out: &mut Vec<u8>) -> Result<(), Error> {
         write_bytes(value.as_bytes(), out)?;
     }
     Ok(())
+}
+/// Upstream 7.3.0 (506380dd): a string is written as a JID only when reading it
+/// back gives the same string; anything else goes out as raw bytes.
+fn lossless_jid(value: &str) -> Option<Jid> {
+    let (combined, server) = value.split_once('@')?;
+    if server.is_empty() || server.contains('@') {
+        return None;
+    }
+    let (user, device) = match combined.split_once(':') {
+        None if !combined.contains('_') => (combined, None),
+        None => return None,
+        Some((user, device)) => {
+            let canonical = matches!(device.len(), 1..=3)
+                && device.bytes().all(|b| b.is_ascii_digit())
+                && (device == "0" || !device.starts_with('0'));
+            if !matches!(server, "s.whatsapp.net" | "lid" | "hosted" | "hosted.lid")
+                || user.contains('_')
+                || !canonical
+            {
+                return None;
+            }
+            (user, Some(device.parse::<u16>().ok().filter(|d| *d <= 255)?))
+        }
+    };
+    let domain_type = match server {
+        "lid" => 1,
+        "hosted" => 128,
+        "hosted.lid" => 129,
+        _ => 0,
+    };
+    Some(Jid {
+        user: user.to_owned(),
+        server: server.to_owned(),
+        device,
+        domain_type,
+    })
 }
 fn write_packed(value: &str, tag: u8, out: &mut Vec<u8>) {
     out.extend_from_slice(&[

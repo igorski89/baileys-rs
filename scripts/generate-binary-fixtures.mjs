@@ -37,6 +37,13 @@ try {
     ['unicode', { tag: 'body', attrs: { name: '東京' }, content: 'Olá 世界' }],
     ['packed', { tag: 'iq', attrs: { id: '1-234.5', hex: 'DEADBEEF', lower: 'deadbeef', empty: '' } }],
     ...['s.whatsapp.net', 'lid', 'hosted', 'hosted.lid'].flatMap(server => [0, 1, 255].map(device => [`${server}-${device}`, { tag: 'iq', attrs: { to: `12345:${device}@${server}` } }])),
+    // Since 7.3.0 (506380dd) only strings that round-trip losslessly are written as JIDs.
+    ...['123@s.whatsapp.net', '123:5@s.whatsapp.net', '123:0@s.whatsapp.net', '123:255@s.whatsapp.net', '123:5@lid', '123:5@hosted', '123:5@hosted.lid',
+      '12345@g.us', 'status@broadcast', '120363012345678901@newsletter', '13135550002@bot', '123456789012345:12@lid',
+      '123_1@s.whatsapp.net', '123_1:5@s.whatsapp.net', '123: 5@s.whatsapp.net', '123:-1@s.whatsapp.net', '123:@s.whatsapp.net',
+      '123:05@s.whatsapp.net', '123:1e1@s.whatsapp.net', '123:256@s.whatsapp.net', '123:300@s.whatsapp.net', '123:4:5@s.whatsapp.net',
+      '123:5@g.us', 'a:b@c', 'a@b@c', 'john_doe@gmail.com', 'note: 5 @home', 'user@', '123_x@s.whatsapp.net', '123_1@lid']
+      .map((jid, i) => [`jid-${i}-${jid}`, { tag: 'iq', attrs: { to: jid } }]),
     ...[0, 1, 255, 256, 1048575, 1048576].map(length => [`bytes-${length}`, { tag: 'enc', attrs: {}, content: Buffer.alloc(length, 42) }]),
     ['list16', { tag: 'iq', attrs: {}, content: Array.from({ length: 256 }, () => ({ tag: 'item', attrs: {} })) }],
     ...SINGLE_BYTE_TOKENS.filter(Boolean).map((token, index) => [`single-${index}`, { tag: 'iq', attrs: { value: token } }]),
