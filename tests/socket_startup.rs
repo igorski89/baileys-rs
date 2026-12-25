@@ -187,7 +187,9 @@ async fn startup_queries_run_on_open_and_survive_one_query_failure() {
             let server=tokio::spawn(async move {
                 let mut peer=Peer::accept(listener.accept().await.unwrap().0).await;
                 peer.send(BinaryNode::new("success")).await;assert_eq!(peer.read().await.tag,"ib");
-                let mut requests=vec![];for _ in 0..3 {requests.push(peer.read().await);}
+                // Upstream 7.3.0 (4e6b2ba4): the connect-time presence goes out without a push name too,
+                // an available one with its unified-session marker.
+                let mut requests=vec![];let mut presence=false;while requests.len()<3 {let n=peer.read().await;if n.tag=="presence"{assert!(!n.attrs.contains_key("name"),"{n:?}");presence=true;}else if n.tag!="ib"{requests.push(n);}}
                 let names:std::collections::BTreeSet<_>=requests.iter().map(|n|n.attrs["xmlns"].as_str()).collect();assert_eq!(names,std::collections::BTreeSet::from(["abt","blocklist","privacy"]));
                 let props=requests.iter().find(|r|r.attrs["xmlns"]=="abt").unwrap();assert_eq!(props.child("props").unwrap().attrs["hash"],"old");
                 server_ready.send(()).unwrap();
@@ -202,7 +204,7 @@ async fn startup_queries_run_on_open_and_survive_one_query_failure() {
                     };
                     peer.send(BinaryNode::new("iq").attr("type","result").attr("id",request.attrs["id"].clone()).with_content(NodeContent::Children(vec![content]))).await;
                 }
-                let probe=peer.read().await;assert_eq!(probe.attrs["xmlns"],"probe");peer.result(&probe).await;peer.closed().await;
+                let mut probe=peer.read().await;if probe.tag=="presence"{presence=true;probe=peer.read().await;}assert!(presence);assert_eq!(probe.attrs["xmlns"],"probe");peer.result(&probe).await;peer.closed().await;
             });
             let(socket,mut events)=Socket::connect(config,auth.clone()).await.unwrap();socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
             if automatic {ready.await.unwrap();release.send(()).unwrap();
