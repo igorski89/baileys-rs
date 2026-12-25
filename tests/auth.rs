@@ -53,7 +53,7 @@ fn generates_valid_credentials_and_fails_fast_without_me_id() {
     credentials.validate().unwrap();
     assert_eq!(credentials.next_pre_key_id, 1);
     assert_eq!(credentials.first_unuploaded_pre_key_id, 1);
-    assert!(credentials.registration_id <= 255);
+    assert!((1..=16380).contains(&credentials.registration_id));
     assert_eq!(credentials.signed_pre_key.key_id, 1);
     assert!(verify_signature(
         &credentials.signed_identity_key.public,

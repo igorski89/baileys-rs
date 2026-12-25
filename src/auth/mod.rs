@@ -193,18 +193,35 @@ pub(crate) fn new_adv_secret_key() -> Result<String, Error> {
     getrandom::fill(secret.as_mut()).map_err(|_| crypto::Error::Random)?;
     Ok(STANDARD.encode(secret.as_slice()))
 }
+/// WA Web picks a registration id uniformly from 1..=16380 and never uses 0.
+const REGISTRATION_ID_MAX: u16 = 16380;
+
+/// Maps two random bytes to a registration id, or `None` when they fall outside
+/// 1..=16380 and must be redrawn, which keeps the choice uniform.
+fn registration_id_from(bytes: [u8; 2]) -> Option<u16> {
+    let id = u16::from_be_bytes(bytes) & 0x3fff;
+    (1..=REGISTRATION_ID_MAX).contains(&id).then_some(id)
+}
+
+fn new_registration_id() -> Result<u16, Error> {
+    loop {
+        let mut bytes = [0; 2];
+        getrandom::fill(&mut bytes).map_err(|_| crypto::Error::Random)?;
+        if let Some(id) = registration_id_from(bytes) {
+            return Ok(id);
+        }
+    }
+}
+
 impl Credentials {
     pub fn generate() -> Result<Self, Error> {
         let signed_identity_key = KeyPair::generate()?;
-        let mut registration = [0; 2];
-        getrandom::fill(&mut registration).map_err(|_| crypto::Error::Random)?;
         Ok(Self {
             noise_key: KeyPair::generate()?,
             pairing_ephemeral_key_pair: KeyPair::generate()?,
             signed_pre_key: crypto::signed_key_pair(&signed_identity_key, 1)?,
             signed_identity_key,
-            // Upstream Uint16Array.from(randomBytes(2))[0] reads the first byte.
-            registration_id: u16::from(registration[0]),
+            registration_id: new_registration_id()?,
             adv_secret_key: new_adv_secret_key()?,
             me: None,
             account: None,
@@ -297,4 +314,22 @@ pub struct PreKeyBatch {
     pub last_pre_key_id: u32,
     pub first_pre_key_id: u32,
     pub count: u32,
+}
+
+#[cfg(test)]
+mod registration_id_tests {
+    use super::registration_id_from;
+
+    #[test]
+    fn registration_ids_stay_in_wa_webs_range() {
+        assert_eq!(registration_id_from([0, 0]), None);
+        assert_eq!(registration_id_from([0x40, 0]), None);
+        assert_eq!(registration_id_from([0, 1]), Some(1));
+        assert_eq!(registration_id_from([0x3f, 0xfc]), Some(16380));
+        assert_eq!(registration_id_from([0xff, 0xfc]), Some(16380));
+        for low in 0xfd..=0xff {
+            assert_eq!(registration_id_from([0x3f, low]), None);
+        }
+        assert_eq!(registration_id_from([0x01, 0x02]), Some(258));
+    }
 }
