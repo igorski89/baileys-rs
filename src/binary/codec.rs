@@ -166,7 +166,10 @@ fn lossless_jid(value: &str) -> Option<Jid> {
             {
                 return None;
             }
-            (user, Some(device.parse::<u16>().ok().filter(|d| *d <= 255)?))
+            (
+                user,
+                Some(device.parse::<u16>().ok().filter(|d| *d <= 255)?),
+            )
         }
     };
     let domain_type = match server {

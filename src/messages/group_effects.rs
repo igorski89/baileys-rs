@@ -30,6 +30,9 @@ pub enum Change {
     InviteCode(Option<String>),
     MemberAddMode(bool),
     JoinApprovalMode(bool),
+    /// WhatsApp suspended (`true`) or unsuspended the group: a `suspended` or
+    /// `unsuspended` notification, which carries no stub (upstream 7.3.0, 9cfb8c5b).
+    Suspended(bool),
 }
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Author {

@@ -78,6 +78,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [
@@ -164,6 +165,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [],
@@ -250,6 +252,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [
@@ -2387,6 +2390,84 @@
     },
     "content": [
      {
+      "tag": "suspended",
+      "attrs": {}
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "suspended": true,
+       "author": "300@lid",
+       "authorPn": "300@s.whatsapp.net",
+       "authorUsername": "alice"
+      }
+     ]
+    }
+   ],
+   "upserts": [],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice"
+    },
+    "content": [
+     {
+      "tag": "unsuspended",
+      "attrs": {}
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "suspended": false,
+       "author": "300@lid",
+       "authorPn": "300@s.whatsapp.net",
+       "authorUsername": "alice"
+      }
+     ]
+    }
+   ],
+   "upserts": [],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice"
+    },
+    "content": [
+     {
       "tag": "invite",
       "attrs": {
        "code": "CODE"
@@ -2992,6 +3073,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [
@@ -3072,6 +3154,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": []
@@ -3152,6 +3235,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [
@@ -5118,6 +5202,72 @@
     },
     "content": [
      {
+      "tag": "suspended",
+      "attrs": {}
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "suspended": true
+      }
+     ]
+    }
+   ],
+   "upserts": [],
+   "acks": [
+    "N2"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N2",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000001"
+    },
+    "content": [
+     {
+      "tag": "unsuspended",
+      "attrs": {}
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "suspended": false
+      }
+     ]
+    }
+   ],
+   "upserts": [],
+   "acks": [
+    "N2"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N2",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000001"
+    },
+    "content": [
+     {
       "tag": "invite",
       "attrs": {
        "code": "CODE"
@@ -5681,6 +5831,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [
@@ -5765,6 +5916,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [],
@@ -5849,6 +6001,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [
@@ -7984,6 +8137,80 @@
     },
     "content": [
      {
+      "tag": "suspended",
+      "attrs": {}
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "suspended": true,
+       "author": "100:3@s.whatsapp.net"
+      }
+     ]
+    }
+   ],
+   "upserts": [],
+   "acks": [
+    "N3"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N3",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000002",
+     "participant": "100:3@s.whatsapp.net",
+     "participant_lid": "900@lid",
+     "addressing_mode": "pn"
+    },
+    "content": [
+     {
+      "tag": "unsuspended",
+      "attrs": {}
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "suspended": false,
+       "author": "100:3@s.whatsapp.net"
+      }
+     ]
+    }
+   ],
+   "upserts": [],
+   "acks": [
+    "N3"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N3",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000002",
+     "participant": "100:3@s.whatsapp.net",
+     "participant_lid": "900@lid",
+     "addressing_mode": "pn"
+    },
+    "content": [
+     {
       "tag": "invite",
       "attrs": {
        "code": "CODE"
@@ -8591,6 +8818,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [
@@ -8674,6 +8902,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [],
@@ -8757,6 +8986,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [
@@ -10836,6 +11066,78 @@
     },
     "content": [
      {
+      "tag": "suspended",
+      "attrs": {}
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "suspended": true,
+       "author": "300@s.whatsapp.net"
+      }
+     ]
+    }
+   ],
+   "upserts": [],
+   "acks": [
+    "N4"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N4",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000003",
+     "participant": "300@s.whatsapp.net",
+     "participant_lid": "300@lid"
+    },
+    "content": [
+     {
+      "tag": "unsuspended",
+      "attrs": {}
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "suspended": false,
+       "author": "300@s.whatsapp.net"
+      }
+     ]
+    }
+   ],
+   "upserts": [],
+   "acks": [
+    "N4"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N4",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000003",
+     "participant": "300@s.whatsapp.net",
+     "participant_lid": "300@lid"
+    },
+    "content": [
+     {
       "tag": "invite",
       "attrs": {
        "code": "CODE"
@@ -11430,6 +11732,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [
@@ -11516,6 +11819,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [],
@@ -11602,6 +11906,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [
@@ -13794,6 +14099,84 @@
     },
     "content": [
      {
+      "tag": "suspended",
+      "attrs": {}
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "suspended": true,
+       "author": "",
+       "authorPn": "300@s.whatsapp.net"
+      }
+     ]
+    }
+   ],
+   "upserts": [],
+   "acks": [
+    "N5"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N5",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000004",
+     "participant": "",
+     "participant_pn": "300@s.whatsapp.net",
+     "sender_pn": "301@s.whatsapp.net",
+     "addressing_mode": "lid"
+    },
+    "content": [
+     {
+      "tag": "unsuspended",
+      "attrs": {}
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "suspended": false,
+       "author": "",
+       "authorPn": "300@s.whatsapp.net"
+      }
+     ]
+    }
+   ],
+   "upserts": [],
+   "acks": [
+    "N5"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N5",
+     "from": "group@g.us",
+     "type": "w:gp2",
+     "t": "1700000004",
+     "participant": "",
+     "participant_pn": "300@s.whatsapp.net",
+     "sender_pn": "301@s.whatsapp.net",
+     "addressing_mode": "lid"
+    },
+    "content": [
+     {
       "tag": "invite",
       "attrs": {
        "code": "CODE"
@@ -14536,6 +14919,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [
@@ -14783,6 +15167,7 @@
        "announce": false,
        "isCommunity": false,
        "isCommunityAnnounce": false,
+       "suspended": false,
        "joinApprovalMode": false,
        "memberAddMode": false,
        "participants": [
@@ -15504,6 +15889,45 @@
      "wire": "0a1d0a0a67726f757040672e757310001a024e3122093930303a37406c69641880e2cfaa062a093930303a37406c6964c00115d201014b"
     }
    ],
+   "acks": [
+    "N1"
+   ],
+   "error": false
+  },
+  {
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "N1",
+     "from": "100:9@s.whatsapp.net",
+     "type": "w:gp2",
+     "t": "1700000000",
+     "participant": "300@lid",
+     "participant_pn": "300@s.whatsapp.net",
+     "participant_username": "alice"
+    },
+    "content": [
+     {
+      "tag": "unsuspended",
+      "attrs": {}
+     }
+    ]
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "100@s.whatsapp.net",
+       "suspended": false,
+       "author": "300@lid",
+       "authorPn": "300@s.whatsapp.net",
+       "authorUsername": "alice"
+      }
+     ]
+    }
+   ],
+   "upserts": [],
    "acks": [
     "N1"
    ],

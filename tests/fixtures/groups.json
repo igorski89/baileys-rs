@@ -28,6 +28,7 @@
         "announce": true,
         "isCommunity": true,
         "isCommunityAnnounce": true,
+        "suspended": false,
         "joinApprovalMode": true,
         "memberAddMode": true,
         "participants": [
@@ -65,6 +66,7 @@
         "announce": false,
         "isCommunity": false,
         "isCommunityAnnounce": false,
+        "suspended": false,
         "joinApprovalMode": false,
         "memberAddMode": false,
         "participants": [
@@ -91,6 +93,7 @@
         "announce": false,
         "isCommunity": false,
         "isCommunityAnnounce": false,
+        "suspended": false,
         "joinApprovalMode": false,
         "memberAddMode": false,
         "participants": [
@@ -109,6 +112,26 @@
         "message": "Invalid group metadata response: missing <group> node",
         "status": 500
       }
+    },
+    {
+      "wire": "00f804190414f801f806ecaa08fc0973757370656e646564ec7ffc0953757370656e646564f801f801fc0973757370656e646564",
+      "expected": {
+        "id": "suspended@g.us",
+        "addressingMode": "pn",
+        "subject": "Suspended",
+        "subjectTime": null,
+        "size": 0,
+        "creation": null,
+        "restrict": false,
+        "announce": false,
+        "isCommunity": false,
+        "isCommunityAnnounce": false,
+        "suspended": true,
+        "joinApprovalMode": false,
+        "memberAddMode": false,
+        "participants": []
+      },
+      "error": null
     },
     {
       "wire": "00f804190414f801f803ecaaec7ffc056e6f206964",
@@ -173,6 +196,7 @@
         "announce": true,
         "isCommunity": true,
         "isCommunityAnnounce": true,
+        "suspended": false,
         "joinApprovalMode": true,
         "memberAddMode": true,
         "participants": [
@@ -233,6 +257,7 @@
           "announce": true,
           "isCommunity": true,
           "isCommunityAnnounce": true,
+          "suspended": false,
           "joinApprovalMode": true,
           "memberAddMode": true,
           "participants": [
@@ -266,6 +291,7 @@
           "announce": false,
           "isCommunity": false,
           "isCommunityAnnounce": false,
+          "suspended": false,
           "joinApprovalMode": false,
           "memberAddMode": false,
           "participants": [
@@ -307,6 +333,7 @@
               "announce": true,
               "isCommunity": true,
               "isCommunityAnnounce": true,
+              "suspended": false,
               "joinApprovalMode": true,
               "memberAddMode": true,
               "participants": [
@@ -340,6 +367,7 @@
               "announce": false,
               "isCommunity": false,
               "isCommunityAnnounce": false,
+              "suspended": false,
               "joinApprovalMode": false,
               "memberAddMode": false,
               "participants": [
@@ -395,6 +423,7 @@
         "announce": true,
         "isCommunity": true,
         "isCommunityAnnounce": true,
+        "suspended": false,
         "joinApprovalMode": true,
         "memberAddMode": true,
         "participants": [
@@ -934,6 +963,7 @@
         "announce": true,
         "isCommunity": true,
         "isCommunityAnnounce": true,
+        "suspended": false,
         "joinApprovalMode": true,
         "memberAddMode": true,
         "participants": [

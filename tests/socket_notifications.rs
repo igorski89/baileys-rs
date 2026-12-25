@@ -5,7 +5,10 @@ use baileys_rs::{
     auth::{Contact, Credentials, KeyCategory, KeyMutation, KeyStore, KeyValue, SqliteAuthStore},
     binary::{BinaryNode, NodeContent},
     crypto::{self, KeyPair},
-    messages::own::UpsertKind,
+    messages::{
+        group_effects::{Author, Change, GroupEvent},
+        own::UpsertKind,
+    },
     proto::web_message_info::StubType,
     receipts,
     signal::direct,
@@ -104,6 +107,14 @@ fn nodes() -> Vec<BinaryNode> {
                     .attr("t", "1700000006"),
             ],
         ),
+        // A suspension only updates the group's metadata (upstream 7.3.0).
+        notification(
+            "SUSPEND",
+            "group@g.us",
+            "w:gp2",
+            vec![BinaryNode::new("suspended")],
+        )
+        .attr("participant", "300@lid"),
         // The source dereferences a missing child; the ACK is still sent.
         notification("BROKEN", "100@s.whatsapp.net", "account_sync", vec![]),
     ]
@@ -130,7 +141,9 @@ async fn notifications_publish_effects_stub_messages_credentials_and_acks() {
             }
             assert_eq!(
                 acked,
-                ["CREATE", "SUBJECT", "PICTURE", "BLOCK", "MODE", "BROKEN"]
+                [
+                    "CREATE", "SUBJECT", "PICTURE", "BLOCK", "MODE", "SUSPEND", "BROKEN"
+                ]
             );
             done_tx.send(()).unwrap();
             peer.closed().await;
@@ -139,11 +152,13 @@ async fn notifications_publish_effects_stub_messages_credentials_and_acks() {
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
         let (mut chats, mut groups, mut stubs, mut pictures, mut blocks, mut mode) =
             (vec![], vec![], vec![], vec![], vec![], false);
+        let mut effects = vec![];
         while !(chats.len() == 1
             && groups.len() == 1
             && stubs.len() == 2
             && pictures.len() == 1
             && blocks.len() == 2
+            && effects.len() == 1
             && mode)
         {
             match events.recv().await.unwrap() {
@@ -159,6 +174,16 @@ async fn notifications_publish_effects_stub_messages_credentials_and_acks() {
                         .filter(|contact| contact.img_url.is_some()),
                 ),
                 Event::BlocklistUpdated { blocklist, add } => blocks.push((blocklist, add)),
+                // The subject stub publishes its own change; keep the suspension.
+                Event::GroupEffects(values) => effects.extend(values.into_iter().filter(|e| {
+                    matches!(
+                        e,
+                        GroupEvent::Changed {
+                            change: Change::Suspended(_),
+                            ..
+                        }
+                    )
+                })),
                 Event::CredentialsUpdated => {
                     mode = store
                         .load_credentials()
@@ -205,6 +230,20 @@ async fn notifications_publish_effects_stub_messages_credentials_and_acks() {
                 (vec![Some("201@lid".to_string())], false)
             ]
         );
+        assert_eq!(
+            effects,
+            [GroupEvent::Changed {
+                id: "group@g.us".into(),
+                author: Author {
+                    jid: Some("300@lid".into()),
+                    pn: None,
+                    username: None,
+                },
+                change: Change::Suspended(true),
+            }]
+        );
+        // No stub message: the two above are the create and subject changes.
+        assert_eq!(stubs.len(), 2);
         let settings = store.load_credentials().unwrap().account_settings.clone();
         assert!(settings.unarchive_chats);
         let saved = settings.default_disappearing_mode.unwrap();

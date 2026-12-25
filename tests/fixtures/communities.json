@@ -129,6 +129,7 @@
         "announce": false,
         "isCommunity": true,
         "isCommunityAnnounce": false,
+        "suspended": false,
         "joinApprovalMode": false,
         "memberAddMode": false,
         "participants": [
@@ -154,6 +155,7 @@
         "announce": false,
         "isCommunity": false,
         "isCommunityAnnounce": false,
+        "suspended": false,
         "joinApprovalMode": false,
         "memberAddMode": false,
         "participants": [
@@ -439,6 +441,7 @@
         "announce": false,
         "isCommunity": true,
         "isCommunityAnnounce": false,
+        "suspended": false,
         "joinApprovalMode": false,
         "memberAddMode": false,
         "participants": [
@@ -492,6 +495,7 @@
           "announce": false,
           "isCommunity": true,
           "isCommunityAnnounce": false,
+          "suspended": false,
           "joinApprovalMode": false,
           "memberAddMode": false,
           "participants": [
@@ -523,6 +527,7 @@
               "announce": false,
               "isCommunity": true,
               "isCommunityAnnounce": false,
+              "suspended": false,
               "joinApprovalMode": false,
               "memberAddMode": false,
               "participants": [

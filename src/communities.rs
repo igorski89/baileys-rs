@@ -163,6 +163,7 @@ impl From<Metadata> for groups::Metadata {
             announce: community.announce,
             is_community: community.is_community,
             is_community_announce: community.is_community_announce,
+            suspended: None,
             join_approval_mode: community.join_approval_mode,
             member_add_mode: community.member_add_mode,
             participants: community

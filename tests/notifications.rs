@@ -4,6 +4,7 @@ use baileys_rs::{
     binary::{BinaryNode, NodeContent},
     notifications::{self, Effect},
     proto,
+    socket::Event,
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use prost::Message;
@@ -65,6 +66,11 @@ fn events(effects: &[Effect]) -> Vec<Value> {
                     "ephemeralExpiration": number(*duration), "ephemeralSettingTimestamp": number(*timestamp)}}}})),
             Effect::Blocklist { jid, add } => events.push(json!({"name": "blocklist.update", "data": {
                 "blocklist": [jid], "type": if *add { "add" } else { "remove" }}})),
+            Effect::Group(event) => {
+                for (name, data) in Event::GroupEffects(vec![event.clone()]).upstream().unwrap() {
+                    events.push(json!({"name": name, "data": data}));
+                }
+            }
         }
     }
     events
@@ -73,7 +79,7 @@ fn events(effects: &[Effect]) -> Vec<Value> {
 fn group_picture_and_account_notifications_match_original_handler() {
     let fixture: Value = serde_json::from_str(include_str!("fixtures/notifications.json")).unwrap();
     let cases = fixture["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 526);
+    assert_eq!(cases.len(), 537);
     for case in cases {
         let input = node(&case["node"]);
         let result = notifications::process(&input, fixture["me"].as_str().unwrap());

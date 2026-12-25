@@ -125,7 +125,7 @@ diff --color -ruN a/Socket/communities.ts b/Socket/communities.ts
  	let descId: string | undefined
 diff --color -ruN a/Socket/groups.ts b/Socket/groups.ts
 --- a/Socket/groups.ts	2026-12-04 17:51:36
-+++ b/Socket/groups.ts	2026-12-24 11:33:56
++++ b/Socket/groups.ts	2026-12-25 22:04:50
 @@ -170,8 +170,15 @@
  			])
  			const node = getBinaryNodeChild(result, action)
@@ -143,9 +143,17 @@ diff --color -ruN a/Socket/groups.ts b/Socket/groups.ts
  			})
  		},
  		groupUpdateDescription: async (jid: string, description?: string) => {
+@@ -364,6 +371,7 @@
+ 		announce: !!getBinaryNodeChild(group, 'announcement'),
+ 		isCommunity: !!getBinaryNodeChild(group, 'parent'),
+ 		isCommunityAnnounce: !!getBinaryNodeChild(group, 'default_sub_group'),
++		suspended: !!getBinaryNodeChild(group, 'suspended'),
+ 		joinApprovalMode: !!getBinaryNodeChild(group, 'membership_approval_mode'),
+ 		memberAddMode,
+ 		participants: getBinaryNodeChildren(group, 'participant').map(({ attrs }) => {
 diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
 --- a/Socket/messages-recv.ts	2026-12-04 17:51:36
-+++ b/Socket/messages-recv.ts	2026-12-24 11:33:56
++++ b/Socket/messages-recv.ts	2026-12-25 22:04:50
 @@ -634,7 +634,29 @@
  			}
  		}
@@ -236,7 +244,28 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  				msg.messageStubType = WAMessageStubType.GROUP_PARTICIPANT_CHANGE_NUMBER
  				break
  			case 'promote':
-@@ -935,6 +975,14 @@
+@@ -897,6 +937,20 @@
+ 				msg.messageStubType = WAMessageStubType.GROUP_CHANGE_RESTRICT
+ 				msg.messageStubParameters = [child.tag === 'locked' ? 'on' : 'off']
+ 				break
++			case 'suspended':
++			case 'unsuspended':
++				// WA Web (WAWebHandleGroupNotification) maps both tags to a SUSPEND action that only
++				// updates the stored metadata; it adds no system message to the chat
++				ev.emit('groups.update', [
++					{
++						id: jidNormalizedUser(fullNode.attrs.from),
++						suspended: child.tag === 'suspended',
++						author: actingParticipantLid,
++						authorPn: actingParticipantPn,
++						authorUsername: actingParticipantUsername
++					}
++				])
++				break
+ 			case 'invite':
+ 				msg.messageStubType = WAMessageStubType.GROUP_CHANGE_INVITE_LINK
+ 				msg.messageStubParameters = [child.attrs.code!]
+@@ -935,6 +989,14 @@
  				]
  				break
  		}
@@ -251,7 +280,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  	}
  
  	const handleDevicesNotification = async (node: BinaryNode) => {
-@@ -1076,14 +1124,24 @@
+@@ -1076,14 +1138,24 @@
  				const setPicture = getBinaryNodeChild(node, 'set')
  				const delPicture = getBinaryNodeChild(node, 'delete')
  
@@ -283,7 +312,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  				if (isJidGroup(from)) {
  					const node = setPicture || delPicture
  					result.messageStubType = WAMessageStubType.GROUP_CHANGE_ICON
-@@ -1509,13 +1567,33 @@
+@@ -1509,13 +1581,33 @@
  								)
  							}
  						} else {
@@ -318,7 +347,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  						}
  					}
  
-@@ -1632,16 +1710,44 @@
+@@ -1632,16 +1724,44 @@
  						return sendMessageAck(node, NACK_REASONS.ParsingError)
  					}
  
@@ -371,7 +400,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  							logger.debug(
  								{ msgId: msg.key.id, unavailableType },
  								'skipping placeholder resend for excluded unavailable type'
-@@ -1650,8 +1756,8 @@
+@@ -1650,8 +1770,8 @@
  							return sendMessageAck(node)
  						}
  
@@ -382,7 +411,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  							logger.debug({ msgId: msg.key.id, messageAge }, 'skipping placeholder resend for old message')
  							acked = true
  							return sendMessageAck(node)
-@@ -1747,9 +1853,16 @@
+@@ -1747,9 +1867,16 @@
  						} else if (msg.key.fromMe) {
  							// message was sent by us from a different device
  							type = 'sender'
@@ -402,7 +431,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  							}
  						} else if (!sendActiveReceipts) {
  							type = 'inactive'
-@@ -1972,14 +2085,20 @@
+@@ -1972,14 +2099,20 @@
  		// Fast path: ack and drop ignored JIDs before entering the buffer/queue
  		const from = node.attrs.from
  		let ignoreJid = from
@@ -872,6 +901,18 @@ diff --color -ruN a/Types/Chat.ts b/Types/Chat.ts
  	syncAction: proto.ISyncActionData
  	index: string[]
  }
+diff --color -ruN a/Types/GroupMetadata.ts b/Types/GroupMetadata.ts
+--- a/Types/GroupMetadata.ts	2026-12-04 17:51:36
++++ b/Types/GroupMetadata.ts	2026-12-25 22:04:50
+@@ -46,6 +46,8 @@
+ 	memberAddMode?: boolean
+ 	/** Request approval to join the group */
+ 	joinApprovalMode?: boolean
++	/** is set while WhatsApp has suspended the group (`<suspended/>` in the group info) */
++	suspended?: boolean
+ 	/** is this a community */
+ 	isCommunity?: boolean
+ 	/** is this the announce of a community */
 diff --color -ruN a/Types/Message.ts b/Types/Message.ts
 --- a/Types/Message.ts	2026-12-04 17:51:36
 +++ b/Types/Message.ts	2026-12-25 21:54:08

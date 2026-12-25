@@ -23,7 +23,7 @@ try {
   const pn=n('group',{id:'67890@g.us',subject:'PN group',s_t:'',creation:'0x10'},[n('participant',{jid:'200@s.whatsapp.net',lid:'800@lid'}),text('member_add_mode','admin_add')])
   const malformed=n('group',{id:'number-cases',s_t:'invalid',size:'invalid',creation:'Infinity'},[n('participant',{}),n('description',{},[text('body','')]),n('ephemeral',{expiration:'invalid'})])
   const metadata=[]
-  for(const node of [iq([full]),iq([pn]),iq([malformed]),iq([]),iq([n('group',{subject:'no id'})]),iq([n('error',{code:'403',text:'denied'})]),iq([n('error',{})])]){
+  for(const node of [iq([full]),iq([pn]),iq([malformed]),iq([]),iq([n('group',{id:'suspended',subject:'Suspended'},[n('suspended')])]),iq([n('group',{subject:'no id'})]),iq([n('error',{code:'403',text:'denied'})]),iq([n('error',{})])]){
     let expected,error;try{expected=extractGroupMetadata(node)}catch(e){error={message:e.message,status:e.output.statusCode}}
     metadata.push({wire:hex(encodeBinaryNode(node)),expected:clean(expected)??null,error:error??null})
   }

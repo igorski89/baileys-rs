@@ -99,6 +99,10 @@ pub struct Metadata {
     pub announce: bool,
     pub is_community: bool,
     pub is_community_announce: bool,
+    /// Whether WhatsApp has suspended the group (`<suspended/>`, upstream 7.3.0).
+    /// `None` for community metadata, which upstream doesn't read it for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub suspended: Option<bool>,
     pub join_approval_mode: bool,
     pub member_add_mode: bool,
     pub participants: Vec<Participant>,
@@ -223,6 +227,7 @@ pub fn extract_group(group: &BinaryNode) -> Result<Metadata, Error> {
         announce: group.child("announcement").is_some(),
         is_community: group.child("parent").is_some(),
         is_community_announce: group.child("default_sub_group").is_some(),
+        suspended: Some(group.child("suspended").is_some()),
         join_approval_mode: group.child("membership_approval_mode").is_some(),
         member_add_mode: group.child_string("member_add_mode").as_deref() == Some("all_member_add"),
         participants,

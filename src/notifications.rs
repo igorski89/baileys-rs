@@ -84,6 +84,8 @@ pub enum Effect {
     DisappearingMode { duration: f64, timestamp: f64 },
     /// blocklist.update for one account_sync item.
     Blocklist { jid: Option<String>, add: bool },
+    /// A group change published without a stub message (a suspension).
+    Group(crate::messages::group_effects::GroupEvent),
 }
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Notification {
@@ -328,6 +330,22 @@ fn group(
             StubType::GroupChangeRestrict,
             vec![if child.tag == "locked" { "on" } else { "off" }.into()],
         ),
+        // WA Web maps both to a SUSPEND action that only updates the stored
+        // metadata, with no system message (upstream 7.3.0, 9cfb8c5b).
+        "suspended" | "unsuspended" => {
+            use crate::messages::group_effects::{Author, Change, GroupEvent};
+            effects.push(Effect::Group(GroupEvent::Changed {
+                id: attr(full, "from")
+                    .map(|from| jid::normalized_user(&from))
+                    .unwrap_or_default(),
+                author: Author {
+                    jid: acting_lid.clone(),
+                    pn: acting_pn.clone(),
+                    username: attr(full, "participant_username"),
+                },
+                change: Change::Suspended(child.tag == "suspended"),
+            }));
+        }
         "invite" => msg.stub(
             StubType::GroupChangeInviteLink,
             vec![string(attr(child, "code"))],
