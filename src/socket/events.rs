@@ -1026,8 +1026,14 @@ mod tests {
         };
         let second = group_effects::GroupEvent::Changed {
             id: "group@g.us".into(),
-            author,
+            author: author.clone(),
             change: group_effects::Change::Restrict(true),
+        };
+        // A suspension (round D, row 14) passes through the buffer like the others.
+        let third = group_effects::GroupEvent::Changed {
+            id: "group@g.us".into(),
+            author,
+            change: group_effects::Change::Suspended(true),
         };
         // A fetched metadata update for the same group is kept beside the changes.
         let metadata_update: crate::groups::Metadata = serde_json::from_value(json!({
@@ -1037,7 +1043,11 @@ mod tests {
         }))
         .unwrap();
         emitter
-            .send(Event::GroupEffects(vec![first.clone(), second.clone()]))
+            .send(Event::GroupEffects(vec![
+                first.clone(),
+                second.clone(),
+                third.clone(),
+            ]))
             .unwrap();
         emitter
             .send(Event::GroupsUpdated(vec![metadata_update.clone()]))
@@ -1072,7 +1082,7 @@ mod tests {
                 }
                 Event::GroupEffects(v) => {
                     // Upstream 7.3.0 (22c28784): a later update for the group is kept.
-                    assert_eq!(v, vec![first.clone(), second.clone()]);
+                    assert_eq!(v, vec![first.clone(), second.clone(), third.clone()]);
                     group_seen = true;
                 }
                 Event::MessagesUpserted(v) => {
