@@ -26,13 +26,16 @@ pub fn should_include_token(message: &proto::Message) -> bool {
         && message.enc_event_response_message.is_none()
         && message.poll_update_message.is_none()
 }
-fn read_varint(data: &[u8], offset: &mut usize) -> Option<i32> {
-    let mut value = 0i32;
-    for shift in (0..=35).step_by(7) {
+/// An unsigned varint of up to 10 bytes, as upstream 7.3.0 reads it (cefe5fb4).
+fn read_varint(data: &[u8], offset: &mut usize) -> Option<u64> {
+    let mut value = 0u64;
+    for index in 0..10 {
         let byte = *data.get(*offset)?;
         *offset += 1;
-        // Preserve upstream's JavaScript bitwise 32-bit wrapping for six-byte varints.
-        value |= i32::from(byte & 127).wrapping_shl(shift);
+        if index == 9 && byte > 1 {
+            return None;
+        }
+        value |= u64::from(byte & 127) << (7 * index);
         if byte & 128 == 0 {
             return Some(value);
         }
@@ -47,23 +50,28 @@ fn write_varint(mut value: u32, output: &mut Vec<u8>) {
     output.push(value as u8);
 }
 /// Source-compatible selection and stable field sorting. Malformed/oversized input is absent.
-/// Negative wrapped lengths are rejected rather than following unsafe JavaScript offsets.
 pub fn extract_content(data: &[u8]) -> Option<Vec<u8>> {
     if data.len() > 16 * 1024 * 1024 {
         return None;
     }
     extract(data, fields(), 0)
 }
+/// Protobuf's standard recursion limit, as upstream.
+const MAX_DEPTH: usize = 100;
 fn extract<'a>(data: &'a [u8], config: &[Field], depth: usize) -> Option<Vec<u8>> {
-    if depth > 8 {
+    if depth > MAX_DEPTH {
         return None;
     }
     let mut output = Vec::<(u32, Cow<'a, [u8]>)>::new();
     let mut offset = 0;
     while offset < data.len() {
         let start = offset;
-        let tag = read_varint(data, &mut offset)?;
-        let number = (tag >> 3) as u32;
+        // Tags are uint32 and field numbers start at 1.
+        let tag = u32::try_from(read_varint(data, &mut offset)?).ok()?;
+        let number = tag >> 3;
+        if number < 1 {
+            return None;
+        }
         let field = config.iter().find(|f| f.f == number);
         match tag & 7 {
             0 => {
@@ -81,14 +89,13 @@ fn extract<'a>(data: &'a [u8], config: &[Field], depth: usize) -> Option<Vec<u8>
                 let length = usize::try_from(read_varint(data, &mut offset)?).ok()?;
                 let end = offset.checked_add(length)?;
                 let value = data.get(offset..end)?;
-                if let Some(field) = field
-                    && (field.m || field.s.is_some())
-                {
-                    let filtered =
-                        extract(value, field.s.as_deref().unwrap_or_default(), depth + 1)?;
+                // A message field recurses with the whole Message table (cefe5fb4).
+                let next = field.and_then(|f| if f.m { Some(fields()) } else { f.s.as_deref() });
+                if let Some(next) = next {
+                    let filtered = extract(value, next, depth + 1)?;
                     if !filtered.is_empty() {
                         let mut bytes = Vec::new();
-                        write_varint(tag as u32, &mut bytes);
+                        write_varint(tag, &mut bytes);
                         write_varint(filtered.len().try_into().ok()?, &mut bytes);
                         bytes.extend(filtered);
                         output.push((number, Cow::Owned(bytes)));
