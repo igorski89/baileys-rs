@@ -1080,7 +1080,7 @@ diff --color -ruN a/Utils/generics.ts b/Utils/generics.ts
  	BaileysEventMap,
 diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
 --- a/Utils/messages.ts	2026-12-04 17:51:36
-+++ b/Utils/messages.ts	2026-12-25 22:03:00
++++ b/Utils/messages.ts	2026-12-25 22:24:31
 @@ -106,21 +106,23 @@
  	}
  }
@@ -1115,7 +1115,25 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  export const prepareWAMessageMedia = async (
  	message: AnyMediaMessageContent,
  	options: MessageContentGenerationOptions
-@@ -159,6 +161,11 @@
+@@ -143,13 +145,16 @@
+ 		media: (message as any)[mediaType]
+ 	}
+ 	delete (uploadData as any)[mediaType]
++	// a voice note always goes out as Ogg Opus; other audio gets the type of the file
++	const requiresAudioMimetype = mediaType === 'audio' && !uploadData.mimetype && !uploadData.ptt
+ 	// check if cacheable + generate cache key
+ 	const cacheableKey =
+ 		typeof uploadData.media === 'object' &&
+ 		'url' in uploadData.media &&
+ 		!!uploadData.media.url &&
+ 		!!options.mediaCache &&
+-		mediaType + ':' + uploadData.media.url.toString()
++		// kept apart, as an entry of the other kind can hold a mimetype set by the caller
++		(requiresAudioMimetype ? 'audio-detected' : mediaType) + ':' + uploadData.media.url.toString()
+ 
+ 	if (mediaType === 'document' && !uploadData.fileName) {
+ 		uploadData.fileName = 'file'
+@@ -159,6 +164,11 @@
  		uploadData.mimetype = MIMETYPE_MAP[mediaType]
  	}
  
@@ -1127,16 +1145,21 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	if (cacheableKey) {
  		const mediaBuff = await options.mediaCache!.get<Buffer>(cacheableKey)
  		if (mediaBuff) {
-@@ -167,6 +174,8 @@
+@@ -166,7 +176,13 @@
+ 
  			const obj = proto.Message.decode(mediaBuff)
  			const key = `${mediaType}Message`
++			if (requiresAudioMimetype) {
++				// the cached message has the type read from the file
++				delete uploadData.mimetype
++			}
  
 +			// the cached copy may carry the color of the message that uploaded it
 +			delete obj.audioMessage?.backgroundArgb
  			Object.assign(obj[key as keyof proto.Message]!, { ...uploadData, media: undefined })
  
  			return obj
-@@ -174,6 +183,76 @@
+@@ -174,6 +190,86 @@
  	}
  
  	const isNewsletter = !!options.jid && isJidNewsletter(options.jid)
@@ -1161,6 +1184,16 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
 +	/** Fills in what the receiving client needs to render the media and the caller left out */
 +	const addMediaMetadata = async (filePath: string) => {
 +		try {
++			if (requiresAudioMimetype) {
++				// on its own, so a failure doesn't cost the duration as well
++				const detected = await getAudioMimetype(filePath).catch(err => {
++					logger?.warn({ err }, 'failed to read audio mimetype')
++					return undefined
++				})
++				uploadData.mimetype = detected ?? uploadData.mimetype
++				logger?.debug({ mimetype: uploadData.mimetype }, 'read audio mimetype')
++			}
++
 +			if (requiresThumbnailComputation) {
 +				const { thumbnail, originalImageDimensions } = await generateThumbnail(
 +					filePath,
@@ -1213,7 +1246,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	if (isNewsletter) {
  		logger?.info({ key: cacheableKey }, 'Preparing raw media for newsletter')
  		const { filePath, fileSha256, fileLength } = await getRawMediaUploadData(
-@@ -183,12 +262,14 @@
+@@ -183,12 +279,14 @@
  		)
  
  		const fileSha256B64 = fileSha256.toString('base64')
@@ -1228,7 +1261,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  		await fs.unlink(filePath)
  
  		const obj = WAProto.Message.fromObject({
-@@ -220,13 +301,12 @@
+@@ -220,13 +318,13 @@
  		return obj
  	}
  
@@ -1240,6 +1273,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
 -	const requiresAudioBackground = options.backgroundColor && mediaType === 'audio' && uploadData.ptt === true
 -	const requiresOriginalForSomeProcessing = requiresDurationComputation || requiresThumbnailComputation
 +	const requiresOriginalForSomeProcessing =
++		requiresAudioMimetype ||
 +		requiresDurationComputation ||
 +		requiresThumbnailComputation ||
 +		requiresWaveformProcessing ||
@@ -1248,7 +1282,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	const { mediaKey, encFilePath, originalFilePath, fileEncSha256, fileSha256, fileLength } = await encryptedStream(
  		uploadData.media,
  		options.mediaTypeOverride || mediaType,
-@@ -248,42 +328,7 @@
+@@ -248,42 +346,7 @@
  			logger?.debug({ mediaType, cacheableKey }, 'uploaded media')
  			return result
  		})(),
@@ -1292,7 +1326,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	]).finally(async () => {
  		try {
  			await fs.unlink(encFilePath)
-@@ -424,8 +469,8 @@
+@@ -424,8 +487,8 @@
  			}
  		}
  
@@ -1303,7 +1337,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  		}
  
  		if (options.font) {
-@@ -716,10 +761,15 @@
+@@ -716,10 +779,15 @@
  		contextInfo.stanzaId = quoted.key.id
  		contextInfo.quotedMessage = quotedMsg
  
@@ -1323,7 +1357,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  		}
  
  		if (contextInfo && innerMessage[key]) {
-@@ -772,6 +822,10 @@
+@@ -772,6 +840,10 @@
  
  /** Get the key to access the true type of content */
  export const getContentType = (content: proto.IMessage | undefined) => {
@@ -1334,7 +1368,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	if (content) {
  		const keys = Object.keys(content)
  		const key = keys.find(k => (k === 'conversation' || k.includes('Message')) && k !== 'senderKeyDistributionMessage')
-@@ -811,8 +865,11 @@
+@@ -811,8 +883,11 @@
  			message?.viewOnceMessageV2Extension ||
  			message?.editedMessage ||
  			message?.associatedChildMessage ||
@@ -1347,10 +1381,12 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  		)
  	}
  }
-@@ -859,6 +916,16 @@
- 		return extractFromTemplateMessage(content?.templateMessage?.fourRowTemplate)
- 	}
+@@ -857,6 +932,16 @@
  
+ 	if (content?.templateMessage?.fourRowTemplate) {
+ 		return extractFromTemplateMessage(content?.templateMessage?.fourRowTemplate)
++	}
++
 +	// reply buttons and native flow carry their media in the interactive header
 +	const header = content?.interactiveMessage?.header
 +	if (header?.imageMessage) {
@@ -1359,12 +1395,10 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
 +		return { videoMessage: header.videoMessage }
 +	} else if (header?.documentMessage) {
 +		return { documentMessage: header.documentMessage }
-+	}
-+
- 	return content
- }
+ 	}
  
-@@ -941,10 +1008,12 @@
+ 	return content
+@@ -941,10 +1026,12 @@
  		message?.pollCreationMessage?.options ||
  		message?.pollCreationMessageV2?.options ||
  		message?.pollCreationMessageV3?.options ||
@@ -1378,7 +1412,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  			acc[hash] = {
  				name: opt.optionName || '',
  				voters: []
-@@ -961,7 +1030,7 @@
+@@ -961,7 +1048,7 @@
  		}
  
  		for (const option of vote.selectedOptions || []) {
@@ -1387,7 +1421,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  			let data = voteHashMap[hash]
  			if (!data) {
  				voteHashMap[hash] = {
-@@ -1078,12 +1147,15 @@
+@@ -1078,12 +1165,15 @@
  		let mediaType = contentType?.replace('Message', '') as MediaType
  		const media = mContent[contentType!]
  

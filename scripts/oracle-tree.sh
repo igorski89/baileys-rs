@@ -6,10 +6,10 @@
 #   scripts/oracle-tree.sh <Baileys git checkout or bare clone> <new directory>
 #   node scripts/generate-<name>-fixtures.mjs <new directory>
 #
-# Needs the tags v7.0.2, v7.2.2, v7.2.3 and v7.2.4, and network access for protobufjs-cli.
+# Needs the tags v7.0.2, v7.2.2, v7.2.3, v7.2.4 and v7.3.0, and network access for protobufjs-cli.
 # When a port takes another upstream change, apply it to the tree, regenerate,
 # and refresh the patch: diff -ruN between v7.0.2's src (as a/) and the tree's
-# (as b/), without __tests__ and the files copied from v7.2.2 to v7.2.4 below.
+# (as b/), without __tests__ and the files copied from v7.2.2 to v7.3.0 below.
 # The change that 7.2.2 made to messages-media.ts for ranged downloads is not in
 # the patch, so media.json is not regenerated from this tree.
 set -euo pipefail
@@ -23,8 +23,13 @@ out=$(cd "$out" && pwd)
 git -C "$git_dir" archive v7.0.2 src WAProto | tar x -C "$out"
 (cd "$out/src" && patch -p1 -s --no-backup-if-mismatch <"$repo/scripts/oracle/ported.patch")
 new=packages/baileys/src
-git -C "$git_dir" show "v7.2.2:$new/Utils/audio-duration.ts" >"$out/src/Utils/audio-duration.ts"
-git -C "$git_dir" show "v7.2.2:$new/Utils/messages-media.ts" >"$out/src/Utils/messages-media-722.ts"
+# The audio and video readers as of 7.3.0 (row 21 of UPSTREAM_7.3.0_TRIAGE.md:
+# audio types read from the file, more durations), with the media helpers that
+# call them (getAudioDuration, getAudioMimetype, getVideoMetadata) and the test
+# helpers that build their input files. The rest of messages-media-730.ts isn't
+# used.
+git -C "$git_dir" show "v7.3.0:$new/Utils/audio-duration.ts" >"$out/src/Utils/audio-duration.ts"
+git -C "$git_dir" show "v7.3.0:$new/Utils/messages-media.ts" >"$out/src/Utils/messages-media-730.ts"
 # The event buffer as a whole: 7.2.3's rows 13 and 14, 7.2.4's scheduled
 # message reveal (row 7 of UPSTREAM_7.2.4_TRIAGE.md), and 7.3.0's merged group
 # and contact updates (row 10 of UPSTREAM_7.3.0_TRIAGE.md, its only change there).
@@ -32,7 +37,7 @@ git -C "$git_dir" show "v7.3.0:$new/Utils/event-buffer.ts" >"$out/src/Utils/even
 # 7.2.4's scheduled message helpers (row 7), a new file.
 git -C "$git_dir" show "v7.2.4:$new/Utils/scheduled-messages.ts" >"$out/src/Utils/scheduled-messages.ts"
 for helper in audio mp4; do
-  git -C "$git_dir" show "v7.2.2:$new/__tests__/TestUtils/$helper.ts" >"$out/src/__tests__/TestUtils/$helper.ts"
+  git -C "$git_dir" show "v7.3.0:$new/__tests__/TestUtils/$helper.ts" >"$out/src/__tests__/TestUtils/$helper.ts"
 done
 
 cp "$repo/proto/WAProto.proto" "$out/WAProto/WAProto.proto"

@@ -311,6 +311,16 @@ impl PrepareHooks for MediaProcessors {
             .map_err(|_| Error::Task)?
         })
     }
+    fn audio_mimetype(&self, path: PathBuf) -> BoxFuture<'_, Result<Option<String>, Error>> {
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || {
+                let mimetype = super::audio_mimetype(&mut std::fs::File::open(path)?)?;
+                Ok(mimetype.map(str::to_owned))
+            })
+            .await
+            .map_err(|_| Error::Task)?
+        })
+    }
     fn video_metadata(
         &self,
         path: PathBuf,

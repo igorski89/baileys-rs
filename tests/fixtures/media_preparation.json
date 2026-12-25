@@ -1961,8 +1961,12 @@
     "mode": "ok",
     "fields": {},
     "template": "4200",
-    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "output": "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2048,8 +2052,12 @@
       ]
     },
     "template": "4200",
-    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "output": "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2075,8 +2083,13 @@
       "seconds": 0
     },
     "template": "42022800",
-    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128003a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
-    "calls": [],
+    "output": "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128003a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
     "uploads": [
       {
         "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
@@ -2097,8 +2110,12 @@
       "width": 77
     },
     "template": "4200",
-    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "output": "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2126,8 +2143,13 @@
       "height": 88
     },
     "template": "42022809",
-    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128093a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
-    "calls": [],
+    "output": "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128093a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
     "uploads": [
       {
         "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
@@ -2145,8 +2167,12 @@
       "isAnimated": true
     },
     "template": "4200",
-    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "output": "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2182,8 +2208,12 @@
       "stickerSentTs": 42
     },
     "template": "42260a086f766572726964651a016220633a01634201614a0d6f766572726964652d706174685007",
-    "output": "42400a086f766572726964651216617564696f2f6f67673b20636f646563733d6f7075731a0162206328033a01634201614a0d6f766572726964652d706174685007",
+    "output": "42340a086f76657272696465120a617564696f2f6d7065671a0162206328033a01634201614a0d6f766572726964652d706174685007",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2206,6 +2236,10 @@
     "template": "4200",
     "output": "42af010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20113a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2290,6 +2324,10 @@
     "output": "42af010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20113a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
     "calls": [
       {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
         "kind": "duration",
         "original": true
       }
@@ -2315,7 +2353,12 @@
     },
     "template": "42022800",
     "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128003a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
-    "calls": [],
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
     "uploads": [
       {
         "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
@@ -2338,6 +2381,10 @@
     "template": "4200",
     "output": "42af010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20113a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2366,7 +2413,12 @@
     },
     "template": "42022809",
     "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128093a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
-    "calls": [],
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
     "uploads": [
       {
         "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
@@ -2386,6 +2438,10 @@
     "template": "4200",
     "output": "42af010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20113a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2424,6 +2480,10 @@
     "output": "423e0a086f766572726964651216617564696f2f6f67673b20636f646563733d6f7075731a016220633a01634201614a0d6f766572726964652d706174685007",
     "calls": [
       {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
         "kind": "duration",
         "original": true
       }
@@ -2443,8 +2503,12 @@
     "mode": "ok",
     "fields": {},
     "template": "4200",
-    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
+    "output": "425b0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2530,8 +2594,12 @@
       ]
     },
     "template": "4200",
-    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
+    "output": "425b0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2557,8 +2625,13 @@
       "seconds": 0
     },
     "template": "42022800",
-    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128004a0b2f6d656469612f66696c65",
-    "calls": [],
+    "output": "425b0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128004a0b2f6d656469612f66696c65",
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
     "uploads": [
       {
         "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
@@ -2579,8 +2652,12 @@
       "width": 77
     },
     "template": "4200",
-    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
+    "output": "425b0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2608,8 +2685,13 @@
       "height": 88
     },
     "template": "42022809",
-    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128094a0b2f6d656469612f66696c65",
-    "calls": [],
+    "output": "425b0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128094a0b2f6d656469612f66696c65",
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
     "uploads": [
       {
         "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
@@ -2627,8 +2709,12 @@
       "isAnimated": true
     },
     "template": "4200",
-    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
+    "output": "425b0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2664,8 +2750,12 @@
       "stickerSentTs": 42
     },
     "template": "42260a086f766572726964651a016220633a01634201614a0d6f766572726964652d706174685007",
-    "output": "42400a086f766572726964651216617564696f2f6f67673b20636f646563733d6f7075731a0162206328033a01634201614a0d6f766572726964652d706174685007",
+    "output": "42340a086f76657272696465120a617564696f2f6d7065671a0162206328033a01634201614a0d6f766572726964652d706174685007",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2688,6 +2778,10 @@
     "template": "4200",
     "output": "42650a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20114a0b2f6d656469612f66696c65",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2772,6 +2866,10 @@
     "output": "42650a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20114a0b2f6d656469612f66696c65",
     "calls": [
       {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
         "kind": "duration",
         "original": true
       }
@@ -2797,7 +2895,12 @@
     },
     "template": "42022800",
     "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128004a0b2f6d656469612f66696c65",
-    "calls": [],
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
     "uploads": [
       {
         "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
@@ -2820,6 +2923,10 @@
     "template": "4200",
     "output": "42650a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20114a0b2f6d656469612f66696c65",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2848,7 +2955,12 @@
     },
     "template": "42022809",
     "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128094a0b2f6d656469612f66696c65",
-    "calls": [],
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
     "uploads": [
       {
         "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
@@ -2868,6 +2980,10 @@
     "template": "4200",
     "output": "42650a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20114a0b2f6d656469612f66696c65",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -2905,6 +3021,10 @@
     "template": "42260a086f766572726964651a016220633a01634201614a0d6f766572726964652d706174685007",
     "output": "423e0a086f766572726964651216617564696f2f6f67673b20636f646563733d6f7075731a016220633a01634201614a0d6f766572726964652d706174685007",
     "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
       {
         "kind": "duration",
         "original": true
@@ -4741,8 +4861,13 @@
     },
     "backgroundColor": "#abc",
     "template": "420d280030009a0100a5012a000000",
-    "output": "42bc010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280030003a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa069a0100a5012a000000",
-    "calls": [],
+    "output": "42b0010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280030003a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa069a0100a5012a000000",
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
     "uploads": [
       {
         "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
@@ -4764,8 +4889,13 @@
     },
     "backgroundColor": 0,
     "template": "420d280030009a0100a5012a000000",
-    "output": "42bc010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280030003a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa069a0100a5012a000000",
-    "calls": [],
+    "output": "42b0010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280030003a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa069a0100a5012a000000",
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
     "uploads": [
       {
         "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
@@ -4827,7 +4957,7 @@
     "type": "audio",
     "cache": true,
     "outputs": [
-      "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+      "42a4010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651209617564696f2f6f67671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
       "42b5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120b637573746f6d2f747970651a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128003a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa068a0103c80107c201067365636f6e64"
     ],
     "calls": [
@@ -4873,6 +5003,1526 @@
         "fileEncSha256B64": "jifCIEcAxgQKT9wYCfWxQWf86pDnJkc8Aga5I7FofyA=",
         "mediaType": "sticker",
         "bytes": "10de6b61747820d2b6b933c2d40c042099754d5d9053731cdfd75f139e47c89e962464261e8328ef2dc5"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "ok",
+    "fields": {},
+    "template": "4200",
+    "output": "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "ok",
+    "fields": {},
+    "template": "4200",
+    "output": "425b0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "ok",
+    "fields": {
+      "mimetype": ""
+    },
+    "template": "42021200",
+    "output": "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "ok",
+    "fields": {
+      "mimetype": ""
+    },
+    "template": "42021200",
+    "output": "425b0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "ok",
+    "fields": {
+      "ptt": false
+    },
+    "template": "42023000",
+    "output": "42a7010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280330003a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "ok",
+    "fields": {
+      "ptt": false
+    },
+    "template": "42023000",
+    "output": "425d0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280330004a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "ok",
+    "fields": {
+      "ptt": true
+    },
+    "template": "42023001",
+    "output": "42bf010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280330013a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa069a0103010203a501563412ff",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      },
+      {
+        "kind": "waveform",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "ok",
+    "fields": {
+      "ptt": true
+    },
+    "template": "42023001",
+    "output": "42750a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280330014a0b2f6d656469612f66696c659a0103010203a501563412ff",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      },
+      {
+        "kind": "waveform",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "ok",
+    "fields": {
+      "mimetype": "audio/mp4"
+    },
+    "template": "420b1209617564696f2f6d7034",
+    "output": "42a4010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651209617564696f2f6d70341a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "ok",
+    "fields": {
+      "mimetype": "audio/mp4"
+    },
+    "template": "420b1209617564696f2f6d7034",
+    "output": "425a0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651209617564696f2f6d70341a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "ok",
+    "fields": {
+      "seconds": 5
+    },
+    "template": "42022805",
+    "output": "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128053a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "ok",
+    "fields": {
+      "seconds": 5
+    },
+    "template": "42022805",
+    "output": "425b0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128054a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "fail",
+    "fields": {},
+    "template": "4200",
+    "output": "42af010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20113a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "fail",
+    "fields": {},
+    "template": "4200",
+    "output": "42650a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20114a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "fail",
+    "fields": {
+      "mimetype": ""
+    },
+    "template": "42021200",
+    "output": "42af010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20113a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "fail",
+    "fields": {
+      "mimetype": ""
+    },
+    "template": "42021200",
+    "output": "42650a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20114a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "fail",
+    "fields": {
+      "ptt": false
+    },
+    "template": "42023000",
+    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201130003a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "fail",
+    "fields": {
+      "ptt": false
+    },
+    "template": "42023000",
+    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201130004a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "fail",
+    "fields": {
+      "ptt": true
+    },
+    "template": "42023001",
+    "output": "42b7010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201130013a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06a501563412ff",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "fail",
+    "fields": {
+      "ptt": true
+    },
+    "template": "42023001",
+    "output": "426d0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201130014a0b2f6d656469612f66696c65a501563412ff",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "fail",
+    "fields": {
+      "mimetype": "audio/mp4"
+    },
+    "template": "420b1209617564696f2f6d7034",
+    "output": "42a2010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651209617564696f2f6d70341a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20113a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "fail",
+    "fields": {
+      "mimetype": "audio/mp4"
+    },
+    "template": "420b1209617564696f2f6d7034",
+    "output": "42580a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651209617564696f2f6d70341a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e20114a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "fail",
+    "fields": {
+      "seconds": 5
+    },
+    "template": "42022805",
+    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128053a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "fail",
+    "fields": {
+      "seconds": 5
+    },
+    "template": "42022805",
+    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128054a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "mime-fail",
+    "fields": {},
+    "template": "4200",
+    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "mime-fail",
+    "fields": {},
+    "template": "4200",
+    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "mime-fail",
+    "fields": {
+      "mimetype": ""
+    },
+    "template": "42021200",
+    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "mime-fail",
+    "fields": {
+      "mimetype": ""
+    },
+    "template": "42021200",
+    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "mime-fail",
+    "fields": {
+      "ptt": false
+    },
+    "template": "42023000",
+    "output": "42b3010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280330003a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "mime-fail",
+    "fields": {
+      "ptt": false
+    },
+    "template": "42023000",
+    "output": "42690a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280330004a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "mime-fail",
+    "fields": {
+      "ptt": true
+    },
+    "template": "42023001",
+    "output": "42bf010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280330013a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa069a0103010203a501563412ff",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      },
+      {
+        "kind": "waveform",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "mime-fail",
+    "fields": {
+      "ptt": true
+    },
+    "template": "42023001",
+    "output": "42750a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280330014a0b2f6d656469612f66696c659a0103010203a501563412ff",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      },
+      {
+        "kind": "waveform",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "mime-fail",
+    "fields": {
+      "mimetype": "audio/mp4"
+    },
+    "template": "420b1209617564696f2f6d7034",
+    "output": "42a4010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651209617564696f2f6d70341a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "mime-fail",
+    "fields": {
+      "mimetype": "audio/mp4"
+    },
+    "template": "420b1209617564696f2f6d7034",
+    "output": "425a0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651209617564696f2f6d70341a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "mime-fail",
+    "fields": {
+      "seconds": 5
+    },
+    "template": "42022805",
+    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128053a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "mime-fail",
+    "fields": {
+      "seconds": 5
+    },
+    "template": "42022805",
+    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128054a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "mime-none",
+    "fields": {},
+    "template": "4200",
+    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "mime-none",
+    "fields": {},
+    "template": "4200",
+    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "mime-none",
+    "fields": {
+      "mimetype": ""
+    },
+    "template": "42021200",
+    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "mime-none",
+    "fields": {
+      "mimetype": ""
+    },
+    "template": "42021200",
+    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "mime-none",
+    "fields": {
+      "ptt": false
+    },
+    "template": "42023000",
+    "output": "42b3010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280330003a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "mime-none",
+    "fields": {
+      "ptt": false
+    },
+    "template": "42023000",
+    "output": "42690a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280330004a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "mime-none",
+    "fields": {
+      "ptt": true
+    },
+    "template": "42023001",
+    "output": "42bf010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280330013a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa069a0103010203a501563412ff",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      },
+      {
+        "kind": "waveform",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "mime-none",
+    "fields": {
+      "ptt": true
+    },
+    "template": "42023001",
+    "output": "42750a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280330014a0b2f6d656469612f66696c659a0103010203a501563412ff",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      },
+      {
+        "kind": "waveform",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "mime-none",
+    "fields": {
+      "mimetype": "audio/mp4"
+    },
+    "template": "420b1209617564696f2f6d7034",
+    "output": "42a4010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651209617564696f2f6d70341a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "mime-none",
+    "fields": {
+      "mimetype": "audio/mp4"
+    },
+    "template": "420b1209617564696f2f6d7034",
+    "output": "425a0a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651209617564696f2f6d70341a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128034a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": false,
+    "mode": "mime-none",
+    "fields": {
+      "seconds": 5
+    },
+    "template": "42022805",
+    "output": "42b1010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128053a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "detect": true,
+    "newsletter": true,
+    "mode": "mime-none",
+    "fields": {
+      "seconds": 5
+    },
+    "template": "42022805",
+    "output": "42670a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128054a0b2f6d656469612f66696c65",
+    "error": null,
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "PlcY/qUajz9brKYcd6+rRzwYEPi52zMCc7QBHOkseH4=",
+        "mediaType": "audio",
+        "timeoutMs": 500,
+        "bytes": "000102030405060708090a0b0c0d0e0f10"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "cache": "detected",
+    "sequence": [
+      {},
+      {}
+    ],
+    "outputs": [
+      "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+      "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06"
+    ],
+    "keys": [
+      "audio-detected:https://input.example/file"
+    ],
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "cache": "detected",
+    "sequence": [
+      {},
+      {
+        "mimetype": "audio/mp4"
+      }
+    ],
+    "outputs": [
+      "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+      "42a4010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651209617564696f2f6d70341a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06"
+    ],
+    "keys": [
+      "audio-detected:https://input.example/file",
+      "audio:https://input.example/file"
+    ],
+    "calls": [
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      },
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "cache": "detected",
+    "sequence": [
+      {
+        "mimetype": "audio/mp4"
+      },
+      {}
+    ],
+    "outputs": [
+      "42a4010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651209617564696f2f6d70341a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06",
+      "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06"
+    ],
+    "keys": [
+      "audio:https://input.example/file",
+      "audio-detected:https://input.example/file"
+    ],
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      },
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      },
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      }
+    ]
+  },
+  {
+    "type": "audio",
+    "cache": "detected",
+    "sequence": [
+      {
+        "ptt": true
+      },
+      {}
+    ],
+    "outputs": [
+      "42b9010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c651216617564696f2f6f67673b20636f646563733d6f7075731a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e2011280330013a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa069a0103010203",
+      "42a5010a1a68747470733a2f2f6d656469612e6578616d706c652f66696c65120a617564696f2f6d7065671a203e5718fea51a8f3f5baca61c77afab473c1810f8b9db330273b4011ce92c787e201128033a20000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f42204a344ce04d218258f89740e94866d632d8ac223203c36ad8a8c38fa60dddb1494a0b2f6d656469612f66696c655080e2cfaa06"
+    ],
+    "keys": [
+      "audio:https://input.example/file",
+      "audio-detected:https://input.example/file"
+    ],
+    "calls": [
+      {
+        "kind": "duration",
+        "original": true
+      },
+      {
+        "kind": "waveform",
+        "original": true
+      },
+      {
+        "kind": "mimetype",
+        "original": true
+      },
+      {
+        "kind": "duration",
+        "original": true
+      }
+    ],
+    "uploads": [
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
+      },
+      {
+        "fileEncSha256B64": "SjRM4E0hglj4l0DpSGbWMtisIjIDw2rYqMOPpg3dsUk=",
+        "mediaType": "audio",
+        "bytes": "f0052ae14b3653ae1206018569aa50e6b642e68f17b02d3cede7ece4d40f6795d794e4e24d9f8420ec54"
       }
     ]
   },

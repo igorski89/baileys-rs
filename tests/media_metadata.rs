@@ -1,6 +1,6 @@
-//! The header readers for audio duration, video details and animated stickers,
-//! against upstream 7.2.1's on the same bytes.
-use baileys_rs::media::{audio_duration, is_animated_webp, video_metadata};
+//! The header readers for audio duration and type, video details and animated
+//! stickers, against upstream's (7.3.0's audio and video readers) on the same bytes.
+use baileys_rs::media::{audio_duration, audio_mimetype, is_animated_webp, video_metadata};
 use serde_json::{Value, json};
 use std::io::Cursor;
 
@@ -34,9 +34,14 @@ fn same(actual: &Value, expected: &Value) -> bool {
 fn audio_durations_match_upstream_also_on_broken_files() {
     let fixture = fixture();
     let cases = fixture["durations"].as_array().unwrap();
-    assert_eq!(cases.len(), 239);
+    assert_eq!(cases.len(), 268);
     for case in cases {
         let (name, input) = (&case["name"], hex(&case["input"]));
+        assert_eq!(
+            json!(audio_mimetype(&mut Cursor::new(&input)).unwrap()),
+            case["mimetype"],
+            "{name}"
+        );
         let actual = duration(&input);
         assert!(
             same(&actual, &case["expected"]),
@@ -62,7 +67,7 @@ fn video_details_match_upstream_also_on_broken_files() {
     };
     let fixture = fixture();
     let cases = fixture["videos"].as_array().unwrap();
-    assert_eq!(cases.len(), 15);
+    assert_eq!(cases.len(), 20);
     for case in cases {
         let input = hex(&case["input"]);
         assert_eq!(read(&input), case["expected"], "{}", case["name"]);
@@ -96,6 +101,18 @@ fn long_and_hostile_files_are_bounded() {
     let file = frame.repeat(frames);
     let seconds = audio_duration(&mut Cursor::new(file)).unwrap().unwrap();
     assert!((seconds - frames as f64 * 1024.0 / 44100.0).abs() < 1e-3);
+    // An MP3 without a frame count header is scaled only once past the limit
+    // (upstream 7.3.0): 72-byte frames of 576 samples at 8 kHz (MPEG 2.5 layer III, 8 kbps, mono).
+    let mut frame = [0u8; 72];
+    frame[..4].copy_from_slice(&[0xff, 0xe2, 0x18, 0xc0]);
+    let frames = 1_100_000;
+    let seconds = audio_duration(&mut Cursor::new(frame.repeat(frames)))
+        .unwrap()
+        .unwrap();
+    assert!(
+        (seconds - frames as f64 * 576.0 / 8000.0).abs() < 1e-3,
+        "{seconds}"
+    );
 
     // A movie header of 5 seconds behind many empty boxes.
     let with_tiny_boxes = |count| {
