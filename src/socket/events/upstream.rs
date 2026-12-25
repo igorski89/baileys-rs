@@ -437,11 +437,9 @@ fn group_event(event: &GroupEvent) -> (&'static str, Value) {
             optional(&mut value, "participant", participant);
             optional(&mut value, "participantAlt", participant_alt);
             value["label"] = json!(label);
-            value["messageTimestamp"] = if message_timestamp.is_finite() {
-                json!(*message_timestamp as i64)
-            } else {
-                Value::Null
-            };
+            if let Some(timestamp) = message_timestamp {
+                value["messageTimestamp"] = json!(timestamp);
+            }
             ("group.member-tag.update", value)
         }
     }

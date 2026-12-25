@@ -250,6 +250,12 @@ impl Socket {
                     }
                     let (message, metadata) =
                         messages::protocol::restore_placeholder(decoded, cached);
+                    // Upstream 7.3.0 (812ddb08, f2e00e47): a tag change the phone hands
+                    // over is published like a received one, after the upsert.
+                    let member_tag = messages::group_effects::member_tag(
+                        &message,
+                        metadata.as_ref().map(|m| &m.key_metadata),
+                    );
                     let _ = self.inner.events.send(Event::MessagesUpserted(own::Upsert {
                         messages: vec![message],
                         kind: own::UpsertKind::Notify,
@@ -259,6 +265,9 @@ impl Socket {
                         runtime_fields: vec![],
                         receipt: Default::default(),
                     }));
+                    if let Some(tag) = member_tag {
+                        let _ = self.inner.events.send(Event::GroupEffects(vec![tag]));
+                    }
                 }
             }
             // As WhatsApp Web, which no longer supports this migration: no mapping

@@ -1232,7 +1232,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  				mediaKey: media.mediaKey
 diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
 --- a/Utils/process-message.ts	2026-12-04 17:51:36
-+++ b/Utils/process-message.ts	2026-12-24 11:33:56
++++ b/Utils/process-message.ts	2026-12-25 15:41:51
 @@ -24,6 +24,8 @@
  	isHostedLidUser,
  	isHostedPnUser,
@@ -1242,7 +1242,36 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  	isJidStatusBroadcast,
  	isLidUser,
  	jidDecode,
-@@ -321,6 +323,39 @@
+@@ -290,6 +292,28 @@
+ 	}
+ }
+ 
++/** Publish the tag a group member set or removed, whether the message came directly or from the primary phone */
++const emitMemberTag = ({ key, message, messageTimestamp }: WAMessage, ev: BaileysEventEmitter) => {
++	const protocolMsg = normalizeMessageContent(message)?.protocolMessage
++	// an empty label means the member removed their tag (WA Web handles any memberLabel)
++	if (
++		protocolMsg?.type !== proto.Message.ProtocolMessage.Type.GROUP_MEMBER_LABEL_CHANGE ||
++		!protocolMsg.memberLabel ||
++		!isJidGroup(key.remoteJid ?? undefined)
++	) {
++		return
++	}
++
++	ev.emit('group.member-tag.update', {
++		groupId: jidNormalizedUser(key.remoteJid!),
++		label: protocolMsg.memberLabel.label ?? '',
++		participant: key.participant!,
++		participantAlt: key.participantAlt!,
++		// a message recovered from the phone can lack one, and 0 or NaN would break ordering by time
++		messageTimestamp: Number(messageTimestamp) || undefined
++	})
++}
++
+ const processMessage = async (
+ 	message: WAMessage,
+ 	{
+@@ -321,6 +345,39 @@
  
  	const content = normalizeMessageContent(message.message)
  
@@ -1282,7 +1311,7 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  	// unarchive chat if it's a real message, or someone reacted to our message
  	// and we've the unarchive chats setting on
  	if ((isRealMsg || content?.reactionMessage?.key?.fromMe) && accountSettings?.unarchiveChats) {
-@@ -441,6 +476,8 @@
+@@ -441,6 +498,8 @@
  
  				break
  			case proto.Message.ProtocolMessage.Type.REVOKE:
@@ -1291,7 +1320,7 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  				ev.emit('messages.update', [
  					{
  						key: {
-@@ -457,6 +494,17 @@
+@@ -457,6 +516,17 @@
  					ephemeralExpiration: protocolMsg.ephemeralExpiration || null
  				})
  				break
@@ -1309,7 +1338,7 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  			case proto.Message.ProtocolMessage.Type.PEER_DATA_OPERATION_REQUEST_RESPONSE_MESSAGE:
  				const response = protocolMsg.peerDataOperationRequestResponseMessage!
  				if (response) {
-@@ -491,9 +539,15 @@
+@@ -491,9 +561,15 @@
  									cachedData.messageTimestamp = webMessageInfo.messageTimestamp
  								}
  
@@ -1325,21 +1354,31 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  							}
  
  							logger?.debug({ msgId, requestId: response.stanzaId }, 'received placeholder resend')
-@@ -530,10 +584,10 @@
+@@ -503,6 +579,8 @@
+ 								type: 'notify',
+ 								requestId: response.stanzaId!
+ 							})
++							// the phone hands over a tag change like any message, but it did not pass the switch below
++							emitMemberTag(finalMsg, ev)
+ 						} catch (err) {
+ 							logger?.warn({ err, stanzaId: response.stanzaId }, 'failed to decode placeholder resend response')
+ 						}
+@@ -529,35 +607,12 @@
+ 				])
  				break
  			case proto.Message.ProtocolMessage.Type.GROUP_MEMBER_LABEL_CHANGE:
- 				const labelAssociationMsg = protocolMsg.memberLabel
+-				const labelAssociationMsg = protocolMsg.memberLabel
 -				if (labelAssociationMsg?.label) {
-+				if (labelAssociationMsg) {
- 					ev.emit('group.member-tag.update', {
- 						groupId: chat.id!,
+-					ev.emit('group.member-tag.update', {
+-						groupId: chat.id!,
 -						label: labelAssociationMsg.label,
-+						label: labelAssociationMsg.label ?? '',
- 						participant: message.key.participant!,
- 						participantAlt: message.key.participantAlt!,
- 						messageTimestamp: Number(message.messageTimestamp)
-@@ -542,22 +596,9 @@
- 
+-						participant: message.key.participant!,
+-						participantAlt: message.key.participantAlt!,
+-						messageTimestamp: Number(message.messageTimestamp)
+-					})
+-				}
+-
++				emitMemberTag(message, ev)
  				break
  			case proto.Message.ProtocolMessage.Type.LID_MIGRATION_MAPPING_SYNC:
 -				const encodedPayload = protocolMsg.lidMigrationMappingSyncMessage?.encodedMappingPayload!

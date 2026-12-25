@@ -178,15 +178,115 @@ async fn parsed_upserts_update_contacts_self_names_and_reject_missing_keys_witho
     .unwrap();
 }
 #[tokio::test]
-async fn incoming_and_own_member_tags_use_shared_publication_after_receipt_and_relay() {
-    timeout(Duration::from_secs(8),async{
-        let fixture=fixture();let content=proto::WebMessageInfo::decode(hex(fixture["cases"].as_array().unwrap().iter().find(|c|c["name"]=="MEMBER_LABEL"&&c["events"].as_array().unwrap().first().is_some_and(|e|e["data"]["label"]=="Member")).unwrap()["input"].as_str().unwrap()).as_slice()).unwrap().message.unwrap();
-        let temp=tempfile::tempdir().unwrap();let auth=store(&temp);let(listener,config)=listener().await;let incoming=BinaryNode::new("message").attr("id","TAG").attr("from","group@g.us").attr("participant","300:2@lid").attr("participant_pn","300@s.whatsapp.net").attr("t","1700000000").with_content(NodeContent::Children(vec![BinaryNode::new("plaintext").with_content(NodeContent::Bytes(content.encode_to_vec()))]));
-        let server=tokio::spawn(async move{let mut peer=Peer::accept(listener.accept().await.unwrap().0).await;peer.send(BinaryNode::new("success")).await;assert_eq!(peer.read().await.tag,"ib");peer.send(incoming).await;let receipt=peer.read().await;assert_eq!(receipt.tag,"receipt");assert_eq!(receipt.attrs["participant"],"300:2@lid");let own=peer.read().await;assert_eq!(own.tag,"message");assert_eq!(own.attrs["id"],"OWN_TAG");peer.closed().await;});let(socket,mut events)=Socket::connect(config,auth).await.unwrap();socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
-        let update=loop{if let Event::GroupEffects(updates)=events.recv().await.unwrap(){break updates;}};let GroupEvent::MemberTag{group_id,label,participant,participant_alt,..}=&update[0]else{panic!()};assert_eq!(group_id,"group@g.us");assert_eq!(label,"Member");assert_eq!(participant.as_deref(),Some("300@lid"));assert_eq!(participant_alt.as_deref(),Some("300@s.whatsapp.net"));
-        let message=proto::Message{protocol_message:Some(Box::new(proto::message::ProtocolMessage{r#type:Some(proto::message::protocol_message::Type::GroupMemberLabelChange as i32),member_label:Some(Default::default()),..Default::default()})),..Default::default()};let mut message=message;message.protocol_message.as_mut().unwrap().member_label.as_mut().unwrap().label=Some("Owner".into());socket.send_message("channel@newsletter",&messages::generation::Content::PreparedMedia(Box::new(message)),&messages::generation::Modifiers::default(),baileys_rs::socket::SendOptions{message_id:Some("OWN_TAG".into()),..Default::default()}).await.unwrap();
-        let update=loop{if let Event::GroupEffects(updates)=events.recv().await.unwrap(){break updates;}};assert!(matches!(&update[0],GroupEvent::MemberTag{group_id,label,..}if group_id=="channel@newsletter"&&label=="Owner"));socket.close().await.unwrap();server.await.unwrap();
-    }).await.unwrap();
+async fn incoming_member_tags_are_published_and_a_newsletter_tag_is_not() {
+    timeout(Duration::from_secs(8), async {
+        let fixture = fixture();
+        let content = proto::WebMessageInfo::decode(
+            hex(fixture["cases"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|c| {
+                    c["name"] == "MEMBER_LABEL"
+                        && c["events"]
+                            .as_array()
+                            .unwrap()
+                            .first()
+                            .is_some_and(|e| e["data"]["label"] == "Member")
+                })
+                .unwrap()["input"]
+                .as_str()
+                .unwrap())
+            .as_slice(),
+        )
+        .unwrap()
+        .message
+        .unwrap();
+        let temp = tempfile::tempdir().unwrap();
+        let auth = store(&temp);
+        let (listener, config) = listener().await;
+        let incoming = BinaryNode::new("message")
+            .attr("id", "TAG")
+            .attr("from", "group@g.us")
+            .attr("participant", "300:2@lid")
+            .attr("participant_pn", "300@s.whatsapp.net")
+            .attr("t", "1700000000")
+            .with_content(NodeContent::Children(vec![
+                BinaryNode::new("plaintext")
+                    .with_content(NodeContent::Bytes(content.encode_to_vec())),
+            ]));
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert_eq!(peer.read().await.tag, "ib");
+            peer.send(incoming).await;
+            let receipt = peer.read().await;
+            assert_eq!(receipt.tag, "receipt");
+            assert_eq!(receipt.attrs["participant"], "300:2@lid");
+            let own = peer.read().await;
+            assert_eq!(own.tag, "message");
+            assert_eq!(own.attrs["id"], "OWN_TAG");
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, auth).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let update = loop {
+            if let Event::GroupEffects(updates) = events.recv().await.unwrap() {
+                break updates;
+            }
+        };
+        let GroupEvent::MemberTag {
+            group_id,
+            label,
+            participant,
+            participant_alt,
+            ..
+        } = &update[0]
+        else {
+            panic!()
+        };
+        assert_eq!(group_id, "group@g.us");
+        assert_eq!(label, "Member");
+        assert_eq!(participant.as_deref(), Some("300@lid"));
+        assert_eq!(participant_alt.as_deref(), Some("300@s.whatsapp.net"));
+        let message = proto::Message {
+            protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                r#type: Some(proto::message::protocol_message::Type::GroupMemberLabelChange as i32),
+                member_label: Some(Default::default()),
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        let mut message = message;
+        message
+            .protocol_message
+            .as_mut()
+            .unwrap()
+            .member_label
+            .as_mut()
+            .unwrap()
+            .label = Some("Owner".into());
+        socket
+            .send_message(
+                "channel@newsletter",
+                &messages::generation::Content::PreparedMedia(Box::new(message)),
+                &messages::generation::Modifiers::default(),
+                baileys_rs::socket::SendOptions {
+                    message_id: Some("OWN_TAG".into()),
+                    ..Default::default()
+                },
+            )
+            .await
+            .unwrap();
+        // Upstream 7.3.0 (812ddb08): only a group's member tag is published.
+        socket.close().await.unwrap();
+        server.await.unwrap();
+        while let Ok(event) = events.try_recv() {
+            assert!(!matches!(event, Event::GroupEffects(_)), "{event:?}");
+        }
+    })
+    .await
+    .unwrap();
 }
 
 /// Upstream's idempotency guard (7.1.0 M8, 7.2.0 #3028): a redelivered message

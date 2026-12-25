@@ -372,6 +372,78 @@
       "bufferedEvents": []
     },
     {
+      "kind": "pdo",
+      "variant": "memberTag",
+      "fromMe": false,
+      "input": "0a1d0a1231303040732e77686174736170702e6e657410001a0550484f4e45125d625b10118a01561207524551554553541a0208011a4722450a430a200a0831323040672e757310001a084f524947494e414c220833303030406c6964120c620a101eda01050a035461671881e2cfaa069a010a70686f6e65206e616d651880e2cfaa06",
+      "cached": {
+        "ORIGINAL": {
+          "key": {
+            "remoteJid": "120@g.us",
+            "remoteJidAlt": "200@s.whatsapp.net",
+            "id": "ORIGINAL",
+            "fromMe": false,
+            "participant": "3000@lid",
+            "participantAlt": "300@s.whatsapp.net"
+          },
+          "messageTimestamp": 1700000000,
+          "pushName": "cached name",
+          "participant": "cached participant",
+          "verifiedBizName": "cached business"
+        }
+      },
+      "events": [],
+      "keys": {},
+      "writes": [],
+      "maps": [],
+      "migrations": [],
+      "deleted": [],
+      "bufferedEvents": []
+    },
+    {
+      "kind": "pdo",
+      "variant": "memberTagUncached",
+      "fromMe": false,
+      "input": "0a1d0a1231303040732e77686174736170702e6e657410001a0550484f4e451257625510118a01501207524551554553541a0208011a41223f0a3d0a200a0831323040672e757310001a084f524947494e414c220833303030406c6964120c620a101eda01050a035461679a010a70686f6e65206e616d651880e2cfaa06",
+      "cached": {},
+      "events": [],
+      "keys": {},
+      "writes": [],
+      "maps": [],
+      "migrations": [],
+      "deleted": [],
+      "bufferedEvents": []
+    },
+    {
+      "kind": "pdo",
+      "variant": "memberTagChat",
+      "fromMe": false,
+      "input": "0a1d0a1231303040732e77686174736170702e6e657410001a0550484f4e451254625210118a014d1207524551554553541a0208011a3e223c0a3a0a170a0970686f6e65406c696410001a084f524947494e414c120c620a101eda01050a035461671881e2cfaa069a010a70686f6e65206e616d651880e2cfaa06",
+      "cached": {
+        "ORIGINAL": {
+          "key": {
+            "remoteJid": "2000@lid",
+            "remoteJidAlt": "200@s.whatsapp.net",
+            "id": "ORIGINAL",
+            "fromMe": false,
+            "participant": "3000@lid",
+            "participantAlt": "300@s.whatsapp.net"
+          },
+          "messageTimestamp": 1700000000,
+          "pushName": "cached name",
+          "participant": "cached participant",
+          "verifiedBizName": "cached business"
+        }
+      },
+      "events": [],
+      "keys": {},
+      "writes": [],
+      "maps": [],
+      "migrations": [],
+      "deleted": [],
+      "bufferedEvents": []
+    },
+    {
       "kind": "lid",
       "variant": "normal",
       "fromMe": false,
@@ -1149,6 +1221,174 @@
           "name": "messages.upsert",
           "messages": [
             "0a190a0970686f6e65406c696410001a084f524947494e414c2200120b0a097265636f76657265641881e2cfaa069a010a70686f6e65206e616d65c00102"
+          ],
+          "requestId": "REQUEST",
+          "type": "notify"
+        }
+      ]
+    },
+    {
+      "kind": "pdo",
+      "variant": "memberTag",
+      "fromMe": true,
+      "input": "0a1d0a1231303040732e77686174736170702e6e657410011a0550484f4e45125d625b10118a01561207524551554553541a0208011a4722450a430a200a0831323040672e757310001a084f524947494e414c220833303030406c6964120c620a101eda01050a035461671881e2cfaa069a010a70686f6e65206e616d651880e2cfaa06",
+      "cached": {
+        "ORIGINAL": {
+          "key": {
+            "remoteJid": "120@g.us",
+            "remoteJidAlt": "200@s.whatsapp.net",
+            "id": "ORIGINAL",
+            "fromMe": false,
+            "participant": "3000@lid",
+            "participantAlt": "300@s.whatsapp.net"
+          },
+          "messageTimestamp": 1700000000,
+          "pushName": "cached name",
+          "participant": "cached participant",
+          "verifiedBizName": "cached business"
+        }
+      },
+      "events": [
+        {
+          "name": "messages.upsert",
+          "messages": [
+            "0a200a0831323040672e757310001a084f524947494e414c220833303030406c6964120c620a101eda01050a035461671881e2cfaa062a12636163686564207061727469636970616e749a010b636163686564206e616d65aa020f63616368656420627573696e657373"
+          ],
+          "requestId": "REQUEST",
+          "type": "notify"
+        },
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "120@g.us",
+            "label": "Tag",
+            "participant": "3000@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000001
+          }
+        }
+      ],
+      "keys": {},
+      "writes": [],
+      "maps": [],
+      "migrations": [],
+      "deleted": [
+        "ORIGINAL"
+      ],
+      "bufferedEvents": [
+        {
+          "name": "messages.upsert",
+          "messages": [
+            "0a200a0831323040672e757310001a084f524947494e414c220833303030406c6964120c620a101eda01050a035461671881e2cfaa062a12636163686564207061727469636970616e749a010b636163686564206e616d65aa020f63616368656420627573696e657373"
+          ],
+          "requestId": "REQUEST",
+          "type": "notify"
+        },
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "120@g.us",
+            "label": "Tag",
+            "participant": "3000@lid",
+            "participantAlt": "300@s.whatsapp.net",
+            "messageTimestamp": 1700000001
+          }
+        }
+      ]
+    },
+    {
+      "kind": "pdo",
+      "variant": "memberTagUncached",
+      "fromMe": true,
+      "input": "0a1d0a1231303040732e77686174736170702e6e657410011a0550484f4e451257625510118a01501207524551554553541a0208011a41223f0a3d0a200a0831323040672e757310001a084f524947494e414c220833303030406c6964120c620a101eda01050a035461679a010a70686f6e65206e616d651880e2cfaa06",
+      "cached": {},
+      "events": [
+        {
+          "name": "messages.upsert",
+          "messages": [
+            "0a200a0831323040672e757310001a084f524947494e414c220833303030406c6964120c620a101eda01050a035461679a010a70686f6e65206e616d65"
+          ],
+          "requestId": "REQUEST",
+          "type": "notify"
+        },
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "120@g.us",
+            "label": "Tag",
+            "participant": "3000@lid"
+          }
+        }
+      ],
+      "keys": {},
+      "writes": [],
+      "maps": [],
+      "migrations": [],
+      "deleted": [
+        "ORIGINAL"
+      ],
+      "bufferedEvents": [
+        {
+          "name": "messages.upsert",
+          "messages": [
+            "0a200a0831323040672e757310001a084f524947494e414c220833303030406c6964120c620a101eda01050a035461679a010a70686f6e65206e616d65"
+          ],
+          "requestId": "REQUEST",
+          "type": "notify"
+        },
+        {
+          "name": "group.member-tag.update",
+          "data": {
+            "groupId": "120@g.us",
+            "label": "Tag",
+            "participant": "3000@lid"
+          }
+        }
+      ]
+    },
+    {
+      "kind": "pdo",
+      "variant": "memberTagChat",
+      "fromMe": true,
+      "input": "0a1d0a1231303040732e77686174736170702e6e657410011a0550484f4e451254625210118a014d1207524551554553541a0208011a3e223c0a3a0a170a0970686f6e65406c696410001a084f524947494e414c120c620a101eda01050a035461671881e2cfaa069a010a70686f6e65206e616d651880e2cfaa06",
+      "cached": {
+        "ORIGINAL": {
+          "key": {
+            "remoteJid": "2000@lid",
+            "remoteJidAlt": "200@s.whatsapp.net",
+            "id": "ORIGINAL",
+            "fromMe": false,
+            "participant": "3000@lid",
+            "participantAlt": "300@s.whatsapp.net"
+          },
+          "messageTimestamp": 1700000000,
+          "pushName": "cached name",
+          "participant": "cached participant",
+          "verifiedBizName": "cached business"
+        }
+      },
+      "events": [
+        {
+          "name": "messages.upsert",
+          "messages": [
+            "0a200a0832303030406c696410001a084f524947494e414c220833303030406c6964120c620a101eda01050a035461671881e2cfaa062a12636163686564207061727469636970616e749a010b636163686564206e616d65aa020f63616368656420627573696e657373"
+          ],
+          "requestId": "REQUEST",
+          "type": "notify"
+        }
+      ],
+      "keys": {},
+      "writes": [],
+      "maps": [],
+      "migrations": [],
+      "deleted": [
+        "ORIGINAL"
+      ],
+      "bufferedEvents": [
+        {
+          "name": "messages.upsert",
+          "messages": [
+            "0a200a0832303030406c696410001a084f524947494e414c220833303030406c6964120c620a101eda01050a035461671881e2cfaa062a12636163686564207061727469636970616e749a010b636163686564206e616d65aa020f63616368656420627573696e657373"
           ],
           "requestId": "REQUEST",
           "type": "notify"

@@ -64,7 +64,9 @@ pub enum GroupEvent {
         label: String,
         participant: Option<String>,
         participant_alt: Option<String>,
-        message_timestamp: f64,
+        /// Seconds; `None` when the message had none (or zero), which happens
+        /// for one recovered from the phone (upstream 7.3.0, 8edfd06c).
+        message_timestamp: Option<u64>,
     },
 }
 fn source_json(value: Value) -> Value {
@@ -113,6 +115,33 @@ fn includes_me(values: &[Value], me: &str) -> Result<bool, Error> {
     }
     Ok(false)
 }
+/// The tag a group member set or removed, whether the message came directly or
+/// was recovered from the phone (upstream 7.3.0, 812ddb08 and f2e00e47). Only
+/// for groups; an empty label means the tag was removed (upstream 7.2.1).
+pub fn member_tag(
+    message: &proto::WebMessageInfo,
+    metadata: Option<&KeyMetadata>,
+) -> Option<GroupEvent> {
+    let key = message.key.as_ref()?;
+    let protocol = relay::normalize(message.message.as_ref())?
+        .protocol_message
+        .as_deref()?;
+    let remote = key.remote_jid.as_deref()?;
+    if protocol.r#type
+        != Some(proto::message::protocol_message::Type::GroupMemberLabelChange as i32)
+        || !remote.ends_with("@g.us")
+    {
+        return None;
+    }
+    let change = protocol.member_label.as_ref()?;
+    Some(GroupEvent::MemberTag {
+        group_id: jid::normalized_user(remote),
+        label: change.label.clone().unwrap_or_default(),
+        participant: key.participant.clone(),
+        participant_alt: metadata.and_then(|m| m.participant_alt.clone()),
+        message_timestamp: message.message_timestamp.filter(|&t| t != 0),
+    })
+}
 /// Emit in source order. Removal can publish its participant event before a
 /// malformed self-membership test fails; callers keep already emitted updates.
 pub fn process(
@@ -127,19 +156,9 @@ pub fn process(
         .as_ref()
         .ok_or(Error::Envelope("missing group message key"))?;
     let content = relay::normalize(message.message.as_ref());
-    if let Some(protocol) = content.and_then(|m| m.protocol_message.as_deref()) {
-        if protocol.r#type
-            == Some(proto::message::protocol_message::Type::GroupMemberLabelChange as i32)
-            && let Some(change) = &protocol.member_label
-        {
-            emit(GroupEvent::MemberTag {
-                group_id: chat.id.clone(),
-                // Empty when the member removed their tag, as upstream 7.2.1.
-                label: change.label.clone().unwrap_or_default(),
-                participant: key.participant.clone(),
-                participant_alt: metadata.and_then(|m| m.participant_alt.clone()),
-                message_timestamp: message.message_timestamp.unwrap_or(0) as f64,
-            });
+    if content.is_some_and(|m| m.protocol_message.is_some()) {
+        if let Some(event) = member_tag(message, metadata) {
+            emit(event);
         }
         return Ok(());
     }
