@@ -25,9 +25,10 @@ git -C "$git_dir" archive v7.0.2 src WAProto | tar x -C "$out"
 new=packages/baileys/src
 git -C "$git_dir" show "v7.2.2:$new/Utils/audio-duration.ts" >"$out/src/Utils/audio-duration.ts"
 git -C "$git_dir" show "v7.2.2:$new/Utils/messages-media.ts" >"$out/src/Utils/messages-media-722.ts"
-# The event buffer as a whole: 7.2.3's rows 13 and 14, and 7.2.4's scheduled
-# message reveal (row 7 of UPSTREAM_7.2.4_TRIAGE.md).
-git -C "$git_dir" show "v7.2.4:$new/Utils/event-buffer.ts" >"$out/src/Utils/event-buffer.ts"
+# The event buffer as a whole: 7.2.3's rows 13 and 14, 7.2.4's scheduled
+# message reveal (row 7 of UPSTREAM_7.2.4_TRIAGE.md), and 7.3.0's merged group
+# and contact updates (row 10 of UPSTREAM_7.3.0_TRIAGE.md, its only change there).
+git -C "$git_dir" show "v7.3.0:$new/Utils/event-buffer.ts" >"$out/src/Utils/event-buffer.ts"
 # 7.2.4's scheduled message helpers (row 7), a new file.
 git -C "$git_dir" show "v7.2.4:$new/Utils/scheduled-messages.ts" >"$out/src/Utils/scheduled-messages.ts"
 for helper in audio mp4; do

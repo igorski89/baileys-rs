@@ -402,7 +402,8 @@
               "contacts.upsert": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "name": "new"
+                  "name": "new",
+                  "notify": "old"
                 }
               ]
             }
@@ -450,7 +451,7 @@
               "groups.update": [
                 {
                   "id": "g@g.us",
-                  "subject": "first"
+                  "subject": "ignored"
                 }
               ]
             }
@@ -5085,7 +5086,8 @@
               "contacts.upsert": [
                 {
                   "id": "g@g.us",
-                  "name": "Name2"
+                  "name": "Name2",
+                  "imgUrl": "changed"
                 }
               ],
               "contacts.update": [
@@ -7061,7 +7063,7 @@
               "groups.update": [
                 {
                   "id": "201@lid",
-                  "subject": "Subject2"
+                  "subject": "Subject1"
                 },
                 {
                   "id": "g@g.us",
@@ -8986,7 +8988,8 @@
               "contacts.upsert": [
                 {
                   "id": "g@g.us",
-                  "name": "Name3"
+                  "name": "Name3",
+                  "imgUrl": "changed"
                 }
               ],
               "contacts.update": [
@@ -10741,7 +10744,8 @@
                     "name": "Name"
                   },
                   {
-                    "id": "200@s.whatsapp.net"
+                    "id": "200@s.whatsapp.net",
+                    "imgUrl": null
                   }
                 ],
                 "syncType": 3,
@@ -10790,12 +10794,6 @@
                     },
                     "text": ""
                   }
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "200@s.whatsapp.net",
-                  "imgUrl": null
                 }
               ],
               "groups.update": [
@@ -12093,7 +12091,8 @@
               "contacts.upsert": [
                 {
                   "id": "g@g.us",
-                  "name": "Name1"
+                  "name": "Name1",
+                  "imgUrl": null
                 }
               ]
             }
@@ -12640,7 +12639,8 @@
               "contacts.upsert": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "name": "Name1"
+                  "name": "Name1",
+                  "imgUrl": null
                 }
               ],
               "groups.update": [
@@ -14130,7 +14130,7 @@
               "groups.update": [
                 {
                   "id": "g@g.us",
-                  "subject": "Subject2"
+                  "subject": "Subject0"
                 }
               ]
             }
@@ -14749,12 +14749,6 @@
                 {
                   "id": "g@g.us",
                   "name": "Name2",
-                  "imgUrl": "changed"
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "201@lid",
                   "imgUrl": "changed"
                 }
               ]
@@ -18566,7 +18560,7 @@
               "groups.update": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "subject": "Subject0"
+                  "subject": "Subject1"
                 },
                 {
                   "id": "201@lid",
@@ -18669,7 +18663,8 @@
               "contacts.upsert": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "name": "Name2"
+                  "name": "Name2",
+                  "imgUrl": "changed"
                 },
                 {
                   "id": "g@g.us",
@@ -21123,7 +21118,8 @@
                 "contacts": [
                   {
                     "id": "200@s.whatsapp.net",
-                    "name": "Name2"
+                    "name": "Name2",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 3,
@@ -22420,7 +22416,7 @@
               "groups.update": [
                 {
                   "id": "201@lid",
-                  "subject": "Subject1"
+                  "subject": "Subject2"
                 }
               ]
             }
@@ -23099,10 +23095,12 @@
                 ],
                 "contacts": [
                   {
-                    "id": "200@s.whatsapp.net"
+                    "id": "200@s.whatsapp.net",
+                    "imgUrl": "changed"
                   },
                   {
-                    "id": "g@g.us"
+                    "id": "g@g.us",
+                    "imgUrl": null
                   }
                 ],
                 "syncType": 1,
@@ -23199,16 +23197,6 @@
                     "userJid": "reader0",
                     "readTimestamp": 87
                   }
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "200@s.whatsapp.net",
-                  "imgUrl": "changed"
-                },
-                {
-                  "id": "g@g.us",
-                  "imgUrl": null
                 }
               ],
               "groups.update": [
@@ -23783,7 +23771,8 @@
                 ],
                 "contacts": [
                   {
-                    "id": "201@lid"
+                    "id": "201@lid",
+                    "imgUrl": null
                   }
                 ],
                 "syncType": 3,
@@ -23851,12 +23840,7 @@
               "contacts.upsert": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "name": "Name1"
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "201@lid",
+                  "name": "Name1",
                   "imgUrl": null
                 }
               ],
@@ -24386,7 +24370,7 @@
               "groups.update": [
                 {
                   "id": "g@g.us",
-                  "subject": "Subject1"
+                  "subject": "Subject0"
                 },
                 {
                   "id": "200@s.whatsapp.net",
@@ -26639,7 +26623,7 @@
               "groups.update": [
                 {
                   "id": "201@lid",
-                  "subject": "Subject1"
+                  "subject": "Subject0"
                 }
               ]
             }
@@ -27812,7 +27796,8 @@
                 },
                 {
                   "id": "201@lid",
-                  "name": "Name2"
+                  "name": "Name2",
+                  "imgUrl": null
                 }
               ],
               "groups.update": [
@@ -29026,7 +29011,8 @@
                   },
                   {
                     "id": "200@s.whatsapp.net",
-                    "name": "Name3"
+                    "name": "Name3",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 1,
@@ -29710,7 +29696,7 @@
               "groups.update": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "subject": "Subject1"
+                  "subject": "Subject2"
                 }
               ]
             }
@@ -30672,7 +30658,8 @@
               "contacts.upsert": [
                 {
                   "id": "201@lid",
-                  "name": "Name1"
+                  "name": "Name1",
+                  "imgUrl": "changed"
                 }
               ],
               "groups.update": [
@@ -31880,11 +31867,11 @@
               "groups.update": [
                 {
                   "id": "201@lid",
-                  "subject": "Subject0"
+                  "subject": "Subject2"
                 },
                 {
                   "id": "200@s.whatsapp.net",
-                  "subject": "Subject0"
+                  "subject": "Subject1"
                 }
               ]
             }
@@ -32487,7 +32474,8 @@
                     "name": "Name"
                   },
                   {
-                    "id": "g@g.us"
+                    "id": "g@g.us",
+                    "imgUrl": null
                   },
                   {
                     "id": "201@lid"
@@ -32570,12 +32558,6 @@
                     },
                     "text": "👍"
                   }
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "g@g.us",
-                  "imgUrl": null
                 }
               ],
               "groups.update": [
@@ -33037,7 +33019,8 @@
                 ],
                 "contacts": [
                   {
-                    "id": "g@g.us"
+                    "id": "g@g.us",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 6,
@@ -33081,10 +33064,6 @@
                 ]
               },
               "contacts.update": [
-                {
-                  "id": "g@g.us",
-                  "imgUrl": "changed"
-                },
                 {
                   "id": "201@lid",
                   "imgUrl": null
@@ -33732,6 +33711,7 @@
                 "contacts": [
                   {
                     "id": "g@g.us",
+                    "imgUrl": "changed",
                     "name": "Name3"
                   }
                 ],
@@ -35677,7 +35657,8 @@
                 },
                 {
                   "id": "200@s.whatsapp.net",
-                  "name": "Name0"
+                  "name": "Name0",
+                  "imgUrl": "changed"
                 },
                 {
                   "id": "g@g.us",
@@ -38151,7 +38132,7 @@
                 },
                 {
                   "id": "200@s.whatsapp.net",
-                  "subject": "Subject0"
+                  "subject": "Subject1"
                 }
               ]
             }
@@ -38735,10 +38716,6 @@
                 {
                   "id": "201@lid",
                   "imgUrl": null
-                },
-                {
-                  "id": "g@g.us",
-                  "imgUrl": "changed"
                 }
               ],
               "groups.update": [
@@ -40618,7 +40595,7 @@
               "groups.update": [
                 {
                   "id": "201@lid",
-                  "subject": "Subject0"
+                  "subject": "Subject1"
                 }
               ]
             }
@@ -43314,7 +43291,8 @@
                 },
                 {
                   "id": "g@g.us",
-                  "name": "Name1"
+                  "name": "Name1",
+                  "imgUrl": "changed"
                 }
               ],
               "groups.update": [
@@ -45390,7 +45368,7 @@
               "groups.update": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "subject": "Subject2"
+                  "subject": "Subject1"
                 }
               ]
             }
@@ -45516,7 +45494,8 @@
                 "contacts": [
                   {
                     "id": "200@s.whatsapp.net",
-                    "name": "Name"
+                    "name": "Name",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 2,
@@ -45635,10 +45614,6 @@
               "contacts.update": [
                 {
                   "id": "201@lid",
-                  "imgUrl": "changed"
-                },
-                {
-                  "id": "200@s.whatsapp.net",
                   "imgUrl": "changed"
                 }
               ],
@@ -48019,7 +47994,8 @@
                 "contacts": [
                   {
                     "id": "201@lid",
-                    "name": "Name0"
+                    "name": "Name0",
+                    "imgUrl": "changed"
                   },
                   {
                     "id": "g@g.us",
@@ -49374,11 +49350,11 @@
               "groups.update": [
                 {
                   "id": "g@g.us",
-                  "subject": "Subject1"
+                  "subject": "Subject2"
                 },
                 {
                   "id": "201@lid",
-                  "subject": "Subject2"
+                  "subject": "Subject0"
                 }
               ]
             }
@@ -50552,7 +50528,8 @@
                 },
                 {
                   "id": "200@s.whatsapp.net",
-                  "name": "Name0"
+                  "name": "Name0",
+                  "imgUrl": null
                 }
               ]
             }
@@ -51647,7 +51624,8 @@
                     "id": "200@s.whatsapp.net"
                   },
                   {
-                    "id": "g@g.us"
+                    "id": "g@g.us",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 4,
@@ -51729,12 +51707,6 @@
                 {
                   "id": "200@s.whatsapp.net",
                   "name": "Name1"
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "g@g.us",
-                  "imgUrl": "changed"
                 }
               ],
               "groups.update": [
@@ -52882,7 +52854,8 @@
               "contacts.upsert": [
                 {
                   "id": "g@g.us",
-                  "name": "Name2"
+                  "name": "Name2",
+                  "imgUrl": "changed"
                 }
               ],
               "contacts.update": [
@@ -54148,7 +54121,8 @@
               "contacts.upsert": [
                 {
                   "id": "201@lid",
-                  "name": "Name1"
+                  "name": "Name1",
+                  "imgUrl": "changed"
                 }
               ]
             }
@@ -54820,7 +54794,7 @@
               "groups.update": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "subject": "Subject0"
+                  "subject": "Subject2"
                 }
               ]
             }
@@ -55353,7 +55327,8 @@
                 ],
                 "contacts": [
                   {
-                    "id": "200@s.whatsapp.net"
+                    "id": "200@s.whatsapp.net",
+                    "imgUrl": null
                   }
                 ],
                 "syncType": 0,
@@ -55411,12 +55386,6 @@
                     "userJid": "reader1",
                     "readTimestamp": 10
                   }
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "200@s.whatsapp.net",
-                  "imgUrl": null
                 }
               ]
             }
@@ -56085,6 +56054,7 @@
                 "contacts": [
                   {
                     "id": "200@s.whatsapp.net",
+                    "imgUrl": "changed",
                     "name": "Name2"
                   }
                 ],
@@ -57176,7 +57146,8 @@
               "contacts.upsert": [
                 {
                   "id": "g@g.us",
-                  "name": "Name0"
+                  "name": "Name0",
+                  "imgUrl": "changed"
                 }
               ]
             }
@@ -57337,7 +57308,8 @@
               "contacts.upsert": [
                 {
                   "id": "g@g.us",
-                  "name": "Name1"
+                  "name": "Name1",
+                  "imgUrl": "changed"
                 }
               ],
               "contacts.update": [
@@ -59062,7 +59034,8 @@
                 },
                 {
                   "id": "201@lid",
-                  "name": "Name3"
+                  "name": "Name3",
+                  "imgUrl": null
                 }
               ],
               "contacts.update": [
@@ -59449,7 +59422,8 @@
               "contacts.upsert": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "name": "Name0"
+                  "name": "Name0",
+                  "imgUrl": "changed"
                 },
                 {
                   "id": "g@g.us",
@@ -60179,7 +60153,7 @@
               "groups.update": [
                 {
                   "id": "g@g.us",
-                  "subject": "Subject2"
+                  "subject": "Subject0"
                 },
                 {
                   "id": "200@s.whatsapp.net",
@@ -60762,7 +60736,8 @@
                 ],
                 "contacts": [
                   {
-                    "id": "g@g.us"
+                    "id": "g@g.us",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 0,
@@ -60867,12 +60842,6 @@
                     "userJid": "reader1",
                     "readTimestamp": 2
                   }
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "g@g.us",
-                  "imgUrl": "changed"
                 }
               ],
               "groups.update": [
@@ -64688,7 +64657,8 @@
                 "contacts": [
                   {
                     "id": "201@lid",
-                    "name": "Name"
+                    "name": "Name",
+                    "imgUrl": "changed"
                   },
                   {
                     "id": "g@g.us",
@@ -64784,10 +64754,6 @@
               ],
               "contacts.update": [
                 {
-                  "id": "201@lid",
-                  "imgUrl": "changed"
-                },
-                {
                   "id": "200@s.whatsapp.net",
                   "imgUrl": "changed"
                 }
@@ -64795,7 +64761,7 @@
               "groups.update": [
                 {
                   "id": "201@lid",
-                  "subject": "Subject0"
+                  "subject": "Subject2"
                 }
               ]
             }
@@ -68306,7 +68272,8 @@
                 "contacts": [
                   {
                     "id": "201@lid",
-                    "name": "Name"
+                    "name": "Name",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 4,
@@ -68394,16 +68361,10 @@
                   "name": "Name0"
                 }
               ],
-              "contacts.update": [
-                {
-                  "id": "201@lid",
-                  "imgUrl": "changed"
-                }
-              ],
               "groups.update": [
                 {
                   "id": "g@g.us",
-                  "subject": "Subject1"
+                  "subject": "Subject2"
                 }
               ]
             }
@@ -68791,7 +68752,8 @@
                 "contacts": [
                   {
                     "id": "200@s.whatsapp.net",
-                    "name": "Name"
+                    "name": "Name",
+                    "imgUrl": null
                   }
                 ],
                 "syncType": 6,
@@ -68809,12 +68771,6 @@
                     "userJid": "reader1",
                     "readTimestamp": 78
                   }
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "200@s.whatsapp.net",
-                  "imgUrl": null
                 }
               ]
             }
@@ -69460,7 +69416,8 @@
                 ],
                 "contacts": [
                   {
-                    "id": "200@s.whatsapp.net"
+                    "id": "200@s.whatsapp.net",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 6,
@@ -69564,10 +69521,6 @@
               "contacts.update": [
                 {
                   "id": "g@g.us",
-                  "imgUrl": "changed"
-                },
-                {
-                  "id": "200@s.whatsapp.net",
                   "imgUrl": "changed"
                 }
               ],
@@ -70117,7 +70070,8 @@
               "contacts.upsert": [
                 {
                   "id": "201@lid",
-                  "name": "Name3"
+                  "name": "Name3",
+                  "imgUrl": null
                 }
               ],
               "contacts.update": [
@@ -70133,7 +70087,7 @@
                 },
                 {
                   "id": "201@lid",
-                  "subject": "Subject0"
+                  "subject": "Subject1"
                 }
               ]
             }
@@ -70688,7 +70642,8 @@
               "contacts.upsert": [
                 {
                   "id": "201@lid",
-                  "name": "Name3"
+                  "name": "Name3",
+                  "imgUrl": null
                 }
               ],
               "groups.update": [
@@ -72019,11 +71974,11 @@
               "groups.update": [
                 {
                   "id": "201@lid",
-                  "subject": "Subject2"
+                  "subject": "Subject0"
                 },
                 {
                   "id": "200@s.whatsapp.net",
-                  "subject": "Subject1"
+                  "subject": "Subject2"
                 },
                 {
                   "id": "g@g.us",
@@ -73787,7 +73742,7 @@
                 },
                 {
                   "id": "g@g.us",
-                  "subject": "Subject1"
+                  "subject": "Subject0"
                 }
               ]
             }
@@ -76027,7 +75982,8 @@
                   },
                   {
                     "id": "g@g.us",
-                    "name": "Name"
+                    "name": "Name",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 4,
@@ -76098,16 +76054,10 @@
                   }
                 ]
               },
-              "contacts.update": [
-                {
-                  "id": "g@g.us",
-                  "imgUrl": "changed"
-                }
-              ],
               "groups.update": [
                 {
                   "id": "g@g.us",
-                  "subject": "Subject1"
+                  "subject": "Subject2"
                 }
               ]
             }
@@ -77571,7 +77521,7 @@
               "groups.update": [
                 {
                   "id": "201@lid",
-                  "subject": "Subject2"
+                  "subject": "Subject0"
                 }
               ]
             }
@@ -81564,7 +81514,8 @@
               "contacts.upsert": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "name": "Name3"
+                  "name": "Name3",
+                  "imgUrl": "changed"
                 }
               ],
               "groups.update": [
@@ -88035,7 +87986,7 @@
               "groups.update": [
                 {
                   "id": "g@g.us",
-                  "subject": "Subject0"
+                  "subject": "Subject1"
                 }
               ]
             }
@@ -90399,7 +90350,8 @@
                 "contacts": [
                   {
                     "id": "g@g.us",
-                    "name": "Name"
+                    "name": "Name",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 1,
@@ -90481,10 +90433,6 @@
               "contacts.update": [
                 {
                   "id": "201@lid",
-                  "imgUrl": "changed"
-                },
-                {
-                  "id": "g@g.us",
                   "imgUrl": "changed"
                 }
               ]
@@ -91660,10 +91608,12 @@
                     "name": "Name2"
                   },
                   {
-                    "id": "g@g.us"
+                    "id": "g@g.us",
+                    "imgUrl": "changed"
                   },
                   {
-                    "id": "201@lid"
+                    "id": "201@lid",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 5,
@@ -91776,16 +91726,6 @@
                     "userJid": "reader1",
                     "readTimestamp": 10
                   }
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "201@lid",
-                  "imgUrl": "changed"
-                },
-                {
-                  "id": "g@g.us",
-                  "imgUrl": "changed"
                 }
               ],
               "groups.update": [
@@ -92514,7 +92454,8 @@
               "contacts.upsert": [
                 {
                   "id": "201@lid",
-                  "name": "Name0"
+                  "name": "Name0",
+                  "imgUrl": "changed"
                 }
               ]
             }
@@ -93075,7 +93016,8 @@
                     "id": "201@lid"
                   },
                   {
-                    "id": "g@g.us"
+                    "id": "g@g.us",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 5,
@@ -93175,10 +93117,6 @@
                 }
               ],
               "contacts.update": [
-                {
-                  "id": "g@g.us",
-                  "imgUrl": "changed"
-                },
                 {
                   "id": "200@s.whatsapp.net",
                   "imgUrl": "changed"
@@ -94239,7 +94177,8 @@
               "contacts.upsert": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "name": "Name1"
+                  "name": "Name1",
+                  "imgUrl": null
                 }
               ]
             }
@@ -96132,7 +96071,7 @@
               "groups.update": [
                 {
                   "id": "201@lid",
-                  "subject": "Subject2"
+                  "subject": "Subject0"
                 },
                 {
                   "id": "200@s.whatsapp.net",
@@ -97367,7 +97306,7 @@
               "groups.update": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "subject": "Subject2"
+                  "subject": "Subject0"
                 }
               ]
             }
@@ -98778,7 +98717,7 @@
               "groups.update": [
                 {
                   "id": "201@lid",
-                  "subject": "Subject0"
+                  "subject": "Subject1"
                 }
               ]
             }
@@ -99943,7 +99882,7 @@
               "groups.update": [
                 {
                   "id": "201@lid",
-                  "subject": "Subject1"
+                  "subject": "Subject2"
                 }
               ]
             }
@@ -100421,7 +100360,8 @@
                 ],
                 "contacts": [
                   {
-                    "id": "201@lid"
+                    "id": "201@lid",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 2,
@@ -100455,12 +100395,6 @@
                   "reaction": {
                     "text": ""
                   }
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "201@lid",
-                  "imgUrl": "changed"
                 }
               ]
             }
@@ -102788,7 +102722,8 @@
               "contacts.upsert": [
                 {
                   "id": "g@g.us",
-                  "name": "Name1"
+                  "name": "Name1",
+                  "imgUrl": "changed"
                 }
               ],
               "contacts.update": [
@@ -104640,7 +104575,7 @@
               "groups.update": [
                 {
                   "id": "201@lid",
-                  "subject": "Subject0"
+                  "subject": "Subject1"
                 }
               ]
             }
@@ -107079,7 +107014,8 @@
                   },
                   {
                     "id": "200@s.whatsapp.net",
-                    "name": "Name"
+                    "name": "Name",
+                    "imgUrl": null
                   },
                   {
                     "id": "201@lid",
@@ -107171,12 +107107,6 @@
                 {
                   "id": "201@lid",
                   "name": "Name0"
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "200@s.whatsapp.net",
-                  "imgUrl": null
                 }
               ]
             }
@@ -111555,7 +111485,7 @@
               "groups.update": [
                 {
                   "id": "g@g.us",
-                  "subject": "Subject1"
+                  "subject": "Subject0"
                 }
               ]
             }
@@ -112008,7 +111938,8 @@
                 },
                 {
                   "id": "200@s.whatsapp.net",
-                  "name": "Name1"
+                  "name": "Name1",
+                  "imgUrl": null
                 }
               ],
               "groups.update": [
@@ -113765,7 +113696,8 @@
                   },
                   {
                     "id": "g@g.us",
-                    "name": "Name"
+                    "name": "Name",
+                    "imgUrl": null
                   }
                 ],
                 "syncType": 3,
@@ -113838,12 +113770,6 @@
                 {
                   "id": "201@lid",
                   "name": "Name0"
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "g@g.us",
-                  "imgUrl": null
                 }
               ],
               "groups.update": [
@@ -114376,7 +114302,8 @@
                 "contacts": [
                   {
                     "id": "g@g.us",
-                    "name": "Name"
+                    "name": "Name",
+                    "imgUrl": null
                   },
                   {
                     "id": "200@s.whatsapp.net",
@@ -114502,12 +114429,6 @@
                 {
                   "id": "200@s.whatsapp.net",
                   "name": "Name3"
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "g@g.us",
-                  "imgUrl": null
                 }
               ]
             }
@@ -115175,7 +115096,8 @@
                 "contacts": [
                   {
                     "id": "g@g.us",
-                    "name": "Name"
+                    "name": "Name",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 6,
@@ -115217,12 +115139,6 @@
                     },
                     "text": "❤️"
                   }
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "g@g.us",
-                  "imgUrl": "changed"
                 }
               ],
               "groups.update": [
@@ -115587,7 +115503,8 @@
                 ],
                 "contacts": [
                   {
-                    "id": "201@lid"
+                    "id": "201@lid",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 4,
@@ -115596,12 +115513,6 @@
               },
               "chats.delete": [
                 "200@s.whatsapp.net"
-              ],
-              "contacts.update": [
-                {
-                  "id": "201@lid",
-                  "imgUrl": "changed"
-                }
               ]
             }
           ]
@@ -115802,7 +115713,7 @@
                 },
                 {
                   "id": "g@g.us",
-                  "subject": "Subject2"
+                  "subject": "Subject0"
                 }
               ]
             }
@@ -118158,7 +118069,7 @@
               "groups.update": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "subject": "Subject0"
+                  "subject": "Subject2"
                 }
               ]
             }
@@ -120614,7 +120525,7 @@
               "groups.update": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "subject": "Subject2"
+                  "subject": "Subject0"
                 }
               ]
             }
@@ -122813,7 +122724,7 @@
               "groups.update": [
                 {
                   "id": "201@lid",
-                  "subject": "Subject1"
+                  "subject": "Subject0"
                 }
               ]
             }
@@ -124017,7 +123928,8 @@
                 "contacts": [
                   {
                     "id": "201@lid",
-                    "name": "Name"
+                    "name": "Name",
+                    "imgUrl": null
                   }
                 ],
                 "syncType": 0,
@@ -124071,10 +123983,6 @@
                 }
               ],
               "contacts.update": [
-                {
-                  "id": "201@lid",
-                  "imgUrl": null
-                },
                 {
                   "id": "g@g.us",
                   "imgUrl": null
@@ -124725,7 +124633,8 @@
               "contacts.upsert": [
                 {
                   "id": "g@g.us",
-                  "name": "Name1"
+                  "name": "Name1",
+                  "imgUrl": null
                 }
               ],
               "groups.update": [
@@ -125291,7 +125200,8 @@
               "contacts.upsert": [
                 {
                   "id": "g@g.us",
-                  "name": "Name3"
+                  "name": "Name3",
+                  "imgUrl": null
                 }
               ],
               "contacts.update": [
@@ -128411,7 +128321,8 @@
               "contacts.upsert": [
                 {
                   "id": "201@lid",
-                  "name": "Name0"
+                  "name": "Name0",
+                  "imgUrl": "changed"
                 }
               ]
             }
@@ -130779,7 +130690,8 @@
               "contacts.upsert": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "name": "Name3"
+                  "name": "Name3",
+                  "imgUrl": "changed"
                 }
               ]
             }
@@ -131266,7 +131178,7 @@
               "groups.update": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "subject": "Subject1"
+                  "subject": "Subject2"
                 }
               ]
             }
@@ -134459,7 +134371,8 @@
                   },
                   {
                     "id": "200@s.whatsapp.net",
-                    "name": "Name"
+                    "name": "Name",
+                    "imgUrl": "changed"
                   }
                 ],
                 "syncType": 1,
@@ -134536,12 +134449,6 @@
                 {
                   "id": "g@g.us",
                   "name": "Name2"
-                }
-              ],
-              "contacts.update": [
-                {
-                  "id": "200@s.whatsapp.net",
-                  "imgUrl": "changed"
                 }
               ],
               "groups.update": [
@@ -138134,7 +138041,8 @@
               "contacts.upsert": [
                 {
                   "id": "201@lid",
-                  "name": "Name0"
+                  "name": "Name0",
+                  "imgUrl": null
                 }
               ]
             }
@@ -140658,7 +140566,7 @@
               "groups.update": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "subject": "Subject2"
+                  "subject": "Subject0"
                 },
                 {
                   "id": "201@lid",
@@ -148105,7 +148013,8 @@
               "contacts.upsert": [
                 {
                   "id": "201@lid",
-                  "name": "Name3"
+                  "name": "Name3",
+                  "imgUrl": "changed"
                 }
               ],
               "groups.update": [
@@ -149315,8 +149224,8 @@
                 "contacts": [
                   {
                     "id": "g@g.us",
-                    "name": "Name",
-                    "imgUrl": null
+                    "imgUrl": null,
+                    "name": "Name"
                   }
                 ],
                 "syncType": 2,
@@ -149413,10 +149322,6 @@
                 {
                   "id": "200@s.whatsapp.net",
                   "imgUrl": "changed"
-                },
-                {
-                  "id": "g@g.us",
-                  "imgUrl": null
                 }
               ],
               "groups.update": [
@@ -149939,7 +149844,8 @@
                 "contacts": [
                   {
                     "id": "200@s.whatsapp.net",
-                    "name": "Name"
+                    "name": "Name",
+                    "imgUrl": null
                   }
                 ],
                 "syncType": 6,
@@ -150040,10 +149946,6 @@
                 }
               ],
               "contacts.update": [
-                {
-                  "id": "200@s.whatsapp.net",
-                  "imgUrl": null
-                },
                 {
                   "id": "g@g.us",
                   "imgUrl": "changed"

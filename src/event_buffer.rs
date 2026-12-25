@@ -510,9 +510,20 @@ impl Buffer {
                                 .iter()
                                 .any(|k| truth(&contact[*k]))
                         {
-                            self.data.history_contacts.insert(id, contact.clone());
+                            self.data
+                                .history_contacts
+                                .insert(id.clone(), contact.clone());
                             self.history_cache.insert(cache);
                         }
+                    }
+                    // Upstream 7.3.0 (c15e85c8): a history contact is newer than an
+                    // update buffered before it; the update goes underneath it.
+                    if self.data.history_contacts.contains_key(&id)
+                        && let Some(mut prior) = self.data.contact_updates.shift_remove(&id)
+                    {
+                        let history = &mut self.data.history_contacts[&id];
+                        merge(&mut prior, history)?;
+                        merge(history, &prior)?;
                     }
                 }
                 for message in array(&payload["messages"])? {
@@ -656,8 +667,21 @@ impl Buffer {
                         self.data
                             .contact_upserts
                             .insert(id.clone(), contact.clone());
-                    } // Source drops the detached prior-update object after assigning the new contact.
-                    self.data.contact_updates.shift_remove(&id);
+                    }
+                    // Upstream 7.3.0 (c15e85c8): an earlier update is merged into the
+                    // upsert, under the upsert's own fields, instead of being dropped.
+                    if let Some(prior) = self.data.contact_updates.shift_remove(&id) {
+                        let upsert = match self.data.contact_upserts.get_mut(&id) {
+                            Some(upsert) => upsert,
+                            None => self
+                                .data
+                                .history_contacts
+                                .get_mut(&id)
+                                .ok_or(Error::Input("contact upsert"))?,
+                        };
+                        merge(upsert, &prior)?;
+                        merge(upsert, contact)?;
+                    }
                 }
             }
             "contacts.update" => {
@@ -821,7 +845,26 @@ impl Buffer {
                 for group in array(&payload)? {
                     object(group)?;
                     let id = property(group.get("id"));
-                    self.data.group_updates.entry(id).or_insert(group.clone());
+                    // Upstream 7.3.0 (22c28784, 10372404): later updates win, and the
+                    // actor always comes from the latest one.
+                    match self.data.group_updates.get_mut(&id) {
+                        Some(existing) => {
+                            let parts = (existing.get(GROUP_PARTS).is_some()
+                                || group.get(GROUP_PARTS).is_some())
+                            .then(|| [group_parts(existing), group_parts(group)].concat());
+                            let target = object_mut(existing)?;
+                            for field in ["author", "authorPn", "authorUsername"] {
+                                target.remove(field);
+                            }
+                            merge(existing, group)?;
+                            if let Some(parts) = parts {
+                                existing[GROUP_PARTS] = Value::Array(parts);
+                            }
+                        }
+                        None => {
+                            self.data.group_updates.insert(id, group.clone());
+                        }
+                    }
                 }
             }
             _ => return Err(Error::Input("unsupported buffered event")),
@@ -873,6 +916,18 @@ fn scheduled_placeholder(message: &Value) -> bool {
         .get("message")
         .and_then(|m| m.get("conditionalRevealMessage"))
         .is_some_and(|c| !c.is_null())
+}
+/// The key under which the socket keeps a buffered group effect's native event
+/// in its `groups.update` payload. Merged updates keep all of them, in order,
+/// as a list; a part without one is kept as `{"plain": update}`.
+pub const GROUP_PARTS: &str = "__baileysGroupEffect";
+/// The parts of one buffered `groups.update` entry.
+fn group_parts(value: &Value) -> Vec<Value> {
+    match value.get(GROUP_PARTS) {
+        Some(Value::Array(parts)) => parts.clone(),
+        Some(effect) => vec![json!({ "effect": effect })],
+        None => vec![json!({ "plain": value })],
+    }
 }
 fn merge(a: &mut Value, b: &Value) -> Result<(), Error> {
     let source = object(b)?.clone();

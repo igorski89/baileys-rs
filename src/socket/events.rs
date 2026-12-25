@@ -1024,19 +1024,28 @@ mod tests {
             author: author.clone(),
             change: group_effects::Change::Announce(true),
         };
+        let second = group_effects::GroupEvent::Changed {
+            id: "group@g.us".into(),
+            author,
+            change: group_effects::Change::Restrict(true),
+        };
+        // A fetched metadata update for the same group is kept beside the changes.
+        let metadata_update: crate::groups::Metadata = serde_json::from_value(json!({
+            "id": "group@g.us", "addressingMode": "lid", "subject": "S", "restrict": false,
+            "announce": false, "isCommunity": false, "isCommunityAnnounce": false,
+            "joinApprovalMode": false, "memberAddMode": false, "participants": []
+        }))
+        .unwrap();
         emitter
-            .send(Event::GroupEffects(vec![
-                first.clone(),
-                group_effects::GroupEvent::Changed {
-                    id: "group@g.us".into(),
-                    author,
-                    change: group_effects::Change::Restrict(true),
-                },
-            ]))
+            .send(Event::GroupsUpdated(vec![metadata_update.clone()]))
+            .unwrap();
+        emitter
+            .send(Event::GroupEffects(vec![first.clone(), second.clone()]))
             .unwrap();
         emitter.flush().unwrap();
         let mut history_seen = false;
         let mut group_seen = false;
+        let mut metadata_seen = false;
         while let Ok(event) = receiver.try_recv() {
             match event {
                 Event::MessagingHistorySet(set) => {
@@ -1055,8 +1064,13 @@ mod tests {
                     );
                     history_seen = true;
                 }
+                Event::GroupsUpdated(v) => {
+                    assert_eq!(v, vec![metadata_update.clone()]);
+                    metadata_seen = true;
+                }
                 Event::GroupEffects(v) => {
-                    assert_eq!(v, vec![first.clone()]);
+                    // Upstream 7.3.0 (22c28784): a later update for the group is kept.
+                    assert_eq!(v, vec![first.clone(), second.clone()]);
                     group_seen = true;
                 }
                 Event::MessagesUpserted(v) => {
@@ -1069,6 +1083,6 @@ mod tests {
                 _ => (),
             }
         }
-        assert!(history_seen && group_seen);
+        assert!(history_seen && group_seen && metadata_seen);
     }
 }

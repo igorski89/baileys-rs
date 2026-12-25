@@ -10,7 +10,7 @@ use serde::{Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 
 pub(super) const META: &str = "__baileysReceiveMetadata";
-pub(super) const GROUP: &str = "__baileysGroupEffect";
+pub(super) const GROUP: &str = crate::event_buffer::GROUP_PARTS;
 pub(super) enum Action {
     Native(Event),
     Payload(&'static str, Value),
@@ -326,10 +326,19 @@ pub(super) fn decode(batch: event_buffer::Batch) -> Result<Vec<Event>, Error> {
                 let mut groups = vec![];
                 let mut effects = vec![];
                 for group in array(&value)? {
-                    if let Some(effect) = group.get(GROUP) {
-                        effects.push(deserialize(effect)?);
-                    } else {
-                        groups.push(deserialize(group)?);
+                    match group.get(GROUP) {
+                        // Updates the buffer merged for one group: each kept, in order.
+                        Some(Value::Array(parts)) => {
+                            for part in parts {
+                                if let Some(effect) = part.get("effect") {
+                                    effects.push(deserialize(effect)?);
+                                } else {
+                                    groups.push(deserialize(&part["plain"])?);
+                                }
+                            }
+                        }
+                        Some(effect) => effects.push(deserialize(effect)?),
+                        None => groups.push(deserialize(group)?),
                     }
                 }
                 if !groups.is_empty() {
