@@ -305,6 +305,27 @@ async fn default_preparation_generates_real_image_and_audio_metadata() {
         .unwrap();
     assert_eq!(audio.waveform, Some(hex(&case["waveform"])));
     assert!(audio.media_key.is_none());
+    // Audio sent without a type, and not as a voice note, gets the file's
+    // (upstream 7.3.0); a voice note stays Ogg Opus.
+    for (ptt, mimetype) in [(None, "audio/wav"), (Some(true), "audio/ogg; codecs=opus")] {
+        let request = Request {
+            payload: Payload::Audio(Box::new(proto::message::AudioMessage {
+                ptt,
+                seconds: Some(1),
+                waveform: Some(vec![]),
+                ..Default::default()
+            })),
+            ..request.clone()
+        };
+        for options in [PrepareOptions::default(), options.clone()] {
+            let audio = prepare(&request, &options, &http, &Upload, &DefaultPrepareHooks)
+                .await
+                .unwrap()
+                .audio_message
+                .unwrap();
+            assert_eq!(audio.mimetype.as_deref(), Some(mimetype));
+        }
+    }
 }
 // Mean absolute channel difference between two RGB images of equal size.
 fn difference(actual: &image::RgbImage, expected: &[u8]) -> f64 {

@@ -203,6 +203,11 @@ pub trait PrepareHooks: Send + Sync {
     fn duration(&self, path: PathBuf) -> BoxFuture<'_, Result<Option<u32>, Error>> {
         Box::pin(async move { super::MediaProcessors::default().duration(path).await })
     }
+    /// The mimetype of an audio file, read from its headers (upstream 7.3.0);
+    /// `None` when WhatsApp has none for its format.
+    fn audio_mimetype(&self, path: PathBuf) -> BoxFuture<'_, Result<Option<String>, Error>> {
+        Box::pin(async move { super::MediaProcessors::default().audio_mimetype(path).await })
+    }
     /// The duration and size of a video, for the ones the caller left out.
     fn video_metadata(
         &self,
@@ -373,6 +378,8 @@ impl File {
 /// What the receiving client needs to show the media and the caller left out.
 #[derive(Debug, Default)]
 struct Wanted {
+    /// The audio type, for audio sent without one that isn't a voice note.
+    mimetype: bool,
     thumbnail: bool,
     duration: bool,
     video: bool,
@@ -409,7 +416,12 @@ impl Wanted {
     }
     /// Whether any of it is read from the unencrypted file.
     fn original(&self) -> bool {
-        self.thumbnail || self.duration || self.video || self.waveform || self.animation
+        self.mimetype
+            || self.thumbnail
+            || self.duration
+            || self.video
+            || self.waveform
+            || self.animation
     }
 }
 async fn enrich(
@@ -420,6 +432,17 @@ async fn enrich(
     hooks: &dyn PrepareHooks,
 ) -> Result<(), Error> {
     let original = || path.clone().ok_or(Error::Input("missing original"));
+    // On its own, so a failure doesn't cost the rest as well (upstream 7.3.0, 9b44f050).
+    if wanted.mimetype
+        && let Payload::Audio(p) = payload
+    {
+        match hooks.audio_mimetype(original()?).await {
+            Ok(Some(mimetype)) => p.mimetype = Some(mimetype),
+            Ok(None) => {}
+            Err(error) => tracing::warn!(?error, "failed to read audio mimetype"),
+        }
+        tracing::debug!(mimetype = ?p.mimetype, "read audio mimetype");
+    }
     if wanted.thumbnail {
         let thumbnail = hooks.thumbnail(original()?, payload.kind()).await?;
         let (jpeg, width, height) = match payload {
@@ -475,6 +498,10 @@ pub async fn prepare(
 ) -> Result<proto::Message, Error> {
     let mut payload = request.payload.clone();
     super::fields::clear(&mut payload, &options.clear_fields)?;
+    // A voice note always goes out as Ogg Opus; other audio sent without a type
+    // gets the type of the file (upstream 7.3.0).
+    let detect_mimetype = matches!(&payload, Payload::Audio(p)
+        if p.mimetype.as_deref().is_none_or(str::is_empty) && p.ptt != Some(true));
     payload.defaults();
     // Set before the cache is read: the color belongs to this send, not to the
     // uploaded file (upstream 7.3.0, 766fc6ff).
@@ -490,7 +517,15 @@ pub async fn prepare(
     let kind = payload.kind();
     let cache_key = if options.cache || options.media_cache.is_some() {
         match &request.input {
-            Input::Url(url) if !url.is_empty() => Some(format!("{}:{url}", kind.as_str())),
+            // Kept apart, as an entry of the other kind can hold a type the caller set.
+            Input::Url(url) if !url.is_empty() => Some(format!(
+                "{}:{url}",
+                if detect_mimetype {
+                    "audio-detected"
+                } else {
+                    kind.as_str()
+                }
+            )),
             _ => None,
         }
     } else {
@@ -507,14 +542,23 @@ pub async fn prepare(
         if let Some(audio) = message.audio_message.as_mut() {
             audio.background_argb = None;
         }
-        super::overlay::apply(&mut message, &payload, &options.clear_fields)?;
+        // The cached message has the type read from the file.
+        let mut clears = std::borrow::Cow::Borrowed(options.clear_fields.as_slice());
+        if detect_mimetype && let Payload::Audio(p) = &mut payload {
+            p.mimetype = None;
+            clears.to_mut().retain(|f| *f != MediaField::Mimetype);
+        }
+        super::overlay::apply(&mut message, &payload, &clears)?;
         return Ok(message);
     }
     let raw = options
         .destination
         .as_deref()
         .is_some_and(|jid| jid.ends_with("@newsletter"));
-    let wanted = Wanted::new(&payload, &options.clear_fields);
+    let wanted = Wanted {
+        mimetype: detect_mimetype,
+        ..Wanted::new(&payload, &options.clear_fields)
+    };
     let save_original = wanted.original();
     let input = request.input.open(http, options).await?;
     let remote = matches!(&request.input, Input::Url(url) if url.starts_with("http://") || url.starts_with("https://"));

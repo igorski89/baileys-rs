@@ -75,6 +75,20 @@ impl PrepareHooks for Hooks {
             Ok(Some(3))
         })
     }
+    fn audio_mimetype(&self, path: PathBuf) -> BoxFuture<'_, Result<Option<String>, Error>> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(serde_json::json!({"kind":"mimetype","original":true}));
+        Box::pin(async move {
+            assert!(path.exists());
+            match self.mode.as_str() {
+                "fail" | "mime-fail" => Err(Error::Input("mimetype failure")),
+                "mime-none" => Ok(None),
+                _ => Ok(Some("audio/mpeg".into())),
+            }
+        })
+    }
     fn video_metadata(&self, path: PathBuf) -> BoxFuture<'_, Result<Option<VideoMetadata>, Error>> {
         self.calls
             .lock()
@@ -281,6 +295,72 @@ async fn url_cache_reuses_upload_and_overlays_content_in_source_order() {
         assert_eq!(template.encode_to_vec(), hex(&case["outputs"][1]), "{case}");
         assert!(uploader.calls.lock().unwrap().is_empty());
         assert!(hooks.calls.lock().unwrap().is_empty());
+    }
+}
+#[tokio::test]
+async fn audio_types_read_from_the_file_are_cached_apart_from_ones_the_caller_set() {
+    let http = HttpClient::new().unwrap();
+    let cases: Vec<_> = fixture()
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["cache"] == "detected")
+        .cloned()
+        .collect();
+    assert_eq!(cases.len(), 4);
+    // The same bytes upstream's run uploads, from a file standing in for its URL.
+    let temp = tempfile::tempdir().unwrap();
+    let file = temp.path().join("input");
+    std::fs::write(&file, (0..17u8).collect::<Vec<_>>()).unwrap();
+    let url = file.to_str().unwrap().to_owned();
+    for case in cases {
+        let hooks = Hooks::new("ok");
+        let uploader = Uploader::default();
+        for (fields, expected) in case["sequence"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .zip(case["outputs"].as_array().unwrap())
+        {
+            let request = Request {
+                input: Input::Url(url.clone()),
+                payload: Payload::Audio(Box::new(proto::message::AudioMessage {
+                    mimetype: fields["mimetype"].as_str().map(Into::into),
+                    ptt: fields["ptt"].as_bool(),
+                    ..Default::default()
+                })),
+                video_note: false,
+            };
+            let options = PrepareOptions {
+                cache: true,
+                ..Default::default()
+            };
+            let output = prepare(&request, &options, &http, &uploader, &hooks)
+                .await
+                .unwrap();
+            assert_eq!(output.encode_to_vec(), hex(expected), "{case}");
+        }
+        let mut keys: Vec<_> = hooks
+            .cache
+            .lock()
+            .unwrap()
+            .keys()
+            .map(|key| key.replace(&url, "https://input.example/file"))
+            .collect();
+        let mut expected: Vec<String> = serde_json::from_value(case["keys"].clone()).unwrap();
+        keys.sort();
+        expected.sort();
+        assert_eq!(keys, expected, "{case}");
+        assert_eq!(
+            *hooks.calls.lock().unwrap(),
+            case["calls"].as_array().unwrap().clone(),
+            "{case}"
+        );
+        assert_eq!(
+            uploader.calls.lock().unwrap().len(),
+            case["uploads"].as_array().unwrap().len(),
+            "{case}"
+        );
     }
 }
 #[tokio::test]
@@ -563,8 +643,14 @@ async fn explicit_nulls_and_empty_lists_match_every_upstream_media_field() {
         let uploader = Uploader::default();
         let kind = case["type"].as_str().unwrap();
         if cached {
+            // Audio without a type is cached under its own key (upstream 7.3.0).
+            let prefix = if kind == "audio" {
+                "audio-detected"
+            } else {
+                kind
+            };
             hooks.cache.lock().unwrap().insert(
-                format!("{kind}:https://input.example/file"),
+                format!("{prefix}:https://input.example/file"),
                 hex(&case["outputs"][0]),
             );
         }

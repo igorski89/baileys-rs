@@ -1,6 +1,6 @@
-//! Duration of audio files, and duration and size of MP4/MOV videos, from their
-//! headers, without decoding. Translated from upstream 7.2.1's `audio-duration.ts`
-//! (#3095) and `getVideoMetadata` (#3083).
+//! Duration and type of audio files, and duration and size of MP4/MOV videos,
+//! from their headers, without decoding. Translated from upstream 7.3.0's
+//! `audio-duration.ts` (first 7.2.1, #3095) and `getVideoMetadata` (#3083).
 //!
 //! Everything here parses untrusted input: every read is bounded, nothing is
 //! allocated from a size field in the file, every loop has a fixed upper bound,
@@ -10,23 +10,33 @@ use std::io::{self, Read, Seek, SeekFrom};
 /// The largest single read the parsers make, and the size of a window when
 /// walking frames.
 const CHUNK_SIZE: u64 = 64 * 1024;
-/// At most this many frames (ADTS, AMR) or MP4 fragment samples are walked.
+/// At most this many frames (ADTS, AMR, MP3) or MP4 fragment samples are walked.
 /// Past it, frames are estimated from the bytes walked so far; fragment samples
 /// make the duration unknown.
 const MAX_FRAMES: u64 = 1 << 20;
+
+/// Small reads are served from a block of this size, so neighbouring headers
+/// share one file read.
+const READ_AHEAD_SIZE: u64 = 4096;
 
 /// Random access to the bytes of a file.
 struct Source<'a, F> {
     file: &'a mut F,
     size: u64,
+    block: Vec<u8>,
+    block_start: u64,
 }
 impl<'a, F: Read + Seek> Source<'a, F> {
     fn new(file: &'a mut F) -> io::Result<Self> {
         let size = file.seek(SeekFrom::End(0))?;
-        Ok(Self { file, size })
+        Ok(Self {
+            file,
+            size,
+            block: vec![],
+            block_start: 0,
+        })
     }
-    /// Up to `length` bytes at `offset`; fewer only at the end of the file.
-    fn read(&mut self, offset: u64, length: u64) -> io::Result<Vec<u8>> {
+    fn read_file(&mut self, offset: u64, length: u64) -> io::Result<Vec<u8>> {
         let length = length
             .min(CHUNK_SIZE * 2)
             .min(self.size.saturating_sub(offset));
@@ -36,6 +46,21 @@ impl<'a, F: Read + Seek> Source<'a, F> {
             self.file.by_ref().take(length).read_to_end(&mut data)?;
         }
         Ok(data)
+    }
+    /// Up to `length` bytes at `offset`; fewer only at the end of the file.
+    fn read(&mut self, offset: u64, length: u64) -> io::Result<Vec<u8>> {
+        if length > READ_AHEAD_SIZE {
+            return self.read_file(offset, length);
+        }
+        let wanted = length.min(self.size.saturating_sub(offset));
+        if offset < self.block_start || offset + wanted > self.block_start + self.block.len() as u64
+        {
+            self.block = self.read_file(offset, READ_AHEAD_SIZE)?;
+            self.block_start = offset;
+        }
+        let start = (offset - self.block_start) as usize;
+        let end = (start + wanted as usize).min(self.block.len());
+        Ok(self.block.get(start..end).unwrap_or_default().to_vec())
     }
 }
 /// Serves small reads out of a sliding window, so walking thousands of frame
@@ -109,6 +134,20 @@ impl FullBox {
             _ => None,
         }
     }
+    /// The same, where the version 1 field is a u64.
+    fn wide_field(&self, offset: usize, offset_v1: usize) -> Option<f64> {
+        match self.version {
+            0 => be32(&self.data, offset).map(f64::from),
+            1 => be64(&self.data, offset_v1).map(|v| v as f64),
+            _ => None,
+        }
+    }
+}
+/// The summed sample durations of one track's fragments, and when the first of
+/// them plays if the file says.
+struct Fragments {
+    total: f64,
+    start: Option<f64>,
 }
 struct TimedHeader {
     timescale: u32,
@@ -282,15 +321,16 @@ impl<'a, 'f, F: Read + Seek> Mp4<'a, 'f, F> {
         Ok(Some(total))
     }
     /// The sample durations of one track over all of a fragmented file's movie
-    /// fragments.
+    /// fragments, and when the first of them plays.
     fn fragments_duration(
         &mut self,
         top_level: &[Mp4Box],
         track: u32,
         default_duration: Option<u32>,
-    ) -> io::Result<Option<f64>> {
+    ) -> io::Result<Option<Fragments>> {
         let mut window = Window::default();
         let (mut walked, mut total) = (0, 0.0);
+        let (mut start, mut first) = (None, true);
         for moof in top_level.iter().filter(|b| &b.kind == b"moof") {
             for traf in self.boxes(moof.start, moof.end)? {
                 if &traf.kind != b"traf" {
@@ -318,60 +358,103 @@ impl<'a, 'f, F: Read + Seek> Mp4<'a, 'f, F> {
                         None => return Ok(None),
                     }
                 }
+                // A leading fragment without samples doesn't say when the first
+                // sample plays.
+                if first && total != 0.0 {
+                    start = self
+                        .full_box(find(&children, b"tfdt"), 12)?
+                        .and_then(|tfdt| tfdt.wide_field(4, 4));
+                    first = false;
+                }
             }
         }
-        Ok(Some(total).filter(|total| *total != 0.0))
+        Ok((total != 0.0).then_some(Fragments { total, start }))
     }
-    /// The duration of an MP4/M4A audio file: the sound track's edit list
-    /// (which trims the encoder's priming samples), else its media header, else
-    /// the movie header. A fragmented file (as recorded by browsers) has none of
-    /// these, so its mvex/mehd is used, else the sound track's fragments are
-    /// added up.
-    fn duration(&mut self) -> io::Result<Option<f64>> {
+    /// The fragments of track `id`, with its default sample duration from mvex.
+    fn track_fragments(
+        &mut self,
+        top_level: &[Mp4Box],
+        extends: &[Mp4Box],
+        id: u32,
+    ) -> io::Result<Option<Fragments>> {
+        let mut default_duration = None;
+        for trex in extends.iter().filter(|b| &b.kind == b"trex") {
+            let trex = self.data(*trex, 20)?;
+            if trex.len() >= 20 && be32(&trex, 4) == Some(id) {
+                default_duration = be32(&trex, 12);
+            }
+        }
+        self.fragments_duration(top_level, id, default_duration)
+    }
+    /// The duration of the first track with `handler` (sound or video) of an
+    /// MP4/M4A file: the track's edit list (which trims the encoder's priming
+    /// samples), else its media header, else the movie header. A fragmented file
+    /// (as recorded by browsers) has none of these, so its mvex/mehd is used,
+    /// else the track's fragments are added up. A file that starts with
+    /// ordinary samples and goes on in fragments adds the fragments to its
+    /// media header.
+    fn track_duration(&mut self, handler: &[u8; 4]) -> io::Result<Option<f64>> {
         let top_level = self.boxes(0, self.source.size)?;
         let movie = self.children(find(&top_level, b"moov"))?;
         let mvhd_box = find(&movie, b"mvhd");
         let mvhd = self.timed_header(mvhd_box)?;
-        let mut sound = None;
+        let extends = self.children(find(&movie, b"mvex"))?;
+        let mut found = None;
         for trak in movie.iter().filter(|b| &b.kind == b"trak") {
             let track = self.boxes(trak.start, trak.end)?;
             let media = self.children(find(&track, b"mdia"))?;
-            if self.handler(&media)?.as_ref() != Some(b"soun") {
+            if self.handler(&media)?.as_ref() != Some(handler) {
                 continue;
             }
-            let edits = self.children(find(&track, b"edts"))?;
-            if let (Some(mvhd), Some(elst)) = (&mvhd, find(&edits, b"elst"))
-                && let Some(edited) = self.edit_list_duration(elst)?
-            {
-                return Ok(Some(edited / f64::from(mvhd.timescale)));
-            }
             let mdhd_box = find(&media, b"mdhd");
-            if let Some(mdhd) = self.timed_header(mdhd_box)? {
-                return Ok(Some(mdhd.seconds()));
-            }
+            let mdhd = self.timed_header(mdhd_box)?;
             // The track ID and timescale sit after the creation and
             // modification times, which are 64-bit in version 1.
             let id = self
                 .full_box(find(&track, b"tkhd"), 24)?
                 .and_then(|b| b.field(12, 20));
             let timescale = self.full_box(mdhd_box, 24)?.and_then(|b| b.field(12, 20));
-            sound = id
+            found = id
                 .zip(timescale)
                 .filter(|(id, timescale)| *id != 0 && *timescale != 0);
+            let edits = self.children(find(&track, b"edts"))?;
+            let edited = match (&mvhd, find(&edits, b"elst")) {
+                (Some(_), Some(elst)) => self.edit_list_duration(elst)?,
+                _ => None,
+            };
+            let edits_past_header = match (edited, &mvhd, &mdhd) {
+                (Some(edited), Some(mvhd), Some(mdhd)) => {
+                    edited / f64::from(mvhd.timescale) > mdhd.seconds()
+                }
+                _ => false,
+            };
+            if let (Some(mdhd), Some((id, _))) = (&mdhd, found)
+                && !extends.is_empty()
+                // Without a start time (tfdt is optional), fragments follow on
+                // from the ordinary samples.
+                && let Some(fragments) = self.track_fragments(&top_level, &extends, id)?
+                && fragments.start.unwrap_or(mdhd.duration as f64) >= mdhd.duration as f64
+                && !edits_past_header
+            {
+                return Ok(Some(
+                    (mdhd.duration as f64 + fragments.total) / f64::from(mdhd.timescale),
+                ));
+            }
+            if let (Some(mvhd), Some(edited)) = (&mvhd, edited) {
+                return Ok(Some(edited / f64::from(mvhd.timescale)));
+            }
+            if let Some(mdhd) = mdhd {
+                return Ok(Some(mdhd.seconds()));
+            }
             break;
         }
         if let Some(mvhd) = mvhd {
             return Ok(Some(mvhd.seconds()));
         }
-        let extends = self.children(find(&movie, b"mvex"))?;
         // mehd holds the length of the whole fragmented movie, in the movie's timescale.
         let length = self
             .full_box(find(&extends, b"mehd"), 12)?
-            .and_then(|mehd| match mehd.version {
-                0 => be32(&mehd.data, 4).map(f64::from),
-                1 => be64(&mehd.data, 4).map(|d| d as f64),
-                _ => None,
-            })
+            .and_then(|mehd| mehd.wide_field(4, 4))
             .filter(|length| *length != 0.0);
         let timescale = self
             .full_box(mvhd_box, 24)?
@@ -380,18 +463,11 @@ impl<'a, 'f, F: Read + Seek> Mp4<'a, 'f, F> {
         if let Some((length, timescale)) = length.zip(timescale) {
             return Ok(Some(length / f64::from(timescale)));
         }
-        let Some((id, timescale)) = sound else {
+        let Some((id, timescale)) = found else {
             return Ok(None);
         };
-        let mut default_duration = None;
-        for trex in extends.iter().filter(|b| &b.kind == b"trex") {
-            let trex = self.data(*trex, 20)?;
-            if trex.len() >= 20 && be32(&trex, 4) == Some(id) {
-                default_duration = be32(&trex, 12);
-            }
-        }
-        let total = self.fragments_duration(&top_level, id, default_duration)?;
-        Ok(total.map(|total| total / f64::from(timescale)))
+        let fragments = self.track_fragments(&top_level, &extends, id)?;
+        Ok(fragments.map(|f| f.total / f64::from(timescale)))
     }
 }
 
@@ -415,11 +491,28 @@ pub fn video_metadata(file: &mut (impl Read + Seek)) -> io::Result<Option<VideoM
         return Ok(None);
     };
     let movie = mp4.boxes(moov.start, moov.end)?;
+    let movie_seconds = mp4
+        .timed_header(find(&movie, b"mvhd"))?
+        .map(|h| h.seconds());
+    let budget = mp4.budget;
+    // A fragmented video has no duration in its movie header, or one that only
+    // covers its first part. Its own parse (and box budget), and the display
+    // size below is still worth reading if it fails.
+    let track_seconds = if find(&movie, b"mvex").is_some() {
+        Mp4::new(&mut source).track_duration(b"vide").ok().flatten()
+    } else {
+        None
+    };
+    let mut mp4 = Mp4 {
+        source: &mut source,
+        budget,
+    };
+    // WA Web rounds the duration up; the proto field is a uint32.
     let mut metadata = VideoMetadata {
-        seconds: mp4
-            .timed_header(find(&movie, b"mvhd"))?
-            .map(|mvhd| mvhd.seconds().ceil())
-            .filter(|seconds| *seconds <= f64::from(u32::MAX))
+        seconds: [track_seconds, movie_seconds]
+            .into_iter()
+            .map(|seconds| seconds.unwrap_or(0.0).ceil())
+            .find(|seconds| *seconds > 0.0 && *seconds <= f64::from(u32::MAX))
             .map(|seconds| seconds as u32),
         size: None,
     };
@@ -458,7 +551,7 @@ pub fn video_metadata(file: &mut (impl Read + Seek)) -> io::Result<Option<VideoM
     Ok(Some(metadata).filter(|m| m.seconds.is_some() || m.size.is_some()))
 }
 
-// ---------------------------------------------------------------- Ogg (Opus, Vorbis, FLAC)
+// ---------------------------------------------------------------- Ogg (Opus, Vorbis, FLAC, Speex)
 
 const OGG_HEADER_SIZE: usize = 27;
 /// Header, 255 lacing values and 255 segments of 255 bytes.
@@ -492,6 +585,8 @@ fn ogg_crc(page: &[u8]) -> u32 {
     })
 }
 struct OggPage<'a> {
+    /// Its length, header included.
+    len: usize,
     serial: u32,
     /// `None` when no packet ends on this page.
     granule: Option<u64>,
@@ -517,36 +612,68 @@ fn ogg_page(data: &[u8]) -> Option<OggPage<'_>> {
     // Anything past 2^53 can't be a real sample count; -1 is above it too.
     let granule = bytes(page, 6).map(u64::from_le_bytes)?;
     Some(OggPage {
+        len: end,
         serial: le32(page, 14)?,
         granule: Some(granule).filter(|granule| granule >> 32 <= 0x1f_ffff),
         payload: &page[payload_start..],
     })
 }
-/// The sample rate and the samples to skip, from the first page's
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OggCodec {
+    Opus,
+    Vorbis,
+    Speex,
+    Flac,
+}
+/// The codec, sample rate and samples to skip, from a stream's first page's
 /// identification header.
-fn ogg_stream_info(packet: &[u8]) -> Option<(u32, u64)> {
+fn ogg_stream_info(packet: &[u8]) -> Option<(OggCodec, u32, u64)> {
     if packet.starts_with(b"OpusHead") && packet.len() >= 19 {
         // Opus granules always count 48 kHz samples, and include the pre-skip
         // the decoder drops.
-        return Some((48000, bytes(packet, 10).map(u16::from_le_bytes)?.into()));
+        let pre_skip = bytes(packet, 10).map(u16::from_le_bytes)?.into();
+        return Some((OggCodec::Opus, 48000, pre_skip));
     }
     if packet.starts_with(b"\x01vorbis") && packet.len() >= 16 {
-        return Some((le32(packet, 12)?, 0));
+        return Some((OggCodec::Vorbis, le32(packet, 12)?, 0));
+    }
+    if packet.starts_with(b"Speex   ") && packet.len() >= 40 {
+        return Some((OggCodec::Speex, le32(packet, 36)?, 0));
     }
     // Ogg FLAC: 0x7F "FLAC", version, header count, "fLaC", then STREAMINFO.
     if packet.starts_with(b"\x7fFLAC") && starts_with(packet, b"fLaC", 9) && packet.len() >= 30 {
-        return Some((flac_sample_rate(packet, 27)?, 0));
+        return Some((OggCodec::Flac, flac_sample_rate(packet, 27)?, 0));
     }
     None
 }
+/// The serial of an Ogg stream, with its codec, sample rate and samples to skip.
+type OggStream = (u32, (OggCodec, u32, u64));
+/// Streams at the start of the file beyond this many are not looked at.
+const MAX_OGG_STREAMS: usize = 16;
+/// The serial and identification of the first audio stream. A Skeleton or
+/// video stream can come before it: the first pages of all streams come before
+/// anything else, each flagged as the beginning of its stream.
+fn ogg_audio_stream<F: Read + Seek>(source: &mut Source<'_, F>) -> io::Result<Option<OggStream>> {
+    let head = source.read(0, OGG_MAX_PAGE_SIZE)?;
+    let mut offset = 0;
+    for _ in 0..MAX_OGG_STREAMS {
+        let Some(page) = head.get(offset..).and_then(ogg_page) else {
+            return Ok(None);
+        };
+        if head[offset + 5] & 0x02 == 0 {
+            return Ok(None);
+        }
+        if let Some(info) = ogg_stream_info(page.payload) {
+            return Ok(Some((page.serial, info)));
+        }
+        offset += page.len;
+    }
+    Ok(None)
+}
 /// The granule position of the last page of the stream over its sample rate.
 fn ogg_duration<F: Read + Seek>(source: &mut Source<'_, F>) -> io::Result<Option<f64>> {
-    let head = source.read(0, OGG_MAX_PAGE_SIZE)?;
-    let Some(first) = ogg_page(&head) else {
-        return Ok(None);
-    };
-    let Some((sample_rate, pre_skip)) =
-        ogg_stream_info(first.payload).filter(|(sample_rate, _)| *sample_rate != 0)
+    let Some((serial, (_, sample_rate, pre_skip))) =
+        ogg_audio_stream(source)?.filter(|(_, (_, sample_rate, _))| *sample_rate != 0)
     else {
         return Ok(None);
     };
@@ -562,7 +689,7 @@ fn ogg_duration<F: Read + Seek>(source: &mut Source<'_, F>) -> io::Result<Option
         .filter(|offset| starts_with(&tail, b"OggS", *offset))
         .take(MAX_OGG_TAIL_CANDIDATES)
         .filter_map(|offset| ogg_page(&tail[offset..]))
-        .filter(|page| page.serial == first.serial)
+        .filter(|page| page.serial == serial)
         .find_map(|page| page.granule);
     Ok(last
         .filter(|granule| *granule > pre_skip)
@@ -594,9 +721,10 @@ const MAX_RIFF_CHUNKS: usize = 256;
 /// The size of the data chunk over the byte rate from the fmt chunk.
 fn wav_duration<F: Read + Seek>(source: &mut Source<'_, F>) -> io::Result<Option<f64>> {
     let mut byte_rate = 0;
+    let mut size64 = 0;
     let mut offset = 12;
     for _ in 0..MAX_RIFF_CHUNKS {
-        let header = source.read(offset, 20)?;
+        let header = source.read(offset, 24)?;
         let Some(size) = le32(&header, 4) else { break };
         if header.starts_with(b"fmt ") {
             // Format tag, channels, sample rate, then the average bytes per second.
@@ -604,13 +732,24 @@ fn wav_duration<F: Read + Seek>(source: &mut Source<'_, F>) -> io::Result<Option
                 Some(rate) if size >= 16 => byte_rate = rate,
                 _ => return Ok(None),
             }
+        } else if header.starts_with(b"ds64")
+            && let Some(size) = bytes(&header, 16).map(u64::from_le_bytes)
+        {
+            // RF64 keeps the sizes that don't fit in 32 bits here: the RIFF
+            // size, then the data size.
+            size64 = size;
         } else if header.starts_with(b"data") {
             // Streamed WAVs leave the size at 0 or all 1s, and a cut-short file
             // has less than it says.
             let available = source.size - offset - 8;
-            let size = match size {
-                0 | u32::MAX => available,
-                size => available.min(size.into()),
+            let declared = match size {
+                u32::MAX if size64 != 0 => size64,
+                size => u64::from(size),
+            };
+            let size = if declared == 0 || declared > available {
+                available
+            } else {
+                declared
             };
             return Ok((byte_rate != 0).then(|| size as f64 / f64::from(byte_rate)));
         }
@@ -620,15 +759,16 @@ fn wav_duration<F: Read + Seek>(source: &mut Source<'_, F>) -> io::Result<Option
     Ok(None)
 }
 
-// ---------------------------------------------------------------- frame counting (ADTS, AMR)
+// ---------------------------------------------------------------- frame counting (ADTS, AMR, MP3)
 
 /// Walk the frames from `start`, asking `frame` for the length and sample count
 /// of each, up to the end of the file or the first bytes that aren't a frame.
+/// Gives the samples and where they run to.
 fn count_frames<F: Read + Seek, const N: usize>(
     source: &mut Source<'_, F>,
     start: u64,
     frame: impl Fn([u8; N]) -> Option<(u64, u64)>,
-) -> io::Result<f64> {
+) -> io::Result<(f64, u64)> {
     let mut window = Window::default();
     let (mut offset, mut samples, mut frames) = (start, 0, 0);
     while frames < MAX_FRAMES {
@@ -646,8 +786,9 @@ fn count_frames<F: Read + Seek, const N: usize>(
     let mut samples = samples as f64;
     if frames == MAX_FRAMES && offset < source.size {
         samples *= (source.size - start) as f64 / (offset - start) as f64;
+        offset = source.size;
     }
-    Ok(samples)
+    Ok((samples, offset))
 }
 const ADTS_SAMPLE_RATES: [u32; 13] = [
     96000, 88200, 64000, 48000, 44100, 32000, 24000, 22050, 16000, 12000, 11025, 8000, 7350,
@@ -667,7 +808,7 @@ fn adts_duration<F: Read + Seek>(
     let Some(sample_rate) = ADTS_SAMPLE_RATES.get(usize::from(index)) else {
         return Ok(None);
     };
-    let samples = count_frames(source, start, |header: [u8; 7]| {
+    let (samples, _) = count_frames(source, start, |header: [u8; 7]| {
         let length = u64::from(header[3] & 0x03) << 11
             | u64::from(header[4]) << 3
             | u64::from(header[5]) >> 5;
@@ -686,7 +827,7 @@ fn amr_duration<F: Read + Seek>(
     start: u64,
     sizes: &[u64; 16],
 ) -> io::Result<f64> {
-    let frames = count_frames(source, start, |[header]: [u8; 1]| {
+    let (frames, _) = count_frames(source, start, |[header]: [u8; 1]| {
         // The first bit is always 0 in the storage format.
         (header & 0x80 == 0).then(|| (sizes[usize::from(header >> 3 & 0x0f)], 1))
     })?;
@@ -711,7 +852,6 @@ const MP3_V2_L1: [u32; 15] = [
 ];
 const MP3_V2_L23: [u32; 15] = [0, 8, 16, 24, 32, 40, 48, 56, 64, 80, 96, 112, 128, 144, 160];
 struct Mp3Frame {
-    bitrate: u32,
     sample_rate: u32,
     samples: u32,
     length: usize,
@@ -753,25 +893,22 @@ fn mp3_frame(data: &[u8], offset: usize) -> Option<Mp3Frame> {
         (false, true) => 9,
     };
     Some(Mp3Frame {
-        bitrate,
         sample_rate,
         samples,
         length: length as usize,
         side_info,
     })
 }
-/// The frame count from a Xing/Info or VBRI header in the first frame, else the
-/// size of the audio over the bitrate of the first frame, which is exact for
-/// constant bitrate files.
-fn mp3_duration<F: Read + Seek>(
+/// The first frame and where it is in the data at `start`. Junk or a mis-sized
+/// tag can sit between an ID3 tag and the first frame, so after a tag it is
+/// searched for; a frame header only counts if another one follows it (or the
+/// file ends).
+fn mp3_first_frame<F: Read + Seek>(
     source: &mut Source<'_, F>,
     start: u64,
     search: bool,
-) -> io::Result<Option<f64>> {
+) -> io::Result<Option<(Vec<u8>, usize, Mp3Frame)>> {
     let data = source.read(start, CHUNK_SIZE)?;
-    // Junk or a mis-sized tag can sit between an ID3 tag and the first frame, so
-    // after a tag the first frame is searched for; a frame header only counts if
-    // another one follows it (or the file ends).
     let candidates = match (search, data.len()) {
         (true, length) => length.saturating_sub(3),
         (false, _) => 1,
@@ -783,7 +920,17 @@ fn mp3_duration<F: Read + Seek>(
         (mp3_frame(&data, next).is_some() || (next >= data.len() && whole))
             .then_some((offset, frame))
     });
-    let Some((offset, frame)) = found else {
+    Ok(found.map(|(offset, frame)| (data, offset, frame)))
+}
+/// The frame count from a Xing/Info or VBRI header in the first frame, else the
+/// frames are counted: the bitrate of the first one says nothing about the rest
+/// of a variable bitrate file.
+fn mp3_duration<F: Read + Seek>(
+    source: &mut Source<'_, F>,
+    start: u64,
+    search: bool,
+) -> io::Result<Option<f64>> {
+    let Some((data, offset, frame)) = mp3_first_frame(source, start, search)? else {
         return Ok(None);
     };
     let of_frames = |frames: u32| {
@@ -808,8 +955,21 @@ fn mp3_duration<F: Read + Seek>(
     if end >= 128 && source.read(end - 128, 3)? == b"TAG" {
         end -= 128;
     }
-    let audio = end.saturating_sub(start + offset as u64);
-    Ok((audio > 0).then(|| audio as f64 * 8.0 / f64::from(frame.bitrate)))
+    let audio_start = start + offset as u64;
+    let (sample_rate, samples) = (frame.sample_rate, frame.samples);
+    let (counted, counted_end) = count_frames(source, audio_start, |header: [u8; 4]| {
+        mp3_frame(&header, 0)
+            .filter(|next| next.sample_rate == sample_rate && next.samples == samples)
+            .map(|next| (next.length as u64, u64::from(next.samples)))
+    })?;
+    // A damaged or cut-short frame ends the count early; what follows is
+    // estimated from the frames before it.
+    let walked = counted_end - audio_start;
+    Ok((walked > 0).then(|| {
+        counted * (end.max(counted_end) - audio_start) as f64
+            / walked as f64
+            / f64::from(sample_rate)
+    }))
 }
 
 // ---------------------------------------------------------------- dispatch
@@ -834,40 +994,97 @@ fn skip_id3_tags<F: Read + Seek>(source: &mut Source<'_, F>) -> io::Result<u64> 
     }
     Ok(offset)
 }
-/// The duration in seconds of an Ogg (Opus, Vorbis, FLAC), MP4/M4A, MP3, AAC
-/// (ADTS), WAV, AMR or FLAC file. `None` for other formats and for files whose
-/// duration can't be read.
-pub fn audio_duration(file: &mut (impl Read + Seek)) -> io::Result<Option<f64>> {
-    let mut source = Source::new(file)?;
-    let source = &mut source;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AudioFormat {
+    Ogg,
+    Wav,
+    Amr,
+    AmrWb,
+    Mp4,
+    Flac,
+    Aac,
+    Mp3,
+}
+/// The format of the audio in `source` and where it starts, past any ID3v2 tags.
+fn detect_format<F: Read + Seek>(
+    source: &mut Source<'_, F>,
+) -> io::Result<Option<(AudioFormat, u64)>> {
     let head = source.read(0, 16)?;
-    let duration = if head.starts_with(b"OggS") {
-        ogg_duration(source)?
-    } else if head.starts_with(b"RIFF") && starts_with(&head, b"WAVE", 8) {
-        wav_duration(source)?
-    } else if head.starts_with(b"#!AMR-WB\n") {
-        Some(amr_duration(source, 9, &AMR_WB_FRAME_SIZES)?)
-    } else if head.starts_with(b"#!AMR\n") {
-        Some(amr_duration(source, 6, &AMR_NB_FRAME_SIZES)?)
-    } else if bytes(&head, 4).is_some_and(|kind: [u8; 4]| {
+    if head.starts_with(b"OggS") {
+        return Ok(Some((AudioFormat::Ogg, 0)));
+    }
+    if (head.starts_with(b"RIFF") || head.starts_with(b"RF64")) && starts_with(&head, b"WAVE", 8) {
+        return Ok(Some((AudioFormat::Wav, 0)));
+    }
+    if head.starts_with(b"#!AMR-WB\n") {
+        return Ok(Some((AudioFormat::AmrWb, 9)));
+    }
+    if head.starts_with(b"#!AMR\n") {
+        return Ok(Some((AudioFormat::Amr, 6)));
+    }
+    if bytes(&head, 4).is_some_and(|kind: [u8; 4]| {
         [
             b"ftyp", b"moov", b"mdat", b"free", b"skip", b"wide", b"pnot",
         ]
         .contains(&&kind)
     }) {
-        Mp4::new(source).duration()?
+        return Ok(Some((AudioFormat::Mp4, 0)));
+    }
+    let start = skip_id3_tags(source)?;
+    let frame = source.read(start, 7)?;
+    if frame.starts_with(b"fLaC") {
+        return Ok(Some((AudioFormat::Flac, start)));
+    }
+    if bytes(&frame, 0).is_some_and(|header| is_adts(&header)) {
+        return Ok(Some((AudioFormat::Aac, start)));
+    }
+    // After an ID3 tag, a file is MP3 only if a frame is found.
+    let mp3 = if start > 0 {
+        mp3_first_frame(source, start, true)?.is_some()
     } else {
-        let start = skip_id3_tags(source)?;
-        let frame = source.read(start, 26)?;
-        if frame.starts_with(b"fLaC") {
-            flac_duration(&frame)
-        } else if let Some(header) = bytes(&frame, 0).filter(is_adts) {
-            adts_duration(source, start, header)?
-        } else if start > 0 || mp3_frame(&frame, 0).is_some() {
-            mp3_duration(source, start, start > 0)?
-        } else {
-            None
-        }
+        mp3_frame(&frame, 0).is_some()
+    };
+    Ok(mp3.then_some((AudioFormat::Mp3, start)))
+}
+/// The duration in seconds of an Ogg (Opus, Vorbis, FLAC, Speex), MP4/M4A, MP3,
+/// AAC (ADTS), WAV (also RF64), AMR or FLAC file. `None` for other formats and
+/// for files whose duration can't be read.
+pub fn audio_duration(file: &mut (impl Read + Seek)) -> io::Result<Option<f64>> {
+    let mut source = Source::new(file)?;
+    let source = &mut source;
+    let Some((format, start)) = detect_format(source)? else {
+        return Ok(None);
+    };
+    let duration = match format {
+        AudioFormat::Ogg => ogg_duration(source)?,
+        AudioFormat::Wav => wav_duration(source)?,
+        AudioFormat::AmrWb => Some(amr_duration(source, start, &AMR_WB_FRAME_SIZES)?),
+        AudioFormat::Amr => Some(amr_duration(source, start, &AMR_NB_FRAME_SIZES)?),
+        AudioFormat::Mp4 => Mp4::new(source).track_duration(b"soun")?,
+        AudioFormat::Flac => flac_duration(&source.read(start, 26)?),
+        AudioFormat::Aac => match bytes(&source.read(start, 7)?, 0) {
+            Some(header) => adts_duration(source, start, header)?,
+            None => None,
+        },
+        AudioFormat::Mp3 => mp3_duration(source, start, start > 0)?,
     };
     Ok(duration.filter(|d| d.is_finite() && *d > 0.0 && *d <= f64::from(u32::MAX)))
+}
+/// The mimetype to send an audio file with, read from its headers, as WhatsApp
+/// Web names them (WAWebMimeTypes): `None` for a format it has none for (FLAC,
+/// AMR-WB, Ogg other than Opus) and for anything that isn't audio.
+pub fn audio_mimetype(file: &mut (impl Read + Seek)) -> io::Result<Option<&'static str>> {
+    let mut source = Source::new(file)?;
+    let source = &mut source;
+    Ok(match detect_format(source)? {
+        Some((AudioFormat::Ogg, _)) => ogg_audio_stream(source)?
+            .filter(|(_, (codec, _, _))| *codec == OggCodec::Opus)
+            .map(|_| "audio/ogg; codecs=opus"),
+        Some((AudioFormat::Wav, _)) => Some("audio/wav"),
+        Some((AudioFormat::Amr, _)) => Some("audio/amr"),
+        Some((AudioFormat::Mp4, _)) => Some("audio/mp4"),
+        Some((AudioFormat::Aac, _)) => Some("audio/aac"),
+        Some((AudioFormat::Mp3, _)) => Some("audio/mpeg"),
+        Some((AudioFormat::AmrWb | AudioFormat::Flac, _)) | None => None,
+    })
 }
