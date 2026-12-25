@@ -1613,25 +1613,30 @@ impl Socket {
             ignore_zero,
         )?;
         // Cache writes are serialized with device-list notifications.
-        let groups = {
+        let update = {
             let _serial = self.inner.devices_lock.lock().await;
             self.inner.devices.update(extracted).await?
         };
-        let updates = groups
+        // Session migration looks device lists up by phone number only, so a
+        // LID list can't replace that inventory (upstream 7.3.0, c6f6e84f).
+        let updates = update
+            .rosters
             .iter()
-            .map(|(user, devices)| {
-                crate::auth::KeyMutation::put(
-                    user,
+            .filter(|(key, _)| key.ends_with("@s.whatsapp.net"))
+            .filter_map(|(_, devices)| {
+                let first = devices.first()?;
+                Some(crate::auth::KeyMutation::put(
+                    &first.user,
                     crate::auth::KeyValue::DeviceList(
                         devices
                             .iter()
                             .map(|d| d.device.unwrap_or(0).to_string())
                             .collect(),
                     ),
-                )
+                ))
             })
             .collect::<Vec<_>>();
-        plan.devices.extend(groups.into_values().flatten());
+        plan.devices.extend(update.devices);
         if !updates.is_empty() {
             let store = self.inner.store.clone();
             let outcome = tokio::task::spawn_blocking(move || {

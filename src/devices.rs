@@ -29,7 +29,29 @@ impl Default for Config {
         }
     }
 }
-/// Storage for per-user device lists, keyed by the user part of the JID.
+/// The key of an account's device list (upstream 7.3.0's `deviceCacheKey`,
+/// c6f6e84f): its JID without a device. Hosted devices share their account's
+/// list, and a phone number and a LID with the same digits are kept apart.
+pub fn cache_key(user: &str, server: &str) -> String {
+    let server = match server {
+        "hosted.lid" => "lid",
+        "hosted" | "c.us" => "s.whatsapp.net",
+        server => server,
+    };
+    jid::encode(user, server, None, None)
+}
+/// Whether every device in a cached list belongs to the account `key` names, so
+/// a list stored under another key format is fetched again.
+fn matches_roster(key: &str, devices: &[Device]) -> bool {
+    devices.iter().all(|device| {
+        device
+            .server
+            .as_deref()
+            .is_some_and(|server| cache_key(&device.user, server) == key)
+    })
+}
+/// Storage for device lists, keyed by account JID ([`cache_key`]; until
+/// upstream 7.3.0, by the user part of the JID).
 /// The batched calls are upstream's optional mget and mset; by default they
 /// go through the single-key calls one user at a time.
 pub trait Store: Send + Sync {
@@ -99,7 +121,7 @@ pub enum Change {
     Update,
     Unknown,
 }
-/// A parsed `devices` notification grouped by user in arrival order.
+/// A parsed `devices` notification grouped by account ([`cache_key`]) in arrival order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ListChange {
     pub change: Change,
@@ -115,7 +137,7 @@ pub fn parse_notification(node: &crate::binary::BinaryNode) -> Option<ListChange
         };
         let Some(jid) = Jid::parse(raw) else { continue };
         users
-            .entry(jid.user.clone())
+            .entry(cache_key(&jid.user, &jid.server))
             .or_default()
             .push((raw.clone(), jid));
     }
@@ -128,6 +150,13 @@ pub fn parse_notification(node: &crate::binary::BinaryNode) -> Option<ListChange
         },
         users,
     })
+}
+/// What [`Cache::update`] cached: the devices in the order they came, and the
+/// list per account ([`cache_key`]).
+#[derive(Debug)]
+pub struct Update {
+    pub devices: Vec<Device>,
+    pub rosters: IndexMap<String, Vec<Device>>,
 }
 #[derive(Debug)]
 pub struct Plan {
@@ -240,7 +269,7 @@ impl Cache {
                     domain_type: None,
                 });
             } else {
-                users.push((jid.normalized(), jid.user));
+                users.push((jid.normalized(), cache_key(&jid.user, &jid.server)));
             }
         }
         // An external store is asked for all users at once, as upstream's mget.
@@ -251,12 +280,13 @@ impl Cache {
             }
             _ => None,
         };
-        for (jid, user) in users {
+        for (jid, key) in users {
             let devices = match &mut found {
-                Some(found) => found.get(&user).cloned(),
-                None if use_cache => self.get(&user).await?,
+                Some(found) => found.get(&key).cloned(),
+                None if use_cache => self.get(&key).await?,
                 None => None,
-            };
+            }
+            .filter(|devices| matches_roster(&key, devices));
             match devices {
                 Some(devices) => plan.devices.extend(devices),
                 None => plan.to_fetch.push(jid),
@@ -264,15 +294,21 @@ impl Cache {
         }
         Ok(plan)
     }
-    /// Cache only users with extracted devices. Empty server results are not negative-cached.
+    /// Cache only accounts with extracted devices. Empty server results are not negative-cached.
     /// The first fetch's zero/own-device filtering is retained on subsequent cache hits.
-    pub async fn update(&self, devices: Vec<Jid>) -> Result<IndexMap<String, Vec<Device>>, Error> {
+    pub async fn update(&self, devices: Vec<Jid>) -> Result<Update, Error> {
         let mut groups = IndexMap::<String, Vec<Device>>::new();
+        let mut ordered = vec![];
         for device in devices {
+            let device = Device::from(device);
             groups
-                .entry(device.user.clone())
+                .entry(cache_key(
+                    &device.user,
+                    device.server.as_deref().unwrap_or_default(),
+                ))
                 .or_default()
-                .push(device.into());
+                .push(device.clone());
+            ordered.push(device);
         }
         match &self.store {
             Some(store) => {
@@ -288,11 +324,14 @@ impl Cache {
                 }
             }
         }
-        Ok(groups)
+        Ok(Update {
+            devices: ordered,
+            rosters: groups,
+        })
     }
-    /// Unexpired cached devices for one user.
-    pub async fn cached(&self, user: &str) -> Result<Option<Vec<Device>>, Error> {
-        self.get(user).await
+    /// Unexpired cached devices for one account ([`cache_key`]).
+    pub async fn cached(&self, key: &str) -> Result<Option<Vec<Device>>, Error> {
+        self.get(key).await
     }
     /// Apply one user's device-list notification delta. Users without a cached
     /// baseline are left for a later full USync refresh. Callers serialize the
@@ -306,7 +345,13 @@ impl Cache {
         if change == Change::Update {
             return self.del(user).await;
         }
-        let Some(existing) = self.get(user).await?.filter(|d| !d.is_empty()) else {
+        // No baseline (or one under another key format): a later USync fetch
+        // gets the whole list.
+        let Some(existing) = self
+            .get(user)
+            .await?
+            .filter(|d| !d.is_empty() && matches_roster(user, d))
+        else {
             return Ok(());
         };
         // A device-less JID only matches a cached entry that has no device either.

@@ -7,8 +7,13 @@ use baileys_rs::{
     socket::Event,
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
+use futures_util::future::BoxFuture;
 use prost::Message;
 use serde_json::{Value, json};
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+};
 fn node(v: &Value) -> BinaryNode {
     let mut n = BinaryNode::new(v["tag"].as_str().unwrap());
     n.attrs = serde_json::from_value(v["attrs"].clone()).unwrap();
@@ -115,24 +120,31 @@ async fn device_list_notifications_match_original_cache_and_session_effects() {
     };
     let fixture: Value = serde_json::from_str(include_str!("fixtures/notifications.json")).unwrap();
     let cases = fixture["deviceCases"].as_array().unwrap();
-    assert_eq!(cases.len(), 123);
+    assert_eq!(cases.len(), 228);
     for case in cases {
-        let cache = Cache::new(Default::default());
+        // Seeded under the fixture's own keys, which may be in the old format.
+        let lists = MapStore::default();
+        let cache = Cache::new(devices::Config {
+            store: Some(devices::ExternalStore::new(lists.clone())),
+            ..Default::default()
+        });
         let seed = case["seed"].as_object().unwrap();
-        cache
-            .update(
-                seed.values()
-                    .flat_map(|entries| entries.as_array().unwrap())
-                    .map(|entry| Jid {
+        for (key, entries) in seed {
+            let devices = entries
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|entry| {
+                    devices::Device::from(Jid {
                         user: entry["user"].as_str().unwrap().into(),
                         server: entry["server"].as_str().unwrap().into(),
                         device: Some(entry["device"].as_u64().unwrap() as u16),
                         domain_type: u8::from(entry["server"] == "lid"),
                     })
-                    .collect(),
-            )
-            .await
-            .unwrap();
+                })
+                .collect();
+            lists.0.lock().unwrap().insert(key.clone(), devices);
+        }
         // The socket deletes removed sessions per user before updating that user's cache.
         let mut deleted = vec![];
         let mut failed = false;
@@ -160,7 +172,7 @@ async fn device_list_notifications_match_original_cache_and_session_effects() {
         for user in seed
             .keys()
             .chain(expected.keys())
-            .chain([&"400".to_string()])
+            .chain([&"400@s.whatsapp.net".to_string()])
         {
             let actual = cache.cached(user).await.unwrap().map(|entries| {
                 entries
@@ -182,6 +194,30 @@ async fn device_list_notifications_match_original_cache_and_session_effects() {
     }
 }
 
+#[derive(Clone, Default)]
+struct MapStore(Arc<Mutex<HashMap<String, Vec<baileys_rs::devices::Device>>>>);
+impl baileys_rs::devices::Store for MapStore {
+    fn get<'a>(&'a self, key: &'a str) -> BoxFuture<'a, Option<Vec<baileys_rs::devices::Device>>> {
+        Box::pin(async move { self.0.lock().unwrap().get(key).cloned() })
+    }
+    fn set<'a>(
+        &'a self,
+        key: &'a str,
+        devices: Vec<baileys_rs::devices::Device>,
+    ) -> BoxFuture<'a, ()> {
+        Box::pin(async move {
+            self.0.lock().unwrap().insert(key.into(), devices);
+        })
+    }
+    fn del<'a>(&'a self, key: &'a str) -> BoxFuture<'a, ()> {
+        Box::pin(async move {
+            self.0.lock().unwrap().remove(key);
+        })
+    }
+    fn flush_all(&self) -> BoxFuture<'_, ()> {
+        Box::pin(async move { self.0.lock().unwrap().clear() })
+    }
+}
 #[test]
 fn server_sync_lists_each_named_collection_once_as_upstream() {
     // Upstream 7.2.1: names, filter(Boolean), then a Set.

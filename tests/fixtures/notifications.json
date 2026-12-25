@@ -20440,6 +20440,43 @@
       "attrs": {
        "device_hash": "HASH"
       },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {},
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {},
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
       "content": []
      }
     ]
@@ -21030,6 +21067,87 @@
       "attrs": {
        "device_hash": "HASH"
       },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {},
+   "deleted": [
+    [
+     "300:99@hosted.lid"
+    ],
+    [
+     "200:99@hosted"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {},
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {},
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {},
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
       "content": []
      }
     ]
@@ -21345,6 +21463,43 @@
       "attrs": {
        "device_hash": "HASH"
       },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {},
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {},
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
       "content": []
      }
     ]
@@ -21636,6 +21791,43 @@
       "attrs": {
        "device_hash": "HASH"
       },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {},
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {},
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
       "content": []
      }
     ]
@@ -21646,7 +21838,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -21690,7 +21882,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -21713,7 +21905,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -21763,7 +21955,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -21791,7 +21983,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -21835,7 +22027,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -21863,7 +22055,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -21925,7 +22117,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -21948,7 +22140,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22004,7 +22196,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22027,7 +22219,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22081,7 +22273,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22104,7 +22296,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22152,7 +22344,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22175,7 +22367,85 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 2
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 2
+     },
+     {
+      "user": "200",
+      "server": "hosted",
+      "device": 99
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22212,7 +22482,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22235,7 +22505,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22279,7 +22549,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22301,7 +22571,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22345,7 +22615,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22368,7 +22638,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22418,7 +22688,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22441,7 +22711,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22491,7 +22761,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22514,7 +22784,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22558,7 +22828,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22585,7 +22855,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22629,7 +22899,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22652,7 +22922,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22714,7 +22984,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22736,7 +23006,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22798,7 +23068,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22821,7 +23091,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22888,7 +23158,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22944,7 +23214,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -22967,7 +23237,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23021,7 +23291,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23044,7 +23314,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23098,7 +23368,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23121,7 +23391,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23169,7 +23439,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23196,7 +23466,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23244,7 +23514,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23267,7 +23537,160 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 2
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 2
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "300:99@hosted.lid"
+    ],
+    [
+     "200:99@hosted"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 2
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 2
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23304,7 +23727,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23327,7 +23750,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23364,7 +23787,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23387,7 +23810,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23436,7 +23859,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23491,7 +23914,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23540,7 +23963,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23607,7 +24030,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23668,7 +24091,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23722,7 +24145,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23745,7 +24168,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23793,7 +24216,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23816,7 +24239,62 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 2
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {},
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23853,7 +24331,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23876,7 +24354,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23920,7 +24398,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23943,7 +24421,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -23993,7 +24471,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24016,7 +24494,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24060,7 +24538,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24083,7 +24561,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24145,7 +24623,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24168,7 +24646,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24224,7 +24702,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24247,7 +24725,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24301,7 +24779,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24324,7 +24802,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24372,7 +24850,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24395,7 +24873,80 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 2
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 2
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24432,7 +24983,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24455,14 +25006,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -24501,14 +25052,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -24526,14 +25077,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -24578,7 +25129,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24590,7 +25141,7 @@
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -24608,14 +25159,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -24654,7 +25205,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24666,7 +25217,7 @@
       "device": null
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -24684,14 +25235,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -24748,7 +25299,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24760,7 +25311,7 @@
       "device": 2
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -24783,14 +25334,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -24841,7 +25392,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -24858,7 +25409,7 @@
       "device": 2
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -24876,14 +25427,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -24932,14 +25483,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -24957,14 +25508,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25007,14 +25558,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25032,14 +25583,101 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 0
+     },
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 5
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     },
+     {
+      "user": "200",
+      "server": "hosted",
+      "device": 99
+     }
+    ],
+    "300@lid": [
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 0
+     },
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 5
+     },
+     {
+      "user": "300",
+      "server": "hosted.lid",
+      "device": 99
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ],
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25071,14 +25709,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25096,14 +25734,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25142,7 +25780,7 @@
     ]
    },
    "cache": {
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25164,14 +25802,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25210,14 +25848,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25235,14 +25873,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25287,7 +25925,7 @@
     ]
    },
    "cache": {
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25310,14 +25948,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25362,14 +26000,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25387,14 +26025,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25433,14 +26071,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25462,14 +26100,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25508,14 +26146,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25533,14 +26171,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25597,7 +26235,7 @@
     ]
    },
    "cache": {
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25619,14 +26257,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25683,14 +26321,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25708,14 +26346,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25766,7 +26404,7 @@
     ]
    },
    "cache": {
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25790,14 +26428,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25848,14 +26486,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25873,14 +26511,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25929,14 +26567,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -25954,14 +26592,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26010,14 +26648,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26035,14 +26673,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26085,14 +26723,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26114,14 +26752,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26164,14 +26802,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26189,14 +26827,175 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 0
+     },
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 5
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ],
+    "300@lid": [
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 0
+     },
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 5
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "300:99@hosted.lid"
+    ],
+    [
+     "200:99@hosted"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ],
+    "300@lid": [
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 0
+     },
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 5
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ],
+    "300@lid": [
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 0
+     },
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 5
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ],
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26228,14 +27027,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26253,14 +27052,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26292,14 +27091,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26317,14 +27116,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26363,7 +27162,7 @@
     ]
    },
    "cache": {
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26381,14 +27180,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26433,7 +27232,7 @@
     ]
    },
    "cache": {
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26451,14 +27250,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26497,7 +27296,7 @@
     ]
    },
    "cache": {
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26515,14 +27314,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26584,14 +27383,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26642,7 +27441,7 @@
     ]
    },
    "cache": {
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26660,14 +27459,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26716,14 +27515,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26741,14 +27540,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26791,14 +27590,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26816,14 +27615,71 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 0
+     },
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 5
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {},
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ],
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26855,14 +27711,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26880,14 +27736,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26926,14 +27782,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -26951,14 +27807,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27003,14 +27859,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27028,14 +27884,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27074,14 +27930,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27099,14 +27955,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27163,14 +28019,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27188,14 +28044,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27246,14 +28102,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27271,14 +28127,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27327,14 +28183,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27352,14 +28208,14 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27402,14 +28258,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27427,14 +28283,91 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 0
+     },
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 5
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ],
+    "300@lid": [
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 0
+     },
+     {
+      "user": "300",
+      "server": "lid",
+      "device": 5
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ],
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27466,14 +28399,14 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
       "device": 1
      }
     ],
-    "300": [
+    "300@lid": [
      {
       "user": "300",
       "server": "lid",
@@ -27492,6 +28425,5206 @@
   {
    "seed": {
     "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:3@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:5@lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:9@lid"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:0@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "nojid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "400:4@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": []
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "200:1@s.whatsapp.net"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:3@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "200:3@s.whatsapp.net",
+     "200:1@s.whatsapp.net"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:3@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "200@s.whatsapp.net"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:5@lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:9@lid"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "200:1@s.whatsapp.net",
+     "200:2@s.whatsapp.net"
+    ],
+    [
+     "300:5@lid",
+     "300:9@lid"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:5@lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:9@lid"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:0@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "200:0@s.whatsapp.net",
+     "200:1@s.whatsapp.net",
+     "200:2@s.whatsapp.net"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:0@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "nojid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "nojid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "400:4@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "400:4@s.whatsapp.net"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "400:4@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "300:99@hosted.lid"
+    ],
+    [
+     "200:99@hosted"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": []
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": []
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:3@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:5@lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:9@lid"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:0@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "nojid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "400:4@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": []
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:3@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:5@lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:9@lid"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:0@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "nojid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "400:4@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": []
+     }
+    ]
+   },
+   "cache": {
+    "200": [
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 0
+     },
+     {
+      "user": "200",
+      "server": "s.whatsapp.net",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:3@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:5@lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:9@lid"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:0@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "nojid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "400:4@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "add",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": []
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "200:1@s.whatsapp.net"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:3@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "200:3@s.whatsapp.net",
+     "200:1@s.whatsapp.net"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:3@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "200@s.whatsapp.net"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:5@lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:9@lid"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "200:1@s.whatsapp.net",
+     "200:2@s.whatsapp.net"
+    ],
+    [
+     "300:5@lid",
+     "300:9@lid"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:5@lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:9@lid"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:0@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "200:0@s.whatsapp.net",
+     "200:1@s.whatsapp.net",
+     "200:2@s.whatsapp.net"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:0@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "nojid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "nojid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "400:4@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "400:4@s.whatsapp.net"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "400:4@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [
+    [
+     "300:99@hosted.lid"
+    ],
+    [
+     "200:99@hosted"
+    ]
+   ],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": true
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": []
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": true,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "remove",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": []
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {},
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:3@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {},
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {},
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:5@lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:9@lid"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {},
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:0@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {},
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "nojid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "400:4@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {},
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "update",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": []
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:3@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:5@lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:9@lid"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:0@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:1@s.whatsapp.net"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:2@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "nojid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": ""
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {}
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "400:4@s.whatsapp.net"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": [
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "300:99@hosted.lid"
+        }
+       },
+       {
+        "tag": "device",
+        "attrs": {
+         "jid": "200:99@hosted"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "failDelete": false,
+   "node": {
+    "tag": "notification",
+    "attrs": {
+     "id": "D1",
+     "from": "200:1@s.whatsapp.net",
+     "type": "devices"
+    },
+    "content": [
+     {
+      "tag": "other",
+      "attrs": {
+       "device_hash": "HASH"
+      },
+      "content": []
+     }
+    ]
+   },
+   "cache": {
+    "200@s.whatsapp.net": [
+     {
+      "user": "200",
+      "server": "lid",
+      "device": 1
+     }
+    ]
+   },
+   "deleted": [],
+   "error": false
+  },
+  {
+   "seed": {
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -27519,7 +33652,7 @@
     }
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -27542,7 +33675,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -27571,7 +33704,7 @@
     "content": []
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -27594,7 +33727,7 @@
   },
   {
    "seed": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",
@@ -27628,7 +33761,7 @@
     ]
    },
    "cache": {
-    "200": [
+    "200@s.whatsapp.net": [
      {
       "user": "200",
       "server": "s.whatsapp.net",

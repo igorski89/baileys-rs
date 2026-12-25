@@ -1132,12 +1132,13 @@ async fn a_group_send_leaves_this_socket_out_of_a_cached_device_list() {
         };
         config.devices.store = Some(baileys_rs::devices::ExternalStore::new(FixedDevices(
             [
+                // Keyed by account JID since upstream 7.3.0 (c6f6e84f).
                 (
-                    "987654".to_owned(),
+                    "987654@lid".to_owned(),
                     vec![device("987654:7@lid"), device("987654:2@lid")],
                 ),
                 (
-                    "800".to_owned(),
+                    "800@lid".to_owned(),
                     vec![device("800:1@lid"), device("800:7@lid")],
                 ),
             ]

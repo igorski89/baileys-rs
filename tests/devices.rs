@@ -1,18 +1,68 @@
 use baileys_rs::{
-    devices::{Cache, Config},
+    devices::{Cache, Config, Device, ExternalStore, Store},
     jid::Jid,
     usync,
 };
+use futures_util::future::BoxFuture;
 use serde_json::{Value, json};
-use std::time::Duration;
+use std::{
+    collections::HashMap,
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+#[derive(Clone, Default)]
+struct MapStore(Arc<Mutex<HashMap<String, Vec<Device>>>>);
+impl Store for MapStore {
+    fn get<'a>(&'a self, key: &'a str) -> BoxFuture<'a, Option<Vec<Device>>> {
+        Box::pin(async move { self.0.lock().unwrap().get(key).cloned() })
+    }
+    fn set<'a>(&'a self, key: &'a str, devices: Vec<Device>) -> BoxFuture<'a, ()> {
+        Box::pin(async move {
+            self.0.lock().unwrap().insert(key.into(), devices);
+        })
+    }
+    fn del<'a>(&'a self, key: &'a str) -> BoxFuture<'a, ()> {
+        Box::pin(async move {
+            self.0.lock().unwrap().remove(key);
+        })
+    }
+    fn flush_all(&self) -> BoxFuture<'_, ()> {
+        Box::pin(async move { self.0.lock().unwrap().clear() })
+    }
+}
 #[tokio::test]
 async fn cache_planning_and_devices_match_upstream_operations() {
     let fixture: Value = serde_json::from_str(include_str!("fixtures/devices.json")).unwrap();
     let response: usync::ResultList = serde_json::from_value(fixture["response"].clone()).unwrap();
-    let cache = Cache::new(Config::default());
+    // An external store, so a step can seed a list as upstream's tests seed
+    // `userDevicesCache` (one under another key format, or another account's).
+    let lists = MapStore::default();
+    let cache = Cache::new(Config {
+        store: Some(ExternalStore::new(lists.clone())),
+        ..Config::default()
+    });
     let mut storage = serde_json::Map::new();
     for step in fixture["steps"].as_array().unwrap() {
         let operation = &step["operation"];
+        if let Some(seed) = operation.get("seed") {
+            let devices = seed["value"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|d| Device {
+                    user: d["user"].as_str().unwrap().into(),
+                    device: d["device"].as_u64().map(|v| v as u16),
+                    jid: String::new(),
+                    server: d["server"].as_str().map(Into::into),
+                    domain_type: d["domainType"].as_u64().map(|v| v as u8),
+                })
+                .collect();
+            lists
+                .0
+                .lock()
+                .unwrap()
+                .insert(seed["key"].as_str().unwrap().into(), devices);
+        }
         let inputs = serde_json::from_value::<Vec<String>>(operation["jids"].clone()).unwrap();
         let mut plan = cache
             .plan(&inputs, operation["useCache"].as_bool().unwrap())
@@ -27,10 +77,14 @@ async fn cache_planning_and_devices_match_upstream_operations() {
                 operation["ignoreZero"].as_bool().unwrap(),
             )
             .unwrap();
-            let groups = cache.update(extracted).await.unwrap();
-            for (user, devices) in &groups {
+            let update = cache.update(extracted).await.unwrap();
+            // Only phone-number lists are persisted, keyed by the user (7.3.0).
+            for (key, devices) in &update.rosters {
+                if !key.ends_with("@s.whatsapp.net") {
+                    continue;
+                }
                 storage.insert(
-                    user.clone(),
+                    devices[0].user.clone(),
                     json!(
                         devices
                             .iter()
@@ -39,7 +93,7 @@ async fn cache_planning_and_devices_match_upstream_operations() {
                     ),
                 );
             }
-            plan.devices.extend(groups.into_values().flatten());
+            plan.devices.extend(update.devices);
         }
         assert_eq!(json!(plan.devices), step["result"]);
         assert_eq!(json!(storage), step["storage"]);
@@ -85,7 +139,7 @@ async fn cache_expiry_capacity_disable_and_invalidation_are_bounded() {
             );
         }
         let clone = cache.clone();
-        clone.invalidate_users(&["200".into()]).await.unwrap();
+        clone.invalidate_users(&["200@lid".into()]).await.unwrap();
         assert_eq!(
             cache
                 .plan(&["200@lid".into()], true)
@@ -239,7 +293,7 @@ async fn external_store_replaces_the_built_in_cache() {
         .update(vec![device("200", 0), device("200", 1), device("300", 0)])
         .await
         .unwrap();
-    assert_eq!(store.entries.lock().unwrap()["200"].len(), 2);
+    assert_eq!(store.entries.lock().unwrap()["200@s.whatsapp.net"].len(), 2);
     let plan = cache
         .plan(
             &["200@s.whatsapp.net".into(), "400@s.whatsapp.net".into()],
@@ -256,32 +310,49 @@ async fn external_store_replaces_the_built_in_cache() {
         .unwrap();
     assert_eq!(plan.to_fetch, ["200@s.whatsapp.net"]);
     cache
-        .apply_change("200", Change::Add, &[device("200", 5)])
+        .apply_change("200@s.whatsapp.net", Change::Add, &[device("200", 5)])
         .await
         .unwrap();
-    assert_eq!(cache.cached("200").await.unwrap().unwrap().len(), 3);
+    assert_eq!(
+        cache
+            .cached("200@s.whatsapp.net")
+            .await
+            .unwrap()
+            .unwrap()
+            .len(),
+        3
+    );
     cache
         .apply_change(
-            "200",
+            "200@s.whatsapp.net",
             Change::Remove,
             &[device("200", 0), device("200", 1), device("200", 5)],
         )
         .await
         .unwrap();
-    assert_eq!(cache.cached("200").await.unwrap(), None);
+    assert_eq!(cache.cached("200@s.whatsapp.net").await.unwrap(), None);
     // A change for a user the store does not hold writes nothing.
     cache
-        .apply_change("500", Change::Add, &[device("500", 1)])
+        .apply_change("500@s.whatsapp.net", Change::Add, &[device("500", 1)])
         .await
         .unwrap();
-    assert!(!store.entries.lock().unwrap().contains_key("500"));
+    assert!(
+        !store
+            .entries
+            .lock()
+            .unwrap()
+            .contains_key("500@s.whatsapp.net")
+    );
     cache
-        .apply_change("300", Change::Update, &[])
+        .apply_change("300@s.whatsapp.net", Change::Update, &[])
         .await
         .unwrap();
-    assert_eq!(cache.cached("300").await.unwrap(), None);
+    assert_eq!(cache.cached("300@s.whatsapp.net").await.unwrap(), None);
     cache.update(vec![device("600", 0)]).await.unwrap();
-    cache.invalidate_users(&["600".into()]).await.unwrap();
+    cache
+        .invalidate_users(&["600@s.whatsapp.net".into()])
+        .await
+        .unwrap();
     assert!(store.entries.lock().unwrap().is_empty());
     cache.update(vec![device("700", 0)]).await.unwrap();
     cache.clear().await.unwrap();
@@ -289,7 +360,10 @@ async fn external_store_replaces_the_built_in_cache() {
     {
         let log = store.log.lock().unwrap();
         assert_eq!(log.last().unwrap(), "flush");
-        assert!(log.contains(&"del 200".to_string()) && log.contains(&"del 300".to_string()));
+        assert!(
+            log.contains(&"del 200@s.whatsapp.net".to_string())
+                && log.contains(&"del 300@s.whatsapp.net".to_string())
+        );
     }
     let batched = Batched::default();
     let cache = Cache::new(Config {
@@ -315,6 +389,9 @@ async fn external_store_replaces_the_built_in_cache() {
     assert_eq!(plan.to_fetch, ["400@s.whatsapp.net"]);
     assert_eq!(
         *batched.0.log.lock().unwrap(),
-        ["mset 200,300", "mget 200,400,300"]
+        [
+            "mset 200@s.whatsapp.net,300@s.whatsapp.net",
+            "mget 200@s.whatsapp.net,400@s.whatsapp.net,300@s.whatsapp.net"
+        ]
     );
 }

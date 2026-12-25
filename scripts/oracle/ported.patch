@@ -320,6 +320,22 @@ diff --color -ruN a/Socket/communities.ts b/Socket/communities.ts
  	const descChild = getBinaryNodeChild(community, 'description')
  	let desc: string | undefined
  	let descId: string | undefined
+diff --color -ruN a/Socket/device-cache.ts b/Socket/device-cache.ts
+--- a/Socket/device-cache.ts	1970-01-01 01:00:00
++++ b/Socket/device-cache.ts	2026-12-25 22:24:30
+@@ -0,0 +1,12 @@
++import { type FullJid, jidEncode } from '../WABinary'
++
++// Hosted devices share their account's roster. A phone number and a LID
++// with the same digits belong to separate namespaces.
++export const deviceCacheKey = ({ user, server }: FullJid) =>
++	jidEncode(
++		user,
++		server === 'hosted.lid' ? 'lid' : server === 'hosted' || server === 'c.us' ? 's.whatsapp.net' : server
++	)
++
++export const matchesDeviceRoster = (key: string, devices: FullJid[]) =>
++	Array.isArray(devices) && devices.every(device => device && deviceCacheKey(device) === key)
 diff --color -ruN a/Socket/groups.ts b/Socket/groups.ts
 --- a/Socket/groups.ts	2026-12-04 17:51:36
 +++ b/Socket/groups.ts	2026-12-25 22:04:50
@@ -350,8 +366,27 @@ diff --color -ruN a/Socket/groups.ts b/Socket/groups.ts
  		participants: getBinaryNodeChildren(group, 'participant').map(({ attrs }) => {
 diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
 --- a/Socket/messages-recv.ts	2026-12-04 17:51:36
-+++ b/Socket/messages-recv.ts	2026-12-25 22:04:50
-@@ -634,7 +634,29 @@
++++ b/Socket/messages-recv.ts	2026-12-25 22:24:30
+@@ -69,6 +69,7 @@
+ 	areJidsSameUser,
+ 	type BinaryNode,
+ 	binaryNodeToString,
++	type FullJid,
+ 	getAllBinaryNodeChildren,
+ 	getBinaryNodeChild,
+ 	getBinaryNodeChildBuffer,
+@@ -82,9 +83,9 @@
+ 	isPnUser,
+ 	jidDecode,
+ 	jidNormalizedUser,
+-	type JidWithDevice,
+ 	S_WHATSAPP_NET
+ } from '../WABinary'
++import { deviceCacheKey, matchesDeviceRoster } from './device-cache'
+ import { extractGroupMetadata } from './groups'
+ import { makeMessagesSocket } from './messages-send'
+ 
+@@ -634,7 +635,29 @@
  			}
  		}
  
@@ -382,7 +417,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  			// Use new retry manager for phone requests if available
  			if (messageRetryManager) {
  				// Schedule phone request with delay (like whatsmeow)
-@@ -769,18 +791,30 @@
+@@ -769,18 +792,30 @@
  			}
  
  			const countChild = getBinaryNodeChild(node, 'count')
@@ -424,7 +459,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  		} else {
  			const result = await handleIdentityChange(node, {
  				meId: authState.creds.me?.id,
-@@ -842,8 +876,14 @@
+@@ -842,8 +877,14 @@
  				}
  				break
  			case 'modify':
@@ -441,7 +476,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  				msg.messageStubType = WAMessageStubType.GROUP_PARTICIPANT_CHANGE_NUMBER
  				break
  			case 'promote':
-@@ -897,6 +937,20 @@
+@@ -897,6 +938,20 @@
  				msg.messageStubType = WAMessageStubType.GROUP_CHANGE_RESTRICT
  				msg.messageStubParameters = [child.tag === 'locked' ? 'on' : 'off']
  				break
@@ -462,7 +497,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  			case 'invite':
  				msg.messageStubType = WAMessageStubType.GROUP_CHANGE_INVITE_LINK
  				msg.messageStubParameters = [child.attrs.code!]
-@@ -935,6 +989,14 @@
+@@ -935,6 +990,14 @@
  				]
  				break
  		}
@@ -477,7 +512,49 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  	}
  
  	const handleDevicesNotification = async (node: BinaryNode) => {
-@@ -1076,14 +1138,24 @@
+@@ -960,7 +1023,7 @@
+ 			return
+ 		}
+ 
+-		type DecodedDevice = { jid: string; user: string; server: string; device?: number }
++		type DecodedDevice = FullJid & { jid: string }
+ 		const decoded: DecodedDevice[] = []
+ 		for (const d of devices) {
+ 			const jid = d.attrs.jid
+@@ -979,9 +1042,10 @@
+ 		await devicesMutex.mutex(async () => {
+ 			const byUser = new Map<string, DecodedDevice[]>()
+ 			for (const d of decoded) {
+-				const list = byUser.get(d.user) || []
++				const key = deviceCacheKey(d)
++				const list = byUser.get(key) || []
+ 				list.push(d)
+-				byUser.set(d.user, list)
++				byUser.set(key, list)
+ 			}
+ 
+ 			for (const [user, entries] of byUser) {
+@@ -995,8 +1059,8 @@
+ 					await signalRepository.deleteSession(entries.map(e => e.jid))
+ 				}
+ 
+-				const existingCache: JidWithDevice[] = (await userDevicesCache?.get<JidWithDevice[]>(user)) || []
+-				if (!existingCache.length) {
++				const existingCache: FullJid[] = (await userDevicesCache?.get<FullJid[]>(user)) || []
++				if (!existingCache.length || !matchesDeviceRoster(user, existingCache)) {
+ 					// No baseline yet; skip applying the delta so getUSyncDevices can
+ 					// later fetch the full device list. Caching just the notification
+ 					// entries would make a partial list look authoritative.
+@@ -1005,7 +1069,7 @@
+ 				}
+ 
+ 				const affected = new Set(entries.map(e => e.device))
+-				let updatedDevices: JidWithDevice[]
++				let updatedDevices: FullJid[]
+ 				switch (tag) {
+ 					case 'add':
+ 						logger.info({ deviceHash, count: entries.length }, 'devices added')
+@@ -1076,14 +1140,24 @@
  				const setPicture = getBinaryNodeChild(node, 'set')
  				const delPicture = getBinaryNodeChild(node, 'delete')
  
@@ -509,7 +586,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  				if (isJidGroup(from)) {
  					const node = setPicture || delPicture
  					result.messageStubType = WAMessageStubType.GROUP_CHANGE_ICON
-@@ -1509,13 +1581,33 @@
+@@ -1509,13 +1583,33 @@
  								)
  							}
  						} else {
@@ -544,7 +621,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  						}
  					}
  
-@@ -1632,16 +1724,44 @@
+@@ -1632,16 +1726,44 @@
  						return sendMessageAck(node, NACK_REASONS.ParsingError)
  					}
  
@@ -597,7 +674,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  							logger.debug(
  								{ msgId: msg.key.id, unavailableType },
  								'skipping placeholder resend for excluded unavailable type'
-@@ -1650,8 +1770,8 @@
+@@ -1650,8 +1772,8 @@
  							return sendMessageAck(node)
  						}
  
@@ -608,7 +685,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  							logger.debug({ msgId: msg.key.id, messageAge }, 'skipping placeholder resend for old message')
  							acked = true
  							return sendMessageAck(node)
-@@ -1747,9 +1867,16 @@
+@@ -1747,9 +1869,16 @@
  						} else if (msg.key.fromMe) {
  							// message was sent by us from a different device
  							type = 'sender'
@@ -628,7 +705,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  							}
  						} else if (!sendActiveReceipts) {
  							type = 'inactive'
-@@ -1972,14 +2099,20 @@
+@@ -1972,14 +2101,20 @@
  		// Fast path: ack and drop ignored JIDs before entering the buffer/queue
  		const from = node.attrs.from
  		let ignoreJid = from
@@ -658,7 +735,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  		if (ignoreJid && ignoreJid !== S_WHATSAPP_NET && shouldIgnoreJid(ignoreJid)) {
 diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
 --- a/Socket/messages-send.ts	2026-12-04 17:51:36
-+++ b/Socket/messages-send.ts	2026-12-24 22:48:32
++++ b/Socket/messages-send.ts	2026-12-25 22:24:47
 @@ -24,6 +24,7 @@
  	encodeWAMessage,
  	encryptMediaRetryRequest,
@@ -667,8 +744,11 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  	generateMessageIDV2,
  	generateParticipantHashV2,
  	generateWAMessage,
-@@ -70,6 +71,48 @@
+@@ -68,8 +69,51 @@
+ 	S_WHATSAPP_NET
+ } from '../WABinary'
  import { USyncQuery, USyncUser } from '../WAUSync'
++import { deviceCacheKey, matchesDeviceRoster } from './device-cache'
  import { makeNewsletterSocket } from './newsletter'
  
 +const HIDDEN_SECRET_ENC_TYPES = new Set([
@@ -716,7 +796,221 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  export const makeMessagesSocket = (config: SocketConfig) => {
  	const {
  		logger,
-@@ -515,11 +558,15 @@
+@@ -107,7 +151,7 @@
+ 
+ 	const userDevicesCache =
+ 		config.userDevicesCache ||
+-		new NodeCache<JidWithDevice[]>({
++		new NodeCache<FullJid[]>({
+ 			stdTTL: DEFAULT_CACHE_TTLS.USER_DEVICES, // 5 minutes
+ 			useClones: false
+ 		})
+@@ -251,7 +295,7 @@
+ 
+ 		const toFetch: string[] = []
+ 
+-		const jidsWithUser = jids
++		const requests = jids
+ 			.map(jid => {
+ 				const decoded = jidDecode(jid)
+ 				const user = decoded?.user
+@@ -268,30 +312,28 @@
+ 				}
+ 
+ 				jid = jidNormalizedUser(jid)
+-				return { jid, user }
++				return decoded ? { jid, key: deviceCacheKey(decoded) } : null
+ 			})
+ 			.filter(jid => jid !== null)
+ 
+ 		let mgetDevices: undefined | Record<string, FullJid[] | undefined>
+ 
+ 		if (useCache && userDevicesCache.mget) {
+-			const usersToFetch = jidsWithUser.map(j => j?.user).filter(Boolean) as string[]
++			const usersToFetch = requests.map(j => j.key)
+ 			mgetDevices = await userDevicesCache.mget(usersToFetch)
+ 		}
+ 
+-		for (const { jid, user } of jidsWithUser) {
++		for (const { jid, key } of requests) {
+ 			if (useCache) {
+-				const devices =
+-					mgetDevices?.[user!] ||
+-					(userDevicesCache.mget ? undefined : ((await userDevicesCache.get(user!)) as FullJid[]))
+-				if (devices) {
++				const devices = mgetDevices?.[key] || (userDevicesCache.mget ? undefined : await userDevicesCache.get(key))
++				if (devices && matchesDeviceRoster(key, devices)) {
+ 					const devicesWithJid = devices.map(d => ({
+ 						...d,
+ 						jid: jidEncode(d.user, d.server, d.device)
+ 					}))
+ 					deviceResults.push(...devicesWithJid)
+ 
+-					logger.trace({ user }, 'using cache for devices')
++					logger.trace({ key }, 'using cache for devices')
+ 				} else {
+ 					toFetch.push(jid)
+ 				}
+@@ -304,14 +346,6 @@
+ 			return deviceResults
+ 		}
+ 
+-		const requestedLidUsers = new Set<string>()
+-		for (const jid of toFetch) {
+-			if (isLidUser(jid) || isHostedLidUser(jid)) {
+-				const user = jidDecode(jid)?.user
+-				if (user) requestedLidUsers.add(user)
+-			}
+-		}
+-
+ 		const query = new USyncQuery().withContext('message').withDeviceProtocol().withLIDProtocol()
+ 
+ 		for (const jid of toFetch) {
+@@ -324,18 +358,73 @@
+ 			// TODO: LID MAP this stuff (lid protocol will now return lid with devices)
+ 			const lidResults = result.list.filter(a => !!a.lid)
+ 			if (lidResults.length > 0) {
+-				logger.trace('Storing LID maps from device call')
+-				await signalRepository.lidMapping.storeLIDPNMappings(lidResults.map(a => ({ lid: a.lid as string, pn: a.id })))
++				const isLid = (jid: string) => Boolean(isLidUser(jid) || isHostedLidUser(jid))
++				const isPn = (jid: string) => Boolean(isPnUser(jid) || isHostedPnUser(jid))
+ 
+-				// Force-refresh sessions for newly mapped LIDs to align identity addressing
+-				try {
+-					const lids = lidResults.map(a => a.lid as string)
+-					if (lids.length) {
+-						await assertSessions(lids, true)
++				// Only pairs with both a LID side and a PN side can establish or update a LID-PN mapping.
++				// Device queries addressed by LID echo the same LID back in <lid val="..."> without a PN;
++				// treat those as already-addressed LIDs instead of newly mapped ones.
++				const lidPnPairs: { lid: string; pn: string }[] = []
++				const newLids: string[] = []
++				const knownLids: string[] = []
++				for (const item of lidResults) {
++					const lid = item.lid as string
++					const id = item.id
++					if (isLid(lid) && isPn(id)) {
++						lidPnPairs.push({ lid, pn: id })
++					} else if (isPn(lid) && isLid(id)) {
++						lidPnPairs.push({ lid: id, pn: lid })
++					} else {
++						knownLids.push(lid)
+ 					}
+-				} catch (e) {
+-					logger.warn({ e, count: lidResults.length }, 'failed to assert sessions for newly mapped LIDs')
+ 				}
++
++				if (lidPnPairs.length > 0) {
++					logger.trace('Storing LID maps from device call')
++					// Read what is already mapped before storing, so a mapping this reply adds or changes
++					// can be told apart from one we already had. Local lookup only: no USync round trip.
++					const knownLidUserByPnUser = new Map<string, string>()
++					const existing = await signalRepository.lidMapping.getLIDsForPNs(
++						lidPnPairs.map(p => p.pn),
++						{ useUSync: false }
++					)
++					for (const { pn, lid } of existing || []) {
++						const pnUser = jidDecode(pn)?.user
++						const lidUser = jidDecode(lid)?.user
++						if (pnUser && lidUser) knownLidUserByPnUser.set(pnUser, lidUser)
++					}
++
++					await signalRepository.lidMapping.storeLIDPNMappings(lidPnPairs)
++
++					for (const { lid, pn } of lidPnPairs) {
++						const pnUser = jidDecode(pn)?.user
++						const lidUser = jidDecode(lid)?.user
++						if (pnUser && lidUser && knownLidUserByPnUser.get(pnUser) === lidUser) {
++							knownLids.push(lid)
++						} else {
++							newLids.push(lid)
++						}
++					}
++				}
++
++				// Force-refresh sessions only for newly mapped LIDs to align identity addressing.
++				// This runs on every device-cache miss: forcing known LIDs replaced the open session
++				// with each contact's primary device on almost every send (#2901).
++				if (newLids.length) {
++					try {
++						await assertSessions(newLids, true)
++					} catch (err) {
++						logger.warn({ err, count: newLids.length }, 'failed to assert sessions for newly mapped LIDs')
++					}
++				}
++
++				if (knownLids.length) {
++					try {
++						await assertSessions(knownLids)
++					} catch (err) {
++						logger.warn({ err, count: knownLids.length }, 'failed to assert sessions for known LIDs')
++					}
++				}
+ 			}
+ 
+ 			const extracted = extractDeviceJids(
+@@ -344,40 +433,13 @@
+ 				authState.creds.me!.lid!,
+ 				ignoreZeroDevices
+ 			)
+-			const deviceMap: { [_: string]: FullJid[] } = {}
+-
++			const deviceMap: Record<string, FullJid[]> = {}
+ 			for (const item of extracted) {
+-				deviceMap[item.user] = deviceMap[item.user] || []
+-				deviceMap[item.user]?.push(item)
++				const key = deviceCacheKey(item)
++				;(deviceMap[key] ??= []).push(item)
++				deviceResults.push({ ...item, jid: jidEncode(item.user, item.server, item.device) })
+ 			}
+ 
+-			// Process each user's devices as a group for bulk LID migration
+-			for (const [user, userDevices] of Object.entries(deviceMap)) {
+-				const isLidUser = requestedLidUsers.has(user)
+-
+-				// Process all devices for this user
+-				for (const item of userDevices) {
+-					const finalJid = isLidUser
+-						? jidEncode(user, item.server, item.device)
+-						: jidEncode(item.user, item.server, item.device)
+-
+-					deviceResults.push({
+-						...item,
+-						jid: finalJid
+-					})
+-
+-					logger.debug(
+-						{
+-							user: item.user,
+-							device: item.device,
+-							finalJid,
+-							usedLid: isLidUser
+-						},
+-						'Processed device with LID priority'
+-					)
+-				}
+-			}
+-
+ 			await devicesMutex.mutex(async () => {
+ 				if (userDevicesCache.mset) {
+ 					// if the cache supports mset, we can set all devices in one go
+@@ -390,10 +452,11 @@
+ 			})
+ 
+ 			const userDeviceUpdates: { [userId: string]: string[] } = {}
+-			for (const [userId, devices] of Object.entries(deviceMap)) {
+-				if (devices && devices.length > 0) {
+-					userDeviceUpdates[userId] = devices.map(d => d.device?.toString() || '0')
+-				}
++			// Migration looks up device-list by phone number only. A LID
++			// roster cannot authoritatively replace that inventory.
++			for (const [key, devices] of Object.entries(deviceMap)) {
++				const first = devices[0]
++				if (first && isPnUser(key)) userDeviceUpdates[first.user] = devices.map(d => String(d.device ?? 0))
+ 			}
+ 
+ 			if (Object.keys(userDeviceUpdates).length > 0) {
+@@ -515,11 +578,15 @@
  
  		const meJid = jidNormalizedUser(authState.creds.me.id)
  
@@ -734,7 +1028,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			},
  			additionalNodes: [
  				{
-@@ -532,6 +579,37 @@
+@@ -532,6 +599,37 @@
  		return msgId
  	}
  
@@ -772,7 +1066,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  	const createParticipantNodes = async (
  		recipientJids: string[],
  		message: proto.IMessage,
-@@ -550,7 +628,6 @@
+@@ -550,7 +648,6 @@
  		let shouldIncludeDeviceIdentity = false
  		const meId = authState.creds.me!.id
  		const meLid = authState.creds.me?.lid
@@ -780,7 +1074,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  
  		const encryptionPromises = (patchedMessages as any).map(
  			async ({ recipientJid: jid, message: patchedMessage }: any) => {
-@@ -560,16 +637,11 @@
+@@ -560,16 +657,11 @@
  					let msgToEncrypt = patchedMessage
  
  					if (dsmMessage) {
@@ -799,7 +1093,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  						}
  					}
  
-@@ -660,17 +732,10 @@
+@@ -660,17 +752,10 @@
  
  		const extraAttrs: BinaryNodeAttributes = {}
  
@@ -821,7 +1115,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  		}
  
  		await authState.keys.transaction(async () => {
-@@ -702,8 +767,8 @@
+@@ -702,8 +787,8 @@
  				return
  			}
  
@@ -832,7 +1126,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			}
  
  			if (isGroupOrStatus && !isRetryResend) {
-@@ -744,7 +809,13 @@
+@@ -744,7 +829,13 @@
  				}
  
  				const additionalDevices = await getUSyncDevices(participantsList, !!useUserDevicesCache, false)
@@ -847,7 +1141,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  
  				if (isGroup) {
  					additionalAttributes = {
-@@ -877,20 +948,14 @@
+@@ -877,20 +968,14 @@
  				const allRecipients: string[] = []
  				const meRecipients: string[] = []
  				const otherRecipients: string[] = []
@@ -870,7 +1164,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  						meRecipients.push(jid)
  					} else {
  						otherRecipients.push(jid)
-@@ -906,7 +971,7 @@
+@@ -906,7 +991,7 @@
  					{ nodes: otherNodes, shouldIncludeDeviceIdentity: s2 }
  				] = await Promise.all([
  					// For own devices: use DSM if available (1:1 chats only)
@@ -879,7 +1173,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  					createParticipantNodes(otherRecipients, message, extraAttrs, meMsg)
  				])
  				participants.push(...meNodes)
-@@ -920,11 +985,29 @@
+@@ -920,11 +1005,29 @@
  			}
  
  			if (isRetryResend) {
@@ -913,7 +1207,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  					let groupSenderIdentity: string | undefined
  					if (meLid && (await signalRepository.hasSenderKey({ group: destinationJid, meId: meLid }))) {
  						groupSenderIdentity = meLid
-@@ -939,7 +1022,7 @@
+@@ -939,7 +1042,7 @@
  								meId: groupSenderIdentity
  							})
  							messageToSend = {
@@ -922,7 +1216,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  								senderKeyDistributionMessage: {
  									groupId: destinationJid,
  									axolotlSenderKeyDistributionMessage: skdm
-@@ -951,15 +1034,19 @@
+@@ -951,15 +1054,19 @@
  					}
  				}
  
@@ -949,7 +1243,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  				const { type, ciphertext: encryptedContent } = await signalRepository.encryptMessage({
  					data: encodedMessageToSend,
  					jid: participant!.jid
-@@ -970,7 +1057,10 @@
+@@ -970,7 +1077,10 @@
  					attrs: {
  						v: '2',
  						type,
@@ -961,7 +1255,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  					},
  					content: encryptedContent
  				})
-@@ -1007,10 +1097,12 @@
+@@ -1007,10 +1117,12 @@
  			// ensure the message is only sent to that person
  			// if a retry receipt is sent to everyone -- it'll fail decryption for everyone else who received the msg
  			if (participant) {
@@ -976,7 +1270,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  					stanza.attrs.to = participant.jid
  					stanza.attrs.recipient = destinationJid
  				} else {
-@@ -1163,6 +1255,8 @@
+@@ -1163,6 +1275,8 @@
  			normalizedMessage.pollCreationMessage ||
  			normalizedMessage.pollCreationMessageV2 ||
  			normalizedMessage.pollCreationMessageV3 ||
@@ -985,7 +1279,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			normalizedMessage.pollUpdateMessage
  		) {
  			return 'poll'
-@@ -1196,6 +1290,9 @@
+@@ -1196,6 +1310,9 @@
  			return 'livelocation'
  		} else if (message.stickerMessage) {
  			return 'sticker'
@@ -995,7 +1289,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  		} else if (message.listMessage) {
  			return 'list'
  		} else if (message.listResponseMessage) {
-@@ -1279,8 +1376,10 @@
+@@ -1279,8 +1396,10 @@
  		messageRetryManager,
  		updateMemberLabel,
  		updateMediaMessage: async (message: WAMessage) => {
@@ -1008,7 +1302,7 @@ diff --color -ruN a/Socket/messages-send.ts b/Socket/messages-send.ts
  			const meId = authState.creds.me!.id
  			const node = encryptMediaRetryRequest(message.key, mediaKey, meId)
  
-@@ -1303,8 +1402,16 @@
+@@ -1303,8 +1422,16 @@
  									})
  								}
  
@@ -1175,6 +1469,18 @@ diff --color -ruN a/Types/Mex.ts b/Types/Mex.ts
  		role: NewsletterViewRole
  	}
  }
+diff --color -ruN a/Types/Socket.ts b/Types/Socket.ts
+--- a/Types/Socket.ts	2026-12-04 17:51:36
++++ b/Types/Socket.ts	2026-12-25 22:24:30
+@@ -97,7 +97,7 @@
+ 	 * map to store the retry counts for failed messages;
+ 	 * used to determine whether to retry a message or not */
+ 	msgRetryCounterCache?: CacheStore
+-	/** provide a cache to store a user's device list */
++	/** Device lists keyed by account JID without a device suffix. Hosted devices use their PN or LID account key. */
+ 	userDevicesCache?: PossiblyExtendedCacheStore
+ 	/** cache to store call offers */
+ 	callOfferCache?: CacheStore
 diff --color -ruN a/Utils/chat-utils.ts b/Utils/chat-utils.ts
 --- a/Utils/chat-utils.ts	2026-12-04 17:51:36
 +++ b/Utils/chat-utils.ts	2026-12-25 15:47:19
@@ -1277,7 +1583,7 @@ diff --color -ruN a/Utils/generics.ts b/Utils/generics.ts
  	BaileysEventMap,
 diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
 --- a/Utils/messages.ts	2026-12-04 17:51:36
-+++ b/Utils/messages.ts	2026-12-25 22:03:00
++++ b/Utils/messages.ts	2026-12-25 22:24:31
 @@ -106,21 +106,23 @@
  	}
  }
@@ -1312,7 +1618,25 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  export const prepareWAMessageMedia = async (
  	message: AnyMediaMessageContent,
  	options: MessageContentGenerationOptions
-@@ -159,6 +161,11 @@
+@@ -143,13 +145,16 @@
+ 		media: (message as any)[mediaType]
+ 	}
+ 	delete (uploadData as any)[mediaType]
++	// a voice note always goes out as Ogg Opus; other audio gets the type of the file
++	const requiresAudioMimetype = mediaType === 'audio' && !uploadData.mimetype && !uploadData.ptt
+ 	// check if cacheable + generate cache key
+ 	const cacheableKey =
+ 		typeof uploadData.media === 'object' &&
+ 		'url' in uploadData.media &&
+ 		!!uploadData.media.url &&
+ 		!!options.mediaCache &&
+-		mediaType + ':' + uploadData.media.url.toString()
++		// kept apart, as an entry of the other kind can hold a mimetype set by the caller
++		(requiresAudioMimetype ? 'audio-detected' : mediaType) + ':' + uploadData.media.url.toString()
+ 
+ 	if (mediaType === 'document' && !uploadData.fileName) {
+ 		uploadData.fileName = 'file'
+@@ -159,6 +164,11 @@
  		uploadData.mimetype = MIMETYPE_MAP[mediaType]
  	}
  
@@ -1324,16 +1648,21 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	if (cacheableKey) {
  		const mediaBuff = await options.mediaCache!.get<Buffer>(cacheableKey)
  		if (mediaBuff) {
-@@ -167,6 +174,8 @@
+@@ -166,7 +176,13 @@
+ 
  			const obj = proto.Message.decode(mediaBuff)
  			const key = `${mediaType}Message`
++			if (requiresAudioMimetype) {
++				// the cached message has the type read from the file
++				delete uploadData.mimetype
++			}
  
 +			// the cached copy may carry the color of the message that uploaded it
 +			delete obj.audioMessage?.backgroundArgb
  			Object.assign(obj[key as keyof proto.Message]!, { ...uploadData, media: undefined })
  
  			return obj
-@@ -174,6 +183,76 @@
+@@ -174,6 +190,86 @@
  	}
  
  	const isNewsletter = !!options.jid && isJidNewsletter(options.jid)
@@ -1358,6 +1687,16 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
 +	/** Fills in what the receiving client needs to render the media and the caller left out */
 +	const addMediaMetadata = async (filePath: string) => {
 +		try {
++			if (requiresAudioMimetype) {
++				// on its own, so a failure doesn't cost the duration as well
++				const detected = await getAudioMimetype(filePath).catch(err => {
++					logger?.warn({ err }, 'failed to read audio mimetype')
++					return undefined
++				})
++				uploadData.mimetype = detected ?? uploadData.mimetype
++				logger?.debug({ mimetype: uploadData.mimetype }, 'read audio mimetype')
++			}
++
 +			if (requiresThumbnailComputation) {
 +				const { thumbnail, originalImageDimensions } = await generateThumbnail(
 +					filePath,
@@ -1410,7 +1749,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	if (isNewsletter) {
  		logger?.info({ key: cacheableKey }, 'Preparing raw media for newsletter')
  		const { filePath, fileSha256, fileLength } = await getRawMediaUploadData(
-@@ -183,12 +262,14 @@
+@@ -183,12 +279,14 @@
  		)
  
  		const fileSha256B64 = fileSha256.toString('base64')
@@ -1425,7 +1764,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  		await fs.unlink(filePath)
  
  		const obj = WAProto.Message.fromObject({
-@@ -220,13 +301,12 @@
+@@ -220,13 +318,13 @@
  		return obj
  	}
  
@@ -1437,6 +1776,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
 -	const requiresAudioBackground = options.backgroundColor && mediaType === 'audio' && uploadData.ptt === true
 -	const requiresOriginalForSomeProcessing = requiresDurationComputation || requiresThumbnailComputation
 +	const requiresOriginalForSomeProcessing =
++		requiresAudioMimetype ||
 +		requiresDurationComputation ||
 +		requiresThumbnailComputation ||
 +		requiresWaveformProcessing ||
@@ -1445,7 +1785,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	const { mediaKey, encFilePath, originalFilePath, fileEncSha256, fileSha256, fileLength } = await encryptedStream(
  		uploadData.media,
  		options.mediaTypeOverride || mediaType,
-@@ -248,42 +328,7 @@
+@@ -248,42 +346,7 @@
  			logger?.debug({ mediaType, cacheableKey }, 'uploaded media')
  			return result
  		})(),
@@ -1489,7 +1829,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	]).finally(async () => {
  		try {
  			await fs.unlink(encFilePath)
-@@ -424,8 +469,8 @@
+@@ -424,8 +487,8 @@
  			}
  		}
  
@@ -1500,7 +1840,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  		}
  
  		if (options.font) {
-@@ -716,10 +761,15 @@
+@@ -716,10 +779,15 @@
  		contextInfo.stanzaId = quoted.key.id
  		contextInfo.quotedMessage = quotedMsg
  
@@ -1520,7 +1860,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  		}
  
  		if (contextInfo && innerMessage[key]) {
-@@ -772,6 +822,10 @@
+@@ -772,6 +840,10 @@
  
  /** Get the key to access the true type of content */
  export const getContentType = (content: proto.IMessage | undefined) => {
@@ -1531,7 +1871,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	if (content) {
  		const keys = Object.keys(content)
  		const key = keys.find(k => (k === 'conversation' || k.includes('Message')) && k !== 'senderKeyDistributionMessage')
-@@ -811,8 +865,11 @@
+@@ -811,8 +883,11 @@
  			message?.viewOnceMessageV2Extension ||
  			message?.editedMessage ||
  			message?.associatedChildMessage ||
@@ -1544,7 +1884,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  		)
  	}
  }
-@@ -859,6 +916,16 @@
+@@ -859,6 +934,16 @@
  		return extractFromTemplateMessage(content?.templateMessage?.fourRowTemplate)
  	}
  
@@ -1561,7 +1901,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	return content
  }
  
-@@ -941,10 +1008,12 @@
+@@ -941,10 +1026,12 @@
  		message?.pollCreationMessage?.options ||
  		message?.pollCreationMessageV2?.options ||
  		message?.pollCreationMessageV3?.options ||
@@ -1575,7 +1915,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  			acc[hash] = {
  				name: opt.optionName || '',
  				voters: []
-@@ -961,7 +1030,7 @@
+@@ -961,7 +1048,7 @@
  		}
  
  		for (const option of vote.selectedOptions || []) {
@@ -1584,7 +1924,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  			let data = voteHashMap[hash]
  			if (!data) {
  				voteHashMap[hash] = {
-@@ -1078,12 +1147,15 @@
+@@ -1078,12 +1165,15 @@
  		let mediaType = contentType?.replace('Message', '') as MediaType
  		const media = mContent[contentType!]
  
