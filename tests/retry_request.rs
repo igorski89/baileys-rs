@@ -36,3 +36,33 @@ fn retry_receipt_keys_and_attributes_match_original_sequences() {
         }
     }
 }
+/// Since round D (row 16) registration ids reach 16380; every place that sends
+/// one writes all four bytes, so an id above 255 is not cut short.
+#[test]
+fn a_registration_id_above_one_byte_is_sent_whole() {
+    use baileys_rs::{
+        connection::{PayloadConfig, registration_payload},
+        signal::wire::pre_key_upload,
+    };
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/retry_requests.json")).unwrap();
+    let mut credentials: Credentials =
+        serde_json::from_value(fixture["credentials"].clone()).unwrap();
+    credentials.registration_id = 16380;
+    let whole = 16380u32.to_be_bytes().to_vec();
+    let node = support::node(&fixture["cases"][0]["node"]);
+    let receipt = request::receipt(&node, &node.attrs["id"], 1, &credentials, None, None).unwrap();
+    assert_eq!(receipt.child_buffer("registration"), Some(&whole[..]));
+    let payload = registration_payload(&credentials, &PayloadConfig::default()).unwrap();
+    assert_eq!(
+        payload.device_pairing_data.unwrap().e_regid,
+        Some(whole.clone())
+    );
+    let upload = pre_key_upload(
+        u32::from(credentials.registration_id),
+        &credentials.signed_identity_key.public,
+        [],
+        &credentials.signed_pre_key,
+    );
+    assert_eq!(upload.child_buffer("registration"), Some(&whole[..]));
+}
