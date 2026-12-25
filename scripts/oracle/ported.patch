@@ -1039,7 +1039,7 @@ diff --color -ruN a/Utils/generics.ts b/Utils/generics.ts
  	BaileysEventMap,
 diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
 --- a/Utils/messages.ts	2026-12-04 17:51:36
-+++ b/Utils/messages.ts	2026-12-25 21:54:04
++++ b/Utils/messages.ts	2026-12-25 22:03:00
 @@ -106,21 +106,23 @@
  	}
  }
@@ -1323,7 +1323,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	return content
  }
  
-@@ -941,6 +1008,8 @@
+@@ -941,10 +1008,12 @@
  		message?.pollCreationMessage?.options ||
  		message?.pollCreationMessageV2?.options ||
  		message?.pollCreationMessageV3?.options ||
@@ -1332,6 +1332,20 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  		[]
  	const voteHashMap = opts.reduce(
  		(acc, opt) => {
+-			const hash = sha256(Buffer.from(opt.optionName || '')).toString()
++			const hash = sha256(Buffer.from(opt.optionName || '')).toString('base64')
+ 			acc[hash] = {
+ 				name: opt.optionName || '',
+ 				voters: []
+@@ -961,7 +1030,7 @@
+ 		}
+ 
+ 		for (const option of vote.selectedOptions || []) {
+-			const hash = option.toString()
++			const hash = Buffer.from(option).toString('base64')
+ 			let data = voteHashMap[hash]
+ 			if (!data) {
+ 				voteHashMap[hash] = {
 @@ -1078,12 +1147,15 @@
  		let mediaType = contentType?.replace('Message', '') as MediaType
  		const media = mContent[contentType!]

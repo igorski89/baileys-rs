@@ -40,7 +40,7 @@ try {
   const options=names=>({options:names.map(optionName=>optionName===null?{}:{optionName})}),updates=pollSteps.filter(u=>u.vote)
   const votes=[]
   for(const message of [{pollCreationMessage:options(['One','Two 💚','Three'])},{pollCreationMessageV2:options(['One','One','',null])},{pollCreationMessageV3:options(['Two 💚'])},{pollCreationMessage:options(['First']),pollCreationMessageV3:options(['One'])},{pollCreationMessageV5:options(['One','Two 💚'])},{pollCreationMessageV6:options(['One'])},{pollCreationMessageV5:options(['One']),pollCreationMessageV6:options(['Two 💚'])},{pollCreationMessage:options([]),pollCreationMessageV2:options(['One'])},{conversation:'not a poll'},null])
-    for(const pollUpdates of [updates,[],[vote(key('g@g.us','p1@lid'),[sha('Missing'),sha('Missing')]),vote(key('g@g.us','p2@lid'),[sha('Missing')])]])for(const me of [undefined,'100@s.whatsapp.net']){
+    for(const pollUpdates of [updates,[],[vote(key('g@g.us','p1@lid'),[sha('Missing'),sha('Missing')]),vote(key('g@g.us','p2@lid'),[sha('Missing')])],[vote(key('g@g.us','p1@lid'),[Buffer.from([0xff])]),vote(key('g@g.us','p2@lid'),[Buffer.from([0xfe])])]])for(const me of [undefined,'100@s.whatsapp.net']){
       const input=info({...(message?{message}:{}),pollUpdates})
       votes.push({message:wire(input),me:me??null,expected:h.getAggregateVotesInPollMessage(input,me)})
     }

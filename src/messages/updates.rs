@@ -108,13 +108,13 @@ pub fn aggregate_votes(message: &proto::WebMessageInfo, me: Option<&str>) -> Vec
         .or(content
             .and_then(|m| m.poll_creation_message_v6.as_ref())
             .map(|poll| &poll.options));
-    // Upstream keys the table by the hash decoded as text.
-    let text = |hash: &[u8]| String::from_utf8_lossy(hash).into_owned();
-    let mut table = IndexMap::<String, VoteAggregation>::new();
+    // Keyed by the exact hash bytes, as upstream's base64 keys are since 7.3.0
+    // (3bc6af0e); text keys merged hashes that are not valid UTF-8.
+    let mut table = IndexMap::<Vec<u8>, VoteAggregation>::new();
     for option in options.into_iter().flatten() {
         let name = option.option_name.clone().unwrap_or_default();
         table.insert(
-            text(&crypto::sha256(name.as_bytes())),
+            crypto::sha256(name.as_bytes()).to_vec(),
             VoteAggregation {
                 name,
                 voters: vec![],
@@ -125,7 +125,7 @@ pub fn aggregate_votes(message: &proto::WebMessageInfo, me: Option<&str>) -> Vec
         let Some(vote) = &update.vote else { continue };
         for option in &vote.selected_options {
             table
-                .entry(text(option))
+                .entry(option.clone())
                 .or_insert_with(|| VoteAggregation {
                     name: "Unknown".into(),
                     voters: vec![],
