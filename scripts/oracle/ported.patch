@@ -861,6 +861,17 @@ diff --color -ruN a/Socket/newsletter.ts b/Socket/newsletter.ts
  				variables,
  				QueryIds.CREATE,
  				XWAPaths.xwa2_newsletter_create
+diff --color -ruN a/Types/Chat.ts b/Types/Chat.ts
+--- a/Types/Chat.ts	2026-12-04 17:51:36
++++ b/Types/Chat.ts	2026-12-25 15:47:11
+@@ -45,6 +45,7 @@
+ }
+ 
+ export type ChatMutation = {
++	operation?: proto.SyncdMutation.SyncdOperation
+ 	syncAction: proto.ISyncActionData
+ 	index: string[]
+ }
 diff --color -ruN a/Types/Mex.ts b/Types/Mex.ts
 --- a/Types/Mex.ts	2026-12-04 17:51:36
 +++ b/Types/Mex.ts	2026-12-24 11:33:56
@@ -907,7 +918,7 @@ diff --color -ruN a/Types/Mex.ts b/Types/Mex.ts
  }
 diff --color -ruN a/Utils/chat-utils.ts b/Utils/chat-utils.ts
 --- a/Utils/chat-utils.ts	2026-12-04 17:51:36
-+++ b/Utils/chat-utils.ts	2026-12-24 11:33:56
++++ b/Utils/chat-utils.ts	2026-12-25 15:47:19
 @@ -275,7 +275,21 @@
  			continue
  		}
@@ -931,6 +942,37 @@ diff --color -ruN a/Utils/chat-utils.ts b/Utils/chat-utils.ts
  
  		if (validateMacs) {
  			const hmac = hmacSign(syncAction.index!, key.indexKey)
+@@ -285,7 +299,7 @@
+ 		}
+ 
+ 		const indexStr = Buffer.from(syncAction.index!).toString()
+-		onMutation({ syncAction, index: JSON.parse(indexStr) })
++		onMutation({ syncAction, index: JSON.parse(indexStr), operation: operation! })
+ 
+ 		ltGenerator.mix({
+ 			indexMac: record.index!.blob!,
+@@ -836,6 +850,21 @@
+ 		syncAction: { value: action },
+ 		index: [type, id, msgId, fromMe]
+ 	} = syncAction
++
++	// A REMOVE retracts the mutation at this index, so the retracted action must
++	// not be applied again here. WA Web acts on contact removals and reports the
++	// others as unsupported; a label is unassigned with a SET whose `labeled` is false.
++	if (
++		syncAction.operation === proto.SyncdMutation.SyncdOperation.REMOVE &&
++		type !== 'deviceAgent' &&
++		type !== 'agentChatAssignment'
++	) {
++		if (type === 'contact' && id) {
++			ev.emit('contacts.update', [{ id, name: undefined, notify: undefined }])
++		}
++
++		return
++	}
+ 
+ 	if (action?.muteAction) {
+ 		ev.emit('chats.update', [
 diff --color -ruN a/Utils/decode-wa-message.ts b/Utils/decode-wa-message.ts
 --- a/Utils/decode-wa-message.ts	2026-12-04 17:51:36
 +++ b/Utils/decode-wa-message.ts	2026-12-24 11:33:56

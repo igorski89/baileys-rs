@@ -24,6 +24,7 @@ fn all_actions_precedence_defaults_and_conditions_match_original() {
                 ..Default::default()
             },
             index: case["index"].clone(),
+            operation: case["operation"].as_i64().unwrap_or(0) as i32,
         };
         let me: Contact = serde_json::from_value(case["me"].clone()).unwrap();
         let initial = case["mode"] != "normal";
@@ -66,6 +67,7 @@ fn contact_empty_ids_native_index_boundaries_and_initial_setting_sequences() {
             value: Some(action),
             ..Default::default()
         },
+        operation: 0,
     };
     let contact = proto::SyncActionValue {
         contact_action: Some(Default::default()),

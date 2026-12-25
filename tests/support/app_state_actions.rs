@@ -43,6 +43,7 @@ pub fn normalized(event: &ActionEvent, me: &Contact) -> Value {
             ("chats.update", json!([v]))
         }
         ActionEvent::Contacts(c) => ("contacts.upsert", json!(c)),
+        ActionEvent::ContactRemoved(id) => ("contacts.update", json!([{ "id": id }])),
         ActionEvent::DeleteMessages(keys) => (
             "messages.delete",
             json!({"keys":keys.iter().map(key).collect::<Vec<_>>()}),

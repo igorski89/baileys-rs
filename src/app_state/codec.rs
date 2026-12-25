@@ -74,6 +74,9 @@ pub struct EncodedPatch {
 pub struct ChatMutation {
     pub sync_action: proto::SyncActionData,
     pub index: Value,
+    /// The record's `SyncdOperation`; snapshot records are SETs. A REMOVE
+    /// retracts the mutation at its index (upstream 7.3.0, 6d854213).
+    pub operation: i32,
 }
 pub type MutationMap = IndexMap<String, ChatMutation>;
 pub struct DecodedState {
@@ -294,6 +297,7 @@ pub async fn decode_mutations<F: FnMut(ChatMutation) -> Result<(), Error> + ?Siz
         on_mutation(ChatMutation {
             sync_action: action,
             index,
+            operation,
         })?;
         let index = record
             .index

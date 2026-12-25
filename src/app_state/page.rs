@@ -129,6 +129,7 @@ fn decode_record<'a>(
                 ..Default::default()
             },
             index: parts.into(),
+            operation,
         }),
     })
 }

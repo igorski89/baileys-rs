@@ -164,6 +164,7 @@ impl Socket {
             let mutation = app_state::ChatMutation {
                 sync_action: action,
                 index: serde_json::json!(patch.index),
+                operation: patch.operation,
             };
             self.apply_app_state_mutations(&[(key, mutation)].into_iter().collect(), false)
                 .await?;
@@ -408,6 +409,12 @@ impl Socket {
                     ActionEvent::Chat(chat) => Event::ChatsUpdated(vec![*chat]),
                     ActionEvent::DeleteMessages(keys) => Event::MessagesDeleted(keys),
                     ActionEvent::Contacts(contacts) => Event::ContactsUpserted(contacts),
+                    ActionEvent::ContactRemoved(id) => {
+                        Event::ContactsUpdated(vec![crate::auth::Contact {
+                            id,
+                            ..Default::default()
+                        }])
+                    }
                     ActionEvent::Stars(updates) => Event::MessagesStarred(updates),
                     ActionEvent::DeleteChats(ids) => Event::ChatsDeleted(ids),
                     ActionEvent::LabelEdit(label) => Event::LabelEdited(label),

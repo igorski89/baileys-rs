@@ -25,18 +25,18 @@ async fn parsed_actions_publish_source_events_and_persist_credentials_and_mappin
         let me:baileys_rs::auth::Contact=serde_json::from_value(cases[0]["me"].clone()).unwrap();creds.me=Some(me.clone());creds.account_settings.default_disappearing_mode=Some(baileys_rs::auth::DisappearingMode{ephemeral_expiration:Some(1800),..Default::default()});store.save_credentials(&creds).unwrap();
         let (listener,config)=setup().await;let server=tokio::spawn(async move{let mut peer=Peer::accept(listener.accept().await.unwrap().0).await;peer.closed().await;});
         let (socket,mut events)=Socket::connect(config,store.clone()).await.unwrap();while events.try_recv().is_ok(){}
-        let normal=cases.as_array().unwrap().iter().filter(|c|c["mode"]=="normal" && c["index"][0]=="other");
+        let normal=cases.as_array().unwrap().iter().filter(|c|c["mode"]=="normal" && (c["index"][0]=="other" || (c["operation"]==1 && c["index"][0]=="contact")));
         let initial=cases.as_array().unwrap().iter().filter(|c|c["mode"]=="initialUnarchive" && c["index"][0]=="other" && (c["events"][0]["data"][0]["archived"]==true || c["events"][0]["data"][0].get("unreadCount").is_some_and(serde_json::Value::is_null)));
         for case in normal.chain(initial) {
             let value=proto::SyncActionValue::decode(actions::unhex(case["action"].as_str().unwrap()).as_slice()).unwrap();
             if value.push_name_setting.as_ref().and_then(|n|n.name.as_deref())==Some("Old"){continue;}
-            let mutation=ChatMutation{index:case["index"].clone(),sync_action:proto::SyncActionData{value:Some(value.clone()),..Default::default()}};
+            let mutation=ChatMutation{index:case["index"].clone(),sync_action:proto::SyncActionData{value:Some(value.clone()),..Default::default()},operation:case["operation"].as_i64().unwrap_or(0) as i32};
             let mut mutations=MutationMap::new();mutations.insert("test".into(),mutation);socket.apply_app_state_mutations(&mutations,case["mode"]!="normal").await.unwrap();
             let mut observed=Vec::new();
             while let Ok(event)=events.try_recv(){
                 let upstream=(!matches!(event,Event::ChatsUpdated(_)|Event::CredentialsUpdated)).then(||event.upstream().unwrap());
                 let action=match event {
-                    Event::ChatsUpdated(mut c)=>ActionEvent::Chat(Box::new(c.remove(0))),Event::MessagesDeleted(k)=>ActionEvent::DeleteMessages(k),Event::ContactsUpserted(c)=>ActionEvent::Contacts(c),Event::MessagesStarred(s)=>ActionEvent::Stars(s),Event::ChatsDeleted(c)=>ActionEvent::DeleteChats(c),Event::LabelEdited(l)=>ActionEvent::LabelEdit(l),Event::LabelAssociationUpdated(l)=>ActionEvent::LabelAssociation(l),Event::SettingUpdated(s)=>ActionEvent::Setting(s),Event::LidMappingUpdated{lid,pn}=>ActionEvent::LidMapping{lid,pn},Event::ChatLocked(c)=>ActionEvent::Lock(c),
+                    Event::ChatsUpdated(mut c)=>ActionEvent::Chat(Box::new(c.remove(0))),Event::MessagesDeleted(k)=>ActionEvent::DeleteMessages(k),Event::ContactsUpserted(c)=>ActionEvent::Contacts(c),Event::ContactsUpdated(mut c)=>ActionEvent::ContactRemoved(c.remove(0).id),Event::MessagesStarred(s)=>ActionEvent::Stars(s),Event::ChatsDeleted(c)=>ActionEvent::DeleteChats(c),Event::LabelEdited(l)=>ActionEvent::LabelEdit(l),Event::LabelAssociationUpdated(l)=>ActionEvent::LabelAssociation(l),Event::SettingUpdated(s)=>ActionEvent::Setting(s),Event::LidMappingUpdated{lid,pn}=>ActionEvent::LidMapping{lid,pn},Event::ChatLocked(c)=>ActionEvent::Lock(c),
                     Event::CredentialsUpdated=>{
                         let creds=store.load_credentials().unwrap();
                         let data=if value.push_name_setting.is_some(){serde_json::json!({"me":creds.me})}else{assert!(creds.account_settings.default_disappearing_mode.is_none());serde_json::json!({"accountSettings":{"unarchiveChats":creds.account_settings.unarchive_chats}})};

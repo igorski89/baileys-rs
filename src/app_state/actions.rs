@@ -74,6 +74,9 @@ pub enum ActionEvent {
     Chat(Box<ChatUpdate>),
     DeleteMessages(Vec<proto::MessageKey>),
     Contacts(Vec<Contact>),
+    /// A contact's mutation was removed: upstream's `contacts.update` with the
+    /// name and notify name cleared (7.3.0, 6d854213).
+    ContactRemoved(String),
     PushName(String),
     UnarchiveChats(bool),
     Stars(Vec<StarUpdate>),
@@ -118,6 +121,17 @@ pub fn process_action(
     let id = at(1);
     let msg_id = at(2);
     let from_me = at(3).as_deref() == Some("1");
+    // Upstream 7.3.0 (6d854213, 90ce0bc0): a REMOVE retracts the mutation at its
+    // index and is not applied again. Only a contact's removal is acted on, as
+    // WhatsApp Web does, by clearing its name.
+    if mutation.operation == proto::syncd_mutation::SyncdOperation::Remove as i32 {
+        return Ok(match id.filter(|id| !id.is_empty()) {
+            Some(id) if kind.as_deref() == Some("contact") => {
+                vec![ActionEvent::ContactRemoved(id)]
+            }
+            _ => vec![],
+        });
+    }
     let required_id = || id.clone().ok_or(Error::Input("sync action chat id"));
     let key = || proto::MessageKey {
         remote_jid: id.clone(),
