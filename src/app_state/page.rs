@@ -33,13 +33,58 @@ pub struct Page {
 }
 /// The expanded keys of a page, or `None` for one this device does not have.
 /// It matters only once something needs it.
-struct Keys(HashMap<Vec<u8>, Option<MutationKeys>>);
-impl Keys {
+struct Keys<'a>(HashMap<&'a [u8], &'a MutationKeys>);
+impl Keys<'_> {
     fn get(&self, id: &[u8]) -> Result<&MutationKeys, Error> {
         self.0
             .get(id)
-            .and_then(Option::as_ref)
+            .copied()
             .ok_or_else(|| Error::MissingKey(STANDARD.encode(id)))
+    }
+}
+/// Every stored version of each key id, the one received last first (upstream
+/// 7.3.0, 0d46ab01). An id without one is absent.
+struct Candidates(HashMap<Vec<u8>, Vec<MutationKeys>>);
+impl Candidates {
+    /// The processor takes one key per id. When an id has more than one stored
+    /// version, the batch gets the one whose value MAC matches the first of its
+    /// records that has a MAC; otherwise the newest.
+    fn keys_for<'a>(
+        &'a self,
+        records: impl IntoIterator<Item = (i32, Option<&'a proto::SyncdRecord>)>,
+    ) -> Keys<'a> {
+        let mut keys: HashMap<&[u8], &MutationKeys> = self
+            .0
+            .iter()
+            .map(|(id, versions)| (id.as_slice(), &versions[0]))
+            .collect();
+        let mut resolved = HashSet::new();
+        for (operation, record) in records {
+            let Some(record) = record else { continue };
+            let (Some(id), Some(blob)) = (id_of(record.key_id.as_ref()), value_of(record)) else {
+                continue;
+            };
+            if id.is_empty() || blob.len() <= MAC_SIZE || resolved.contains(id) {
+                continue;
+            }
+            let Some((id, versions)) = self.0.get_key_value(id) else {
+                continue;
+            };
+            if versions.len() < 2 {
+                continue;
+            }
+            let (content, mac) = blob.split_at(blob.len() - MAC_SIZE);
+            if let Some(found) = versions.iter().find(|key| {
+                equal(
+                    &value_mac(operation, content, id, key.value_mac_key.as_ref()),
+                    mac,
+                )
+            }) {
+                keys.insert(id.as_slice(), found);
+                resolved.insert(id.as_slice());
+            }
+        }
+        Keys(keys)
     }
 }
 fn id_of(key: Option<&proto::KeyId>) -> Option<&[u8]> {
@@ -371,18 +416,27 @@ pub async fn apply_page(
             want(record.key_id.as_ref());
         }
     }
-    let mut keys = Keys(HashMap::new());
+    let mut candidates = Candidates(HashMap::new());
     for id in wanted {
-        let secret = provider
-            .get(STANDARD.encode(&id))
-            .await?
-            .and_then(|key| key.key_data)
-            .filter(|secret| !secret.is_empty())
-            .map(Zeroizing::new);
-        let expanded = secret
-            .map(|secret| MutationKeys::derive(&secret))
-            .transpose()?;
-        keys.0.insert(id, expanded);
+        let mut secrets: Vec<Zeroizing<Vec<u8>>> = vec![];
+        for version in super::sync_key_version_ids(&STANDARD.encode(&id)) {
+            let secret = provider
+                .get(version)
+                .await?
+                .and_then(|key| key.key_data)
+                .filter(|secret| !secret.is_empty())
+                .map(Zeroizing::new);
+            if let Some(secret) = secret.filter(|s| !secrets.contains(s)) {
+                secrets.push(secret);
+            }
+        }
+        if !secrets.is_empty() {
+            let versions = secrets
+                .iter()
+                .map(|secret| MutationKeys::derive(secret))
+                .collect::<Result<_, _>>()?;
+            candidates.0.insert(id, versions);
+        }
     }
     let mut state = initial.clone();
     let mut mutations = MutationMap::new();
@@ -395,9 +449,16 @@ pub async fn apply_page(
         next
     };
     if let Some(snapshot) = &page.snapshot {
+        let keys = candidates.keys_for(snapshot.records.iter().map(|record| (SET, Some(record))));
         state = advance(apply_snapshot(name, snapshot, &keys, verify.snapshot)?);
     }
     for patch in &page.patches {
+        let keys = candidates.keys_for(
+            patch
+                .mutations
+                .iter()
+                .map(|m| (m.operation.unwrap_or(SET), m.record.as_ref())),
+        );
         state = advance(apply_patch(name, patch, &state, &keys, verify.patch)?);
     }
     Ok(Page { state, mutations })

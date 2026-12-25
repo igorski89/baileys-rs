@@ -410,12 +410,14 @@ impl Actor<'_> {
                                 crate::messages::Error::Envelope("missing app-state key id"),
                             )?;
                             let id = STANDARD.encode(id);
-                            let mutation = if let Some(data) = key.key_data {
-                                KeyMutation::put(id.clone(), KeyValue::AppStateSyncKey(data))
-                            } else {
-                                KeyMutation::delete(KeyCategory::AppStateSyncKey, id.clone())
-                            };
-                            tx.set(&[mutation])?;
+                            // A key id can be shared again with a different key;
+                            // both are kept (upstream 7.3.0, 0d46ab01).
+                            if crate::app_state::store_sync_key(tx, &id, key.key_data)? {
+                                tracing::warn!(
+                                    key_id = %id,
+                                    "app state sync key id shared again with different key data, keeping both"
+                                );
+                            }
                             credentials.my_app_state_key_id = Some(id);
                         }
                         tx.save_credentials(&credentials)?;

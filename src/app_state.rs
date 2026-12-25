@@ -5,6 +5,7 @@ mod modify;
 mod network;
 mod page;
 mod sync;
+mod sync_keys;
 use crate::{
     auth::{LtHashState, ValueMac},
     crypto, proto,
@@ -17,6 +18,7 @@ pub use network::*;
 pub use page::{Page, Verification, apply_page};
 use std::collections::BTreeMap;
 pub use sync::*;
+pub use sync_keys::*;
 use zeroize::Zeroizing;
 pub const HASH_SIZE: usize = 128;
 #[derive(Debug, thiserror::Error)]

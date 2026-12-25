@@ -1274,7 +1274,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  				mediaKey: media.mediaKey
 diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
 --- a/Utils/process-message.ts	2026-12-04 17:51:36
-+++ b/Utils/process-message.ts	2026-12-25 15:41:51
++++ b/Utils/process-message.ts	2026-12-25 15:56:23
 @@ -24,6 +24,8 @@
  	isHostedLidUser,
  	isHostedPnUser,
@@ -1284,10 +1284,66 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  	isJidStatusBroadcast,
  	isLidUser,
  	jidDecode,
-@@ -290,6 +292,28 @@
+@@ -290,6 +292,84 @@
  	}
  }
  
++/**
++ * How many versions of one app-state sync key id are kept.
++ *
++ * A key id is only the sharing device id and an epoch, and WhatsApp can share
++ * two different keys under the same id. The key received last stays under the
++ * plain id; the key it replaced is kept under `${id}.1`, `${id}.2`, ...
++ */
++export const MAX_APP_STATE_SYNC_KEY_VERSIONS = 4
++
++export const getAppStateSyncKeyVersionIds = (keyId: string) => {
++	const ids = [keyId]
++	for (let i = 1; i < MAX_APP_STATE_SYNC_KEY_VERSIONS; i++) ids.push(`${keyId}.${i}`)
++	return ids
++}
++
++const sameBytes = (a: Uint8Array | null | undefined, b: Uint8Array | null | undefined) =>
++	!!a?.length && !!b?.length && Buffer.compare(Buffer.from(a), Buffer.from(b)) === 0
++
++/**
++ * Stores a shared app-state sync key without losing a different key that was
++ * stored earlier under the same id. Earlier keys go to `${id}.1` (replaced
++ * most recently) through `${id}.3`; when all are used, the oldest is dropped.
++ * Returns true when the key it replaced was kept.
++ */
++export const storeAppStateSyncKey = async (
++	keyStore: SignalKeyStoreWithTransaction,
++	keyId: string,
++	keyData: proto.Message.IAppStateSyncKeyData
++) => {
++	const ids = getAppStateSyncKeyVersionIds(keyId)
++	const stored = await keyStore.get('app-state-sync-key', ids)
++	const current = stored[keyId]
++	const write: Record<string, proto.Message.IAppStateSyncKeyData | null> = { [keyId]: keyData }
++	const keep = !!current?.keyData?.length && !sameBytes(current.keyData, keyData.keyData)
++	if (keep) {
++		const earlier = [current]
++		for (const id of ids.slice(1)) {
++			const data = stored[id]
++			if (
++				data?.keyData?.length &&
++				!sameBytes(data.keyData, keyData.keyData) &&
++				!earlier.some(key => sameBytes(key.keyData, data.keyData))
++			) {
++				earlier.push(data)
++			}
++		}
++
++		ids.slice(1).forEach((id, i) => {
++			if (earlier[i] || stored[id]) write[id] = earlier[i] ?? null
++		})
++	}
++
++	await keyStore.set({ 'app-state-sync-key': write })
++	return keep
++}
++
 +/** Publish the tag a group member set or removed, whether the message came directly or from the primary phone */
 +const emitMemberTag = ({ key, message, messageTimestamp }: WAMessage, ev: BaileysEventEmitter) => {
 +	const protocolMsg = normalizeMessageContent(message)?.protocolMessage
@@ -1313,7 +1369,7 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  const processMessage = async (
  	message: WAMessage,
  	{
-@@ -321,6 +345,39 @@
+@@ -321,6 +401,39 @@
  
  	const content = normalizeMessageContent(message.message)
  
@@ -1353,7 +1409,22 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  	// unarchive chat if it's a real message, or someone reacted to our message
  	// and we've the unarchive chats setting on
  	if ((isRealMsg || content?.reactionMessage?.key?.fromMe) && accountSettings?.unarchiveChats) {
-@@ -441,6 +498,8 @@
+@@ -426,7 +539,13 @@
+ 							const strKeyId = Buffer.from(keyId!.keyId!).toString('base64')
+ 							newKeys.push(strKeyId)
+ 
+-							await keyStore.set({ 'app-state-sync-key': { [strKeyId]: keyData! } })
++							// a key id can be shared again with a different key; keep both
++							if (await storeAppStateSyncKey(keyStore, strKeyId, keyData!)) {
++								logger?.warn(
++									{ keyId: strKeyId },
++									'app state sync key id shared again with different key data, keeping both'
++								)
++							}
+ 
+ 							newAppStateSyncKeyId = strKeyId
+ 						}
+@@ -441,6 +560,8 @@
  
  				break
  			case proto.Message.ProtocolMessage.Type.REVOKE:
@@ -1362,7 +1433,7 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  				ev.emit('messages.update', [
  					{
  						key: {
-@@ -457,6 +516,17 @@
+@@ -457,6 +578,17 @@
  					ephemeralExpiration: protocolMsg.ephemeralExpiration || null
  				})
  				break
@@ -1380,7 +1451,7 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  			case proto.Message.ProtocolMessage.Type.PEER_DATA_OPERATION_REQUEST_RESPONSE_MESSAGE:
  				const response = protocolMsg.peerDataOperationRequestResponseMessage!
  				if (response) {
-@@ -491,9 +561,15 @@
+@@ -491,9 +623,15 @@
  									cachedData.messageTimestamp = webMessageInfo.messageTimestamp
  								}
  
@@ -1396,7 +1467,7 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  							}
  
  							logger?.debug({ msgId, requestId: response.stanzaId }, 'received placeholder resend')
-@@ -503,6 +579,8 @@
+@@ -503,6 +641,8 @@
  								type: 'notify',
  								requestId: response.stanzaId!
  							})
@@ -1405,7 +1476,7 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  						} catch (err) {
  							logger?.warn({ err, stanzaId: response.stanzaId }, 'failed to decode placeholder resend response')
  						}
-@@ -529,35 +607,12 @@
+@@ -529,35 +669,12 @@
  				])
  				break
  			case proto.Message.ProtocolMessage.Type.GROUP_MEMBER_LABEL_CHANGE:
