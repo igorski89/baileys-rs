@@ -2189,6 +2189,119 @@ diff --color -ruN a/Utils/process-message.ts b/Utils/process-message.ts
  		}
  	} else if (content?.reactionMessage) {
  		const reaction: proto.IReaction = {
+diff --color -ruN a/Utils/reporting-utils.ts b/Utils/reporting-utils.ts
+--- a/Utils/reporting-utils.ts	2026-12-04 17:51:36
++++ b/Utils/reporting-utils.ts	2026-12-25 23:13:36
+@@ -85,7 +85,8 @@
+ }
+ 
+ const compiledReportingFields = compileReportingFields(reportingFields)
+-const EMPTY_MAP: Map<number, CompiledReportingField> = new Map()
++/** matches protobuf's standard recursion limit */
++const MAX_RECURSION_DEPTH = 100
+ 
+ const ENC_SECRET_REPORT_TOKEN = 'Report Token'
+ 
+@@ -121,7 +122,15 @@
+ 
+ type FieldBytes = { num: number; bytes: Buffer }
+ 
+-const extractReportingTokenContent = (data: Buffer, cfg: Map<number, CompiledReportingField>): Buffer | null => {
++const extractReportingTokenContent = (
++	data: Buffer,
++	cfg: Map<number, CompiledReportingField>,
++	depth = 0
++): Buffer | null => {
++	if (depth > MAX_RECURSION_DEPTH) {
++		return null
++	}
++
+ 	const out: FieldBytes[] = []
+ 	let i = 0
+ 
+@@ -131,8 +140,16 @@
+ 			return null
+ 		}
+ 
+-		const fieldNum = tag.value >> 3
++		// tags are uint32 and field numbers start at 1
++		if (tag.value > 0xffffffff) {
++			return null
++		}
++
++		const fieldNum = tag.value >>> 3
+ 		const wireType = tag.value & 0x7
++		if (fieldNum < 1) {
++			return null
++		}
+ 
+ 		const fieldStart = i
+ 		i += tag.bytes
+@@ -224,18 +241,20 @@
+ 			}
+ 
+ 			const valStart = i + len.bytes
+-			const valEnd = valStart + len.value
+-			if (valEnd > data.length) {
++			if (len.value > data.length - valStart) {
+ 				return null
+ 			}
+ 
++			const valEnd = valStart + len.value
++
+ 			if (!fieldCfg) {
+ 				i = valEnd
+ 				continue
+ 			}
+ 
+-			if (fieldCfg.m || fieldCfg.children) {
+-				const sub = extractReportingTokenContent(data.subarray(valStart, valEnd), fieldCfg.children ?? EMPTY_MAP)
++			const nextCfg = fieldCfg.m ? compiledReportingFields : fieldCfg.children
++			if (nextCfg) {
++				const sub = extractReportingTokenContent(data.subarray(valStart, valEnd), nextCfg, depth + 1)
+ 				if (sub === null) {
+ 					return null
+ 				}
+@@ -271,28 +290,27 @@
+ 
+ type Varint = { value: number; bytes: number; ok: boolean }
+ 
++/** decodes an unsigned varint of up to 10 bytes; values above 2^53 lose precision but stay non-negative */
+ const decodeVarint = (buffer: Buffer, offset: number): Varint => {
++	const fail: Varint = { value: 0, bytes: 0, ok: false }
+ 	let value = 0
+-	let bytes = 0
+-	let shift = 0
++	let multiplier = 1
+ 
+-	while (offset + bytes < buffer.length) {
+-		const current = buffer[offset + bytes]!
+-		value |= (current & 0x7f) << shift
+-		bytes++
++	for (let bytes = 1; bytes <= 10 && offset + bytes <= buffer.length; bytes++) {
++		const current = buffer[offset + bytes - 1]!
++		if (bytes === 10 && current > 0x01) {
++			return fail
++		}
+ 
++		value += (current & 0x7f) * multiplier
+ 		if ((current & 0x80) === 0) {
+ 			return { value, bytes, ok: true }
+ 		}
+ 
+-		shift += 7
+-
+-		if (shift > 35) {
+-			return { value: 0, bytes: 0, ok: false }
+-		}
++		multiplier *= 128
+ 	}
+ 
+-	return { value: 0, bytes: 0, ok: false }
++	return fail
+ }
+ 
+ const encodeVarint = (value: number): Buffer => {
 diff --color -ruN a/Utils/signal.ts b/Utils/signal.ts
 --- a/Utils/signal.ts	2026-12-04 17:51:36
 +++ b/Utils/signal.ts	2026-12-24 12:11:53
@@ -2219,6 +2332,100 @@ diff --color -ruN a/Utils/signal.ts b/Utils/signal.ts
  				(device === 0 || !!keyIndex) // ensure that "key-index" is specified for "non-zero" devices, produces a bad req otherwise
  			) {
  				if (isHosted) {
+diff --color -ruN a/WABinary/constants.ts b/WABinary/constants.ts
+--- a/WABinary/constants.ts	2026-12-04 17:51:36
++++ b/WABinary/constants.ts	2026-12-25 23:13:36
+@@ -1292,7 +1292,7 @@
+ 	'screen_height'
+ ]
+ 
+-export const TOKEN_MAP: { [token: string]: { dict?: number; index: number } } = {}
++export const TOKEN_MAP: { [token: string]: { dict?: number; index: number } } = Object.create(null)
+ 
+ for (const [i, SINGLE_BYTE_TOKEN] of SINGLE_BYTE_TOKENS.entries()) {
+ 	TOKEN_MAP[SINGLE_BYTE_TOKEN] = { index: i }
+diff --color -ruN a/WABinary/decode.ts b/WABinary/decode.ts
+--- a/WABinary/decode.ts	2026-12-04 17:51:36
++++ b/WABinary/decode.ts	2026-12-25 23:13:36
+@@ -60,7 +60,7 @@
+ 			val |= next()! << (shift * 8)
+ 		}
+ 
+-		return val
++		return val >>> 0
+ 	}
+ 
+ 	const readInt20 = () => {
+diff --color -ruN a/WABinary/encode.ts b/WABinary/encode.ts
+--- a/WABinary/encode.ts	2026-12-04 17:51:36
++++ b/WABinary/encode.ts	2026-12-25 23:13:36
+@@ -2,6 +2,48 @@
+ import { type FullJid, jidDecode } from './jid-utils'
+ import type { BinaryNode, BinaryNodeCodingOptions } from './types'
+ 
++const AD_JID_SERVERS = new Set(['s.whatsapp.net', 'lid', 'hosted', 'hosted.lid'])
++// canonical integer in 0..255 (no sign, whitespace or leading zeros)
++const AD_DEVICE_REGEX = /^(?:0|[1-9]\d{0,2})$/
++
++/**
++ * Returns the decoded JID only if writing it as JID_PAIR / AD_JID and reading it back
++ * yields the exact same string; otherwise undefined (caller falls back to a raw string).
++ *
++ * Note: `user:0@s.whatsapp.net` is still sent as AD_JID (device 0), which is the same
++ * address as `user@s.whatsapp.net` on the wire; the decoder omits `:0`.
++ */
++const getLosslessJid = (str: string): FullJid | undefined => {
++	const decoded = jidDecode(str)
++	if (!decoded) {
++		return undefined
++	}
++
++	const { user, server, device } = decoded
++	const sepIdx = str.indexOf('@')
++	// empty server makes readJidPair throw; extra '@' would nest JID tokens
++	if (!server || str.indexOf('@', sepIdx + 1) !== -1) {
++		return undefined
++	}
++
++	if (device === undefined) {
++		// rejects dropped agent suffix ('_x') and dangling/extra ':' parts
++		return `${user}@${server}` === str ? decoded : undefined
++	}
++
++	if (!AD_JID_SERVERS.has(server)) {
++		return undefined
++	}
++
++	const userCombined = str.slice(0, sepIdx)
++	const parts = userCombined.split(':')
++	if (parts.length !== 2 || parts[0]!.includes('_') || !AD_DEVICE_REGEX.test(parts[1]!) || device > 255) {
++		return undefined
++	}
++
++	return decoded
++}
++
+ export const encodeBinaryNode = (
+ 	node: BinaryNode,
+ 	opts: Pick<BinaryNodeCodingOptions, 'TAGS' | 'TOKEN_MAP'> = constants,
+@@ -187,7 +229,7 @@
+ 			return
+ 		}
+ 
+-		const tokenIndex = TOKEN_MAP[str]
++		const tokenIndex = Object.prototype.hasOwnProperty.call(TOKEN_MAP, str) ? TOKEN_MAP[str] : undefined
+ 		if (tokenIndex) {
+ 			if (typeof tokenIndex.dict === 'number') {
+ 				pushByte(TAGS.DICTIONARY_0 + tokenIndex.dict)
+@@ -199,7 +241,7 @@
+ 		} else if (isHex(str)) {
+ 			writePackedBytes(str, 'hex')
+ 		} else {
+-			const decodedJid = jidDecode(str)
++			const decodedJid = getLosslessJid(str)
+ 			if (decodedJid) {
+ 				writeJid(decodedJid)
+ 			} else {
 diff --color -ruN a/WAUSync/Protocols/UsyncBotProfileProtocol.ts b/WAUSync/Protocols/UsyncBotProfileProtocol.ts
 --- a/WAUSync/Protocols/UsyncBotProfileProtocol.ts	2026-12-04 17:51:36
 +++ b/WAUSync/Protocols/UsyncBotProfileProtocol.ts	2026-12-24 11:33:56
