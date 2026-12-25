@@ -305,10 +305,22 @@ async fn upload_redirects_keep_credentials_off_other_origins() {
         let away_requests = away_server.await.unwrap();
         let paths: Vec<_> = home_requests.iter().map(|r| r.path.as_str()).collect();
         assert_eq!(paths, ["/first", "/second", "/back"]);
-        for request in &home_requests {
-            assert_eq!(request.headers["authorization"], "Bearer secret");
-            assert_eq!(request.headers["cookie"], "session=1");
-            assert_eq!(request.headers["proxy-authorization"], "Basic abc");
+        // A same-origin redirect keeps them; once a hop left the origin they
+        // stay off, even back at the first origin, as upstream's.
+        for (request, kept) in home_requests.iter().zip([true, true, false]) {
+            for (name, value) in [
+                ("authorization", "Bearer secret"),
+                ("cookie", "session=1"),
+                ("proxy-authorization", "Basic abc"),
+            ] {
+                assert_eq!(
+                    request.headers.get(name).map(String::as_str),
+                    kept.then_some(value),
+                    "{name} {}",
+                    request.path
+                );
+            }
+            assert_eq!(request.headers["x-api-key"], "kept");
             assert_eq!(request.body, b"payload");
         }
         let [away] = away_requests.as_slice() else {

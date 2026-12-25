@@ -459,17 +459,10 @@ impl HttpClient {
         &self,
         mut request: UploadRequest,
     ) -> Result<Option<UploadResponse>, Error> {
-        let first = url::Url::parse(&request.url).map(|u| u.origin()).ok();
         for redirect_count in 0..=5 {
             let file = tokio::fs::File::open(&request.path).await?;
             let length = file.metadata().await?.len();
             let mut headers = request.headers.clone();
-            // Credentials stay with the origin they were given for (upstream 7.3.0, 09548486).
-            if url::Url::parse(&request.url).map(|u| u.origin()).ok() != first {
-                for name in [AUTHORIZATION, COOKIE, PROXY_AUTHORIZATION] {
-                    headers.remove(name);
-                }
-            }
             headers.insert(CONTENT_LENGTH, length.into());
             let activity = Activity::default();
             let sent = activity.clone();
@@ -488,11 +481,19 @@ impl HttpClient {
                 if redirect_count == 5 {
                     return Err(Error::Redirects);
                 }
-                request.url = url::Url::parse(&request.url)
-                    .map_err(|_| Error::Redirect)?
+                let current = url::Url::parse(&request.url).map_err(|_| Error::Redirect)?;
+                let next = current
                     .join(location.to_str().map_err(|_| Error::Redirect)?)
-                    .map_err(|_| Error::Redirect)?
-                    .into();
+                    .map_err(|_| Error::Redirect)?;
+                // Credentials stay with the origin they were given for: each hop to
+                // another origin drops them, and they don't come back (upstream
+                // 7.3.0, 09548486 and 49c8d2ef).
+                if next.origin() != current.origin() {
+                    for name in [AUTHORIZATION, COOKIE, PROXY_AUTHORIZATION] {
+                        request.headers.remove(name);
+                    }
+                }
+                request.url = next.into();
                 continue;
             }
             // The Node uploader parses JSON even on a non-2xx status, and treats invalid JSON as absent.
