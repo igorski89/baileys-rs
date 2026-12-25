@@ -159,7 +159,10 @@ fn reply(status: u16, body: Vec<u8>) -> Reply {
 async fn server(replies: Vec<Reply>) -> (String, tokio::task::JoinHandle<Vec<Request>>) {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let url = format!("http://{}", listener.local_addr().unwrap());
-    let task = tokio::spawn(async move {
+    (url, serve(listener, replies))
+}
+fn serve(listener: TcpListener, replies: Vec<Reply>) -> tokio::task::JoinHandle<Vec<Request>> {
+    tokio::spawn(async move {
         let mut requests = Vec::new();
         for reply in replies {
             let (mut socket, _) = listener.accept().await.unwrap();
@@ -206,8 +209,7 @@ async fn server(replies: Vec<Reply>) -> (String, tokio::task::JoinHandle<Vec<Req
             }
         }
         requests
-    });
-    (url, task)
+    })
 }
 fn upload_request(url: String, path: &Path) -> UploadRequest {
     UploadRequest {
@@ -255,6 +257,68 @@ async fn http_upload_streams_and_replays_post_on_all_redirect_types() {
                 request.headers["content-length"],
                 encrypted.len().to_string()
             );
+        }
+    })
+    .await
+    .unwrap();
+}
+#[tokio::test]
+async fn upload_redirects_keep_credentials_off_other_origins() {
+    tokio::time::timeout(Duration::from_secs(8), async {
+        let file = tempfile::NamedTempFile::new().unwrap();
+        std::fs::write(file.path(), b"payload").unwrap();
+        let home = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let away = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let home_url = format!("http://{}", home.local_addr().unwrap());
+        let away_url = format!("http://{}", away.local_addr().unwrap());
+        let redirect = |status, location: String| {
+            let mut r = reply(status, Vec::new());
+            r.headers.push(("Location", location));
+            r
+        };
+        let home_server = serve(
+            home,
+            vec![
+                redirect(302, "/second".into()),
+                redirect(307, format!("{away_url}/away")),
+                reply(200, br#"{"url":"done"}"#.to_vec()),
+            ],
+        );
+        let away_server = serve(away, vec![redirect(307, format!("{home_url}/back"))]);
+        let mut request = upload_request(format!("{home_url}/first"), file.path());
+        for (name, value) in [
+            ("authorization", "Bearer secret"),
+            ("cookie", "session=1"),
+            ("proxy-authorization", "Basic abc"),
+            ("x-api-key", "kept"),
+        ] {
+            request.headers.insert(name, value.parse().unwrap());
+        }
+        let response = HttpClient::new()
+            .unwrap()
+            .post_file(request)
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(response.url.as_deref(), Some("done"));
+        let home_requests = home_server.await.unwrap();
+        let away_requests = away_server.await.unwrap();
+        let paths: Vec<_> = home_requests.iter().map(|r| r.path.as_str()).collect();
+        assert_eq!(paths, ["/first", "/second", "/back"]);
+        for request in &home_requests {
+            assert_eq!(request.headers["authorization"], "Bearer secret");
+            assert_eq!(request.headers["cookie"], "session=1");
+            assert_eq!(request.headers["proxy-authorization"], "Basic abc");
+            assert_eq!(request.body, b"payload");
+        }
+        let [away] = away_requests.as_slice() else {
+            panic!("{away_requests:?}")
+        };
+        assert_eq!(away.path, "/away");
+        assert_eq!(away.headers["x-api-key"], "kept");
+        assert_eq!(away.body, b"payload");
+        for name in ["authorization", "cookie", "proxy-authorization"] {
+            assert!(!away.headers.contains_key(name), "{name}");
         }
     })
     .await
