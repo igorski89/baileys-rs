@@ -22,11 +22,11 @@ try {
  function encrypt(bytes,secret,id,creator,actor,label){const key0=createHmac('sha256',Buffer.alloc(32)).update(secret).digest(),sign=Buffer.concat([Buffer.from(id+creator+actor+label),Buffer.from([1])]),key=createHmac('sha256',key0).update(sign).digest(),iv=Buffer.alloc(12,5),cipher=createCipheriv('aes-256-gcm',key,iv);cipher.setAAD(Buffer.from(id+'\0'+actor));return {encIv:iv,encPayload:Buffer.concat([cipher.update(bytes),cipher.final(),cipher.getAuthTag()])}}
  const cases=[]
  const pdo=proto.Message.ProtocolMessage.Type.PEER_DATA_OPERATION_REQUEST_RESPONSE_MESSAGE,share=proto.Message.ProtocolMessage.Type.APP_STATE_SYNC_KEY_SHARE,lids=proto.Message.ProtocolMessage.Type.LID_MIGRATION_MAPPING_SYNC;
- for(const fromMe of [false,true])for(const kind of ['share','pdo','lid'])for(const variant of ['normal','empty','zero','absent','malformed','duplicates','deleted','noTimestamp',...(kind==='pdo'?['noName','device','memberTag','memberTagUncached','memberTagChat']:[])]){
+ for(const fromMe of [false,true])for(const kind of ['share','pdo','lid'])for(const variant of ['normal','empty','zero','absent','malformed','duplicates','deleted','noTimestamp',...(kind==='pdo'?['noName','device','memberTag','memberTagUncached','memberTagChat']:kind==='share'?['redeleted']:[])]){
   let protocol,cached={};
   if(kind==='share') {
    const keys=variant==='empty'?[]:[{keyId:{keyId:Buffer.from([251,255])},keyData:{keyData:Buffer.alloc(32,7),timestamp:0}},{keyId:{keyId:variant==='zero'?Buffer.alloc(0):Buffer.from([1,2])},...(variant==='deleted'?{}:{keyData:{keyData:Buffer.alloc(32,8),timestamp:12,fingerprint:{rawId:42,deviceIndexes:[0,1,2]}}})}];
-   if(variant==='malformed')keys.push({keyData:{keyData:Buffer.alloc(32,9)}});if(variant==='duplicates')keys[1].keyId=keys[0].keyId;
+   if(variant==='malformed')keys.push({keyData:{keyData:Buffer.alloc(32,9)}});if(variant==='redeleted')keys.push({keyId:{keyId:Buffer.from([1,2])}});if(variant==='duplicates')keys[1].keyId=keys[0].keyId;
    protocol={type:share,...(variant==='absent'?{}:{appStateSyncKeyShare:{keys}})};
   }else if(kind==='pdo') {
    // 7.2.3 (#3156): the phone's push name fills a cached one that is empty; an uncached message is cleaned

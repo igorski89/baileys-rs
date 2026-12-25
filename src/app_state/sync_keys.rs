@@ -3,8 +3,9 @@
 //! WhatsApp can share two different keys under one id; records encrypted with
 //! either can stay live. The key received last stays under the plain id; the
 //! ones it replaced are kept under `<id>.1` (replaced most recently) to `<id>.3`.
+use super::Error;
 use crate::{
-    auth::{AuthTransaction, Error, KeyCategory, KeyMutation, KeyValue},
+    auth::{AuthTransaction, KeyCategory, KeyMutation, KeyValue},
     proto::message::AppStateSyncKeyData,
 };
 
@@ -28,9 +29,10 @@ fn secret(key: Option<&AppStateSyncKeyData>) -> Option<&[u8]> {
 }
 
 /// Store a shared key without losing a different one stored earlier under its
-/// id; when all slots are used the oldest is dropped. A share without key data
-/// deletes the plain id, and the key it held is kept too, as upstream. Returns
-/// whether the key it replaced was kept.
+/// id; when all slots are used the oldest is dropped. Returns whether the key
+/// it replaced was kept. A share without key data deletes the plain id, unless
+/// it holds a key: upstream then fails reading the missing data, and so the
+/// whole share, which is rolled back.
 pub fn store_sync_key(
     tx: &mut AuthTransaction<'_>,
     id: &str,
@@ -48,6 +50,9 @@ pub fn store_sync_key(
     };
     let new = secret(data.as_ref()).map(<[u8]>::to_vec);
     let current = stored[0].as_ref();
+    if secret(current).is_some() && data.is_none() {
+        return Err(Error::Input("app-state sync key data"));
+    }
     let keep = secret(current).is_some() && !same(secret(current), new.as_deref());
     let mut writes = vec![match data {
         Some(data) => KeyMutation::put(id, KeyValue::AppStateSyncKey(data)),

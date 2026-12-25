@@ -323,29 +323,31 @@ pub(super) fn decode(batch: event_buffer::Batch) -> Result<Vec<Event>, Error> {
                 events.push(Event::MessageReceiptsUpdated(updates));
             }
             "groups.update" => {
-                let mut groups = vec![];
-                let mut effects = vec![];
+                // In the order they came; neighbours of one kind share an event.
+                let mut push = |event: Event| match (events.last_mut(), event) {
+                    (Some(Event::GroupsUpdated(list)), Event::GroupsUpdated(more)) => {
+                        list.extend(more)
+                    }
+                    (Some(Event::GroupEffects(list)), Event::GroupEffects(more)) => {
+                        list.extend(more)
+                    }
+                    (_, event) => events.push(event),
+                };
                 for group in array(&value)? {
                     match group.get(GROUP) {
                         // Updates the buffer merged for one group: each kept, in order.
                         Some(Value::Array(parts)) => {
                             for part in parts {
                                 if let Some(effect) = part.get("effect") {
-                                    effects.push(deserialize(effect)?);
+                                    push(Event::GroupEffects(vec![deserialize(effect)?]));
                                 } else {
-                                    groups.push(deserialize(&part["plain"])?);
+                                    push(Event::GroupsUpdated(vec![deserialize(&part["plain"])?]));
                                 }
                             }
                         }
-                        Some(effect) => effects.push(deserialize(effect)?),
-                        None => groups.push(deserialize(group)?),
+                        Some(effect) => push(Event::GroupEffects(vec![deserialize(effect)?])),
+                        None => push(Event::GroupsUpdated(vec![deserialize(group)?])),
                     }
-                }
-                if !groups.is_empty() {
-                    events.push(Event::GroupsUpdated(groups));
-                }
-                if !effects.is_empty() {
-                    events.push(Event::GroupEffects(effects));
                 }
             }
             "messaging-history.set" => {

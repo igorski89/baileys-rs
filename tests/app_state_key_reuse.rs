@@ -29,7 +29,9 @@ fn stored(store: &SqliteAuthStore) -> Vec<Option<u8>> {
 }
 fn share(store: &SqliteAuthStore, byte: u8) -> bool {
     store
-        .transaction_with_error(|tx| store_sync_key(tx, "AQID", Some(key(byte))))
+        .transaction_with_error::<_, baileys_rs::app_state::Error>(|tx| {
+            store_sync_key(tx, "AQID", Some(key(byte)))
+        })
         .unwrap()
 }
 
@@ -58,13 +60,36 @@ fn a_reused_key_id_keeps_earlier_keys_most_recently_replaced_first() {
     share(&store, 2);
     assert!(share(&store, 1));
     assert_eq!(stored(&store), [Some(1), Some(2), None, None]);
-    // A share without key data deletes the plain id and keeps what it held.
+    // A share without key data for an id that holds a key fails, as upstream's
+    // does, and changes nothing; for an empty id it is a deletion.
     assert!(
         store
             .transaction_with_error(|tx| store_sync_key(tx, "AQID", None))
+            .is_err()
+    );
+    assert_eq!(stored(&store), [Some(1), Some(2), None, None]);
+    // Kept slots holding the same key collapse into one; the slot left over is cleared.
+    let store = SqliteAuthStore::in_memory().unwrap();
+    store
+        .set(
+            &sync_key_version_ids("AQID")
+                .into_iter()
+                .zip([2, 1, 1, 1])
+                .map(|(id, byte)| {
+                    baileys_rs::auth::KeyMutation::put(id, KeyValue::AppStateSyncKey(key(byte)))
+                })
+                .collect::<Vec<_>>(),
+        )
+        .unwrap();
+    assert!(share(&store, 3));
+    assert_eq!(stored(&store), [Some(3), Some(2), Some(1), None]);
+    let store = SqliteAuthStore::in_memory().unwrap();
+    assert!(
+        !store
+            .transaction_with_error(|tx| store_sync_key(tx, "AQID", None))
             .unwrap()
     );
-    assert_eq!(stored(&store), [None, Some(1), Some(2), None]);
+    assert_eq!(stored(&store), [None, None, None, None]);
 }
 
 fn provider(keys: &[(&str, u8)]) -> KeyProvider {

@@ -16,6 +16,9 @@ try {
   [emit('messages.upsert',{messages:[msg()],type:'append',requestId:'ignored'}),emit('messages.upsert',{messages:[msg('N')],type:'notify'})],
   [emit('contacts.update',[{id:'200@s.whatsapp.net',name:'lost',notify:'old'}]),emit('contacts.upsert',[{id:'200@s.whatsapp.net',name:'new'}])],
   [emit('groups.update',[{id:'g@g.us',subject:'first'},{id:'g@g.us',subject:'ignored'}])],
+  // 7.3.0 (10372404): the actor of a merged group update is always the latest update's
+  [emit('groups.update',[{id:'g@g.us',subject:'first',author:'a@lid',authorPn:'a@s.whatsapp.net',authorUsername:'a'}]),emit('groups.update',[{id:'g@g.us',announce:true}]),emit('groups.update',[{id:'h@g.us',restrict:true,author:'c@lid'}])],
+  [emit('groups.update',[{id:'g@g.us',subject:'first',author:'a@lid'}]),emit('groups.update',[{id:'g@g.us',restrict:true,author:'b@lid',authorPn:'b@s.whatsapp.net'}])],
   [emit('chats.update',[{id:'200@s.whatsapp.net',unreadCount:-1}]),emit('chats.upsert',[{id:'200@s.whatsapp.net',unreadCount:null}])],
   [emit('chats.upsert',[{id:'200@s.whatsapp.net',unreadCount:2}]),emit('messages.upsert',{messages:[msg()],type:'notify'}),emit('messages.update',[{key:key(),update:{status:4}}])],
   [emit('messaging-history.set',hist([],[],[],{pastParticipants:[{groupJid:'g@g.us',pastParticipants:[{userJid:'x',leaveTs:0,leaveReason:0}]}]})),emit('messaging-history.set',hist([],[],[],{pastParticipants:[{groupJid:'g@g.us',pastParticipants:[{userJid:'x',leaveTs:0,leaveReason:0},{userJid:'y',leaveTs:1}]}]}))],

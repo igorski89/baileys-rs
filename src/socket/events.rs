@@ -1037,10 +1037,10 @@ mod tests {
         }))
         .unwrap();
         emitter
-            .send(Event::GroupsUpdated(vec![metadata_update.clone()]))
+            .send(Event::GroupEffects(vec![first.clone(), second.clone()]))
             .unwrap();
         emitter
-            .send(Event::GroupEffects(vec![first.clone(), second.clone()]))
+            .send(Event::GroupsUpdated(vec![metadata_update.clone()]))
             .unwrap();
         emitter.flush().unwrap();
         let mut history_seen = false;
@@ -1066,6 +1066,8 @@ mod tests {
                 }
                 Event::GroupsUpdated(v) => {
                     assert_eq!(v, vec![metadata_update.clone()]);
+                    // In the order they came: the changes, then the fetched metadata.
+                    assert!(group_seen);
                     metadata_seen = true;
                 }
                 Event::GroupEffects(v) => {

@@ -113,6 +113,20 @@
       "bufferedEvents": []
     },
     {
+      "kind": "share",
+      "variant": "redeleted",
+      "fromMe": false,
+      "input": "0a1d0a1231303040732e77686174736170702e6e657410001a0550484f4e451273627110063a6d0a2c0a040a02fbff12240a20070707070707070707070707070707070707070707070707070707070707070718000a350a040a020102122d0a2008080808080808080808080808080808080808080808080808080808080808081207082a1a03000102180c0a060a040a0201021880e2cfaa06",
+      "cached": {},
+      "events": [],
+      "keys": {},
+      "writes": [],
+      "maps": [],
+      "migrations": [],
+      "deleted": [],
+      "bufferedEvents": []
+    },
+    {
       "kind": "pdo",
       "variant": "normal",
       "fromMe": false,
@@ -772,6 +786,24 @@
           }
         }
       ]
+    },
+    {
+      "kind": "share",
+      "variant": "redeleted",
+      "fromMe": true,
+      "input": "0a1d0a1231303040732e77686174736170702e6e657410011a0550484f4e451273627110063a6d0a2c0a040a02fbff12240a20070707070707070707070707070707070707070707070707070707070707070718000a350a040a020102122d0a2008080808080808080808080808080808080808080808080808080808080808081207082a1a03000102180c0a060a040a0201021880e2cfaa06",
+      "cached": {},
+      "events": [],
+      "keys": {},
+      "writes": [
+        "+/8=",
+        "AQI="
+      ],
+      "maps": [],
+      "migrations": [],
+      "deleted": [],
+      "error": "Cannot read properties of null (reading 'keyData')",
+      "bufferedEvents": []
     },
     {
       "kind": "pdo",

@@ -466,6 +466,152 @@
         },
         {
           "op": "emit",
+          "event": "groups.update",
+          "data": [
+            {
+              "id": "g@g.us",
+              "subject": "first",
+              "author": "a@lid",
+              "authorPn": "a@s.whatsapp.net",
+              "authorUsername": "a"
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "groups.update",
+          "data": [
+            {
+              "id": "g@g.us",
+              "announce": true
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "groups.update",
+          "data": [
+            {
+              "id": "h@g.us",
+              "restrict": true,
+              "author": "c@lid"
+            }
+          ]
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "groups.update": [
+                {
+                  "id": "g@g.us",
+                  "subject": "first",
+                  "announce": true
+                },
+                {
+                  "id": "h@g.us",
+                  "restrict": true,
+                  "author": "c@lid"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "groups.update",
+          "data": [
+            {
+              "id": "g@g.us",
+              "subject": "first",
+              "author": "a@lid"
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "groups.update",
+          "data": [
+            {
+              "id": "g@g.us",
+              "restrict": true,
+              "author": "b@lid",
+              "authorPn": "b@s.whatsapp.net"
+            }
+          ]
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "groups.update": [
+                {
+                  "id": "g@g.us",
+                  "subject": "first",
+                  "author": "b@lid",
+                  "authorPn": "b@s.whatsapp.net",
+                  "restrict": true
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
           "event": "chats.update",
           "data": [
             {

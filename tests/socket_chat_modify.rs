@@ -85,6 +85,7 @@ async fn chat_modifications_resync_upload_persist_and_publish_own_effects() {
                 ("regular_low", "pin_v1", 0u64),
                 ("regular_low", "archive", 1),
                 ("regular_high", "mute", 0),
+                ("critical_unblock_low", "contact", 0),
             ] {
                 // Each patch first resynchronises its collection from the stored version.
                 let resync = peer.read().await;
@@ -127,6 +128,12 @@ async fn chat_modifications_resync_upload_persist_and_publish_own_effects() {
                 let mutation = decoded.mutations.values().next().unwrap();
                 assert_eq!(mutation.index[0], index);
                 assert_eq!(mutation.index[1], "200@s.whatsapp.net");
+                let operation = if index == "contact" {
+                    proto::syncd_mutation::SyncdOperation::Remove
+                } else {
+                    proto::syncd_mutation::SyncdOperation::Set
+                };
+                assert_eq!(mutation.operation, operation as i32);
                 peer.result(&upload).await;
             }
             peer.closed().await;
@@ -152,25 +159,46 @@ async fn chat_modifications_resync_upload_persist_and_publish_own_effects() {
             .chat_modify(ChatModification::Mute(Some(1_900_000_000_000)), jid)
             .await
             .unwrap();
-        // Own effects are published from the uploaded patch itself.
-        let (mut pinned, mut archived, mut muted) = (false, false, false);
-        while !(pinned && archived && muted) {
-            if let Event::ChatsUpdated(updates) = events.recv().await.unwrap() {
-                for update in updates {
-                    assert_eq!(update.id, jid);
-                    pinned |= matches!(update.pinned, Some(Some(_)));
-                    archived |= update.archived == Some(true);
-                    muted |= update.mute_end_time == Some(Some(1_900_000_000_000.0));
+        socket.remove_contact(jid).await.unwrap();
+        // Own effects are published from the uploaded patch itself. A removed
+        // contact is a REMOVE (upstream 7.3.0, 6d854213): its name is cleared,
+        // not upserted.
+        let (mut pinned, mut archived, mut muted, mut removed) = (false, false, false, false);
+        while !(pinned && archived && muted && removed) {
+            match events.recv().await.unwrap() {
+                Event::ChatsUpdated(updates) => {
+                    for update in updates {
+                        assert_eq!(update.id, jid);
+                        pinned |= matches!(update.pinned, Some(Some(_)));
+                        archived |= update.archived == Some(true);
+                        muted |= update.mute_end_time == Some(Some(1_900_000_000_000.0));
+                    }
                 }
+                Event::ContactsUpdated(contacts) => {
+                    assert_eq!(contacts.len(), 1);
+                    assert_eq!(contacts[0].id, jid);
+                    assert!(contacts[0].name.is_none());
+                    removed = true;
+                }
+                Event::ContactsUpserted(contacts) => panic!("upserted {contacts:?}"),
+                _ => {}
             }
         }
         let versions = store
             .get(
                 KeyCategory::AppStateSyncVersion,
-                &["regular_low".to_string(), "regular_high".to_string()],
+                &[
+                    "regular_low".to_string(),
+                    "regular_high".to_string(),
+                    "critical_unblock_low".to_string(),
+                ],
             )
             .unwrap();
-        for (name, version) in [("regular_low", 2), ("regular_high", 1)] {
+        for (name, version) in [
+            ("regular_low", 2),
+            ("regular_high", 1),
+            ("critical_unblock_low", 1),
+        ] {
             let Some(KeyValue::AppStateSyncVersion(state)) = versions.get(name) else {
                 panic!("missing {name} version")
             };
