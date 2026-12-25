@@ -284,6 +284,53 @@ async fn url_cache_reuses_upload_and_overlays_content_in_source_order() {
     }
 }
 #[tokio::test]
+async fn a_cached_voice_note_gets_the_color_of_the_current_send() {
+    let http = HttpClient::new().unwrap();
+    let cases: Vec<_> = fixture()
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter(|c| c["cache"] == "voice")
+        .cloned()
+        .collect();
+    assert_eq!(cases.len(), 5);
+    for case in cases {
+        let hooks = Hooks::new("ok");
+        let uploader = Uploader::default();
+        hooks.cache.lock().unwrap().insert(
+            "audio:https://input.example/file".into(),
+            hex(&case["outputs"][0]),
+        );
+        let request = Request {
+            input: Input::Url("https://input.example/file".into()),
+            payload: Payload::Audio(Box::new(proto::message::AudioMessage {
+                ptt: Some(true),
+                ..Default::default()
+            })),
+            video_note: false,
+        };
+        let output = prepare(
+            &request,
+            &PrepareOptions {
+                cache: true,
+                background_color: match &case["backgroundColor"] {
+                    Value::Null => None,
+                    Value::String(s) => Some(generation::Color::Hex(s.clone())),
+                    v => Some(generation::Color::Number(v.as_f64().unwrap())),
+                },
+                ..Default::default()
+            },
+            &http,
+            &uploader,
+            &hooks,
+        )
+        .await
+        .unwrap();
+        assert_eq!(output.encode_to_vec(), hex(&case["outputs"][1]), "{case}");
+        assert!(uploader.calls.lock().unwrap().is_empty());
+    }
+}
+#[tokio::test]
 async fn input_files_data_uris_streams_upload_failures_and_key_override_work() {
     let http = HttpClient::new().unwrap();
     let hooks = Hooks::new("ok");

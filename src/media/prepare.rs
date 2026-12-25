@@ -441,14 +441,6 @@ async fn enrich(
             if wanted.waveform {
                 p.waveform = hooks.waveform(path).await?;
             }
-            if p.ptt == Some(true)
-                && let Some(color) = options.background_color.as_ref().filter(|c| match c {
-                    Color::Hex(s) => !s.is_empty(),
-                    Color::Number(n) => *n != 0.0 && !n.is_nan(),
-                })
-            {
-                p.background_argb = color_argb(color);
-            }
         }
         Payload::Video(p) if wanted.video => {
             if let Some(metadata) = hooks.video_metadata(original()?).await? {
@@ -484,6 +476,17 @@ pub async fn prepare(
     let mut payload = request.payload.clone();
     super::fields::clear(&mut payload, &options.clear_fields)?;
     payload.defaults();
+    // Set before the cache is read: the color belongs to this send, not to the
+    // uploaded file (upstream 7.3.0, 766fc6ff).
+    if let Payload::Audio(p) = &mut payload
+        && p.ptt == Some(true)
+        && let Some(color) = options.background_color.as_ref().filter(|c| match c {
+            Color::Hex(s) => !s.is_empty(),
+            Color::Number(_) => true,
+        })
+    {
+        p.background_argb = color_argb(color);
+    }
     let kind = payload.kind();
     let cache_key = if options.cache || options.media_cache.is_some() {
         match &request.input {
@@ -500,6 +503,10 @@ pub async fn prepare(
         }
     {
         let mut message = proto::Message::decode(bytes.as_slice())?;
+        // The cached copy may carry the color of the send that uploaded it.
+        if let Some(audio) = message.audio_message.as_mut() {
+            audio.background_argb = None;
+        }
         super::overlay::apply(&mut message, &payload, &options.clear_fields)?;
         return Ok(message);
     }

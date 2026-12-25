@@ -872,6 +872,27 @@ diff --color -ruN a/Types/Chat.ts b/Types/Chat.ts
  	syncAction: proto.ISyncActionData
  	index: string[]
  }
+diff --color -ruN a/Types/Message.ts b/Types/Message.ts
+--- a/Types/Message.ts	2026-12-04 17:51:36
++++ b/Types/Message.ts	2026-12-25 21:54:08
+@@ -336,7 +336,7 @@
+ 	/** jid list of participants for status@broadcast */
+ 	statusJidList?: string[]
+ 	/** backgroundcolor for status */
+-	backgroundColor?: string
++	backgroundColor?: string | number
+ 	/** font type for status */
+ 	font?: number
+ 	/** if it is broadcast */
+@@ -362,7 +362,7 @@
+ 
+ 	options?: RequestInit
+ 
+-	backgroundColor?: string
++	backgroundColor?: string | number
+ 
+ 	font?: number
+ }
 diff --color -ruN a/Types/Mex.ts b/Types/Mex.ts
 --- a/Types/Mex.ts	2026-12-04 17:51:36
 +++ b/Types/Mex.ts	2026-12-24 11:33:56
@@ -1018,8 +1039,63 @@ diff --color -ruN a/Utils/generics.ts b/Utils/generics.ts
  	BaileysEventMap,
 diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
 --- a/Utils/messages.ts	2026-12-04 17:51:36
-+++ b/Utils/messages.ts	2026-12-24 11:33:56
-@@ -174,6 +174,82 @@
++++ b/Utils/messages.ts	2026-12-25 21:54:04
+@@ -106,21 +106,23 @@
+ 	}
+ }
+ 
+-const assertColor = async (color: any) => {
+-	let assertedColor
++/** ARGB value of a hex string (`#RRGGBB` or `#AARRGGBB`) or a number, as an unsigned 32 bit integer */
++const assertColor = (color: string | number) => {
+ 	if (typeof color === 'number') {
+-		assertedColor = color > 0 ? color : 0xffffffff + Number(color) + 1
+-	} else {
+-		let hex = color.trim().replace('#', '')
+-		if (hex.length <= 6) {
+-			hex = 'FF' + hex.padStart(6, '0')
+-		}
++		return color >>> 0
++	}
+ 
+-		assertedColor = parseInt(hex, 16)
+-		return assertedColor
++	let hex = color.trim().replace('#', '')
++	if (hex.length <= 6) {
++		hex = 'FF' + hex.padStart(6, '0')
+ 	}
++
++	return parseInt(hex, 16)
+ }
+ 
++const hasBackgroundColor = ({ backgroundColor }: { backgroundColor?: string | number }) =>
++	typeof backgroundColor === 'number' || !!backgroundColor
++
+ export const prepareWAMessageMedia = async (
+ 	message: AnyMediaMessageContent,
+ 	options: MessageContentGenerationOptions
+@@ -159,6 +161,11 @@
+ 		uploadData.mimetype = MIMETYPE_MAP[mediaType]
+ 	}
+ 
++	// set before the cache is read: the color belongs to this message, not to the uploaded file
++	if (mediaType === 'audio' && uploadData.ptt === true && hasBackgroundColor(options)) {
++		uploadData.backgroundArgb = assertColor(options.backgroundColor!)
++	}
++
+ 	if (cacheableKey) {
+ 		const mediaBuff = await options.mediaCache!.get<Buffer>(cacheableKey)
+ 		if (mediaBuff) {
+@@ -167,6 +174,8 @@
+ 			const obj = proto.Message.decode(mediaBuff)
+ 			const key = `${mediaType}Message`
+ 
++			// the cached copy may carry the color of the message that uploaded it
++			delete obj.audioMessage?.backgroundArgb
+ 			Object.assign(obj[key as keyof proto.Message]!, { ...uploadData, media: undefined })
+ 
+ 			return obj
+@@ -174,6 +183,76 @@
  	}
  
  	const isNewsletter = !!options.jid && isJidNewsletter(options.jid)
@@ -1028,7 +1104,6 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
 +		(mediaType === 'image' || mediaType === 'video') && typeof uploadData['jpegThumbnail'] === 'undefined'
 +	const requiresWaveformProcessing =
 +		mediaType === 'audio' && uploadData.ptt === true && typeof uploadData.waveform === 'undefined'
-+	const requiresAudioBackground = options.backgroundColor && mediaType === 'audio' && uploadData.ptt === true
 +	// without these the recipient sees no duration & a guessed bubble shape until the video downloads
 +	const requiresVideoMetadata =
 +		mediaType === 'video' &&
@@ -1085,11 +1160,6 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
 +				logger?.debug('processed waveform')
 +			}
 +
-+			if (requiresAudioBackground) {
-+				uploadData.backgroundArgb = await assertColor(options.backgroundColor)
-+				logger?.debug('computed backgroundColor audio status')
-+			}
-+
 +			if (requiresAnimationDetection) {
 +				uploadData.isAnimated = await isAnimatedWebpFile(filePath)
 +				logger?.debug({ isAnimated: uploadData.isAnimated }, 'detected sticker animation')
@@ -1102,7 +1172,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	if (isNewsletter) {
  		logger?.info({ key: cacheableKey }, 'Preparing raw media for newsletter')
  		const { filePath, fileSha256, fileLength } = await getRawMediaUploadData(
-@@ -183,12 +259,14 @@
+@@ -183,12 +262,14 @@
  		)
  
  		const fileSha256B64 = fileSha256.toString('base64')
@@ -1117,7 +1187,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  		await fs.unlink(filePath)
  
  		const obj = WAProto.Message.fromObject({
-@@ -220,13 +298,12 @@
+@@ -220,13 +301,12 @@
  		return obj
  	}
  
@@ -1137,7 +1207,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	const { mediaKey, encFilePath, originalFilePath, fileEncSha256, fileSha256, fileLength } = await encryptedStream(
  		uploadData.media,
  		options.mediaTypeOverride || mediaType,
-@@ -248,42 +325,7 @@
+@@ -248,42 +328,7 @@
  			logger?.debug({ mediaType, cacheableKey }, 'uploaded media')
  			return result
  		})(),
@@ -1181,7 +1251,18 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	]).finally(async () => {
  		try {
  			await fs.unlink(encFilePath)
-@@ -716,10 +758,15 @@
+@@ -424,8 +469,8 @@
+ 			}
+ 		}
+ 
+-		if (options.backgroundColor) {
+-			extContent.backgroundArgb = await assertColor(options.backgroundColor)
++		if (hasBackgroundColor(options)) {
++			extContent.backgroundArgb = assertColor(options.backgroundColor!)
+ 		}
+ 
+ 		if (options.font) {
+@@ -716,10 +761,15 @@
  		contextInfo.stanzaId = quoted.key.id
  		contextInfo.quotedMessage = quotedMsg
  
@@ -1201,7 +1282,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  		}
  
  		if (contextInfo && innerMessage[key]) {
-@@ -772,6 +819,10 @@
+@@ -772,6 +822,10 @@
  
  /** Get the key to access the true type of content */
  export const getContentType = (content: proto.IMessage | undefined) => {
@@ -1212,7 +1293,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	if (content) {
  		const keys = Object.keys(content)
  		const key = keys.find(k => (k === 'conversation' || k.includes('Message')) && k !== 'senderKeyDistributionMessage')
-@@ -811,8 +862,11 @@
+@@ -811,8 +865,11 @@
  			message?.viewOnceMessageV2Extension ||
  			message?.editedMessage ||
  			message?.associatedChildMessage ||
@@ -1225,7 +1306,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  		)
  	}
  }
-@@ -859,6 +913,16 @@
+@@ -859,6 +916,16 @@
  		return extractFromTemplateMessage(content?.templateMessage?.fourRowTemplate)
  	}
  
@@ -1242,7 +1323,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  	return content
  }
  
-@@ -941,6 +1005,8 @@
+@@ -941,6 +1008,8 @@
  		message?.pollCreationMessage?.options ||
  		message?.pollCreationMessageV2?.options ||
  		message?.pollCreationMessageV3?.options ||
@@ -1251,7 +1332,7 @@ diff --color -ruN a/Utils/messages.ts b/Utils/messages.ts
  		[]
  	const voteHashMap = opts.reduce(
  		(acc, opt) => {
-@@ -1078,12 +1144,15 @@
+@@ -1078,12 +1147,15 @@
  		let mediaType = contentType?.replace('Message', '') as MediaType
  		const media = mContent[contentType!]
  

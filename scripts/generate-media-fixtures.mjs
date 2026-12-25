@@ -69,13 +69,19 @@ try {
   for(const type of ['image','video','audio','document','sticker'])for(const newsletter of [false,true])for(const mode of ['ok','fail'])for(const fields of [{},{mimetype:'',fileName:'',caption:'caption',ptt:true,ptv:type==='video',seconds:0,width:0,height:5,jpegThumbnail:[],waveform:[]},{mimetype:'custom/type',fileName:'named',caption:'caption',ptt:true,width:77,height:88},{jpegThumbnail:[1]},{jpegThumbnail:[1],seconds:0},{jpegThumbnail:[1],width:77},{jpegThumbnail:[1],seconds:9,width:77,height:88},{isAnimated:true},{url:'override',directPath:'override-path',mediaKey:[99],fileSha256:[98],fileEncSha256:[97],fileLength:99,mediaKeyTimestamp:7,stickerSentTs:42}]) {
     prep.setup(mode);const request={[type]:Buffer.from(Array.from({length:17},(_,i)=>i)),...fields},options={jid:newsletter?'channel@newsletter':'200@s.whatsapp.net',upload:prep.upload,backgroundColor:'#123456',mediaUploadTimeoutMs:500};let output,error;try{output=proto.Message.encode(await prep.prepareWAMessageMedia(request,options)).finish()}catch(e){error=e.message}preparedCases.push({type,newsletter,mode,fields,template:hex(proto.Message.encode(proto.Message.fromObject({[type+'Message']:fields})).finish()),output:output?hex(output):null,error,...prep.trace()});
   }
-  for(const backgroundColor of ['',0,1,-1,'#abc','  ']){
-    const type='audio',fields={ptt:true,seconds:0,waveform:[],backgroundArgb:42};prep.setup('ok');const request={audio:Buffer.from(Array.from({length:17},(_,i)=>i)),...fields};
+  for(const ptt of [true,false])for(const backgroundColor of ptt?['',0,1,-1,'#abc','  ']:['#abc',0]){
+    const type='audio',fields={ptt,seconds:0,waveform:[],backgroundArgb:42};prep.setup('ok');const request={audio:Buffer.from(Array.from({length:17},(_,i)=>i)),...fields};
     const output=await prep.prepareWAMessageMedia(request,{upload:prep.upload,backgroundColor,mediaUploadTimeoutMs:500});
     preparedCases.push({type,newsletter:false,mode:'ok',fields,backgroundColor,template:hex(proto.Message.encode(proto.Message.fromObject({audioMessage:fields})).finish()),output:hex(proto.Message.encode(output).finish()),...prep.trace()});
   }
   for(const type of ['image','video','audio','document','sticker']) {
     prep.setup('ok');let cached;const requests=[{[type]:{url:'https://input.example/file'}},{[type]:{url:'https://input.example/file'},caption:'second',mimetype:'custom/type',seconds:0,ptv:true,contextInfo:{expiration:7}}];const cache={get:async()=>cached,set:async(key,value)=>{cached=value}};const outputs=[];for(const request of requests)outputs.push(hex(proto.Message.encode(await prep.prepareWAMessageMedia(request,{upload:prep.upload,mediaCache:cache})).finish()));preparedCases.push({type,cache:true,outputs,...prep.trace()})
+  }
+  // Since 7.3.0 (766fc6ff) a cached voice note gets the color of the current send.
+  for(const backgroundColor of [5,'','#222222',0,null]){
+    prep.setup('ok');let cached;const cache={get:async()=>cached,set:async(key,value)=>{cached=value}},outputs=[];
+    for(const color of ['#111111',backgroundColor])outputs.push(hex(proto.Message.encode(await prep.prepareWAMessageMedia({audio:{url:'https://input.example/file'},ptt:true},{upload:prep.upload,mediaCache:cache,...(color===null?{}:{backgroundColor:color})})).finish()));
+    preparedCases.push({type:'audio',cache:'voice',backgroundColor,outputs,...prep.trace()})
   }
   await writeFile('tests/fixtures/media_preparation.json',JSON.stringify(preparedCases,null,2)+'\n');
   // Enumerate the upstream schema independently of the native clear-field enum.

@@ -90,7 +90,7 @@ pub struct Text {
 #[derive(Debug, Clone)]
 pub enum Color {
     Hex(String),
-    /// Preserves the upstream numeric-color helper's undefined return value.
+    /// An ARGB number; 0 counts as a color.
     Number(f64),
 }
 #[derive(Debug, Default, Clone)]
@@ -282,10 +282,12 @@ pub fn extract_url(text: &str) -> Option<&str> {
         .find(|m| !auth.is_match(&text[m.start() + 8..]))
         .map(|m| m.as_str())
 }
-/// Upstream strings use permissive hexadecimal prefix parsing; numeric colors are omitted.
+/// Upstream strings use permissive hexadecimal prefix parsing; a number is taken
+/// as an unsigned 32-bit ARGB value (`color >>> 0`, upstream 7.3.0).
 pub fn color_argb(color: &Color) -> Option<u32> {
-    let Color::Hex(value) = color else {
-        return None;
+    let value = match color {
+        Color::Number(n) => return Some(js_uint32(*n)),
+        Color::Hex(value) => value,
     };
     if value.is_empty() {
         return None;
@@ -316,6 +318,14 @@ pub fn color_argb(color: &Color) -> Option<u32> {
     }
     let low = (integer as f64).rem_euclid(4294967296.0) as u32;
     Some(if negative { low.wrapping_neg() } else { low })
+}
+
+/// JavaScript's ToUint32 (`n >>> 0`).
+fn js_uint32(n: f64) -> u32 {
+    if !n.is_finite() {
+        return 0;
+    }
+    n.trunc().rem_euclid(4294967296.0) as u32
 }
 
 /// Generate content with async media/enrichment hooks and apply wrappers/context in the source's operation order.
