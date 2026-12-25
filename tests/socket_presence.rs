@@ -322,7 +322,10 @@ async fn incoming_presence_bypasses_buffers_and_subscription_uses_normalized_tok
             ] {
                 let n = peer.read().await;
                 assert_eq!(n.tag, "presence");
-                assert_eq!(n.attrs["to"], to.replace("@c.us", "@s.whatsapp.net"));
+                // Since upstream 7.3.0 (506380dd) a `c.us` JID with a device is not
+                // written as a JID (it would come back as `s.whatsapp.net`), so it
+                // arrives as given.
+                assert_eq!(n.attrs["to"], to);
                 assert_eq!(n.attrs["type"], "subscribe");
                 assert!(ids.insert(n.attrs["id"].clone()));
                 if token {

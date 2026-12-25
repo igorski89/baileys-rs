@@ -72,7 +72,7 @@ fn events(effects: &[Effect]) -> Vec<Value> {
             Effect::Blocklist { jid, add } => events.push(json!({"name": "blocklist.update", "data": {
                 "blocklist": [jid], "type": if *add { "add" } else { "remove" }}})),
             Effect::Group(event) => {
-                for (name, data) in Event::GroupEffects(vec![event.clone()]).upstream().unwrap() {
+                for (name, data) in Event::GroupEffects(vec![(**event).clone()]).upstream().unwrap() {
                     events.push(json!({"name": name, "data": data}));
                 }
             }

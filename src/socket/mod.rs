@@ -1652,15 +1652,16 @@ impl Socket {
         Ok(plan.devices)
     }
     pub async fn invalidate_user_devices(&self, jids: &[String]) -> Result<(), Error> {
-        let users = jids
+        // Device lists are keyed by account JID (upstream 7.3.0, c6f6e84f).
+        let keys = jids
             .iter()
             .map(|j| {
                 crate::jid::Jid::parse(j)
-                    .map(|j| j.user)
+                    .map(|j| crate::devices::cache_key(&j.user, &j.server))
                     .ok_or(crate::signal::Error::Address)
             })
             .collect::<Result<Vec<_>, _>>()?;
-        Ok(self.inner.devices.invalidate_users(&users).await?)
+        Ok(self.inner.devices.invalidate_users(&keys).await?)
     }
     /// Fetch bundles and establish sessions on a blocking executor.
     pub async fn establish_sessions(

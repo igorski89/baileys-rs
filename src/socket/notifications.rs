@@ -120,7 +120,7 @@ impl Socket {
                     response.await.map_err(|_| Error::Closed(428))??;
                 }
                 Effect::Group(event) => {
-                    self.inner.events.send(Event::GroupEffects(vec![event]))?;
+                    self.inner.events.send(Event::GroupEffects(vec![*event]))?;
                 }
                 Effect::Blocklist { jid, add } => {
                     self.inner.events.send(Event::BlocklistUpdated {

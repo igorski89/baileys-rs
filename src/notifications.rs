@@ -85,7 +85,7 @@ pub enum Effect {
     /// blocklist.update for one account_sync item.
     Blocklist { jid: Option<String>, add: bool },
     /// A group change published without a stub message (a suspension).
-    Group(crate::messages::group_effects::GroupEvent),
+    Group(Box<crate::messages::group_effects::GroupEvent>),
 }
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Notification {
@@ -334,7 +334,7 @@ fn group(
         // metadata, with no system message (upstream 7.3.0, 9cfb8c5b).
         "suspended" | "unsuspended" => {
             use crate::messages::group_effects::{Author, Change, GroupEvent};
-            effects.push(Effect::Group(GroupEvent::Changed {
+            effects.push(Effect::Group(Box::new(GroupEvent::Changed {
                 id: attr(full, "from")
                     .map(|from| jid::normalized_user(&from))
                     .unwrap_or_default(),
@@ -344,7 +344,7 @@ fn group(
                     username: attr(full, "participant_username"),
                 },
                 change: Change::Suspended(child.tag == "suspended"),
-            }));
+            })));
         }
         "invite" => msg.stub(
             StubType::GroupChangeInviteLink,
