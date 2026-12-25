@@ -9,8 +9,25 @@
         "type": "available"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -23,8 +40,25 @@
         "type": "available"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -37,8 +71,25 @@
         "to": "200@s.whatsapp.net"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -52,8 +103,25 @@
         "to": "200@s.whatsapp.net"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -66,8 +134,25 @@
         "to": "200:3@lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -81,8 +166,25 @@
         "to": "200:3@lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -95,8 +197,25 @@
         "to": "200@hosted.lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -110,8 +229,25 @@
         "to": "200@hosted.lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -123,8 +259,22 @@
         "type": "unavailable"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -137,8 +287,22 @@
         "type": "unavailable"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -151,8 +315,22 @@
         "to": "200@s.whatsapp.net"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -166,8 +344,22 @@
         "to": "200@s.whatsapp.net"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -180,8 +372,22 @@
         "to": "200:3@lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -195,8 +401,22 @@
         "to": "200:3@lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -209,8 +429,22 @@
         "to": "200@hosted.lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -224,8 +458,22 @@
         "to": "200@hosted.lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -752,8 +1000,25 @@
         "type": "available"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -767,8 +1032,25 @@
         "type": "available"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -782,8 +1064,25 @@
         "to": "200@s.whatsapp.net"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -798,8 +1097,25 @@
         "to": "200@s.whatsapp.net"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -813,8 +1129,25 @@
         "to": "200:3@lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -829,8 +1162,25 @@
         "to": "200:3@lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -844,8 +1194,25 @@
         "to": "200@hosted.lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -860,8 +1227,25 @@
         "to": "200@hosted.lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "unified_session"
+          },
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "available"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": true
+            }
+          }
+        ]
       }
     },
     {
@@ -874,8 +1258,22 @@
         "type": "unavailable"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -889,8 +1287,22 @@
         "type": "unavailable"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -904,8 +1316,22 @@
         "to": "200@s.whatsapp.net"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -920,8 +1346,22 @@
         "to": "200@s.whatsapp.net"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -935,8 +1375,22 @@
         "to": "200:3@lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -951,8 +1405,22 @@
         "to": "200:3@lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -966,8 +1434,22 @@
         "to": "200@hosted.lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -982,8 +1464,22 @@
         "to": "200@hosted.lid"
       },
       "expected": {
-        "nodes": [],
-        "events": []
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "type": "unavailable"
+            }
+          }
+        ],
+        "events": [
+          {
+            "name": "connection.update",
+            "data": {
+              "isOnline": false
+            }
+          }
+        ]
       }
     },
     {
@@ -1538,8 +2034,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "available"
+              "type": "available",
+              "name": "Alice"
             }
           }
         ],
@@ -1571,8 +2067,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "available"
+              "type": "available",
+              "name": "Alice"
             }
           }
         ],
@@ -1604,8 +2100,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "available"
+              "type": "available",
+              "name": "Alice"
             }
           }
         ],
@@ -1638,8 +2134,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "available"
+              "type": "available",
+              "name": "Alice"
             }
           }
         ],
@@ -1671,8 +2167,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "available"
+              "type": "available",
+              "name": "Alice"
             }
           }
         ],
@@ -1705,8 +2201,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "available"
+              "type": "available",
+              "name": "Alice"
             }
           }
         ],
@@ -1738,8 +2234,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "available"
+              "type": "available",
+              "name": "Alice"
             }
           }
         ],
@@ -1772,8 +2268,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "available"
+              "type": "available",
+              "name": "Alice"
             }
           }
         ],
@@ -1801,8 +2297,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "Alice"
             }
           }
         ],
@@ -1831,8 +2327,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "Alice"
             }
           }
         ],
@@ -1861,8 +2357,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "Alice"
             }
           }
         ],
@@ -1892,8 +2388,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "Alice"
             }
           }
         ],
@@ -1922,8 +2418,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "Alice"
             }
           }
         ],
@@ -1953,8 +2449,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "Alice"
             }
           }
         ],
@@ -1983,8 +2479,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "Alice"
             }
           }
         ],
@@ -2014,8 +2510,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "Alice",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "Alice"
             }
           }
         ],
@@ -2581,8 +3077,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "available"
+              "type": "available",
+              "name": "AB"
             }
           }
         ],
@@ -2614,8 +3110,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "available"
+              "type": "available",
+              "name": "AB"
             }
           }
         ],
@@ -2647,8 +3143,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "available"
+              "type": "available",
+              "name": "AB"
             }
           }
         ],
@@ -2681,8 +3177,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "available"
+              "type": "available",
+              "name": "AB"
             }
           }
         ],
@@ -2714,8 +3210,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "available"
+              "type": "available",
+              "name": "AB"
             }
           }
         ],
@@ -2748,8 +3244,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "available"
+              "type": "available",
+              "name": "AB"
             }
           }
         ],
@@ -2781,8 +3277,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "available"
+              "type": "available",
+              "name": "AB"
             }
           }
         ],
@@ -2815,8 +3311,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "available"
+              "type": "available",
+              "name": "AB"
             }
           }
         ],
@@ -2844,8 +3340,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "AB"
             }
           }
         ],
@@ -2874,8 +3370,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "AB"
             }
           }
         ],
@@ -2904,8 +3400,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "AB"
             }
           }
         ],
@@ -2935,8 +3431,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "AB"
             }
           }
         ],
@@ -2965,8 +3461,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "AB"
             }
           }
         ],
@@ -2996,8 +3492,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "AB"
             }
           }
         ],
@@ -3026,8 +3522,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "AB"
             }
           }
         ],
@@ -3057,8 +3553,8 @@
           {
             "tag": "presence",
             "attrs": {
-              "name": "AB",
-              "type": "unavailable"
+              "type": "unavailable",
+              "name": "AB"
             }
           }
         ],

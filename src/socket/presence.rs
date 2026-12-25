@@ -71,13 +71,15 @@ pub fn update_node(
     me: &Contact,
     presence: Presence,
     to: Option<&str>,
-) -> Result<Option<BinaryNode>, Error> {
+) -> Result<BinaryNode, Error> {
     if presence.is_global() {
-        return Ok(me.name.as_ref().filter(|n| !n.is_empty()).map(|name| {
-            BinaryNode::new("presence")
-                .attr("name", name.replace('@', ""))
-                .attr("type", presence.as_str())
-        }));
+        // Upstream 7.3.0 (4e6b2ba4): sent without a name until the push name is
+        // known, as WhatsApp Web does, so a newly linked device shows as active.
+        let mut node = BinaryNode::new("presence");
+        if let Some(name) = me.name.as_ref().filter(|n| !n.is_empty()) {
+            node = node.attr("name", name.replace('@', ""));
+        }
+        return Ok(node.attr("type", presence.as_str()));
     }
     let to = to.ok_or(Error::Config)?;
     let destination = jid::Jid::parse(to).ok_or(Error::Config)?;
@@ -94,12 +96,10 @@ pub fn update_node(
     if presence == Presence::Recording {
         child = child.attr("media", "audio");
     }
-    Ok(Some(
-        BinaryNode::new("chatstate")
-            .attr("from", from)
-            .attr("to", to)
-            .with_content(NodeContent::Children(vec![child])),
-    ))
+    Ok(BinaryNode::new("chatstate")
+        .attr("from", from)
+        .attr("to", to)
+        .with_content(NodeContent::Children(vec![child])))
 }
 pub fn decode(node: &BinaryNode, ignore: &IgnoreJid) -> Result<Option<Update>, Error> {
     let id = node.attrs.get("from").cloned();

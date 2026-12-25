@@ -56,7 +56,8 @@ fn presence_nodes_events_and_ignore_rules_match_original() {
             }
             let mut nodes = vec![];
             let mut events = vec![];
-            if let Some(n) = result.unwrap() {
+            {
+                let n = result.unwrap();
                 if kind.is_global() {
                     events.push(json!({"name":"connection.update","data":{"isOnline":kind==Presence::Available}}));
                     if kind == Presence::Available {
@@ -192,7 +193,6 @@ async fn startup_and_explicit_presence_use_saved_identity_and_online_events() {
                             Some(to)
                         )
                         .unwrap()
-                        .unwrap()
                     );
                     assert_eq!(n.attrs["from"], from);
                 }
@@ -299,7 +299,18 @@ async fn incoming_presence_bypasses_buffers_and_subscription_uses_normalized_tok
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
             peer.send(BinaryNode::new("success").attr("lid", "100@lid"))
                 .await;
+            // Upstream 7.3.0 (4e6b2ba4): without a push name the presence still goes out,
+            // only without `name`.
+            let presence = peer.read().await;
+            assert_eq!(presence.tag, "presence");
+            assert_eq!(presence.attrs["type"], "unavailable");
+            assert!(!presence.attrs.contains_key("name"), "{presence:?}");
             assert_eq!(peer.read().await.tag, "ib");
+            // The explicit update below goes out too, with its unified-session marker.
+            assert_eq!(peer.read().await.tag, "ib");
+            let presence = peer.read().await;
+            assert_eq!(presence.attrs["type"], "available");
+            assert!(!presence.attrs.contains_key("name"), "{presence:?}");
             let mut ids = std::collections::BTreeSet::new();
             for (to, token) in [
                 ("200:3@c.us", true),
@@ -337,7 +348,7 @@ async fn incoming_presence_bypasses_buffers_and_subscription_uses_normalized_tok
         socket
             .send_presence_update(Presence::Available, None)
             .await
-            .unwrap(); // no saved name: no wire/event
+            .unwrap(); // no saved name: sent without one
         for to in [
             "200:3@c.us",
             "900:5@lid",

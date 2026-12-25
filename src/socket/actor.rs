@@ -1512,10 +1512,7 @@ impl Actor<'_> {
         to: Option<&str>,
     ) -> Result<(), Error> {
         let me = self.credentials.me.as_ref().ok_or(Error::Config)?;
-        let Some(node) = super::presence::update_node(me, presence, to)? else {
-            tracing::warn!("no name present, ignoring presence update request...");
-            return Ok(());
-        };
+        let node = super::presence::update_node(me, presence, to)?;
         if presence.is_global() {
             if let Some(inner) = self.socket_inner.upgrade() {
                 inner.active_receipts.store(
