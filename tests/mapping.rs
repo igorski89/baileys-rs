@@ -54,12 +54,15 @@ fn matches_upstream_storage_batch_resolution_remapping_and_hosted_quirks() {
                 .collect())
         })),
     );
-    let all_keys: Vec<String> = fixture["steps"].as_array().unwrap().last().unwrap()["storage"]
-        .as_object()
+    // Every key any step held, so a deleted entry is checked as gone.
+    let mut all_keys: Vec<String> = fixture["steps"]
+        .as_array()
         .unwrap()
-        .keys()
-        .cloned()
+        .iter()
+        .flat_map(|step| step["storage"].as_object().unwrap().keys().cloned())
         .collect();
+    all_keys.sort();
+    all_keys.dedup();
     for step in fixture["steps"].as_array().unwrap() {
         let input = &step["input"];
         let result = match step["method"].as_str().unwrap() {
@@ -97,7 +100,7 @@ fn matches_upstream_storage_batch_resolution_remapping_and_hosted_quirks() {
     let resumed = Store::new(SqliteAuthStore::open(temp.path()).unwrap());
     assert_eq!(
         resumed.get_lid_for_pn("100:7@s.whatsapp.net").unwrap(),
-        Some("902:7@lid".into())
+        Some("901:7@lid".into())
     );
     assert_eq!(
         resumed

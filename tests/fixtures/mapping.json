@@ -68,6 +68,10 @@
         {
           "lid": "800:7@lid",
           "pn": "200:7@s.whatsapp.net"
+        },
+        {
+          "lid": "900:99@hosted.lid",
+          "pn": "100:99@hosted"
         }
       ],
       "storage": {
@@ -90,7 +94,6 @@
       "storage": {
         "100": "901",
         "200": "800",
-        "900_reverse": "100",
         "800_reverse": "200",
         "901_reverse": "100"
       },
@@ -104,10 +107,6 @@
       ],
       "result": [
         {
-          "lid": "900:7@lid",
-          "pn": "100:7@s.whatsapp.net"
-        },
-        {
           "lid": "901@lid",
           "pn": "100:0@s.whatsapp.net"
         }
@@ -115,7 +114,6 @@
       "storage": {
         "100": "901",
         "200": "800",
-        "900_reverse": "100",
         "800_reverse": "200",
         "901_reverse": "100"
       },
@@ -135,26 +133,22 @@
       ],
       "result": null,
       "storage": {
-        "100": "902",
+        "100": "901",
         "200": "800",
-        "900_reverse": "100",
         "800_reverse": "200",
-        "901_reverse": "100",
-        "902_reverse": "100"
+        "901_reverse": "100"
       },
       "calls": []
     },
     {
       "method": "getLIDForPN",
       "input": "100:7@s.whatsapp.net",
-      "result": "902:7@lid",
+      "result": "901:7@lid",
       "storage": {
-        "100": "902",
+        "100": "901",
         "200": "800",
-        "900_reverse": "100",
         "800_reverse": "200",
-        "901_reverse": "100",
-        "902_reverse": "100"
+        "901_reverse": "100"
       },
       "calls": []
     },
@@ -176,14 +170,14 @@
       ],
       "result": null,
       "storage": {
-        "100": "902",
+        "100": "901",
+        "111": "999",
         "200": "800",
-        "999": "111",
-        "900_reverse": "100",
+        "222": "333",
         "800_reverse": "200",
         "901_reverse": "100",
-        "902_reverse": "100",
-        "111_reverse": "999"
+        "999_reverse": "111",
+        "333_reverse": "222"
       },
       "calls": []
     },
@@ -195,23 +189,23 @@
       ],
       "result": [
         {
-          "lid": "111@lid",
-          "pn": "999@s.whatsapp.net"
+          "lid": "333:99@hosted.lid",
+          "pn": "222:99@hosted"
         }
       ],
       "storage": {
-        "100": "902",
+        "100": "901",
+        "111": "999",
         "200": "800",
-        "999": "111",
-        "900_reverse": "100",
+        "222": "333",
         "800_reverse": "200",
         "901_reverse": "100",
-        "902_reverse": "100",
-        "111_reverse": "999"
+        "999_reverse": "111",
+        "333_reverse": "222"
       },
       "calls": [
         [
-          "222@s.whatsapp.net"
+          "999@s.whatsapp.net"
         ]
       ]
     },
@@ -238,22 +232,22 @@
         }
       ],
       "storage": {
-        "100": "902",
+        "100": "901",
+        "111": "999",
         "200": "800",
+        "222": "333",
         "300": "700",
         "400": "600",
-        "999": "111",
-        "900_reverse": "100",
         "800_reverse": "200",
         "901_reverse": "100",
-        "902_reverse": "100",
-        "111_reverse": "999",
+        "999_reverse": "111",
+        "333_reverse": "222",
         "700_reverse": "300",
         "600_reverse": "400"
       },
       "calls": [
         [
-          "222@s.whatsapp.net"
+          "999@s.whatsapp.net"
         ],
         [
           "300@s.whatsapp.net",
@@ -278,22 +272,22 @@
         }
       ],
       "storage": {
-        "100": "902",
+        "100": "901",
+        "111": "999",
         "200": "800",
+        "222": "333",
         "300": "700",
         "400": "600",
-        "999": "111",
-        "900_reverse": "100",
         "800_reverse": "200",
         "901_reverse": "100",
-        "902_reverse": "100",
-        "111_reverse": "999",
+        "999_reverse": "111",
+        "333_reverse": "222",
         "700_reverse": "300",
         "600_reverse": "400"
       },
       "calls": [
         [
-          "222@s.whatsapp.net"
+          "999@s.whatsapp.net"
         ],
         [
           "300@s.whatsapp.net",
@@ -306,22 +300,22 @@
       "input": "700@lid",
       "result": "300:0@s.whatsapp.net",
       "storage": {
-        "100": "902",
+        "100": "901",
+        "111": "999",
         "200": "800",
+        "222": "333",
         "300": "700",
         "400": "600",
-        "999": "111",
-        "900_reverse": "100",
         "800_reverse": "200",
         "901_reverse": "100",
-        "902_reverse": "100",
-        "111_reverse": "999",
+        "999_reverse": "111",
+        "333_reverse": "222",
         "700_reverse": "300",
         "600_reverse": "400"
       },
       "calls": [
         [
-          "222@s.whatsapp.net"
+          "999@s.whatsapp.net"
         ],
         [
           "300@s.whatsapp.net",
@@ -334,22 +328,22 @@
       "input": [],
       "result": null,
       "storage": {
-        "100": "902",
+        "100": "901",
+        "111": "999",
         "200": "800",
+        "222": "333",
         "300": "700",
         "400": "600",
-        "999": "111",
-        "900_reverse": "100",
         "800_reverse": "200",
         "901_reverse": "100",
-        "902_reverse": "100",
-        "111_reverse": "999",
+        "999_reverse": "111",
+        "333_reverse": "222",
         "700_reverse": "300",
         "600_reverse": "400"
       },
       "calls": [
         [
-          "222@s.whatsapp.net"
+          "999@s.whatsapp.net"
         ],
         [
           "300@s.whatsapp.net",
@@ -362,22 +356,22 @@
       "input": [],
       "result": null,
       "storage": {
-        "100": "902",
+        "100": "901",
+        "111": "999",
         "200": "800",
+        "222": "333",
         "300": "700",
         "400": "600",
-        "999": "111",
-        "900_reverse": "100",
         "800_reverse": "200",
         "901_reverse": "100",
-        "902_reverse": "100",
-        "111_reverse": "999",
+        "999_reverse": "111",
+        "333_reverse": "222",
         "700_reverse": "300",
         "600_reverse": "400"
       },
       "calls": [
         [
-          "222@s.whatsapp.net"
+          "999@s.whatsapp.net"
         ],
         [
           "300@s.whatsapp.net",
@@ -390,22 +384,22 @@
       "input": "unknown@s.whatsapp.net",
       "result": null,
       "storage": {
-        "100": "902",
+        "100": "901",
+        "111": "999",
         "200": "800",
+        "222": "333",
         "300": "700",
         "400": "600",
-        "999": "111",
-        "900_reverse": "100",
         "800_reverse": "200",
         "901_reverse": "100",
-        "902_reverse": "100",
-        "111_reverse": "999",
+        "999_reverse": "111",
+        "333_reverse": "222",
         "700_reverse": "300",
         "600_reverse": "400"
       },
       "calls": [
         [
-          "222@s.whatsapp.net"
+          "999@s.whatsapp.net"
         ],
         [
           "300@s.whatsapp.net",
@@ -417,26 +411,150 @@
       ]
     },
     {
-      "method": "close",
-      "input": null,
+      "method": "storeLIDPNMappings",
+      "input": [
+        {
+          "pn": "500@s.whatsapp.net",
+          "lid": "550@lid"
+        }
+      ],
       "result": null,
       "storage": {
-        "100": "902",
+        "100": "901",
+        "111": "999",
         "200": "800",
+        "222": "333",
         "300": "700",
         "400": "600",
-        "999": "111",
-        "900_reverse": "100",
+        "500": "550",
         "800_reverse": "200",
         "901_reverse": "100",
-        "902_reverse": "100",
-        "111_reverse": "999",
+        "999_reverse": "111",
+        "333_reverse": "222",
         "700_reverse": "300",
-        "600_reverse": "400"
+        "600_reverse": "400",
+        "550_reverse": "500"
       },
       "calls": [
         [
-          "222@s.whatsapp.net"
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "storeLIDPNMappings",
+      "input": [
+        {
+          "pn": "500@s.whatsapp.net",
+          "lid": "551@lid"
+        }
+      ],
+      "result": null,
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "500": "551",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "500"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "getPNsForLIDs",
+      "input": [
+        "550@lid",
+        "551@lid"
+      ],
+      "result": [
+        {
+          "lid": "551@lid",
+          "pn": "500:0@s.whatsapp.net"
+        }
+      ],
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "500": "551",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "500"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "storeLIDPNMappings",
+      "input": [
+        {
+          "pn": "501@s.whatsapp.net",
+          "lid": "551@lid"
+        }
+      ],
+      "result": null,
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
         ],
         [
           "300@s.whatsapp.net",
@@ -450,12 +568,799 @@
     {
       "method": "getLIDsForPNs",
       "input": [
+        "500@s.whatsapp.net",
+        "501@s.whatsapp.net"
+      ],
+      "result": [
+        {
+          "lid": "551@lid",
+          "pn": "501@s.whatsapp.net"
+        }
+      ],
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "storeLIDPNMappings",
+      "input": [
+        {
+          "pn": "560@lid",
+          "lid": "510@s.whatsapp.net"
+        }
+      ],
+      "result": null,
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "510": "560",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "getLIDsForPNs",
+      "input": [
+        "510@s.whatsapp.net"
+      ],
+      "result": [
+        {
+          "lid": "560@lid",
+          "pn": "510@s.whatsapp.net"
+        }
+      ],
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "510": "560",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "getPNsForLIDs",
+      "input": [
+        "560@lid"
+      ],
+      "result": [
+        {
+          "lid": "560@lid",
+          "pn": "510:0@s.whatsapp.net"
+        }
+      ],
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "510": "560",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "storeLIDPNMappings",
+      "input": [
+        {
+          "pn": "520@hosted",
+          "lid": "570@hosted.lid"
+        },
+        {
+          "pn": "521@s.whatsapp.net",
+          "lid": "571@hosted.lid"
+        },
+        {
+          "pn": "572@hosted.lid",
+          "lid": "522@hosted"
+        }
+      ],
+      "result": null,
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "510": "560",
+        "520": "570",
+        "521": "571",
+        "522": "572",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510",
+        "570_reverse": "520",
+        "571_reverse": "521",
+        "572_reverse": "522"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "getPNsForLIDs",
+      "input": [
+        "570:99@hosted.lid",
+        "571@hosted.lid",
+        "572@hosted.lid"
+      ],
+      "result": [
+        {
+          "lid": "570:99@hosted.lid",
+          "pn": "520:99@hosted"
+        },
+        {
+          "lid": "571@hosted.lid",
+          "pn": "521:0@hosted"
+        },
+        {
+          "lid": "572@hosted.lid",
+          "pn": "522:0@hosted"
+        }
+      ],
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "510": "560",
+        "520": "570",
+        "521": "571",
+        "522": "572",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510",
+        "570_reverse": "520",
+        "571_reverse": "521",
+        "572_reverse": "522"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "storeLIDPNMappings",
+      "input": [
+        {
+          "pn": "530@s.whatsapp.net",
+          "lid": "580@lid"
+        },
+        {
+          "pn": "531@s.whatsapp.net",
+          "lid": "580@lid"
+        },
+        {
+          "pn": "530@s.whatsapp.net",
+          "lid": "581@lid"
+        }
+      ],
+      "result": null,
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "510": "560",
+        "520": "570",
+        "521": "571",
+        "522": "572",
+        "530": "581",
+        "531": "580",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510",
+        "570_reverse": "520",
+        "571_reverse": "521",
+        "572_reverse": "522",
+        "581_reverse": "530",
+        "580_reverse": "531"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "getPNsForLIDs",
+      "input": [
+        "580@lid",
+        "581@lid"
+      ],
+      "result": [
+        {
+          "lid": "580@lid",
+          "pn": "531:0@s.whatsapp.net"
+        },
+        {
+          "lid": "581@lid",
+          "pn": "530:0@s.whatsapp.net"
+        }
+      ],
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "510": "560",
+        "520": "570",
+        "521": "571",
+        "522": "572",
+        "530": "581",
+        "531": "580",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510",
+        "570_reverse": "520",
+        "571_reverse": "521",
+        "572_reverse": "522",
+        "581_reverse": "530",
+        "580_reverse": "531"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "getLIDsForPNs",
+      "input": [
+        "530@s.whatsapp.net",
+        "531@s.whatsapp.net"
+      ],
+      "result": [
+        {
+          "lid": "581@lid",
+          "pn": "530@s.whatsapp.net"
+        },
+        {
+          "lid": "580@lid",
+          "pn": "531@s.whatsapp.net"
+        }
+      ],
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "510": "560",
+        "520": "570",
+        "521": "571",
+        "522": "572",
+        "530": "581",
+        "531": "580",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510",
+        "570_reverse": "520",
+        "571_reverse": "521",
+        "572_reverse": "522",
+        "581_reverse": "530",
+        "580_reverse": "531"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "storeLIDPNMappings",
+      "input": [
+        {
+          "pn": "530@s.whatsapp.net",
+          "lid": "581@lid"
+        }
+      ],
+      "result": null,
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "510": "560",
+        "520": "570",
+        "521": "571",
+        "522": "572",
+        "530": "581",
+        "531": "580",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510",
+        "570_reverse": "520",
+        "571_reverse": "521",
+        "572_reverse": "522",
+        "581_reverse": "530",
+        "580_reverse": "531"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "storeLIDPNMappings",
+      "input": [
+        {
+          "pn": "540@s.whatsapp.net",
+          "lid": "590@lid"
+        },
+        {
+          "pn": "541@s.whatsapp.net",
+          "lid": "590@lid"
+        }
+      ],
+      "result": null,
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "510": "560",
+        "520": "570",
+        "521": "571",
+        "522": "572",
+        "530": "581",
+        "531": "580",
+        "541": "590",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510",
+        "570_reverse": "520",
+        "571_reverse": "521",
+        "572_reverse": "522",
+        "581_reverse": "530",
+        "580_reverse": "531",
+        "590_reverse": "541"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "storeLIDPNMappings",
+      "input": [
+        {
+          "pn": "542@s.whatsapp.net",
+          "lid": "591@lid"
+        },
+        {
+          "pn": "542@s.whatsapp.net",
+          "lid": "592@lid"
+        },
+        {
+          "pn": "543@s.whatsapp.net",
+          "lid": "591@lid"
+        }
+      ],
+      "result": null,
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "510": "560",
+        "520": "570",
+        "521": "571",
+        "522": "572",
+        "530": "581",
+        "531": "580",
+        "541": "590",
+        "542": "592",
+        "543": "591",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510",
+        "570_reverse": "520",
+        "571_reverse": "521",
+        "572_reverse": "522",
+        "581_reverse": "530",
+        "580_reverse": "531",
+        "590_reverse": "541",
+        "592_reverse": "542",
+        "591_reverse": "543"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "getLIDsForPNs",
+      "input": [
+        "540@s.whatsapp.net",
+        "541@s.whatsapp.net",
+        "542@s.whatsapp.net",
+        "543@s.whatsapp.net"
+      ],
+      "result": [
+        {
+          "lid": "590@lid",
+          "pn": "541@s.whatsapp.net"
+        },
+        {
+          "lid": "592@lid",
+          "pn": "542@s.whatsapp.net"
+        },
+        {
+          "lid": "591@lid",
+          "pn": "543@s.whatsapp.net"
+        }
+      ],
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "510": "560",
+        "520": "570",
+        "521": "571",
+        "522": "572",
+        "530": "581",
+        "531": "580",
+        "541": "590",
+        "542": "592",
+        "543": "591",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510",
+        "570_reverse": "520",
+        "571_reverse": "521",
+        "572_reverse": "522",
+        "581_reverse": "530",
+        "580_reverse": "531",
+        "590_reverse": "541",
+        "592_reverse": "542",
+        "591_reverse": "543"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ],
+        [
+          "540@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "close",
+      "input": null,
+      "result": null,
+      "storage": {
+        "100": "901",
+        "111": "999",
+        "200": "800",
+        "222": "333",
+        "300": "700",
+        "400": "600",
+        "501": "551",
+        "510": "560",
+        "520": "570",
+        "521": "571",
+        "522": "572",
+        "530": "581",
+        "531": "580",
+        "541": "590",
+        "542": "592",
+        "543": "591",
+        "800_reverse": "200",
+        "901_reverse": "100",
+        "999_reverse": "111",
+        "333_reverse": "222",
+        "700_reverse": "300",
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510",
+        "570_reverse": "520",
+        "571_reverse": "521",
+        "572_reverse": "522",
+        "581_reverse": "530",
+        "580_reverse": "531",
+        "590_reverse": "541",
+        "592_reverse": "542",
+        "591_reverse": "543"
+      },
+      "calls": [
+        [
+          "999@s.whatsapp.net"
+        ],
+        [
+          "300@s.whatsapp.net",
+          "400@s.whatsapp.net"
+        ],
+        [
+          "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ],
+        [
+          "540@s.whatsapp.net"
+        ]
+      ]
+    },
+    {
+      "method": "getLIDsForPNs",
+      "input": [
         "100:7@s.whatsapp.net",
         "300@s.whatsapp.net"
       ],
       "result": [
         {
-          "lid": "902:7@lid",
+          "lid": "901:7@lid",
           "pn": "100:7@s.whatsapp.net"
         },
         {
@@ -464,22 +1369,42 @@
         }
       ],
       "storage": {
-        "100": "902",
+        "100": "901",
+        "111": "999",
         "200": "800",
+        "222": "333",
         "300": "700",
         "400": "600",
-        "999": "111",
-        "900_reverse": "100",
+        "501": "551",
+        "510": "560",
+        "520": "570",
+        "521": "571",
+        "522": "572",
+        "530": "581",
+        "531": "580",
+        "541": "590",
+        "542": "592",
+        "543": "591",
         "800_reverse": "200",
         "901_reverse": "100",
-        "902_reverse": "100",
-        "111_reverse": "999",
+        "999_reverse": "111",
+        "333_reverse": "222",
         "700_reverse": "300",
-        "600_reverse": "400"
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510",
+        "570_reverse": "520",
+        "571_reverse": "521",
+        "572_reverse": "522",
+        "581_reverse": "530",
+        "580_reverse": "531",
+        "590_reverse": "541",
+        "592_reverse": "542",
+        "591_reverse": "543"
       },
       "calls": [
         [
-          "222@s.whatsapp.net"
+          "999@s.whatsapp.net"
         ],
         [
           "300@s.whatsapp.net",
@@ -487,6 +1412,12 @@
         ],
         [
           "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ],
+        [
+          "540@s.whatsapp.net"
         ]
       ]
     },
@@ -500,29 +1431,45 @@
         {
           "lid": "700:7@lid",
           "pn": "300:7@s.whatsapp.net"
-        },
-        {
-          "lid": "900@lid",
-          "pn": "100:0@s.whatsapp.net"
         }
       ],
       "storage": {
-        "100": "902",
+        "100": "901",
+        "111": "999",
         "200": "800",
+        "222": "333",
         "300": "700",
         "400": "600",
-        "999": "111",
-        "900_reverse": "100",
+        "501": "551",
+        "510": "560",
+        "520": "570",
+        "521": "571",
+        "522": "572",
+        "530": "581",
+        "531": "580",
+        "541": "590",
+        "542": "592",
+        "543": "591",
         "800_reverse": "200",
         "901_reverse": "100",
-        "902_reverse": "100",
-        "111_reverse": "999",
+        "999_reverse": "111",
+        "333_reverse": "222",
         "700_reverse": "300",
-        "600_reverse": "400"
+        "600_reverse": "400",
+        "551_reverse": "501",
+        "560_reverse": "510",
+        "570_reverse": "520",
+        "571_reverse": "521",
+        "572_reverse": "522",
+        "581_reverse": "530",
+        "580_reverse": "531",
+        "590_reverse": "541",
+        "592_reverse": "542",
+        "591_reverse": "543"
       },
       "calls": [
         [
-          "222@s.whatsapp.net"
+          "999@s.whatsapp.net"
         ],
         [
           "300@s.whatsapp.net",
@@ -530,6 +1477,12 @@
         ],
         [
           "unknown@s.whatsapp.net"
+        ],
+        [
+          "500@s.whatsapp.net"
+        ],
+        [
+          "540@s.whatsapp.net"
         ]
       ]
     }

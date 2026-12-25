@@ -173,57 +173,175 @@ impl Store {
             .clear();
         Ok(())
     }
+    fn cache_set(&self, key: String, value: &str) -> Result<(), Error> {
+        self.inner
+            .cache
+            .lock()
+            .map_err(|_| crate::auth::Error::Poisoned)?
+            .set(key, value.into());
+        Ok(())
+    }
+    /// Stores PN-LID pairs as upstream 7.3.0 does: hosted LIDs count as LIDs, a
+    /// pair given the other way round is swapped (9faa4ec9), the last pair wins
+    /// per PN and per LID, a pair the cache already holds both ways costs no
+    /// read (a3be0e77), and a remap deletes the stale entries it replaces when
+    /// they still point back at the pair (7a91fcb0).
     pub fn store_mappings(&self, pairs: &[Mapping]) -> Result<(), Error> {
-        let validated: Vec<_> = pairs
-            .iter()
-            .filter_map(|pair| {
-                let parsed = Jid::parse(&pair.pn).zip(Jid::parse(&pair.lid));
-                // Preserve upstream's accepted reversed-field case; it does not swap
-                // the fields after validation. Hosted pairs are not accepted here.
-                let Some((pn, lid)) = parsed.filter(|(pn, lid)| {
-                    (pn.is_pn_user() && lid.is_lid_user()) || (pn.is_lid_user() && lid.is_pn_user())
-                }) else {
-                    tracing::warn!("Invalid LID-PN mapping: {}, {}", pair.lid, pair.pn);
-                    return None;
-                };
-                Some((pn.user, lid.user))
+        let is_lid = |jid: &Jid| jid.is_lid_user() || jid.is_hosted_lid_user();
+        let is_pn = |jid: &Jid| jid.is_pn_user() || jid.is_hosted_pn_user();
+        // Last pair wins per PN and per LID, so a conflicting batch cannot
+        // leave a forward entry pointing at a LID whose reverse moved on.
+        let mut by_pn = IndexMap::<String, String>::new();
+        let mut by_lid = IndexMap::<String, String>::new();
+        for pair in pairs {
+            let parsed = Jid::parse(&pair.lid).zip(Jid::parse(&pair.pn));
+            let Some((lid, pn)) =
+                parsed.filter(|(lid, pn)| (is_lid(lid) && is_pn(pn)) || (is_pn(lid) && is_lid(pn)))
+            else {
+                tracing::warn!("Invalid LID-PN mapping: {}, {}", pair.lid, pair.pn);
+                continue;
+            };
+            let reversed = is_pn(&lid) && is_lid(&pn);
+            let (pn_user, lid_user) = if reversed {
+                (lid.user, pn.user)
+            } else {
+                (pn.user, lid.user)
+            };
+            if let Some(other) = by_lid.get(&lid_user)
+                && *other != pn_user
+            {
+                by_pn.shift_remove(&other.clone());
+            }
+            if let Some(other) = by_pn.get(&pn_user)
+                && *other != lid_user
+            {
+                by_lid.shift_remove(&other.clone());
+            }
+            by_pn.insert(pn_user.clone(), lid_user.clone());
+            by_lid.insert(lid_user, pn_user);
+        }
+        let mut pending = vec![];
+        for (pn, lid) in by_pn {
+            if self.cached(&format!("pn:{pn}"))?.as_ref() != Some(&lid)
+                || self.cached(&format!("lid:{lid}"))?.as_ref() != Some(&pn)
+            {
+                pending.push((pn, lid));
+            }
+        }
+        if pending.is_empty() {
+            return Ok(());
+        }
+        // Both directions, so a remap can delete the entry it replaces.
+        let mut keys = vec![];
+        for (pn, lid) in &pending {
+            for key in [pn.clone(), format!("{lid}_reverse")] {
+                if !keys.contains(&key) {
+                    keys.push(key);
+                }
+            }
+        }
+        let stored: HashMap<String, String> = self
+            .inner
+            .store
+            .get(KeyCategory::LidMapping, &keys)?
+            .into_iter()
+            .filter_map(|(key, value)| match value {
+                KeyValue::LidMapping(value) => Some((key, value)),
+                _ => None,
             })
             .collect();
-        let mut existing = HashMap::new();
-        let mut missing = vec![];
-        for (pn, _) in &validated {
-            if let Some(lid) = self.cached(&format!("pn:{pn}"))? {
-                existing.insert(pn.clone(), lid);
-            } else if !missing.contains(pn) {
-                missing.push(pn.clone());
-            }
-        }
-        let stored = self.inner.store.get(KeyCategory::LidMapping, &missing)?;
-        for (pn, value) in stored {
-            if let KeyValue::LidMapping(lid) = value {
-                self.cache_pair(&pn, &lid)?;
-                existing.insert(pn, lid);
-            }
-        }
         let mut updates = IndexMap::new();
-        for (pn, lid) in validated {
-            if existing.get(&pn) != Some(&lid) {
-                updates.insert(pn, lid);
+        // Stale key to the value it must still hold for deletion to be safe.
+        let mut deletions = IndexMap::<String, String>::new();
+        let mut evictions = vec![];
+        for (pn, lid) in pending {
+            let reverse = format!("{lid}_reverse");
+            // Cache and store can disagree after a partial failure, so both
+            // are candidates for the entry being replaced.
+            let mut stale_lids = vec![];
+            for user in [self.cached(&format!("pn:{pn}"))?, stored.get(&pn).cloned()]
+                .into_iter()
+                .flatten()
+            {
+                if !user.is_empty() && user != lid && !stale_lids.contains(&user) {
+                    stale_lids.push(user);
+                }
             }
+            let mut stale_pns = vec![];
+            for user in [
+                self.cached(&format!("lid:{lid}"))?,
+                stored.get(&reverse).cloned(),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                if !user.is_empty() && user != pn && !stale_pns.contains(&user) {
+                    stale_pns.push(user);
+                }
+            }
+            if stored.get(&pn) == Some(&lid) && stale_lids.is_empty() && stale_pns.is_empty() {
+                tracing::debug!(pn, lid, "LID mapping already exists, skipping");
+                self.cache_set(format!("pn:{pn}"), &lid)?;
+                if stored.get(&reverse) == Some(&pn) {
+                    self.cache_set(format!("lid:{lid}"), &pn)?;
+                }
+                continue;
+            }
+            for stale in stale_lids {
+                deletions.insert(format!("{stale}_reverse"), pn.clone());
+                evictions.push(format!("lid:{stale}"));
+            }
+            for stale in stale_pns {
+                deletions.insert(stale.clone(), lid.clone());
+                evictions.push(format!("pn:{stale}"));
+            }
+            updates.insert(pn, lid);
         }
         if updates.is_empty() {
             return Ok(());
         }
-        let mutations: Vec<_> = updates
-            .iter()
-            .flat_map(|(pn, lid)| {
-                [
-                    KeyMutation::put(pn, KeyValue::LidMapping(lid.clone())),
-                    KeyMutation::put(format!("{lid}_reverse"), KeyValue::LidMapping(pn.clone())),
-                ]
-            })
+        // Only delete a stale entry that still points back at this pair; it may
+        // already have been reassigned.
+        if !deletions.is_empty() {
+            let ids: Vec<String> = deletions.keys().cloned().collect();
+            let current: HashMap<String, KeyValue> = self
+                .inner
+                .store
+                .get(KeyCategory::LidMapping, &ids)?
+                .into_iter()
+                .collect();
+            deletions.retain(|key, expected| {
+                matches!(current.get(key), Some(KeyValue::LidMapping(value)) if value == expected)
+            });
+        }
+        let written: Vec<String> = updates
+            .values()
+            .map(|lid| format!("{lid}_reverse"))
             .collect();
+        let mut mutations: Vec<_> = deletions
+            .keys()
+            // Never delete a key this same batch writes.
+            .filter(|key| !updates.contains_key(*key) && !written.contains(key))
+            .map(|key| KeyMutation::delete(KeyCategory::LidMapping, key.clone()))
+            .collect();
+        for (pn, lid) in &updates {
+            mutations.push(KeyMutation::put(pn, KeyValue::LidMapping(lid.clone())));
+            mutations.push(KeyMutation::put(
+                format!("{lid}_reverse"),
+                KeyValue::LidMapping(pn.clone()),
+            ));
+        }
         self.inner.store.transaction(|tx| tx.set(&mutations))?;
+        {
+            let mut cache = self
+                .inner
+                .cache
+                .lock()
+                .map_err(|_| crate::auth::Error::Poisoned)?;
+            for key in &evictions {
+                cache.entries.remove(key);
+            }
+        }
         for (pn, lid) in updates {
             self.cache_pair(&pn, &lid)?;
         }
@@ -444,14 +562,24 @@ impl Store {
                     lid.into(),
                     Mapping {
                         lid: lid.into(),
-                        pn: format!("{pn}:{}@s.whatsapp.net", decoded.device.unwrap_or(0)),
+                        pn: format!(
+                            "{pn}:{}@{}",
+                            decoded.device.unwrap_or(0),
+                            if decoded.is_hosted_lid_user() {
+                                "hosted"
+                            } else {
+                                "s.whatsapp.net"
+                            }
+                        ),
                     },
                 );
             }
         };
-        // Upstream currently excludes hosted.lid from reverse lookup.
+        // Hosted LIDs resolve to hosted PNs since upstream 7.3.0 (9faa4ec9).
         for lid in lids {
-            let Some(decoded) = Jid::parse(lid).filter(Jid::is_lid_user) else {
+            let Some(decoded) =
+                Jid::parse(lid).filter(|j| j.is_lid_user() || j.is_hosted_lid_user())
+            else {
                 continue;
             };
             if let Some(pn) = self.cached(&format!("lid:{}", decoded.user))? {

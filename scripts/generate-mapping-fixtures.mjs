@@ -16,7 +16,7 @@ try {
   await writeFile(join(temp,'mapping.mjs'),source)
   const {LIDMappingStore}=await import(pathToFileURL(join(temp,'mapping.mjs')))
   let data={},calls=[]
-  const keys={async get(category,ids){return Object.fromEntries(ids.filter(id=>id in data).map(id=>[id,data[id]]))},async set(update){Object.assign(data,update['lid-mapping'])},async transaction(work){await work()}}
+  const keys={async get(category,ids){return Object.fromEntries(ids.filter(id=>id in data).map(id=>[id,data[id]]))},async set(update){for(const [k,v] of Object.entries(update['lid-mapping']??{}))if(v===null)delete data[k];else data[k]=v},async transaction(work){await work()}}
   const logger={warn(){},trace(){},debug(){}}
   const resolver=async pns=>{calls.push(pns);return pns.flatMap(pn=>pn==='300@s.whatsapp.net'?[{pn,lid:'700@lid'}]:pn==='400@s.whatsapp.net'?[{pn,lid:'600@lid'}]:[])}
   const store=new LIDMappingStore(keys,logger,resolver)
@@ -33,7 +33,23 @@ try {
     ['getLIDsForPNs',['300:7@s.whatsapp.net','400:99@hosted','300:0@s.whatsapp.net','300:7@s.whatsapp.net']],
     ['getLIDsForPNs',['300:0@s.whatsapp.net','400:99@hosted']],
     ['getPNForLID','700@lid'],
-    ['getLIDsForPNs',[]],['getPNsForLIDs',[]],['getLIDForPN','unknown@s.whatsapp.net']
+    ['getLIDsForPNs',[]],['getPNsForLIDs',[]],['getLIDForPN','unknown@s.whatsapp.net'],
+    // 7.3.0: a remap deletes the stale entries it replaces (7a91fcb0); reversed pairs are swapped and hosted LIDs resolved (9faa4ec9)
+    ['storeLIDPNMappings',[{pn:'500@s.whatsapp.net',lid:'550@lid'}]],
+    ['storeLIDPNMappings',[{pn:'500@s.whatsapp.net',lid:'551@lid'}]],
+    ['getPNsForLIDs',['550@lid','551@lid']],
+    ['storeLIDPNMappings',[{pn:'501@s.whatsapp.net',lid:'551@lid'}]],
+    ['getLIDsForPNs',['500@s.whatsapp.net','501@s.whatsapp.net']],
+    ['storeLIDPNMappings',[{pn:'560@lid',lid:'510@s.whatsapp.net'}]],
+    ['getLIDsForPNs',['510@s.whatsapp.net']],['getPNsForLIDs',['560@lid']],
+    ['storeLIDPNMappings',[{pn:'520@hosted',lid:'570@hosted.lid'},{pn:'521@s.whatsapp.net',lid:'571@hosted.lid'},{pn:'572@hosted.lid',lid:'522@hosted'}]],
+    ['getPNsForLIDs',['570:99@hosted.lid','571@hosted.lid','572@hosted.lid']],
+    ['storeLIDPNMappings',[{pn:'530@s.whatsapp.net',lid:'580@lid'},{pn:'531@s.whatsapp.net',lid:'580@lid'},{pn:'530@s.whatsapp.net',lid:'581@lid'}]],
+    ['getPNsForLIDs',['580@lid','581@lid']],['getLIDsForPNs',['530@s.whatsapp.net','531@s.whatsapp.net']],
+    ['storeLIDPNMappings',[{pn:'530@s.whatsapp.net',lid:'581@lid'}]],
+    ['storeLIDPNMappings',[{pn:'540@s.whatsapp.net',lid:'590@lid'},{pn:'541@s.whatsapp.net',lid:'590@lid'}]],
+    ['storeLIDPNMappings',[{pn:'542@s.whatsapp.net',lid:'591@lid'},{pn:'542@s.whatsapp.net',lid:'592@lid'},{pn:'543@s.whatsapp.net',lid:'591@lid'}]],
+    ['getLIDsForPNs',['540@s.whatsapp.net','541@s.whatsapp.net','542@s.whatsapp.net','543@s.whatsapp.net']],
   ]
   const steps=[]
   for(const [method,input] of operations) {const result=await store[method](input);steps.push({method,input,result:result??null,storage:{...data},calls:structuredClone(calls)})}
