@@ -1,4 +1,5 @@
 //! Message envelopes and protobuf payloads, independent of socket receipt processing.
+pub mod addon;
 pub mod encrypted;
 pub use encrypted::*;
 pub mod generation;

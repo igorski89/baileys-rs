@@ -94,6 +94,37 @@ impl Jid {
     }
 }
 
+/// Upstream master's `isBotJid` (`Utils/bot-message.ts`, `WAWebBotUtils` /
+/// `Wid.isBot`): any `@bot` JID, and the legacy phone-number bots on `c.us`
+/// (upstream's `isJidBot`, which tests all the text before `@`, so a device
+/// suffix does not match) or on `s.whatsapp.net` (the user without device).
+/// Wider than [`Jid::is_bot`], which only takes `c.us` and ignores the device.
+pub fn is_bot_jid(jid: &str) -> bool {
+    fn pn_bot(user: &str) -> bool {
+        let digits =
+            |rest: &str, n: usize| rest.len() == n && rest.bytes().all(|c| c.is_ascii_digit());
+        user.strip_prefix("1313555")
+            .is_some_and(|rest| digits(rest, 4))
+            || user
+                .strip_prefix("131655500")
+                .is_some_and(|rest| digits(rest, 2))
+    }
+    if jid.ends_with("@bot") {
+        return true;
+    }
+    let Some((combined, _)) = jid.split_once('@') else {
+        return false;
+    };
+    if jid.ends_with("@c.us") && pn_bot(combined) {
+        return true;
+    }
+    if jid.ends_with("@s.whatsapp.net") {
+        let user = combined.split(':').next().unwrap_or("");
+        return pn_bot(user.split('_').next().unwrap_or(""));
+    }
+    false
+}
+
 pub fn encode(user: &str, server: &str, device: Option<u16>, agent: Option<u8>) -> String {
     let mut value = user.to_owned();
     if let Some(agent) = agent.filter(|a| *a != 0) {

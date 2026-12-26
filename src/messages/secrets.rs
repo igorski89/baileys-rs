@@ -23,7 +23,7 @@ pub const STATUS_LIFETIME_S: u64 = 24 * 60 * 60;
 const SECRET_LENGTH: usize = 32;
 
 /// `jidDecode`'s user: before `@`, without agent or device; `None` without `@`.
-fn decoded_user(jid: &str) -> Option<&str> {
+pub(crate) fn decoded_user(jid: &str) -> Option<&str> {
     let (combined, _) = jid.split_once('@')?;
     let user = combined.split(':').next().unwrap_or("");
     Some(user.split('_').next().unwrap_or(""))

@@ -44,7 +44,8 @@ git -C "$git_dir" show "v7.3.1:$new/Utils/message-secret-crypto.ts" >"$out/src/U
 git -C "$git_dir" show "v7.3.1:$new/Utils/process-message.ts" >"$out/src/Utils/process-message-731.ts"
 # 7.3.1's message-secret store (a new file), and its add-on helpers for the
 # getMessageSecret and toMessageSecretBytes it imports; getRevokedMessageKey is
-# sliced from process-message-731.ts. The rest of message-addon-731.ts isn't used yet.
+# sliced from process-message-731.ts. generate-message-addon-fixtures.mjs runs all
+# of message-addon-731.ts, and cleanMessage from process-message-731.ts.
 git -C "$git_dir" show "v7.3.1:$new/Utils/message-secret-store.ts" >"$out/src/Utils/message-secret-store.ts"
 git -C "$git_dir" show "v7.3.1:$new/Utils/message-addon.ts" >"$out/src/Utils/message-addon-731.ts"
 for helper in audio mp4; do
