@@ -232,6 +232,10 @@ impl SqliteAuthStore {
             Ok(())
         })
     }
+    /// The record kept in memory under an id, without reading the table.
+    pub(crate) fn message_secret_in_memory(&self, id: &str) -> Option<MessageSecretRecord> {
+        self.recent_secrets.lock().ok()?.get(id)
+    }
     /// The record stored under an id.
     pub fn message_secret(&self, id: &str) -> Result<Option<MessageSecretRecord>, Error> {
         let cipher = self.cipher.as_deref();

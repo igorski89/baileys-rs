@@ -8,6 +8,7 @@ pub mod incoming;
 pub mod own;
 pub mod protocol;
 pub mod secret_crypto;
+pub mod secrets;
 pub mod updates;
 use crate::{
     binary::{BinaryNode, NodeContent},
