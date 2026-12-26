@@ -2,7 +2,7 @@
 
 Written 2026-12-26 from the diff `v7.3.0..v7.3.1` (release 2026-12-25, a security release) and this repo at `3f8f81a` (Round D of 7.3.0 merged). The diff has 9 commits without merges: six fixes, two test fixes and the release commit. Upstream says it needs no code changes and no relink.
 
-Status: the user approved Round E (rows 1, 2, 3, 6 and 7) on 2026-12-26; it is on branch `port-7.3.1-e`, gate clean, not yet checked live.
+Status: the user approved Round E (rows 1, 2, 3, 6 and 7) on 2026-12-26; merged into master on 2026-12-26 and `:latest` moved to image `404f778`, after a live check on the lab accounts (see SHORTCOMINGS.md, 7.3.1).
 
 ## Advisories
 
