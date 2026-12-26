@@ -34,7 +34,7 @@ impl Socket {
         Ok(())
     }
     /// Upstream's `ws.isOpen`: the connection hasn't closed.
-    fn connection_open(&self) -> bool {
+    pub(super) fn connection_open(&self) -> bool {
         !matches!(self.state(), super::ConnectionState::Closed { .. })
     }
     /// Decrypt and process a stanza once. Disable Config::process_messages when
@@ -64,6 +64,9 @@ impl Socket {
             .child("enc")
             .is_some_and(|n| n.attrs.get("type").is_some_and(|t| t == "msmsg"))
         {
+            if self.inner.decrypt_addons {
+                return self.handle_bot_message(node, acked).await;
+            }
             *acked = true;
             return self.send_message_ack(node, Some(495)).await;
         }

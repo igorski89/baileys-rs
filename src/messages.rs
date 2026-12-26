@@ -277,6 +277,20 @@ impl std::fmt::Debug for Envelope {
 }
 
 pub fn decode_node(node: &BinaryNode, me: &str, me_lid: &str) -> Result<Envelope, Error> {
+    decode(node, me, me_lid, false)
+}
+/// [`decode_node`] that also takes a 1:1 stanza from a Meta AI `@bot` JID,
+/// as upstream 7.1.0's `decodeMessageNode` does (793d8847). Only the
+/// `Config::decrypt_addons` msmsg route uses it, so with the flag off a
+/// stanza from `@bot` stays undecodable.
+pub(crate) fn decode_bot_node(
+    node: &BinaryNode,
+    me: &str,
+    me_lid: &str,
+) -> Result<Envelope, Error> {
+    decode(node, me, me_lid, true)
+}
+fn decode(node: &BinaryNode, me: &str, me_lid: &str, meta_ai: bool) -> Result<Envelope, Error> {
     let id = truthy_attr(node, "id").ok_or(Error::Envelope("missing id"))?;
     let from = truthy_attr(node, "from").ok_or(Error::Envelope("missing from"))?;
     let jid = Jid::parse(&from).ok_or(Error::Envelope("unknown message type"))?;
@@ -287,6 +301,7 @@ pub fn decode_node(node: &BinaryNode, me: &str, me_lid: &str) -> Result<Envelope
         || jid.is_lid_user()
         || jid.is_hosted_pn_user()
         || jid.is_hosted_lid_user()
+        || (meta_ai && jid.is_meta_ai())
     {
         let chat = if let Some(recipient) =
             recipient.filter(|s| !Jid::parse(s).is_some_and(|j| j.is_meta_ai()))

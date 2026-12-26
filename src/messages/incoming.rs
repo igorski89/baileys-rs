@@ -53,10 +53,28 @@ pub enum Plan {
     },
 }
 /// Choose source acknowledgements/retries after decryption, before cleanup.
+/// A Meta AI reply (`<enc type="msmsg">`) is NACKed 495, as
+/// [`plan_with`] does for one that was not decrypted.
 pub fn plan(envelope: &Envelope, node: &BinaryNode, active: bool, now: u64) -> Plan {
-    if node
-        .child("enc")
-        .is_some_and(|n| n.attrs.get("type").is_some_and(|t| t == "msmsg"))
+    plan_with(envelope, node, active, now, false)
+}
+/// [`plan`], told whether a Meta AI reply (`<enc type="msmsg">`) was
+/// decrypted (`Config::decrypt_addons`). Only one that was not is NACKed 495
+/// (upstream's `MissingMessageSecret`); a decrypted one gets the delivery
+/// receipt of any other message, inactive when active receipts are off, as
+/// 7.3.1's `handleBotMessage` sends it. `bot_decrypted` means nothing for
+/// other stanzas.
+pub fn plan_with(
+    envelope: &Envelope,
+    node: &BinaryNode,
+    active: bool,
+    now: u64,
+    bot_decrypted: bool,
+) -> Plan {
+    if !bot_decrypted
+        && node
+            .child("enc")
+            .is_some_and(|n| n.attrs.get("type").is_some_and(|t| t == "msmsg"))
     {
         return Plan::Drop { nack: Some(495) };
     }
