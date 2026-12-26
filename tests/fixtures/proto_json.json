@@ -3442,7 +3442,7 @@
           "UNKNOWN"
         ]
       },
-      "wire": "0a0100",
+      "wire": "0800",
       "expected": {
         "capabilities": [
           0
@@ -4717,7 +4717,7 @@
           ]
         }
       },
-      "wire": "6a030a0100",
+      "wire": "6a020800",
       "expected": {
         "capabilityMetadata": {
           "capabilities": [
@@ -4945,7 +4945,7 @@
           ]
         }
       },
-      "wire": "b201060a0100120121",
+      "wire": "b2010408001021",
       "expected": {
         "botModeSelectionMetadata": {
           "mode": [
@@ -5539,7 +5539,7 @@
           "UNKNOWN_MODE"
         ]
       },
-      "wire": "0a0100",
+      "wire": "0800",
       "expected": {
         "mode": [
           0
@@ -5559,7 +5559,7 @@
           33
         ]
       },
-      "wire": "120121",
+      "wire": "1021",
       "expected": {
         "overrideMode": [
           33
@@ -8446,7 +8446,7 @@
           33
         ]
       },
-      "wire": "720121",
+      "wire": "7021",
       "expected": {
         "shards": [
           33
@@ -13864,7 +13864,7 @@
           ]
         }
       },
-      "wire": "52030a0100",
+      "wire": "52020800",
       "expected": {
         "reverseHistorySync": {
           "enabledProducts": [
@@ -14366,7 +14366,7 @@
           "PRODUCT_UNSPECIFIED"
         ]
       },
-      "wire": "0a0100",
+      "wire": "0800",
       "expected": {
         "enabledProducts": [
           0
@@ -27732,7 +27732,7 @@
           33
         ]
       },
-      "wire": "b2010121",
+      "wire": "b00121",
       "expected": {
         "scanLengths": [
           33
@@ -49811,7 +49811,7 @@
           ]
         }
       },
-      "wire": "fa02030a0121",
+      "wire": "fa02020821",
       "expected": {
         "labelReorderingAction": {
           "sortedLabelIds": [
@@ -51967,7 +51967,7 @@
           33
         ]
       },
-      "wire": "0a0121",
+      "wire": "0821",
       "expected": {
         "sortedLabelIds": [
           33
@@ -53073,7 +53073,7 @@
           "ALLOW_LIST"
         ]
       },
-      "wire": "320100",
+      "wire": "3000",
       "expected": {
         "modes": [
           0
