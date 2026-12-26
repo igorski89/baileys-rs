@@ -592,13 +592,37 @@ fn upstream_adapter_resumes_and_updates_rust_export() {
         })
         .collect();
     source.set(&mutations).unwrap();
+    let secret = |fill: u8, ts: u64, expires: Option<u64>| MessageSecretRecord {
+        secret: vec![fill; 32],
+        timestamp_s: Some(ts),
+        expires_at_s: expires,
+    };
+    source
+        .put_message_secrets(&[
+            ("123-456@g.us_3000@lid_G%5f1".into(), secret(5, 150, None)),
+            (
+                "4915112345678@s.whatsapp.net_4915112345678@s.whatsapp.net_A1".into(),
+                secret(1, 100, Some(160)),
+            ),
+        ])
+        .unwrap();
     let export = temp.path().join("export");
     source.export_baileys_folder(&export).unwrap();
-    let output = std::process::Command::new("node")
-        .arg("scripts/check-auth-export.mjs")
-        .arg(&export)
-        .output()
-        .unwrap();
+    // BAILEYS_UPSTREAM: the upstream tree (default ../Baileys); BAILEYS_GIT: a
+    // Baileys git with tag v7.3.1, whose multi-file adapter then also reads
+    // and writes message secrets.
+    let git = std::env::var("BAILEYS_GIT").ok();
+    let mut command = std::process::Command::new("node");
+    command.arg("scripts/check-auth-export.mjs").arg(&export);
+    if let Ok(tree) = std::env::var("BAILEYS_UPSTREAM") {
+        command.arg(tree);
+    } else if git.is_some() {
+        command.arg("../Baileys");
+    }
+    if let Some(git) = &git {
+        command.arg(git);
+    }
+    let output = command.output().unwrap();
     assert!(
         output.status.success(),
         "{}",
@@ -623,6 +647,25 @@ fn upstream_adapter_resumes_and_updates_rust_export() {
             .unwrap()
             .is_empty()
     );
+    if git.is_some() {
+        assert_eq!(
+            resumed.message_secret_ids().unwrap(),
+            vec![
+                "1-2@g.us_5%3a1@lid_UP".to_string(),
+                "123-456@g.us_3000@lid_G%5f1".into()
+            ]
+        );
+        assert_eq!(
+            resumed.message_secret("1-2@g.us_5%3a1@lid_UP").unwrap(),
+            Some(MessageSecretRecord {
+                secret: vec![9; 32],
+                timestamp_s: Some(77),
+                expires_at_s: Some(99)
+            })
+        );
+    } else {
+        eprintln!("BAILEYS_GIT not set: 7.3.1's message-secret records not checked");
+    }
 }
 
 #[test]

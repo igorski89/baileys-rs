@@ -1,9 +1,11 @@
 mod inbox;
+mod message_secrets;
 use super::{
     Credentials, Error,
     encryption::{self, StoreCipher},
 };
 use crate::{crypto::KeyPair, proto};
+pub use message_secrets::MessageSecretRecord;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde::{Deserialize, Serialize};
 use std::{
@@ -204,6 +206,8 @@ pub struct SqliteAuthStore {
     cipher: Option<Arc<StoreCipher>>,
     /// Durable-inbox rows this process has delivered (see `inbox`).
     delivered: Arc<Mutex<std::collections::HashSet<i64>>>,
+    /// Recently used message secrets (see `message_secrets`).
+    recent_secrets: Arc<Mutex<message_secrets::Recent>>,
 }
 impl SqliteAuthStore {
     /// Create auth.sqlite3 under a private directory, or resume existing state.
@@ -299,6 +303,7 @@ impl SqliteAuthStore {
         tx.execute_batch("CREATE TABLE IF NOT EXISTS credentials (id INTEGER PRIMARY KEY CHECK(id=1), data BLOB NOT NULL);
             CREATE TABLE IF NOT EXISTS signal_keys (category TEXT NOT NULL,id TEXT NOT NULL,data BLOB NOT NULL,PRIMARY KEY(category,id)); PRAGMA user_version=1;")?;
         tx.execute_batch(inbox::SCHEMA)?;
+        tx.execute_batch(message_secrets::SCHEMA)?;
         let existing: Option<Vec<u8>> = tx
             .query_row("SELECT data FROM credentials WHERE id=1", [], |r| r.get(0))
             .optional()?;
@@ -343,6 +348,7 @@ impl SqliteAuthStore {
             path,
             cipher: cipher.map(Arc::new),
             delivered: Default::default(),
+            recent_secrets: Default::default(),
         })
     }
     pub fn path(&self) -> Option<&Path> {
@@ -399,6 +405,7 @@ impl SqliteAuthStore {
         let credentials: Credentials = serde_json::from_slice(&data)?;
         credentials.validate()?;
         let mut mutations = Vec::new();
+        let mut secrets = Vec::new();
         for entry in fs::read_dir(folder)? {
             let entry = entry?;
             let name = entry
@@ -410,6 +417,19 @@ impl SqliteAuthStore {
             }
             if !entry.file_type()?.is_file() {
                 return Err(Error::FileName);
+            }
+            // Upstream's ids of message secrets escape every character its
+            // file names rewrite, so a file name is the id (`-` included).
+            if let Some(id) = name
+                .strip_prefix(message_secrets::FILE_PREFIX)
+                .and_then(|n| n.strip_suffix(".json"))
+            {
+                let id = id_map.get(&name).map_or(id, String::as_str);
+                message_secrets::parts(id)?;
+                let data = Zeroizing::new(fs::read(entry.path())?);
+                let record: MessageSecretRecord = serde_json::from_slice(&data)?;
+                secrets.push((id.to_owned(), record));
+                continue;
             }
             // Other JSON files, such as an application's own caches, are not
             // keys; the multi-file adapter never reads them either.
@@ -439,9 +459,18 @@ impl SqliteAuthStore {
         }
         self.transaction(|tx| {
             tx.sql.execute("DELETE FROM signal_keys", [])?;
+            // The import replaces the session, its message secrets included.
+            tx.sql.execute("DELETE FROM message_secrets", [])?;
             tx.set(&mutations)?;
+            for (id, record) in &secrets {
+                message_secrets::write(&tx.sql, tx.cipher.as_deref(), id, record)?;
+            }
             tx.save_credentials(&credentials)
-        })
+        })?;
+        if let Ok(mut recent) = self.recent_secrets.lock() {
+            recent.clear();
+        }
+        Ok(())
     }
     /// Export into a new directory. Existing destinations are rejected to avoid
     /// mixing snapshots; a filename collision is detected before creating it.
@@ -449,7 +478,7 @@ impl SqliteAuthStore {
         &self,
         folder: impl AsRef<Path>,
     ) -> Result<BTreeMap<String, String>, Error> {
-        let (credentials, keys) = self.transaction(|tx| {
+        let (credentials, keys, secrets) = self.transaction(|tx| {
             let credentials = Zeroizing::new(serde_json::to_vec(&tx.load_credentials()?)?);
             let mut stmt = tx
                 .sql
@@ -472,7 +501,9 @@ impl SqliteAuthStore {
             }
             // Stored ids of an encrypted store are HMACs: order by the real ones.
             keys.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
-            Ok((credentials, keys))
+            let mut secrets = message_secrets::read_all(&tx.sql, tx.cipher.as_deref())?;
+            secrets.sort_by(|a, b| a.0.cmp(&b.0));
+            Ok((credentials, keys, secrets))
         })?;
         let mut id_map = BTreeMap::new();
         let mut files = Vec::new();
@@ -487,6 +518,16 @@ impl SqliteAuthStore {
                 name,
                 Zeroizing::new(serde_json::to_vec(&value.to_baileys_json()?)?),
             ));
+        }
+        // Upstream's `message-secret` records, under their ids as file names.
+        for (id, record) in secrets {
+            let name = format!("{}{id}.json", message_secrets::FILE_PREFIX)
+                .replace('/', "__")
+                .replace(':', "-");
+            if name.contains('\\') || id_map.insert(name.clone(), id).is_some() {
+                return Err(Error::FileName);
+            }
+            files.push((name, Zeroizing::new(serde_json::to_vec(&record)?)));
         }
         let folder = folder.as_ref();
         let mut builder = fs::DirBuilder::new();
@@ -728,6 +769,7 @@ fn encrypt_store(
     };
     connection.execute("DELETE FROM signal_keys", [])?;
     inbox::encrypt_rows(connection, cipher)?;
+    message_secrets::encrypt_rows(connection, cipher)?;
     for (category, id, data) in rows {
         let value: KeyValue = serde_json::from_slice(&Zeroizing::new(data))?;
         if value.category().as_str() != category {
@@ -890,10 +932,14 @@ impl KeyStore for SqliteAuthStore {
         self.transaction(|tx| {
             tx.sql.execute("DELETE FROM signal_keys", [])?;
             tx.sql.execute("DELETE FROM inbox", [])?;
+            tx.sql.execute("DELETE FROM message_secrets", [])?;
             Ok(())
         })?;
         if let Ok(mut delivered) = self.delivered.lock() {
             delivered.clear();
+        }
+        if let Ok(mut recent) = self.recent_secrets.lock() {
+            recent.clear();
         }
         Ok(())
     }
