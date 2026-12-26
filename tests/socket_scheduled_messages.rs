@@ -567,3 +567,40 @@ async fn after_a_restart_the_key_is_emitted_and_reveals_the_kept_placeholder() {
     .await
     .unwrap();
 }
+
+/// Upstream 7.3.1: the revealed message's secret is kept, with the time it
+/// was scheduled for; the placeholder's was kept with its arrival time.
+#[tokio::test]
+async fn a_revealed_message_keeps_its_secret_at_the_scheduled_time() {
+    timeout(Duration::from_secs(10), async {
+        let mut t = Harness::new().await;
+        let s = make_scheduled("later", "rkid-secret", 4);
+        let key = proto::MessageKey {
+            remote_jid: Some(SENDER.into()),
+            from_me: Some(false),
+            id: Some("sched-secret".into()),
+            participant: None,
+        };
+        let stored = |auth: &SqliteAuthStore| {
+            baileys_rs::messages::secrets::Store::new(auth.clone())
+                .get(&key, Some("15550000001:1@s.whatsapp.net"), 1)
+                .map(|p| (p.message_secret.clone(), p.timestamp_s))
+        };
+        t.receive(stanza("sched-secret", SENDER, &s.outer)).await;
+        assert_eq!(
+            stored(&t.auth),
+            Some((s.outer_secret.clone(), Some(1_700_000_000)))
+        );
+        let st = SCHEDULED_AT.to_string();
+        t.notify(reveal(SENDER, &s.reveal_key, "rkid-secret", Some(&st)))
+            .await;
+        assert_eq!(t.upserts.len(), 2);
+        assert_eq!(
+            stored(&t.auth),
+            Some((s.outer_secret.clone(), Some(SCHEDULED_AT)))
+        );
+        t.end().await;
+    })
+    .await
+    .unwrap();
+}

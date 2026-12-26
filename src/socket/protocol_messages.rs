@@ -137,7 +137,12 @@ impl Socket {
                 let mappings = data.lid_pn_mappings.clone();
                 let chats = data.chats.clone();
                 let store = self.inner.store.clone();
-                tokio::task::spawn_blocking(move || {
+                let secrets = crate::messages::secrets::Store::new(store.clone());
+                let me = super::load_credentials(store.clone())
+                    .await
+                    .ok()
+                    .and_then(|c| c.me.as_ref().map(|me| me.id.clone()));
+                let data = tokio::task::spawn_blocking(move || {
                     if !mappings.is_empty()
                         && let Err(error) = repository.lid_mapping().store_mappings(&mappings)
                     {
@@ -148,7 +153,10 @@ impl Socket {
                         repository.lid_mapping().clone(),
                     );
                     privacy.store_from_history(&chats)?;
-                    Ok::<_, crate::signal::Error>(())
+                    // Upstream 7.3.1: the secrets of synced messages, before
+                    // the event; written 500 at a time, failures only logged.
+                    secrets.remember_messages(&data.messages, me.as_deref());
+                    Ok::<_, crate::signal::Error>(data)
                 })
                 .await
                 .map_err(|_| Error::Task)??;
@@ -256,6 +264,8 @@ impl Socket {
                         &message,
                         metadata.as_ref().map(|m| &m.key_metadata),
                     );
+                    // Upstream 7.2.0 (c10793fa): a placeholder resend's secret is kept.
+                    self.remember_secret(&message).await;
                     let _ = self.inner.events.send(Event::MessagesUpserted(own::Upsert {
                         messages: vec![message],
                         kind: own::UpsertKind::Notify,

@@ -182,6 +182,11 @@ impl Socket {
             .filter(|s| !s.is_empty())
             .map(Ok)
             .unwrap_or_else(|| messages::generate_id_v2(Some(&me)))?;
+        // Upstream 7.3.1: kept before the send, so a fast add-on reply (a
+        // vote, a bot answer) finds it; a retry resend keeps nothing new.
+        if options.stanza.retry.is_none() {
+            self.remember_sent_secret(destination, &id, &message).await;
+        }
         let patch = self.inner.patch_message_before_sending.clone();
         if target.is_newsletter() {
             let original = message.clone();
@@ -447,15 +452,16 @@ impl Socket {
             relay::normalize(Some(&message)).is_some_and(|m| m.protocol_message.is_some());
         // The target of a revoke, dropped once the revoke has been sent, so a
         // retry receipt can't get its content (upstream 7.2.0, c10793fa).
-        let revoked_id = if retry {
+        let revoked_key = if retry {
             None
         } else {
             relay::normalize(Some(&message))
                 .and_then(|m| m.protocol_message.as_ref())
                 .filter(|p| p.r#type == Some(proto::message::protocol_message::Type::Revoke as i32))
-                .and_then(|p| p.key.as_ref()?.id.clone())
-                .filter(|id| !id.is_empty())
+                .and_then(|p| p.key.clone())
+                .filter(|k| k.id.as_deref().is_some_and(|id| !id.is_empty()))
         };
+        let revoked_id = revoked_key.as_ref().and_then(|k| k.id.clone());
         let (node, sender_timestamp) = tokio::task::spawn_blocking(move || {
             repository.transaction(&scope, |tx| {
                 let mut attrs = relay::encrypted_attributes(&message);
@@ -706,6 +712,12 @@ impl Socket {
             if let Some(revoked) = &revoked_id {
                 state.sent_recipients.delete(destination, revoked);
             }
+        }
+        // Upstream 7.2.0 (c10793fa): WhatsApp Web drops the secret of a
+        // message it revokes, once the revoke has gone out.
+        if let Some(mut key) = revoked_key {
+            key.remote_jid = Some(destination.to_owned());
+            self.forget_secret(key).await;
         }
         if let (Some(manager), Some(revoked)) = (&self.inner.retry_manager, &revoked_id) {
             manager.delete_recent_message(destination, revoked)?;

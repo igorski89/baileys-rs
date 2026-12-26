@@ -17,6 +17,7 @@ mod incoming_messages;
 mod incoming_receipts;
 pub mod initial_sync;
 mod media;
+mod message_secrets;
 mod newsletters;
 mod notifications;
 pub mod presence;

@@ -148,26 +148,29 @@ impl Socket {
         self.app_state_query(node).await?;
         assert_connection()?;
         sync.save_state(&name, &encoded.state).await?;
+        // Upstream builds the mutation from the patch, round-tripped through
+        // the wire format.
+        let index = serde_json::to_vec(&patch.index).map_err(app_state::Error::from)?;
+        let action = crate::proto::SyncActionData {
+            index: Some(index),
+            value: Some(patch.sync_action),
+            padding: None,
+            version: Some(patch.api_version),
+        };
+        let action = crate::proto::SyncActionData::decode(action.encode_to_vec().as_slice())
+            .map_err(app_state::Error::from)?;
+        let key = serde_json::to_string(&patch.index).map_err(app_state::Error::from)?;
+        let mutation = app_state::ChatMutation {
+            sync_action: action,
+            index: serde_json::json!(patch.index),
+            operation: patch.operation,
+        };
         if self.inner.own_messages.is_some() {
-            // Upstream builds the event from the patch, round-tripped through
-            // the wire format.
-            let index = serde_json::to_vec(&patch.index).map_err(app_state::Error::from)?;
-            let action = crate::proto::SyncActionData {
-                index: Some(index),
-                value: Some(patch.sync_action),
-                padding: None,
-                version: Some(patch.api_version),
-            };
-            let action = crate::proto::SyncActionData::decode(action.encode_to_vec().as_slice())
-                .map_err(app_state::Error::from)?;
-            let key = serde_json::to_string(&patch.index).map_err(app_state::Error::from)?;
-            let mutation = app_state::ChatMutation {
-                sync_action: action,
-                index: serde_json::json!(patch.index),
-                operation: patch.operation,
-            };
             self.apply_app_state_mutations(&[(key, mutation)].into_iter().collect(), false)
                 .await?;
+        } else {
+            // Upstream 7.3.1: without own events the store still applies it.
+            self.apply_secret_sync_actions(&[&mutation]).await;
         }
         Ok(())
     }
@@ -395,6 +398,9 @@ impl Socket {
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
         let mut initial_settings = credentials.account_settings.clone();
         for mutation in mutations.values() {
+            // Upstream 7.3.1: WhatsApp Web drops the secrets of messages these
+            // actions delete; done before the action, as upstream's onMutation.
+            self.apply_secret_sync_actions(&[mutation]).await;
             let credentials = super::load_credentials(self.inner.store.clone()).await?;
             let events = app_state::process_action(
                 mutation,

@@ -286,8 +286,13 @@ impl Socket {
         credentials: &Credentials,
         history_eligible: bool,
     ) -> Result<(), Error> {
+        // Upstream 7.3.1: every processed message's secret is kept first, so
+        // a vote or bot reply in the same batch finds it.
+        self.remember_secret(message).await;
         let mut effects =
             own::effects_received(message, credentials.account_settings.unarchive_chats)?;
+        // WhatsApp Web drops the secret of a revoked or unscheduled message.
+        self.forget_revoked_secret(message).await;
         let key_metadata = metadata.as_ref().map(|m| m.key_metadata.clone());
         // Upstream's fromObject messages have no runtime key properties.
         if let Some(chat) = effects.chat.as_mut().filter(|c| c.messages.is_some())

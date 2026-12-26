@@ -334,6 +334,8 @@ impl Socket {
                 .and_then(|m| m.lid.as_deref())
                 .unwrap_or("");
             incoming::clean(&mut revealed, credentials.me_id()?, lid)?;
+            // Upstream 7.3.1: the revealed message's secret is kept.
+            self.remember_secret(&revealed).await;
             let chat = jid::normalized_user(incoming::chat_id(&pending.key)?);
             // Upstream's JSON of a message whose secret was filled in.
             let context_json = filled

@@ -1006,8 +1006,25 @@ async fn built_in_link_preview_is_attempted_when_enabled_and_never_blocks_sendin
 
 /// Upstream 7.2.4 (#3165, 2b634a3c): scheduling a message from the socket, its
 /// ack, unscheduling and the post that shows it.
-#[tokio::test]
-async fn scheduled_messages_are_sent_acked_unscheduled_and_posted() {
+#[test]
+fn scheduled_messages_are_sent_acked_unscheduled_and_posted() {
+    // A debug build's poll frames on this path need more than the 2 MiB of a
+    // test thread: it overflowed about one run in six before the
+    // message-secret store, and more often since.
+    std::thread::Builder::new()
+        .stack_size(8 << 20)
+        .spawn(|| {
+            tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .unwrap()
+                .block_on(scheduled_messages_body())
+        })
+        .unwrap()
+        .join()
+        .unwrap();
+}
+async fn scheduled_messages_body() {
     use baileys_rs::scheduled;
     // Boxed: the test future is too large for the test thread's stack.
     timeout(Duration::from_secs(15), Box::pin(async {
