@@ -243,7 +243,12 @@ impl Socket {
                     if cached.is_none() {
                         let credentials = super::load_credentials(self.inner.store.clone()).await?;
                         // Upstream skips a result it can't handle, as one it can't decode.
-                        if let Err(error) = messages::incoming::clean(
+                        let clean = if self.inner.decrypt_addons {
+                            messages::incoming::clean_with_addons
+                        } else {
+                            messages::incoming::clean
+                        };
+                        if let Err(error) = clean(
                             &mut decoded,
                             credentials.me_id()?,
                             credentials

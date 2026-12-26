@@ -10473,6 +10473,1113 @@
    }
   },
   {
+   "name": "vote, senderTimestampMs absent",
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "1000:7@lid"
+   },
+   "alt": {},
+   "message": "0a1c0a1232303040732e77686174736170702e6e657410001a0256312200128b01920387010a1f0a1232303040732e77686174736170702e6e657410011a05504f4c4c31220012640a543cfe2ccb3e8edb61dcf7a0e1ff995190f11dd77fb284f2e4fc5eaf2ccac50541be0ec9de7226dd4177d73b3a50ad5bcc82a97a6bb3463047f8cea3b060081ef62b64facecc537e2ed59b356c9e85d9b46b0d6591120c0909090909090909090909091880e2cfaa06",
+   "stored": [
+    {
+     "key": {
+      "remoteJid": "200@s.whatsapp.net",
+      "fromMe": true,
+      "id": "POLL1"
+     },
+     "message": "0a06706172656e749a02221a200101010101010101010101010101010101010101010101010101010101010101",
+     "timestampS": null
+    }
+   ],
+   "app": [],
+   "baseline": {
+    "ok": true,
+    "kind": "pollVote",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "message": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   },
+   "master": {
+    "ok": true,
+    "kind": "pollVote",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "message": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "vote, senderTimestampMs 0",
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "1000:7@lid"
+   },
+   "alt": {},
+   "message": "0a1c0a1232303040732e77686174736170702e6e657410001a0256312200128d01920389010a1f0a1232303040732e77686174736170702e6e657410011a05504f4c4c31220012640a543cfe2ccb3e8edb61dcf7a0e1ff995190f11dd77fb284f2e4fc5eaf2ccac50541be0ec9de7226dd4177d73b3a50ad5bcc82a97a6bb3463047f8cea3b060081ef62b64facecc537e2ed59b356c9e85d9b46b0d6591120c09090909090909090909090920001880e2cfaa06",
+   "stored": [
+    {
+     "key": {
+      "remoteJid": "200@s.whatsapp.net",
+      "fromMe": true,
+      "id": "POLL1"
+     },
+     "message": "0a06706172656e749a02221a200101010101010101010101010101010101010101010101010101010101010101",
+     "timestampS": null
+    }
+   ],
+   "app": [],
+   "baseline": {
+    "ok": true,
+    "kind": "pollVote",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "message": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   },
+   "master": {
+    "ok": true,
+    "kind": "pollVote",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "message": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "vote, senderTimestampMs 1",
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "1000:7@lid"
+   },
+   "alt": {},
+   "message": "0a1c0a1232303040732e77686174736170702e6e657410001a0256312200128d01920389010a1f0a1232303040732e77686174736170702e6e657410011a05504f4c4c31220012640a543cfe2ccb3e8edb61dcf7a0e1ff995190f11dd77fb284f2e4fc5eaf2ccac50541be0ec9de7226dd4177d73b3a50ad5bcc82a97a6bb3463047f8cea3b060081ef62b64facecc537e2ed59b356c9e85d9b46b0d6591120c09090909090909090909090920011880e2cfaa06",
+   "stored": [
+    {
+     "key": {
+      "remoteJid": "200@s.whatsapp.net",
+      "fromMe": true,
+      "id": "POLL1"
+     },
+     "message": "0a06706172656e749a02221a200101010101010101010101010101010101010101010101010101010101010101",
+     "timestampS": null
+    }
+   ],
+   "app": [],
+   "baseline": {
+    "ok": true,
+    "kind": "pollVote",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "message": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   },
+   "master": {
+    "ok": true,
+    "kind": "pollVote",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "message": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "vote, no envelope timestamp",
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "1000:7@lid"
+   },
+   "alt": {},
+   "message": "0a1c0a1232303040732e77686174736170702e6e657410001a025631220012920192038e010a1f0a1232303040732e77686174736170702e6e657410011a05504f4c4c31220012640a543cfe2ccb3e8edb61dcf7a0e1ff995190f11dd77fb284f2e4fc5eaf2ccac50541be0ec9de7226dd4177d73b3a50ad5bcc82a97a6bb3463047f8cea3b060081ef62b64facecc537e2ed59b356c9e85d9b46b0d6591120c0909090909090909090909092080d095ffbc31",
+   "stored": [
+    {
+     "key": {
+      "remoteJid": "200@s.whatsapp.net",
+      "fromMe": true,
+      "id": "POLL1"
+     },
+     "message": "0a06706172656e749a02221a200101010101010101010101010101010101010101010101010101010101010101",
+     "timestampS": null
+    }
+   ],
+   "app": [],
+   "baseline": {
+    "ok": true,
+    "kind": "pollVote",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "message": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   },
+   "master": {
+    "ok": true,
+    "kind": "pollVote",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "message": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "vote beside a protocol message",
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "1000:7@lid"
+   },
+   "alt": {},
+   "message": "0a1c0a1232303040732e77686174736170702e6e657410001a025631220012910162041003203c920387010a1f0a1232303040732e77686174736170702e6e657410011a05504f4c4c31220012640a543cfe2ccb3e8edb61dcf7a0e1ff995190f11dd77fb284f2e4fc5eaf2ccac50541be0ec9de7226dd4177d73b3a50ad5bcc82a97a6bb3463047f8cea3b060081ef62b64facecc537e2ed59b356c9e85d9b46b0d6591120c0909090909090909090909091880e2cfaa06",
+   "stored": [
+    {
+     "key": {
+      "remoteJid": "200@s.whatsapp.net",
+      "fromMe": true,
+      "id": "POLL1"
+     },
+     "message": "0a06706172656e749a02221a200101010101010101010101010101010101010101010101010101010101010101",
+     "timestampS": null
+    }
+   ],
+   "app": [],
+   "baseline": {
+    "ok": true,
+    "kind": "pollVote",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "message": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   },
+   "master": {
+    "ok": true,
+    "kind": "pollVote",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "message": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "vote beside a reaction",
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "1000:7@lid"
+   },
+   "alt": {},
+   "message": "0a1c0a1232303040732e77686174736170702e6e657410001a025631220012b401f202260a1f0a1232303040732e77686174736170702e6e657410011a05504f4c4c3122001201782001920387010a1f0a1232303040732e77686174736170702e6e657410011a05504f4c4c31220012640a543cfe2ccb3e8edb61dcf7a0e1ff995190f11dd77fb284f2e4fc5eaf2ccac50541be0ec9de7226dd4177d73b3a50ad5bcc82a97a6bb3463047f8cea3b060081ef62b64facecc537e2ed59b356c9e85d9b46b0d6591120c0909090909090909090909091880e2cfaa06",
+   "stored": [
+    {
+     "key": {
+      "remoteJid": "200@s.whatsapp.net",
+      "fromMe": true,
+      "id": "POLL1"
+     },
+     "message": "0a06706172656e749a02221a200101010101010101010101010101010101010101010101010101010101010101",
+     "timestampS": null
+    }
+   ],
+   "app": [],
+   "baseline": {
+    "ok": true,
+    "kind": "pollVote",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "message": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   },
+   "master": {
+    "ok": true,
+    "kind": "pollVote",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "message": "0a2007070707070707070707070707070707070707070707070707070707070707070a200808080808080808080808080808080808080808080808080808080808080808",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "encrypted reaction beside a protocol message",
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "1000:7@lid"
+   },
+   "alt": {},
+   "message": "0a1c0a1232303040732e77686174736170702e6e657410001a0256312200124f62041003203cc203460a1f0a1232303040732e77686174736170702e6e657410011a05504f4c4c3122001215ba957ca2e1cf8aebfe73804ff8c3fb912ac1c08ae71a0c0909090909090909090909091880e2cfaa06",
+   "stored": [
+    {
+     "key": {
+      "remoteJid": "200@s.whatsapp.net",
+      "fromMe": true,
+      "id": "POLL1"
+     },
+     "message": "0a06706172656e749a02221a200101010101010101010101010101010101010101010101010101010101010101",
+     "timestampS": null
+    }
+   ],
+   "app": [],
+   "baseline": {
+    "ok": true,
+    "kind": "encReaction",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "1201782001",
+    "message": "1201782001",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   },
+   "master": {
+    "ok": true,
+    "kind": "encReaction",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "POLL1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "1201782001",
+    "message": "1201782001",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "POLL1",
+       "participant": ""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "event response without a timestamp",
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "1000:7@lid"
+   },
+   "alt": {},
+   "message": "0a1d0a1232303040732e77686174736170702e6e657410011a0345523222001242e2043f0a1b0a1232303040732e77686174736170702e6e657410001a034556321212f2bde2cbe170cae2360d5e92d3710b3390051a0c0909090909090909090909091880e2cfaa06",
+   "stored": [
+    {
+     "key": {
+      "remoteJid": "200@s.whatsapp.net",
+      "fromMe": false,
+      "id": "EV2"
+     },
+     "message": "0a06706172656e749a02221a201010101010101010101010101010101010101010101010101010101010101010",
+     "timestampS": null
+    }
+   ],
+   "app": [],
+   "baseline": {
+    "ok": true,
+    "kind": "eventResponse",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": false,
+     "id": "EV2",
+     "participant": null
+    },
+    "usedJids": {
+     "original": "2000@lid",
+     "addon": "1000@lid"
+    },
+    "index": 0,
+    "plaintext": "0802",
+    "message": "0802",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": false,
+       "id": "EV2",
+       "participant": null
+      }
+     }
+    ]
+   },
+   "master": {
+    "ok": true,
+    "kind": "eventResponse",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": false,
+     "id": "EV2",
+     "participant": null
+    },
+    "usedJids": {
+     "original": "2000@lid",
+     "addon": "1000@lid"
+    },
+    "index": 0,
+    "plaintext": "0802",
+    "message": "0802",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": false,
+       "id": "EV2",
+       "participant": null
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "event response, timestamp 0",
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "1000:7@lid"
+   },
+   "alt": {},
+   "message": "0a1d0a1232303040732e77686174736170702e6e657410011a0345523222001244e204410a1b0a1232303040732e77686174736170702e6e657410001a034556321214f2bc971aa5399c545717651a9d7db1889a4f99501a0c0909090909090909090909091880e2cfaa06",
+   "stored": [
+    {
+     "key": {
+      "remoteJid": "200@s.whatsapp.net",
+      "fromMe": false,
+      "id": "EV2"
+     },
+     "message": "0a06706172656e749a02221a201010101010101010101010101010101010101010101010101010101010101010",
+     "timestampS": null
+    }
+   ],
+   "app": [],
+   "baseline": {
+    "ok": true,
+    "kind": "eventResponse",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": false,
+     "id": "EV2",
+     "participant": null
+    },
+    "usedJids": {
+     "original": "2000@lid",
+     "addon": "1000@lid"
+    },
+    "index": 0,
+    "plaintext": "08031000",
+    "message": "08031000",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": false,
+       "id": "EV2",
+       "participant": null
+      }
+     }
+    ]
+   },
+   "master": {
+    "ok": true,
+    "kind": "eventResponse",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": false,
+     "id": "EV2",
+     "participant": null
+    },
+    "usedJids": {
+     "original": "2000@lid",
+     "addon": "1000@lid"
+    },
+    "index": 0,
+    "plaintext": "08031000",
+    "message": "08031000",
+    "lookups": [
+     {
+      "op": "lid",
+      "jid": "200@s.whatsapp.net"
+     },
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": false,
+       "id": "EV2",
+       "participant": null
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "messageEdit: no edit time nor envelope time",
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "1000:7@lid"
+   },
+   "alt": {
+    "remoteJidAlt": "2000@lid"
+   },
+   "message": "0a1c0a1232303040732e77686174736170702e6e657410001a024531220012549205510a1d0a1232303040732e77686174736170702e6e657410001a03544d312200122020bceaf146196d35121f23e667900859da0a8e7aec6dd58763f310af60ef37c91a0c0909090909090909090909092002",
+   "stored": [
+    {
+     "key": {
+      "remoteJid": "200@s.whatsapp.net",
+      "fromMe": false,
+      "id": "TM1"
+     },
+     "message": "0a06706172656e749a02221a201212121212121212121212121212121212121212121212121212121212121212",
+     "timestampS": 1000
+    }
+   ],
+   "app": [],
+   "baseline": {
+    "ok": true,
+    "kind": "messageEdit",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": false,
+     "id": "TM1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "2000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "620e0a051a03544d31100e72030a0165",
+    "message": "620e0a051a03544d31100e72030a0165",
+    "lookups": [
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": false,
+       "id": "TM1",
+       "participant": ""
+      }
+     }
+    ]
+   },
+   "master": {
+    "ok": true,
+    "kind": "messageEdit",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": false,
+     "id": "TM1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "2000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "620e0a051a03544d31100e72030a0165",
+    "message": "620e0a051a03544d31100e72030a0165",
+    "lookups": [
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": false,
+       "id": "TM1",
+       "participant": ""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "eventEdit: edit time 0, envelope time",
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "1000:7@lid"
+   },
+   "alt": {
+    "remoteJidAlt": "2000@lid"
+   },
+   "message": "0a1c0a1232303040732e77686174736170702e6e657410001a024531220012569205530a1d0a1232303040732e77686174736170702e6e657410001a03544d3122001222e3119ca8bb32bce3fa5c94038133e9d0908ad4c18c2eccfabcda68b4b597698be3de1a0c090909090909090909090909200118dc0b",
+   "stored": [
+    {
+     "key": {
+      "remoteJid": "200@s.whatsapp.net",
+      "fromMe": false,
+      "id": "TM1"
+     },
+     "message": "0a06706172656e749a02221a201212121212121212121212121212121212121212121212121212121212121212",
+     "timestampS": 1000
+    }
+   ],
+   "app": [],
+   "baseline": {
+    "ok": true,
+    "kind": "eventEdit",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": false,
+     "id": "TM1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "2000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "62100a051a03544d31100e72030a01657800",
+    "message": "62100a051a03544d31100e72030a01657800",
+    "lookups": [
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": false,
+       "id": "TM1",
+       "participant": ""
+      }
+     }
+    ]
+   },
+   "master": {
+    "ok": true,
+    "kind": "eventEdit",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": false,
+     "id": "TM1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "2000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "62100a051a03544d31100e72030a01657800",
+    "message": "62100a051a03544d31100e72030a01657800",
+    "lookups": [
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": false,
+       "id": "TM1",
+       "participant": ""
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "reaction with a grouping key, from a group",
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "1000:7@lid"
+   },
+   "alt": {
+    "participantAlt": "300@s.whatsapp.net"
+   },
+   "message": "0a180a066740672e757310001a025235220833303030406c6964124dc2034a0a1a0a066740672e757310011a044d534732220831303030406c6964121e903894cd82031f630c5d9bd840a496b94bbb4629e16c2c83b2013ba8e83e1a0c0909090909090909090909091880e2cfaa06",
+   "stored": [
+    {
+     "key": {
+      "remoteJid": "g@g.us",
+      "fromMe": true,
+      "id": "MSG2"
+     },
+     "message": "0a06706172656e749a02221a200909090909090909090909090909090909090909090909090909090909090909",
+     "timestampS": null
+    }
+   ],
+   "app": [],
+   "baseline": {
+    "ok": true,
+    "kind": "encReaction",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "g@g.us",
+     "fromMe": true,
+     "id": "MSG2",
+     "participant": "1000@lid"
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "3000@lid"
+    },
+    "index": 0,
+    "plaintext": "1204f09f8e891a04f09f8e892005",
+    "message": "1204f09f8e891a04f09f8e892005",
+    "lookups": [
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "g@g.us",
+       "fromMe": true,
+       "id": "MSG2",
+       "participant": "1000@lid"
+      }
+     }
+    ]
+   },
+   "master": {
+    "ok": true,
+    "kind": "encReaction",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "g@g.us",
+     "fromMe": true,
+     "id": "MSG2",
+     "participant": "1000@lid"
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "3000@lid"
+    },
+    "index": 0,
+    "plaintext": "1204f09f8e891a04f09f8e892005",
+    "message": "1204f09f8e891a04f09f8e892005",
+    "lookups": [
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "g@g.us",
+       "fromMe": true,
+       "id": "MSG2",
+       "participant": "1000@lid"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "comment in a 1:1 chat, ephemeral envelope",
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "1000:7@lid"
+   },
+   "alt": {
+    "remoteJidAlt": "2000@lid"
+   },
+   "message": "0a1c0a1232303040732e77686174736170702e6e657410001a024332220012759a02221a201e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1eba044d0a1e0a1232303040732e77686174736170702e6e657410011a044d5347312200121dce971d05a01ff216d60b8a761d2504e391034dd715fc75cf8d2efbbe171a0c0909090909090909090909091880e2cfaa06",
+   "stored": [
+    {
+     "key": {
+      "remoteJid": "200@s.whatsapp.net",
+      "fromMe": true,
+      "id": "MSG1"
+     },
+     "message": "0a06706172656e749a02221a200909090909090909090909090909090909090909090909090909090909090909",
+     "timestampS": null
+    }
+   ],
+   "app": [],
+   "baseline": {
+    "ok": true,
+    "kind": "encComment",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "MSG1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "320b0a01638a0105c80180a305",
+    "message": "320b0a01638a0105c80180a3059a02221a201e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+    "lookups": [
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "MSG1",
+       "participant": ""
+      }
+     }
+    ]
+   },
+   "master": {
+    "ok": true,
+    "kind": "encComment",
+    "reason": null,
+    "targetKey": {
+     "remoteJid": "200@s.whatsapp.net",
+     "fromMe": true,
+     "id": "MSG1",
+     "participant": ""
+    },
+    "usedJids": {
+     "original": "1000@lid",
+     "addon": "2000@lid"
+    },
+    "index": 0,
+    "plaintext": "320b0a01638a0105c80180a305",
+    "message": "320b0a01638a0105c80180a3059a02221a201e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e1e",
+    "lookups": [
+     {
+      "op": "stored",
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "fromMe": true,
+       "id": "MSG1",
+       "participant": ""
+      }
+     }
+    ]
+   }
+  },
+  {
    "name": "IV of 11 bytes",
    "me": {
     "id": "100:7@s.whatsapp.net",

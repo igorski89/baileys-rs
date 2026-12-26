@@ -198,6 +198,18 @@ pub fn kind(message: Option<&proto::Message>) -> Option<Kind> {
     envelope(message).map(|e| e.kind)
 }
 
+/// Whether `processMessage` takes the add-on branch for a message: it has an
+/// add-on, and neither a protocol message nor a reaction, whose branches
+/// come first.
+pub fn takes_branch(message: Option<&proto::Message>) -> bool {
+    let Some(content) = crate::relay::normalize(message) else {
+        return false;
+    };
+    content.protocol_message.is_none()
+        && content.reaction_message.is_none()
+        && kind(Some(content)).is_some()
+}
+
 /// A parent as a lookup returns it (upstream's `MessageAddonParent`). An empty
 /// secret still counts as found: the lookup stops there and the add-on fails
 /// as `secret-missing`.
@@ -922,4 +934,166 @@ fn distinct(values: Vec<Option<String>>) -> Vec<String> {
         }
     }
     out
+}
+
+/// What a decrypted add-on emits: upstream 7.3.1's `processMessageAddon`
+/// switch, with master's 91aa7e8d (a vote's `senderTimestampMs` stays unset
+/// when the envelope has none). See [`emission`].
+#[derive(Debug, Clone, PartialEq)]
+pub enum Emission {
+    /// `messages.update`: a poll vote, an event response or an edit.
+    Update(Box<super::own::Update>),
+    /// `messages.reaction`: an encrypted reaction.
+    Reaction(Box<super::own::ReactionUpdate>),
+    /// A second `messages.upsert`: the decrypted comment with its
+    /// `commentMetadata`, under the envelope's key. Its secret is to be
+    /// remembered before it is emitted.
+    Comment(Box<proto::WebMessageInfo>),
+    /// A secret-encrypted edit without an edited message (upstream warns).
+    EditWithoutMessage,
+    /// A poll option addition, which 7.3.1 does not emit (upstream logs it
+    /// at debug).
+    Unmapped,
+}
+
+/// A message key as upstream's runtime key: the protobuf fields and the
+/// receive properties.
+fn runtime_key(
+    key: &proto::MessageKey,
+    metadata: Option<&super::KeyMetadata>,
+) -> serde_json::Value {
+    use crate::proto_json::JsonField;
+    let mut value =
+        crate::proto_json::with_upstream_json(|| crate::proto_json::plain(|| key.to_value()));
+    if let Some(metadata) = metadata {
+        metadata.apply(&mut value);
+    }
+    value
+}
+/// An int64 that upstream takes from a decoded protobufjs message as is: a
+/// `Long`, which `JSON.stringify` writes as its two words.
+fn long_words(value: i64) -> serde_json::Value {
+    serde_json::json!({"low": value as i32, "high": (value >> 32) as i32, "unsigned": false})
+}
+
+/// The event of a decrypted add-on (upstream's `processMessageAddon`), given
+/// the received message it came in, as `incoming::clean_with_addons` left it,
+/// and its key's receive properties.
+///
+/// A vote's and an event response's entry are also given as upstream JSON in
+/// the update's `runtime_fields`, since upstream's entries hold the voter's
+/// runtime key and protobufjs values that `WebMessageInfo` cannot carry. A
+/// vote is also in `info.poll_updates`.
+pub fn emission(
+    message: &proto::WebMessageInfo,
+    key_metadata: Option<&super::KeyMetadata>,
+    decrypted: Decrypted,
+) -> Emission {
+    use super::own;
+    use crate::proto_json::{self, JsonField};
+    let key = message.key.clone().unwrap_or_default();
+    let Decrypted {
+        kind,
+        content,
+        target_key,
+        ..
+    } = decrypted;
+    let update = |info: proto::WebMessageInfo, runtime_fields| {
+        Emission::Update(Box::new(own::Update {
+            key: target_key.clone(),
+            key_metadata: None,
+            info,
+            runtime_fields,
+        }))
+    };
+    match (kind, content) {
+        (Kind::PollVote, Content::PollVote(vote)) => {
+            let sender_timestamp_ms = crate::relay::normalize(message.message.as_ref())
+                .and_then(|m| m.poll_update_message.as_ref())
+                .and_then(|p| p.sender_timestamp_ms);
+            let mut entry = serde_json::json!({
+                "pollUpdateMessageKey": runtime_key(&key, key_metadata),
+                "vote": proto_json::with_upstream_json(|| vote.to_value()),
+            });
+            if let Some(ms) = sender_timestamp_ms {
+                entry["senderTimestampMs"] = serde_json::json!(ms);
+            }
+            let info = proto::WebMessageInfo {
+                poll_updates: vec![proto::PollUpdate {
+                    poll_update_message_key: Some(key),
+                    vote: Some(vote),
+                    sender_timestamp_ms,
+                    ..Default::default()
+                }],
+                ..Default::default()
+            };
+            let mut runtime = serde_json::Map::new();
+            runtime.insert("pollUpdates".into(), serde_json::json!([entry]));
+            update(info, runtime)
+        }
+        (Kind::EventResponse, Content::EventResponse(response)) => {
+            // "The same shape this event has always carried": the response's
+            // own time as the decoded Long, or null.
+            let entry = serde_json::json!({
+                "eventResponseMessageKey": runtime_key(&key, key_metadata),
+                "senderTimestampMs": response.timestamp_ms.map_or(serde_json::Value::Null, long_words),
+                "response": proto_json::with_upstream_json(|| response.to_value()),
+            });
+            let mut runtime = serde_json::Map::new();
+            runtime.insert("eventResponses".into(), serde_json::json!([entry]));
+            update(proto::WebMessageInfo::default(), runtime)
+        }
+        (Kind::EncReaction, Content::Reaction(reaction)) => {
+            Emission::Reaction(Box::new(own::ReactionUpdate {
+                key: Some(target_key),
+                reaction: proto::Reaction {
+                    key: Some(key),
+                    text: reaction.text,
+                    grouping_key: reaction.grouping_key,
+                    sender_timestamp_ms: reaction.sender_timestamp_ms,
+                    unread: None,
+                },
+                key_metadata: key_metadata.cloned(),
+            }))
+        }
+        (Kind::EventEdit | Kind::MessageEdit | Kind::PollEdit, Content::Message(edit)) => {
+            let Some(protocol) = edit.protocol_message.filter(|p| p.edited_message.is_some())
+            else {
+                return Emission::EditWithoutMessage;
+            };
+            let mut target = key;
+            target.id = target_key.id;
+            // An explicit zero is a truthy protobufjs Long; an absent time
+            // falls back to the envelope's.
+            let message_timestamp = protocol
+                .timestamp_ms
+                .map(|ms| ms.div_euclid(1000) as u64)
+                .or(message.message_timestamp);
+            Emission::Update(Box::new(own::Update {
+                key: target,
+                key_metadata: key_metadata.cloned(),
+                info: proto::WebMessageInfo {
+                    message: Some(proto::Message {
+                        edited_message: Some(Box::new(proto::message::FutureProofMessage {
+                            message: protocol.edited_message,
+                        })),
+                        ..Default::default()
+                    }),
+                    message_timestamp,
+                    ..Default::default()
+                },
+                runtime_fields: Default::default(),
+            }))
+        }
+        (Kind::EncComment, Content::Message(comment)) => {
+            let mut info = message.clone();
+            info.message = Some(*comment);
+            info.comment_metadata = Some(proto::CommentMetadata {
+                comment_parent_key: Some(target_key),
+                reply_count: None,
+            });
+            Emission::Comment(Box::new(info))
+        }
+        _ => Emission::Unmapped,
+    }
 }

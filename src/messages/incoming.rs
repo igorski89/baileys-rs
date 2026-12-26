@@ -152,6 +152,25 @@ pub(crate) fn clean_jid(value: Option<&str>) -> String {
 }
 /// Normalize received addresses and reaction/poll targets to our perspective.
 pub fn clean(message: &mut proto::WebMessageInfo, me: &str, lid: &str) -> Result<(), Error> {
+    clean_inner(message, me, lid, false)
+}
+/// [`clean`], and also the parent key of an encrypted reaction or comment,
+/// an encrypted event response or a secret-encrypted edit, as upstream
+/// 7.3.1's `cleanMessage` does (`Config::decrypt_addons`). Only the first of
+/// those keys present is moved; a missing one is no error.
+pub fn clean_with_addons(
+    message: &mut proto::WebMessageInfo,
+    me: &str,
+    lid: &str,
+) -> Result<(), Error> {
+    clean_inner(message, me, lid, true)
+}
+fn clean_inner(
+    message: &mut proto::WebMessageInfo,
+    me: &str,
+    lid: &str,
+    addons: bool,
+) -> Result<(), Error> {
     let key = message
         .key
         .as_mut()
@@ -184,20 +203,62 @@ pub fn clean(message: &mut proto::WebMessageInfo, me: &str, lid: &str) -> Result
                 }
             }
         };
+        // Upstream reads a missing key only for someone else's message (and
+        // throws); the flag-off path keeps refusing it for our own too.
+        let strict = !addons || !from_me;
         if let Some(reaction) = content.reaction_message.as_mut() {
-            normalize_key(
-                reaction
-                    .key
-                    .as_mut()
-                    .ok_or(Error::Envelope("missing reaction key"))?,
-            );
+            match reaction.key.as_mut() {
+                Some(key) => normalize_key(key),
+                None if strict => return Err(Error::Envelope("missing reaction key")),
+                None => {}
+            }
         }
         if let Some(poll) = content.poll_update_message.as_mut() {
-            normalize_key(
-                poll.poll_creation_message_key
+            match poll.poll_creation_message_key.as_mut() {
+                Some(key) => normalize_key(key),
+                None if strict => return Err(Error::Envelope("missing poll key")),
+                None => {}
+            }
+        }
+        // Upstream: the other message-secret add-ons carry their parent key
+        // from the sender's perspective too.
+        if addons {
+            let target = if content
+                .enc_reaction_message
+                .as_ref()
+                .is_some_and(|m| m.target_message_key.is_some())
+            {
+                content
+                    .enc_reaction_message
                     .as_mut()
-                    .ok_or(Error::Envelope("missing poll key"))?,
-            );
+                    .and_then(|m| m.target_message_key.as_mut())
+            } else if content
+                .enc_comment_message
+                .as_ref()
+                .is_some_and(|m| m.target_message_key.is_some())
+            {
+                content
+                    .enc_comment_message
+                    .as_mut()
+                    .and_then(|m| m.target_message_key.as_mut())
+            } else if content
+                .enc_event_response_message
+                .as_ref()
+                .is_some_and(|m| m.event_creation_message_key.is_some())
+            {
+                content
+                    .enc_event_response_message
+                    .as_mut()
+                    .and_then(|m| m.event_creation_message_key.as_mut())
+            } else {
+                content
+                    .secret_encrypted_message
+                    .as_mut()
+                    .and_then(|m| m.target_message_key.as_mut())
+            };
+            if let Some(target) = target {
+                normalize_key(target);
+            }
         }
     }
     Ok(())

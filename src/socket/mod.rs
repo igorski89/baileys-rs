@@ -1,6 +1,7 @@
 //! Async WhatsApp WebSocket connection with exclusive Noise ownership and IQ routing.
 pub mod acks;
 mod actor;
+mod addons;
 mod app_state;
 mod business;
 mod calls;
@@ -312,6 +313,17 @@ pub struct Config {
     /// bytes hold what events hide, such as key shares, so protect them like
     /// the session itself.
     pub emit_raw_messages: bool,
+    /// Decrypt received add-ons that use a parent's message secret, as
+    /// upstream 7.3.1 does, and emit them: poll votes and event responses as
+    /// `messages.update`, encrypted reactions as `messages.reaction`, secret
+    /// event, message and poll edits as edits, and an encrypted comment as a
+    /// second `messages.upsert` of the decrypted comment. Their parent keys
+    /// are moved into our perspective by `incoming::clean_with_addons`, which
+    /// changes the keys inside the envelope's own upsert. The parent's secret
+    /// comes from the message-secret store, then from `get_message`. Off by
+    /// default (Rust-only switch): event responses then keep the 7.0.2 path
+    /// and nothing else is decrypted.
+    pub decrypt_addons: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -367,6 +379,7 @@ impl Default for Config {
             history_downloader: None,
             emit_history_payloads: false,
             emit_raw_messages: false,
+            decrypt_addons: false,
         }
     }
 }
@@ -731,6 +744,7 @@ struct Inner {
     history_downloader: tokio::sync::OnceCell<crate::history::Downloader>,
     emit_history_payloads: bool,
     emit_raw_messages: bool,
+    decrypt_addons: bool,
     media_preparation_hooks: crate::media::PreparationHooks,
     own_messages: Option<queue::Sender<proto::WebMessageInfo>>,
     generation_hooks: crate::messages::generation::GenerationHooks,
@@ -1065,6 +1079,7 @@ impl Socket {
             history_downloader: tokio::sync::OnceCell::new_with(config.history_downloader.clone()),
             emit_history_payloads: config.emit_history_payloads,
             emit_raw_messages: config.emit_raw_messages,
+            decrypt_addons: config.decrypt_addons,
             media_preparation_hooks: config.media_preparation_hooks.clone(),
             own_messages: config.emit_own_events.then_some(own_sender),
             generation_hooks: config.generation_hooks.clone(),

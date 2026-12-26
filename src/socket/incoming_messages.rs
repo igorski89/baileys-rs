@@ -347,7 +347,12 @@ impl Socket {
         // Upstream 7.2.4 (#3163): keep a scheduled message for its reveal key, or
         // reveal it now if the key came first; an unschedule cancels it.
         self.preprocess_scheduled(node, envelope).await;
-        let cleaned = incoming::clean(
+        let clean = if self.inner.decrypt_addons {
+            incoming::clean_with_addons
+        } else {
+            incoming::clean
+        };
+        let cleaned = clean(
             &mut envelope.message,
             credentials.me_id()?,
             credentials

@@ -333,7 +333,11 @@ impl Socket {
                 .as_ref()
                 .and_then(|m| m.lid.as_deref())
                 .unwrap_or("");
-            incoming::clean(&mut revealed, credentials.me_id()?, lid)?;
+            if self.inner.decrypt_addons {
+                incoming::clean_with_addons(&mut revealed, credentials.me_id()?, lid)?;
+            } else {
+                incoming::clean(&mut revealed, credentials.me_id()?, lid)?;
+            }
             // Upstream 7.3.1: the revealed message's secret is kept.
             self.remember_secret(&revealed).await;
             let chat = jid::normalized_user(incoming::chat_id(&pending.key)?);

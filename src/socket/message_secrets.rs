@@ -60,17 +60,7 @@ impl Socket {
                     (None, None)
                 }
             };
-            let alternate = |jid: &str| -> Option<String> {
-                if jid.ends_with("@lid") {
-                    return mapping.get_pn_for_lid(jid).ok().flatten();
-                }
-                let user = jid.strip_suffix("@s.whatsapp.net")?;
-                let lid = mapping
-                    .stored_lid_users(&[user.to_owned()])
-                    .ok()?
-                    .remove(user)?;
-                Some(format!("{lid}@lid"))
-            };
+            let alternate = |jid: &str| stored_alternate(&mapping, jid);
             work(
                 &secrets::Store::new(auth),
                 me.as_deref(),
@@ -108,6 +98,23 @@ impl Socket {
     pub(super) fn apply_secret_sync_actions(&self, mutations: &[&ChatMutation]) -> Pending {
         self.with_secrets(sync_work(mutations))
     }
+}
+
+/// The PN of a plain `@lid` user or the LID of a plain `@s.whatsapp.net`
+/// one, as the mapping has stored it.
+pub(super) fn stored_alternate(
+    mapping: &crate::signal::mapping::Store,
+    jid: &str,
+) -> Option<String> {
+    if jid.ends_with("@lid") {
+        return mapping.get_pn_for_lid(jid).ok().flatten();
+    }
+    let user = jid.strip_suffix("@s.whatsapp.net")?;
+    let lid = mapping
+        .stored_lid_users(&[user.to_owned()])
+        .ok()?
+        .remove(user)?;
+    Some(format!("{lid}@lid"))
 }
 
 // The work is built in plain functions, so the large messages it copies

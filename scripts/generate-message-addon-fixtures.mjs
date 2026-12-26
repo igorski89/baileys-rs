@@ -11,12 +11,19 @@
 // each received message. Stored parents go through 7.3.1's MessageSecretStore
 // over an in-memory key store; app parents through makeAddonParentLookup.
 // Ciphertexts come from nodeMessageSecretCrypto (baileys-core stubbed out).
+// Every received add-on (not the bot replies) also goes through 7.3.1's
+// processMessageAddon (process-message-731.ts), behind processMessage's branch
+// order (protocol messages and reactions first), with master's 91aa7e8d hunk
+// (2026-12-22: a vote's senderTimestampMs stays unset when the envelope has no
+// time), unbuffered and through the event buffer after the envelope's own
+// upsert; its events and logs go to tests/fixtures/message_addon_events.json.
 //   node scripts/generate-message-addon-fixtures.mjs <oracle tree>
 import {stripTypeScriptTypes,createRequire} from 'node:module'
 import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises'
 import {resolve,join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {pathToFileURL} from 'node:url'
+import {writeEventBuffer} from './lib/event-buffer.mjs'
 const upstream=resolve(process.argv[2]??'../Baileys'),require=createRequire(resolve('.cache/fixture-tools/package.json')),temp=await mkdtemp(join(tmpdir(),'baileys-message-addons-'))
 const cut=(text,from,to)=>{const a=text.indexOf(from),b=text.indexOf(to,a+from.length);if(a<0||b<0)throw Error(`slice ${from}..${to} not found`);return text.slice(a,b)}
 const swap=(text,from,to)=>{if(text.split(from).length!==2)throw Error(`expected one ${JSON.stringify(from)}`);return text.replace(from,()=>to)}
@@ -55,12 +62,19 @@ try {
  // 7.3.1's cleanMessage.
  const p=await readFile(join(upstream,'src/Utils/process-message-731.ts'),'utf8')
  await writeFile(join(temp,'clean.mjs'),"import {areJidsSameUser,isHostedLidUser,isHostedPnUser,jidDecode,jidEncode,jidNormalizedUser} from './jid-utils.mjs';import {normalizeMessageContent} from './messages.mjs';"+stripTypeScriptTypes(cut(p,'export const cleanMessage','// TODO: target:audit')))
+ // 7.3.1's processMessageAddon, with master's 91aa7e8d.
+ let pma=cut(p,'/** Decrypt a received addon','/** Publish the tag')
+ pma=swap(pma,'senderTimestampMs: toNumber(content?.pollUpdateMessage?.senderTimestampMs)','senderTimestampMs: content?.pollUpdateMessage?.senderTimestampMs\n\t\t\t\t\t\t\t\t\t? toNumber(content.pollUpdateMessage.senderTimestampMs)\n\t\t\t\t\t\t\t\t\t: undefined')
+ await writeFile(join(temp,'process-addon.mjs'),"import {decryptMessageAddon,getMessageAddonKind,makeAddonParentLookup} from './addon-master.mjs';import {normalizeMessageContent} from './messages.mjs';import {toNumber} from './generics.mjs';"+stripTypeScriptTypes(pma)+
+  // processMessage's branch order: protocol messages and reactions first (the reaction branch verbatim).
+  'export const processAddonBranch=(message,ctx)=>{const content=normalizeMessageContent(message.message);if(content?.protocolMessage)return;if(content?.reactionMessage){ctx.ev.emit("messages.reaction",[{reaction:{...content.reactionMessage,key:message.key},key:content.reactionMessage.key}]);return}if(!getMessageAddonKind(content))return;return processMessageAddon(message,ctx)}')
+ const {processAddonBranch}=await import(pathToFileURL(join(temp,'process-addon.mjs'))),{makeEventBuffer}=await writeEventBuffer(upstream,temp)
  const A={baseline:await import(pathToFileURL(join(temp,'addon-731.mjs'))),master:await import(pathToFileURL(join(temp,'addon-master.mjs')))}
  const S=await import(pathToFileURL(join(temp,'store.mjs'))),{cleanMessage}=await import(pathToFileURL(join(temp,'clean.mjs'))),{proto}=await import(pathToFileURL(join(temp,'proto.mjs')))
  // The index of the candidate that authenticated, which the result drops.
  let lastIndex=null
  for(const name of ['decryptAddon','decryptBotMessage']){const real=sc.nodeMessageSecretCrypto[name];sc.nodeMessageSecretCrypto[name]=function(...a){const r=real.apply(this,a);lastIndex=r.index;return r}}
- const crypto=sc.nodeMessageSecretCrypto,hex=b=>b==null?null:Buffer.from(b).toString('hex'),secret=n=>Buffer.alloc(32,n),IV=Buffer.alloc(12,9)
+ const toNum=v=>v==null?undefined:typeof v==='object'?v.toNumber():v,crypto=sc.nodeMessageSecretCrypto,hex=b=>b==null?null:Buffer.from(b).toString('hex'),secret=n=>Buffer.alloc(32,n),IV=Buffer.alloc(12,9)
  const lidMap={'100@s.whatsapp.net':'1000@lid','200@s.whatsapp.net':'2000@lid','300@s.whatsapp.net':'3000@lid','500@s.whatsapp.net':'5000:2@lid'},pnMap={'1000@lid':'100@s.whatsapp.net','2000@lid':'200@s.whatsapp.net','3000@lid':'300@s.whatsapp.net','5000@lid':'500:4@s.whatsapp.net'}
  const keyJson=k=>k?{remoteJid:k.remoteJid??null,fromMe:k.fromMe??null,id:k.id??null,participant:k.participant??null}:null
  // An app (getMessage) parent matches on the chat, id and fromMe, and the sender unless it is ours.
@@ -91,11 +105,33 @@ try {
   const type=TYPES[r.kind]??proto.Message
   return {ok:r.ok,kind:r.kind??null,reason:r.reason??null,targetKey:keyJson(r.targetKey),usedJids:r.usedJids??null,index:r.ok?lastIndex:null,plaintext:hex(r.plaintext),message:r.ok?hex(type.encode(r.message).finish()):null,lookups}
  }
+ // processMessageAddon over a received add-on, as upstream's socket hands it a
+ // decoded message: a plain envelope with the key's runtime properties.
+ const eventCases=[]
+ async function events(c,buffered){
+  const keys=new Map(),keyStore={get:async(type,ids)=>Object.fromEntries(ids.filter(id=>keys.has(id)).map(id=>[id,keys.get(id)])),set:async d=>{for(const [id,v] of Object.entries(d['message-secret']??{}))v?keys.set(id,v):keys.delete(id)}}
+  const me=c.me,store=new S.MessageSecretStore(keyStore,()=>me.id,undefined,undefined)
+  for(const s of c.stored)store.remember(s.key,proto.Message.decode(Buffer.from(s.message,'hex')),s.timestampS??undefined)
+  await store.flush()
+  const app=[],getMessage=async key=>{app.push(keyJson(key));const found=c.app.find(a=>sameKey(a.key,key));if(found?.message==='throw')throw Error('lookup failed');return found?.message?proto.Message.decode(Buffer.from(found.message,'hex')):undefined}
+  const msg=proto.WebMessageInfo.decode(Buffer.from(c.message,'hex')),key=Object.fromEntries(Object.entries({...proto.MessageKey.toObject(msg.key),...c.alt}).filter(([,v])=>v!=null))
+  const message={key,...(msg.messageTimestamp==null?{}:{messageTimestamp:toNum(msg.messageTimestamp)}),message:msg.message}
+  const out=[],logs=[],log=level=>(o,m)=>{if(typeof m==='string'&&/addon|edit/.test(m))logs.push({level,msg:m,reason:o?.reason??null})}
+  const logger={debug:log('debug'),warn:log('warn'),trace(){},info(){},error:log('error'),child(){return logger}}
+  const ev=buffered?makeEventBuffer({debug(){},trace(){},info(){},warn(){},error(){},child(){return this}}):{emit:(name,data)=>out.push({name,data:JSON.parse(JSON.stringify(data))})}
+  if(buffered){ev.process(map=>{for(const [name,data] of Object.entries(map))out.push({name,data:JSON.parse(JSON.stringify(data))})});ev.buffer();ev.emit('messages.upsert',{messages:[message],type:'notify'})}
+  await processAddonBranch(message,{ev,creds:{me},signalRepository:{lidMapping:{getLIDForPN:async jid=>lidMap[jid]??null,getPNForLID:async jid=>pnMap[jid]??null}},getMessage,logger,upsertType:'notify',messageSecretStore:store})
+  if(buffered){ev.flush();await new Promise(r=>setTimeout(r,0))}
+  await store.flush()
+  return {events:out,logs,app,secrets:[...keys.keys()].sort()}
+ }
  async function add(c){
   c.stored=(c.stored??[]).map(s=>({key:s.key,message:hex(proto.Message.encode(proto.Message.fromObject(parentMessage(s.secret))).finish()),timestampS:s.timestampS??null}))
   c.app=(c.app??[]).map(a=>({key:a.key,message:a.message==='throw'?'throw':a.message===null?null:hex(proto.Message.encode(proto.Message.fromObject(a.message??parentMessage(a.secret))).finish())}))
   c.me??=ME
-  cases.push({...c,baseline:await run(A.baseline,c),master:await run(A.master,c)})
+  const {raw,...rest}=c
+  cases.push({...rest,baseline:await run(A.baseline,rest),master:await run(A.master,rest)})
+  if(raw!==undefined)eventCases.push({name:c.name,me:c.me,alt:c.alt,raw,message:c.message,stored:c.stored,app:c.app,unbuffered:await events(rest,false),buffered:await events(rest,true)})
  }
  // A received add-on: encrypts `plain` for `pair` under the parent `enc.secret`, wraps it as `kind`, and cleans the message.
  async function addon(c){
@@ -109,9 +145,10 @@ try {
    :kind==='encComment'?{encCommentMessage:{targetMessageKey:target,encPayload:payload,encIv:iv}}
    :kind==='eventResponse'?{encEventResponseMessage:{eventCreationMessageKey:target,encPayload:payload,encIv:iv}}
    :{secretEncryptedMessage:{targetMessageKey:target,encPayload:payload,encIv:iv,secretEncType:ENC_TYPE[kind]}}
-  const message=proto.WebMessageInfo.fromObject({key:c.key,message:c.wrap?c.wrap(content):content,messageTimestamp:c.timestamp??1700000000})
+  const message=proto.WebMessageInfo.fromObject({key:c.key,message:c.wrap?c.wrap(content):content,...(c.timestamp===null?{}:{messageTimestamp:c.timestamp??1700000000})})
+  const raw=hex(proto.WebMessageInfo.encode(message).finish())
   cleanMessage(message,(c.me??ME).id,(c.me??ME).lid)
-  await add({name:c.name,me:c.me,alt:c.alt??{},message:hex(proto.WebMessageInfo.encode(message).finish()),stored:c.stored,app:c.app})
+  await add({name:c.name,me:c.me,alt:c.alt??{},message:hex(proto.WebMessageInfo.encode(message).finish()),stored:c.stored,app:c.app,raw})
  }
  // A Meta AI reply.
  async function bot(c){
@@ -230,6 +267,20 @@ try {
  for(const [label,type] of [['absent',undefined],['0',0],['3 (schedule)',3],['6',6]])
   await addon({...vote,name:`secretEncType ${label}`,kind:'messageEdit',content:({target,payload,iv})=>({secretEncryptedMessage:{targetMessageKey:target,encPayload:payload,encIv:iv,...(type===undefined?{}:{secretEncType:type})}})})
  await addon({...vote,name:'no add-on',content:()=>({conversation:'plain'})})
+ // What each kind emits around missing times (master 91aa7e8d for votes).
+ for(const [label,ts] of [['absent',undefined],['0',0],['1',1]])
+  await addon({...vote,name:`vote, senderTimestampMs ${label}`,content:({target,payload,iv})=>({pollUpdateMessage:{pollCreationMessageKey:target,vote:{encPayload:payload,encIv:iv},...(ts===undefined?{}:{senderTimestampMs:ts})}})})
+ await addon({...vote,name:'vote, no envelope timestamp',timestamp:null})
+ // processMessage's branch order: a protocol message comes first.
+ await addon({...vote,name:'vote beside a protocol message',content:({target,payload,iv})=>({pollUpdateMessage:{pollCreationMessageKey:target,vote:{encPayload:payload,encIv:iv}},protocolMessage:{type:3,ephemeralExpiration:60}})})
+ await addon({...vote,name:'vote beside a reaction',content:({target,payload,iv})=>({pollUpdateMessage:{pollCreationMessageKey:target,vote:{encPayload:payload,encIv:iv}},reactionMessage:{key:target,text:'x',senderTimestampMs:1}})})
+ await addon({...vote,name:'encrypted reaction beside a protocol message',kind:'encReaction',plain:{text:'x',senderTimestampMs:1},content:({target,payload,iv})=>({encReactionMessage:{targetMessageKey:target,encPayload:payload,encIv:iv},protocolMessage:{type:3,ephemeralExpiration:60}})})
+ await addon({name:'event response without a timestamp',kind:'eventResponse',key:{remoteJid:A1,fromMe:true,id:'ER2'},target:theirEvent,pair:[A1L,MELID],plain:{response:2},stored:[{key:theirEvent,secret:16}]})
+ await addon({name:'event response, timestamp 0',kind:'eventResponse',key:{remoteJid:A1,fromMe:true,id:'ER2'},target:theirEvent,pair:[A1L,MELID],plain:{response:3,timestampMs:0},stored:[{key:theirEvent,secret:16}]})
+ await edit('messageEdit','no edit time nor envelope time',{plain:{protocolMessage:{type:14,key:{id:'TM1'},editedMessage:{conversation:'e'}}},timestamp:null})
+ await edit('eventEdit','edit time 0, envelope time',{plain:{protocolMessage:{type:14,key:{id:'TM1'},editedMessage:{conversation:'e'},timestampMs:0}},timestamp:1500})
+ await addon({name:'reaction with a grouping key, from a group',kind:'encReaction',key:{remoteJid:G,participant:BL,fromMe:false,id:'R5'},alt:{participantAlt:B},target:{remoteJid:G,participant:MELID,fromMe:false,id:'MSG2'},pair:[MELID,BL],plain:{text:'🎉',groupingKey:'🎉',senderTimestampMs:5},stored:[{key:{remoteJid:G,fromMe:true,id:'MSG2'},secret:9}]})
+ await addon({name:'comment in a 1:1 chat, ephemeral envelope',kind:'encComment',key:{remoteJid:A1,fromMe:false,id:'C2'},alt:{remoteJidAlt:A1L},target:{remoteJid:MEPN,fromMe:false,id:'MSG1'},pair:[MELID,A1L],plain:{extendedTextMessage:{text:'c',contextInfo:{expiration:86400}}},stored:[{key:ourMsg,secret:9}],wrap:c=>({...c,messageContextInfo:{messageSecret:secret(30)}})})
  await addon({...vote,name:'IV of 11 bytes',iv:Buffer.alloc(11,9),payload:Buffer.alloc(32,1)})
  await addon({...vote,name:'IV of 13 bytes',iv:Buffer.alloc(13,9),payload:Buffer.alloc(32,1)})
  await addon({...vote,name:'payload of 15 bytes',payload:Buffer.alloc(15,1)})
@@ -308,6 +359,7 @@ try {
  for(const original of formSets)for(const addon of formSets)candidateOrders.push({original,addon,pairs:A.master.buildAddonJidCandidates(original,addon).map(p=>[p.originalSender,p.addonSender])})
  const diff=cases.filter(c=>JSON.stringify(c.baseline)!==JSON.stringify(c.master)).map(c=>c.name)
  await writeFile('tests/fixtures/message_addons.json',JSON.stringify({lidMap,pnMap,masterDiffers:diff,candidateOrders,cases},null,1)+'\n')
+ await writeFile('tests/fixtures/message_addon_events.json',JSON.stringify({lidMap,pnMap,cases:eventCases},null,1)+'\n')
  const ok=cases.filter(c=>c.master.ok).length
  console.log(`Generated ${cases.length} cases (${ok} decrypt under master); master differs from 7.3.1 in ${diff.length}:\n  ${diff.join('\n  ')}`)
  const reasons={};for(const c of cases)reasons[c.master.reason??'ok']=(reasons[c.master.reason??'ok']??0)+1;console.log(reasons)

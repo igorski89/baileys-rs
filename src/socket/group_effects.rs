@@ -222,6 +222,7 @@ impl Socket {
                         process_metadata.as_ref(),
                         &process_credentials,
                         history_eligible,
+                        kind,
                     )
                     .await
             });
@@ -237,6 +238,7 @@ impl Socket {
                 metadata.as_ref(),
                 &credentials,
                 history_eligible,
+                kind,
             )
             .await?;
         }
@@ -260,6 +262,7 @@ impl Socket {
         metadata: Option<&messages::EnvelopeMetadata>,
         credentials: &Credentials,
         history_eligible: bool,
+        kind: own::UpsertKind,
     ) -> Result<(), Error> {
         let processed = &self.inner.processed_messages;
         let Some(marked) = processed.begin(
@@ -270,7 +273,7 @@ impl Socket {
             return Ok(());
         };
         let result = self
-            .process_message_once(message, metadata, credentials, history_eligible)
+            .process_message_once(message, metadata, credentials, history_eligible, kind)
             .await;
         if result.is_err()
             && let Some(key) = marked
@@ -285,6 +288,7 @@ impl Socket {
         metadata: Option<&messages::EnvelopeMetadata>,
         credentials: &Credentials,
         history_eligible: bool,
+        kind: own::UpsertKind,
     ) -> Result<(), Error> {
         // Upstream 7.3.1: every processed message's secret is kept first, so
         // a vote or bot reply in the same batch finds it.
@@ -321,12 +325,22 @@ impl Socket {
         }
         self.process_phone_protocol(message, history_eligible)
             .await?;
-        self.process_event_response(
-            message,
-            metadata.as_ref().map(|m| &m.key_metadata),
-            credentials,
-        )
-        .await?;
+        if !self.inner.decrypt_addons {
+            self.process_event_response(
+                message,
+                metadata.as_ref().map(|m| &m.key_metadata),
+                credentials,
+            )
+            .await?;
+        } else if messages::addon::takes_branch(message.message.as_ref()) {
+            // Upstream 7.3.1: an add-on takes its branch before the stubs.
+            self.process_message_addon(message, metadata, credentials, kind)
+                .await?;
+            if let Some(update) = effects.chat {
+                self.inner.events.send(Event::ChatsUpdated(vec![update]))?;
+            }
+            return Ok(());
+        }
         self.process_group_effects(
             message,
             metadata.as_ref().map(|m| &m.key_metadata),
