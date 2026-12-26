@@ -519,3 +519,46 @@ fn history_privacy_tokens_and_concurrent_index_writes_are_not_lost() {
     let index: std::collections::BTreeSet<_> = index.into_iter().collect();
     assert_eq!(index.len(), 2 * rounds, "index entries were lost");
 }
+/// Upstream 7.3.1 (dd5f5d16): unpacking stops once it passes the limit; the
+/// limit itself is still allowed.
+#[test]
+fn inflation_stops_past_the_size_limit() {
+    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+    encoder.write_all(&[7u8; 200_000]).unwrap();
+    let compressed = encoder.finish().unwrap();
+    for size in [1, 7, 65536] {
+        let split = || Split {
+            bytes: &compressed,
+            size,
+        };
+        assert_eq!(
+            baileys_rs::history::inflate_limited(split(), 200_000)
+                .unwrap()
+                .len(),
+            200_000
+        );
+        assert!(matches!(
+            baileys_rs::history::inflate_limited(split(), 199_999),
+            Err(baileys_rs::history::Error::TooLarge)
+        ));
+    }
+}
+/// The limit applies to an inline payload with the default of 256 MiB.
+#[tokio::test]
+async fn an_inline_history_past_256_mib_is_refused() {
+    let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::fast());
+    let chunk = vec![0u8; 1 << 20];
+    for _ in 0..256 {
+        encoder.write_all(&chunk).unwrap();
+    }
+    encoder.write_all(&[0]).unwrap();
+    let compressed = encoder.finish().unwrap();
+    let downloader = Downloader::new(|_| async { panic!("inline must bypass the transport") });
+    let result = downloader
+        .download_and_process(proto::message::HistorySyncNotification {
+            initial_hist_bootstrap_inline_payload: Some(compressed),
+            ..Default::default()
+        })
+        .await;
+    assert!(matches!(result, Err(baileys_rs::history::Error::TooLarge)));
+}

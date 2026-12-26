@@ -20,6 +20,9 @@ pub enum Error {
     Inflate(#[from] flate2::DecompressError),
     #[error("truncated compressed history")]
     Truncated,
+    /// Upstream's 413.
+    #[error("history sync inflates beyond the size limit")]
+    TooLarge,
     #[error("invalid history {0}")]
     Input(&'static str),
     #[error("history worker failed")]
@@ -279,9 +282,18 @@ pub fn process(item: &mut proto::HistorySync) -> Result<Processed, Error> {
     }
     Ok(result)
 }
+/// The most history one part may unpack to, so a small file can't fill the
+/// memory; real parts are far smaller (upstream 7.3.1, dd5f5d16,
+/// GHSA-9xf3-r85r-v86j and GHSA-mxpf-29q3-gxf6).
+pub const HISTORY_MAX_INFLATED_BYTES: usize = 256 * 1024 * 1024;
 /// Strict zlib inflation with bounded compressed input and output scratch space.
 /// Like Node inflate, trailing bytes after the first zlib stream are ignored.
-pub fn inflate(mut input: impl Read) -> Result<Vec<u8>, Error> {
+/// Fails with [`Error::TooLarge`] past [`HISTORY_MAX_INFLATED_BYTES`].
+pub fn inflate(input: impl Read) -> Result<Vec<u8>, Error> {
+    inflate_limited(input, HISTORY_MAX_INFLATED_BYTES)
+}
+/// As [`inflate`], failing once the output passes `max` bytes.
+pub fn inflate_limited(mut input: impl Read, max: usize) -> Result<Vec<u8>, Error> {
     let mut decoder = Decompress::new(true);
     let mut compressed = [0; 64 * 1024];
     let mut scratch = [0; 64 * 1024];
@@ -302,6 +314,9 @@ pub fn inflate(mut input: impl Read) -> Result<Vec<u8>, Error> {
             )?;
             let consumed = (decoder.total_in() - before_in) as usize;
             let produced = (decoder.total_out() - before_out) as usize;
+            if output.len() + produced > max {
+                return Err(Error::TooLarge);
+            }
             output.extend_from_slice(&scratch[..produced]);
             offset += consumed;
             if status == Status::StreamEnd {
