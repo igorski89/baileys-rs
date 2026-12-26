@@ -1008,9 +1008,10 @@ async fn built_in_link_preview_is_attempted_when_enabled_and_never_blocks_sendin
 /// ack, unscheduling and the post that shows it.
 #[test]
 fn scheduled_messages_are_sent_acked_unscheduled_and_posted() {
-    // A debug build's poll frames on this path need more than the 2 MiB of a
-    // test thread: it overflowed about one run in six before the
-    // message-secret store, and more often since.
+    // This test's own async block needs about 1.3 MiB of stack per poll in a
+    // debug build (its prologue reserves 0x145000 bytes); the library frames
+    // under it are a few KiB each. With them it passed the 2 MiB of a test
+    // thread only some of the time, so it runs on its own 8 MiB thread.
     std::thread::Builder::new()
         .stack_size(8 << 20)
         .spawn(|| {
