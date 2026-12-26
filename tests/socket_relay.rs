@@ -1095,6 +1095,89 @@ async fn poll_votes_keep_their_markers_on_retries() {
     .await
     .unwrap();
 }
+/// Rust-only (lab check of 2026-12-26): a retry resend carries the device
+/// identity only with a pkmsg. The server never delivers a `msg` resend that
+/// has one, nor a pkmsg resend without one.
+#[tokio::test]
+async fn a_retry_resend_carries_the_device_identity_only_with_a_pkmsg() {
+    timeout(Duration::from_secs(8), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let me = store
+            .load_credentials()
+            .unwrap()
+            .me_id()
+            .unwrap()
+            .to_owned();
+        let (_bob_store, bob, bundle) = receiver();
+        let sending = direct::Repository::new(store.clone());
+        sending.inject_session("800:1@lid", &bundle).unwrap();
+        let (listener, config) = listener().await;
+        let (sent_tx, mut sent_rx) = tokio::sync::mpsc::unbounded_channel();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            for _ in 0..2 {
+                let node = loop {
+                    let node = peer.read().await;
+                    if node.tag == "message" {
+                        break node;
+                    }
+                    peer.result(&node).await;
+                };
+                sent_tx.send(node).unwrap();
+            }
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let resend = |id: &str| {
+            let mut options = options(id);
+            options.stanza.retry = Some(relay::Retry {
+                jid: "800:1@lid".into(),
+                count: 1,
+            });
+            options
+        };
+        let text = |body: &str| proto::Message {
+            conversation: Some(body.into()),
+            ..Default::default()
+        };
+        // The session is new, so the resend is a pkmsg and names our device.
+        socket
+            .relay_message("800@lid", text("first"), resend("FIRST"))
+            .await
+            .unwrap();
+        let first = sent_rx.recv().await.unwrap();
+        assert_eq!(first.child("enc").unwrap().attrs["type"], "pkmsg");
+        assert!(first.child("device-identity").is_some(), "{first:?}");
+        assert_eq!(
+            plaintext(&bob, &me, first.child("enc").unwrap())
+                .conversation
+                .as_deref(),
+            Some("first")
+        );
+        // Bob's reply settles the session: the next resend is a plain msg.
+        let reply = bob.encrypt(&me, b"ok").unwrap();
+        sending
+            .decrypt("800:1@lid", reply.kind, &reply.ciphertext)
+            .unwrap();
+        socket
+            .relay_message("800@lid", text("second"), resend("SECOND"))
+            .await
+            .unwrap();
+        let second = sent_rx.recv().await.unwrap();
+        assert_eq!(second.attrs["to"], "800:1@lid");
+        assert_eq!(second.child("enc").unwrap().attrs["type"], "msg");
+        assert!(second.child("device-identity").is_none(), "{second:?}");
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
 /// A device store that always answers with fixed lists.
 struct FixedDevices(std::collections::HashMap<String, Vec<baileys_rs::devices::Device>>);
 impl baileys_rs::devices::Store for FixedDevices {
