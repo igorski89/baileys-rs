@@ -308,6 +308,7 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 ## Test coverage gaps
 
 - `tests/upstream_migration.rs` ports upstream's migration matrix (v7.1.1) over the auth folders of 19 releases, 6.7.24 to 7.0.2: import, stored ids, pending messages, both conversations, sender keys and PN-LID resolution. Its app-state check (a pending patch verified with the stored LTHash) and its creds round trip are not ported.
+- The `file:` prefix on ffmpeg's input (7.3.1 Round E) has no test that fails without it: with `-protocol_whitelist file`, any other protocol a path could name is refused anyway. Only a relative path starting with `name:` would tell the two apart, and the tests use absolute paths. Kept as defence in depth, as upstream has it.
 - `tests/fuzz_smoke.rs` mutates real fixtures (stanzas, message protobufs, session rows) deterministically and checks nothing panics. There is no coverage-guided fuzzing.
 - `scripts/oracle-check.sh <upstream>` regenerates every fixture against an upstream checkout. At v7.0.2 all fixtures match except four with known causes (listed in the script). Against 7.1.x, 19 generators need updating for moved upstream code, and most generators load libsignal from `.cache/fixture-tools`, not from the tag.
 - In the handler fixtures (`notification-handlers.json`) upstream's session refresh, pre-key upload and token issuance are stubs; the replay compares them with the requests the port puts on the wire, and always fails the key-bundle request, so a successful refresh is covered only by the session tests.
