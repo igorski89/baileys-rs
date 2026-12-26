@@ -85,6 +85,12 @@ fn assemblies_match_original_routing_identity_reporting_privacy_and_node_order()
             .is_some_and(|v| matches!(v,KeyValue::Tctoken(t) if t.token.is_empty()));
         assert_eq!(cleared, case["cleared"].as_bool().unwrap());
         let report_bytes = messages::pad_with_byte(&message.encode_to_vec(), 8);
+        let pkmsg = case["content"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(decode)
+            .any(|n| n.attrs.get("type").is_some_and(|t| t == "pkmsg"));
         let result = relay::assemble(relay::Stanza {
             destination,
             id: "STANZA-ID",
@@ -104,7 +110,9 @@ fn assemblies_match_original_routing_identity_reporting_privacy_and_node_order()
                 .iter()
                 .map(decode)
                 .collect(),
-            include_device_identity: config["identity"].as_bool().unwrap_or(false),
+            // Rust-only: a resend names our device only with a pkmsg.
+            include_device_identity: config["identity"].as_bool().unwrap_or(false)
+                || (options.retry.is_some() && pkmsg),
             account: Some(&account),
             reporting: config["report"]
                 .as_bool()
@@ -115,9 +123,21 @@ fn assemblies_match_original_routing_identity_reporting_privacy_and_node_order()
         })
         .unwrap();
         assert!(result.reporting_error.is_none());
+        let mut expected = binary::decode(&hex(case["wire"].as_str().unwrap())).unwrap();
+        if options.retry.is_some() && !pkmsg {
+            // Upstream names our device on every resend; the server drops
+            // a `msg` resend that does (lab check of 2026-12-26).
+            let Some(baileys_rs::binary::NodeContent::Children(children)) = &mut expected.content
+            else {
+                panic!("a resend without children")
+            };
+            let before = children.len();
+            children.retain(|c| c.tag != "device-identity");
+            assert_eq!(children.len(), before - 1, "{config}");
+        }
         assert_eq!(
             binary::encode(&result.node).unwrap(),
-            hex(case["wire"].as_str().unwrap()),
+            binary::encode(&expected).unwrap(),
             "{config}"
         );
     }

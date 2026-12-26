@@ -164,6 +164,63 @@ impl Socket {
         .map_err(|_| Error::Task)??;
         Ok(())
     }
+    /// The cached message a retry receipt asks for. A 1:1 receipt names the
+    /// device that asked (`200:3@lid`), while the cache holds the message
+    /// under the chat it was sent to (`200@lid` or the phone number), so the
+    /// account and its other address form are tried too. Rust-only: upstream
+    /// looks up the device and falls back to `getMessage` alone, so its 1:1
+    /// resends only work when the app keeps its sent messages.
+    async fn recent_for_retry(
+        &self,
+        manager: &crate::retry::Manager,
+        remote: &str,
+        id: &str,
+    ) -> Result<Option<proto::Message>, Error> {
+        if let Some(found) = manager.get_recent_message(remote, id)? {
+            return Ok(Some(found.message));
+        }
+        let Some(jid) = crate::jid::Jid::parse(remote) else {
+            return Ok(None);
+        };
+        if jid.is_group() || jid.is_broadcast() || jid.server == "newsletter" {
+            return Ok(None);
+        }
+        let user = jid.normalized();
+        if user != remote
+            && let Some(found) = manager.get_recent_message(&user, id)?
+        {
+            return Ok(Some(found.message));
+        }
+        let mapping = self.inner.decryptor.direct.lid_mapping().clone();
+        let lid = jid.is_lid_user() || jid.is_hosted_lid_user();
+        let lookup = user.clone();
+        let alternate = match tokio::task::spawn_blocking(move || {
+            if lid {
+                mapping.get_pn_for_lid(&lookup)
+            } else {
+                mapping.get_lid_for_pn(&lookup)
+            }
+        })
+        .await
+        .map_err(|_| Error::Task)?
+        {
+            Ok(alternate) => alternate,
+            Err(error) => {
+                tracing::warn!(
+                    ?error,
+                    remote,
+                    "failed to map the device asking for a resend"
+                );
+                None
+            }
+        };
+        let Some(alternate) = alternate.map(|a| crate::jid::normalized_user(&a)) else {
+            return Ok(None);
+        };
+        Ok(manager
+            .get_recent_message(&alternate, id)?
+            .map(|found| found.message))
+    }
     async fn send_messages_again(
         &self,
         key: &proto::MessageKey,
@@ -192,7 +249,7 @@ impl Socket {
         let mut denied = false;
         for id in ids {
             let mut message = if let (Some(manager), Some(id)) = (&self.inner.retry_manager, id) {
-                manager.get_recent_message(remote, id)?.map(|c| c.message)
+                self.recent_for_retry(manager, remote, id).await?
             } else {
                 None
             };

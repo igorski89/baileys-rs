@@ -393,7 +393,9 @@ pub fn assemble(mut input: Stanza<'_>) -> Result<Assembled, Error> {
     } else {
         node.attrs.insert("to".into(), input.destination.into());
     }
-    if input.include_device_identity || input.options.retry.is_some() {
+    // Rust-only: a retry resend names our device only with a pkmsg (the
+    // caller decides), as other sends do; see `socket::relay`.
+    if input.include_device_identity {
         input.content.push(
             BinaryNode::new("device-identity").with_content(NodeContent::Bytes(
                 encode_device_identity(input.account.ok_or(Error::Identity)?, true),

@@ -260,7 +260,10 @@ impl Rig {
                         .unwrap();
                         receipt.attrs.shift_remove("to");
                         receipt.attrs.insert("from".into(), chat.into());
-                        receipt.attrs.insert("participant".into(), device.into());
+                        // A 1:1 receipt comes from the device, with no participant.
+                        if chat != device {
+                            receipt.attrs.insert("participant".into(), device.into());
+                        }
                         peer.send(receipt).await;
                         let mut resent = vec![];
                         let mut lookups = 0;
@@ -771,6 +774,55 @@ async fn a_revoke_drops_the_record_of_its_recipients() {
         assert_eq!(
             rig.retry(GROUP, "GONE2", ALICE_DEVICE, Some(members)).await,
             (vec![ALICE_DEVICE.to_owned()], 1)
+        );
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// A 1:1 receipt names the device that asked; the message is cached under the
+/// chat it was sent to, by LID or by phone number.
+#[tokio::test]
+async fn a_direct_message_goes_again_to_the_device_that_asked() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start(&temp).await;
+        let manager = rig.socket.message_retry_manager().unwrap();
+        manager
+            .add_recent_message(ALICE, "DMLID", text("to the lid"))
+            .unwrap();
+        manager
+            .add_recent_message(ALICE_PN, "DMPN", text("to the number"))
+            .unwrap();
+        assert_eq!(
+            rig.retry(ALICE_DEVICE, "DMLID", ALICE_DEVICE, None).await,
+            (vec![ALICE_DEVICE.to_owned()], 0)
+        );
+        assert_eq!(
+            rig.retry(ALICE_DEVICE, "DMPN", ALICE_DEVICE, None).await,
+            (vec![ALICE_DEVICE.to_owned()], 0)
+        );
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Someone else's device asking for a direct message finds nothing.
+#[tokio::test]
+async fn a_direct_message_is_not_found_for_another_account() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start(&temp).await;
+        let manager = rig.socket.message_retry_manager().unwrap();
+        manager
+            .add_recent_message(ALICE, "DMONLY", text("for alice"))
+            .unwrap();
+        assert_eq!(
+            rig.retry(MALLORY_DEVICE, "DMONLY", MALLORY_DEVICE, None)
+                .await,
+            (vec![], 0)
         );
         rig.stop().await;
     })

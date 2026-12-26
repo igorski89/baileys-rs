@@ -471,7 +471,11 @@ impl Socket {
                 let dsm = relay::device_sent_message(&destination_owned, &message);
                 let mut content = vec![];
                 let mut participants = vec![];
-                let mut include_identity = retry;
+                // Rust-only: a retry resend carries the device identity only
+                // with a pkmsg, as every other send does. Upstream adds it to
+                // every resend; the server acks a `msg` resend with it but never
+                // delivers it (lab check of 2026-12-26).
+                let mut include_identity = false;
                 if group && !retry {
                     let patched = match patch.apply(&message, None)? {
                         relay::Patch::Shared(message) => *message,
@@ -573,7 +577,9 @@ impl Socket {
                         distribution.bytes.as_deref(),
                         &patch,
                     )?;
-                    content.push(relay::encrypt_retry(participant, &payload, &attrs, tx)?);
+                    let enc = relay::encrypt_retry(participant, &payload, &attrs, tx)?;
+                    include_identity |= enc.attrs.get("type").is_some_and(|t| t == "pkmsg");
+                    content.push(enc);
                 }
                 let (token, sender_timestamp) = if one_to_one {
                     tx.privacy_token(&storage_owned, timestamp)?
