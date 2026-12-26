@@ -381,6 +381,10 @@ impl Manager {
             }
         })
     }
+    /// Forgets one chat's copy of a message (upstream's `deleteRecentMessage`).
+    pub fn delete_recent_message(&self, to: &str, id: &str) -> Result<(), Error> {
+        self.work(|s, _| s.delete_recent(to, id))
+    }
     /// Upstream 7.2.3 (#3124): with the chat named, a group keeps the message, since
     /// its other devices may ask for the same resend; a 1:1 chat drops only its entry.
     pub fn mark_retry_success(&self, id: &str, destination: Option<&str>) -> Result<(), Error> {

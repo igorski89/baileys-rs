@@ -26,6 +26,7 @@ mod queue;
 mod receipts;
 mod relay;
 mod retries;
+mod retry_recipients;
 mod scheduled;
 mod send;
 pub mod startup;
@@ -274,7 +275,11 @@ pub struct Config {
     /// Looks up a message by key, as upstream's `getMessage`. Retry receipts are
     /// answered from it when the retry cache misses, by re-sending the message from
     /// this account, so it must only return messages this account sent
-    /// (`key.from_me`), as upstream 7.0.2 asks.
+    /// (`key.from_me`), as upstream 7.0.2 asks. For a group or status retry,
+    /// `key.participant` is the device asking. Group messages go again only to
+    /// members, but after a restart nothing says who got a status: an app that
+    /// sends statuses to selected people should return `None` for anyone else
+    /// (upstream 7.3.1).
     pub get_message: crate::relay::MessageLookup,
     pub generation_hooks: crate::messages::generation::GenerationHooks,
     pub link_previews: LinkPreviewConfig,

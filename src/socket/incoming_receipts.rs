@@ -187,7 +187,9 @@ impl Socket {
         } else {
             raw_count
         };
+        let broadcast = crate::jid::Jid::parse(remote).is_some_and(|j| j.is_broadcast());
         let mut messages = vec![];
+        let mut denied = false;
         for id in ids {
             let mut message = if let (Some(manager), Some(id)) = (&self.inner.retry_manager, id) {
                 manager.get_recent_message(remote, id)?.map(|c| c.message)
@@ -199,12 +201,39 @@ impl Socket {
                 lookup.id = id.clone();
                 message = self.inner.get_message.get(lookup).await?;
             }
-            if message.is_some()
+            // Upstream 7.3.1 (60f09cf7, GHSA-x2pr-g2wh-m7pq): only someone the
+            // message was meant for gets it again.
+            if let Some(found) = &message
+                && !self
+                    .is_allowed_retry_requester(
+                        remote,
+                        id.as_deref().unwrap_or_default(),
+                        found,
+                        participant,
+                    )
+                    .await?
+            {
+                tracing::warn!(
+                    jid = remote,
+                    id = ?id,
+                    participant,
+                    "ignoring retry request from a non-recipient"
+                );
+                message = None;
+                denied = true;
+            } else if message.is_some()
+                && !broadcast
                 && let (Some(manager), Some(id)) = (&self.inner.retry_manager, id)
             {
+                // A status stays cached, so the rest of its audience can still ask.
                 manager.mark_retry_success(id, Some(remote))?;
             }
             messages.push(message);
+        }
+        // A refused retry must not inject keys, reset the requester's session
+        // or clear sender-key markers.
+        if denied && messages.iter().all(Option::is_none) {
+            return Ok(());
         }
         let address = signal::Address::from_jid(participant)?.to_string();
         let repository = self.inner.decryptor.direct.clone();

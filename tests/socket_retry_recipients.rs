@@ -1,0 +1,779 @@
+//! Upstream 7.3.1 (60f09cf7, GHSA-x2pr-g2wh-m7pq): a group, status or
+//! reaction message is resent only to someone it was meant for. Scenarios
+//! follow upstream's retry-recipient-authorization tests.
+// Shared with tests that read the login payload.
+#[allow(dead_code)]
+#[path = "support/socket_peer.rs"]
+mod socket_peer;
+use baileys_rs::{
+    auth::*,
+    binary::{BinaryNode, NodeContent},
+    crypto::{self, KeyPair},
+    groups, proto,
+    signal::direct,
+    socket::{Config, RelayOptions, Socket},
+};
+use socket_peer::{Peer, ROOT_PRIVATE};
+use std::collections::BTreeMap;
+use tokio::{
+    net::TcpListener,
+    sync::{mpsc, oneshot},
+    time::{Duration, timeout},
+};
+
+const GROUP: &str = "group@g.us";
+const ALICE: &str = "800@lid";
+const ALICE_PN: &str = "555@s.whatsapp.net";
+const ALICE_DEVICE: &str = "800:1@lid";
+const ALICE_PN_DEVICE: &str = "555:1@s.whatsapp.net";
+const BOB: &str = "801@lid";
+const BOB_DEVICE: &str = "801:1@lid";
+const MALLORY: &str = "777@lid";
+const MALLORY_DEVICE: &str = "777:1@lid";
+/// A member known only by phone number on the list; no mapping is stored.
+const CAROL: &str = "802@lid";
+const CAROL_PN: &str = "556@s.whatsapp.net";
+const CAROL_PN_DEVICE: &str = "556:1@s.whatsapp.net";
+/// On a status list, without devices.
+const CAROL_DEVICE: &str = "802:1@lid";
+/// On a status list by phone number; its only device is hosted.
+const DAVE_PN: &str = "557@s.whatsapp.net";
+const DAVE_HOSTED_DEVICE: &str = "557:99@hosted";
+const ME_LID: &str = "987654:7@lid";
+const ME_OTHER: &str = "987654:2@lid";
+
+fn hex(s: &str) -> Vec<u8> {
+    s.as_bytes()
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .map(|p| u8::from_str_radix(std::str::from_utf8(p).unwrap(), 16).unwrap())
+        .collect()
+}
+fn store(temp: &tempfile::TempDir) -> SqliteAuthStore {
+    let store = SqliteAuthStore::open(temp.path()).unwrap();
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/auth.json")).unwrap();
+    let mut creds: Credentials = serde_json::from_value(fixture["empty"].clone()).unwrap();
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/connection.json")).unwrap();
+    let node =
+        baileys_rs::binary::decode(&hex(fixture["pair"][0]["stanza"].as_str().unwrap())).unwrap();
+    baileys_rs::connection::configure_successful_pairing(&node, &creds)
+        .unwrap()
+        .apply(&mut creds);
+    store.save_credentials(&creds).unwrap();
+    store
+}
+
+/// A device store that always answers with fixed lists.
+struct FixedDevices(std::collections::HashMap<String, Vec<baileys_rs::devices::Device>>);
+impl baileys_rs::devices::Store for FixedDevices {
+    fn get<'a>(
+        &'a self,
+        user: &'a str,
+    ) -> futures_util::future::BoxFuture<'a, Option<Vec<baileys_rs::devices::Device>>> {
+        Box::pin(async move { Some(self.0.get(user).cloned().unwrap_or_default()) })
+    }
+    fn set<'a>(
+        &'a self,
+        _: &'a str,
+        _: Vec<baileys_rs::devices::Device>,
+    ) -> futures_util::future::BoxFuture<'a, ()> {
+        Box::pin(async {})
+    }
+    fn del<'a>(&'a self, _: &'a str) -> futures_util::future::BoxFuture<'a, ()> {
+        Box::pin(async {})
+    }
+    fn flush_all(&self) -> futures_util::future::BoxFuture<'_, ()> {
+        Box::pin(async {})
+    }
+}
+
+/// What the server answers to a group lookup.
+#[derive(Clone)]
+enum Lookup {
+    /// Members as (LID, phone number).
+    Members(Vec<(&'static str, Option<&'static str>)>),
+    Fails,
+}
+
+enum Step {
+    /// Read one stanza the socket sent and hand it back.
+    ReadSent(oneshot::Sender<BinaryNode>),
+    /// Send this stanza to the socket.
+    Push(BinaryNode),
+    /// Send a retry receipt for `id` in `chat` from `device`; answer group
+    /// lookups; report who got a resend and how many lookups were made.
+    Receipt {
+        chat: &'static str,
+        id: &'static str,
+        device: &'static str,
+        lookup: Option<Lookup>,
+        reply: oneshot::Sender<(Vec<String>, usize)>,
+    },
+}
+
+fn group_result(request: &BinaryNode, lookup: &Lookup) -> BinaryNode {
+    let Lookup::Members(members) = lookup else {
+        return BinaryNode::new("iq")
+            .attr("id", &request.attrs["id"])
+            .attr("type", "error")
+            .with_content(NodeContent::Children(vec![
+                BinaryNode::new("error").attr("code", "500"),
+            ]));
+    };
+    let participants = members
+        .iter()
+        .map(|(lid, pn)| {
+            let node = BinaryNode::new("participant").attr("jid", *lid);
+            match pn {
+                Some(pn) => node.attr("phone_number", *pn),
+                None => node,
+            }
+        })
+        .collect();
+    BinaryNode::new("iq")
+        .attr("id", &request.attrs["id"])
+        .attr("type", "result")
+        .with_content(NodeContent::Children(vec![
+            BinaryNode::new("group")
+                .attr("id", "group")
+                .attr("subject", "Synthetic")
+                .attr("addressing_mode", "lid")
+                .attr("creation", "0")
+                .attr("s_t", "0")
+                .with_content(NodeContent::Children(participants)),
+        ]))
+}
+
+struct Rig {
+    socket: Socket,
+    store: SqliteAuthStore,
+    steps: mpsc::UnboundedSender<Step>,
+    server: tokio::task::JoinHandle<()>,
+}
+impl Rig {
+    async fn start(temp: &tempfile::TempDir) -> Self {
+        Self::start_with(temp, false).await
+    }
+    /// With `app_store`, `get_message` still has every message, as an app's
+    /// store that keeps revoked messages.
+    async fn start_with(temp: &tempfile::TempDir, app_store: bool) -> Self {
+        let store = store(temp);
+        // Every device that may get a resend already has a session, made from
+        // the requester's own bundle so the receipt's registration id matches.
+        let bob_store = SqliteAuthStore::in_memory().unwrap();
+        let mut bob_creds = bob_store.load_credentials().unwrap();
+        bob_creds.account = Some(Default::default());
+        let bundle = direct::Bundle {
+            registration_id: bob_creds.registration_id.into(),
+            identity: crypto::signal_public_key(&bob_creds.signed_identity_key.public)
+                .unwrap()
+                .to_vec(),
+            signed: direct::PublicPreKey {
+                id: bob_creds.signed_pre_key.key_id,
+                public: crypto::signal_public_key(&bob_creds.signed_pre_key.key_pair.public)
+                    .unwrap()
+                    .to_vec(),
+            },
+            signature: bob_creds.signed_pre_key.signature.clone(),
+            pre_key: None,
+        };
+        let repo = direct::Repository::new(store.clone());
+        for device in [
+            ALICE_DEVICE,
+            ALICE_PN_DEVICE,
+            BOB_DEVICE,
+            MALLORY_DEVICE,
+            ME_OTHER,
+            CAROL_DEVICE,
+            CAROL_PN_DEVICE,
+            DAVE_HOSTED_DEVICE,
+        ] {
+            repo.inject_session(device, &bundle).unwrap();
+        }
+        repo.lid_mapping()
+            .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                pn: ALICE_PN.into(),
+                lid: ALICE.into(),
+            }])
+            .unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let device = |jid: &str| {
+            baileys_rs::devices::Device::from(baileys_rs::jid::Jid::parse(jid).unwrap())
+        };
+        let mut config = Config {
+            fire_init_queries: false,
+            announce_presence_on_connect: false,
+            url: format!("ws://{}", listener.local_addr().unwrap()),
+            noise: baileys_rs::noise::Config {
+                certificate_public_key: KeyPair::from_private(ROOT_PRIVATE).public,
+                ..Default::default()
+            },
+            connect_timeout: Duration::from_secs(2),
+            query_timeout: Duration::from_secs(2),
+            initialize_session: false,
+            ..Default::default()
+        };
+        config.devices.store = Some(baileys_rs::devices::ExternalStore::new(FixedDevices(
+            [
+                (ALICE.to_owned(), vec![device(ALICE_DEVICE)]),
+                (BOB.to_owned(), vec![device(BOB_DEVICE)]),
+                (DAVE_PN.to_owned(), vec![device(DAVE_HOSTED_DEVICE)]),
+            ]
+            .into(),
+        )));
+        if app_store {
+            config.get_message = baileys_rs::relay::MessageLookup::new(|key| async move {
+                Ok(Some(text(&format!(
+                    "app copy of {}",
+                    key.id.unwrap_or_default()
+                ))))
+            });
+        }
+        let (steps, mut rx) = mpsc::unbounded_channel::<Step>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", ME_LID))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            while let Some(step) = rx.recv().await {
+                match step {
+                    Step::ReadSent(reply) => reply.send(peer.read().await).unwrap(),
+                    Step::Push(node) => peer.send(node).await,
+                    Step::Receipt {
+                        chat,
+                        id,
+                        device,
+                        lookup,
+                        reply,
+                    } => {
+                        let incoming = BinaryNode::new("message")
+                            .attr("id", id)
+                            .attr("from", chat)
+                            .attr("participant", device)
+                            .attr("t", "1700000000");
+                        let mut receipt = baileys_rs::retry::request::receipt(
+                            &incoming, id, 1, &bob_creds, None, None,
+                        )
+                        .unwrap();
+                        receipt.attrs.shift_remove("to");
+                        receipt.attrs.insert("from".into(), chat.into());
+                        receipt.attrs.insert("participant".into(), device.into());
+                        peer.send(receipt).await;
+                        let mut resent = vec![];
+                        let mut lookups = 0;
+                        loop {
+                            let node = peer.read().await;
+                            match node.tag.as_str() {
+                                "ack" => break,
+                                "iq" if node.attrs.get("xmlns").is_some_and(|x| x == "w:g2") => {
+                                    lookups += 1;
+                                    let lookup = lookup.as_ref().expect("unexpected group lookup");
+                                    peer.send(group_result(&node, lookup)).await;
+                                }
+                                // A phone number without a stored LID is looked up first.
+                                "iq" if node.attrs.get("xmlns").is_some_and(|x| x == "usync") => {
+                                    let sid = node.child("usync").unwrap().attrs["sid"].clone();
+                                    peer.send(
+                                        BinaryNode::new("iq")
+                                            .attr("id", &node.attrs["id"])
+                                            .attr("type", "result")
+                                            .with_content(NodeContent::Children(vec![
+                                                BinaryNode::new("usync")
+                                                    .attr("sid", sid)
+                                                    .with_content(NodeContent::Children(vec![
+                                                        BinaryNode::new("list"),
+                                                    ])),
+                                            ])),
+                                    )
+                                    .await;
+                                }
+                                "message" => {
+                                    assert_eq!(node.attrs["id"], id);
+                                    resent.push(
+                                        node.attrs
+                                            .get("participant")
+                                            .unwrap_or(&node.attrs["to"])
+                                            .clone(),
+                                    );
+                                }
+                                _ => panic!("unexpected {node:?}"),
+                            }
+                        }
+                        reply.send((resent, lookups)).unwrap();
+                    }
+                }
+            }
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        Self {
+            socket,
+            store,
+            steps,
+            server,
+        }
+    }
+    async fn read_sent(&self) -> BinaryNode {
+        let (tx, rx) = oneshot::channel();
+        self.steps.send(Step::ReadSent(tx)).unwrap();
+        rx.await.unwrap()
+    }
+    async fn retry(
+        &self,
+        chat: &'static str,
+        id: &'static str,
+        device: &'static str,
+        lookup: Option<Lookup>,
+    ) -> (Vec<String>, usize) {
+        let (reply, rx) = oneshot::channel();
+        self.steps
+            .send(Step::Receipt {
+                chat,
+                id,
+                device,
+                lookup,
+                reply,
+            })
+            .unwrap();
+        rx.await.unwrap()
+    }
+    async fn send(&self, chat: &str, id: &str, message: proto::Message, options: RelayOptions) {
+        let options = RelayOptions {
+            message_id: Some(id.into()),
+            ..options
+        };
+        self.socket
+            .relay_message(chat, message, options)
+            .await
+            .unwrap();
+        let sent = self.read_sent().await;
+        assert_eq!(sent.tag, "message", "{sent:?}");
+    }
+    fn sender_key_memory(&self) -> Option<BTreeMap<String, bool>> {
+        match self
+            .store
+            .get(KeyCategory::SenderKeyMemory, &[GROUP.into()])
+            .unwrap()
+            .remove(GROUP)
+        {
+            Some(KeyValue::SenderKeyMemory(memory)) => Some(memory),
+            None => None,
+            _ => panic!(),
+        }
+    }
+    fn cached(&self, chat: &str, id: &str) -> bool {
+        self.socket
+            .message_retry_manager()
+            .unwrap()
+            .get_recent_message(chat, id)
+            .unwrap()
+            .is_some()
+    }
+    async fn stop(self) {
+        self.socket.close().await.unwrap();
+        drop(self.steps);
+        self.server.await.unwrap();
+    }
+}
+
+fn text(body: &str) -> proto::Message {
+    proto::Message {
+        conversation: Some(body.into()),
+        ..Default::default()
+    }
+}
+fn metadata(members: &[(&str, Option<&str>)]) -> groups::Metadata {
+    let lookup = Lookup::Members(
+        members
+            .iter()
+            .map(|(l, p)| {
+                (
+                    &*Box::leak(l.to_string().into_boxed_str()),
+                    p.map(|p| &*Box::leak(p.to_string().into_boxed_str())),
+                )
+            })
+            .collect(),
+    );
+    groups::extract_metadata(&group_result(
+        &BinaryNode::new("iq").attr("id", "x"),
+        &lookup,
+    ))
+    .unwrap()
+}
+fn with_metadata(members: &[(&str, Option<&str>)]) -> RelayOptions {
+    RelayOptions {
+        cached_group_metadata: Some(metadata(members)),
+        ..Default::default()
+    }
+}
+
+/// A group message goes again only to members and our own devices. A refused
+/// request injects no keys, leaves the sender-key markers alone, and is acked.
+#[tokio::test]
+async fn a_group_retry_from_a_non_member_is_refused_without_touching_keys() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start(&temp).await;
+        rig.send(
+            GROUP,
+            "G1",
+            text("hello"),
+            with_metadata(&[(ALICE, Some(ALICE_PN)), (CAROL, Some(CAROL_PN))]),
+        )
+        .await;
+        let memory = rig.sender_key_memory();
+        assert!(memory.is_some());
+        // Not on the caller's list, nor on the server's.
+        let members = Lookup::Members(vec![(ALICE, Some(ALICE_PN))]);
+        assert_eq!(
+            rig.retry(GROUP, "G1", MALLORY_DEVICE, Some(members)).await,
+            (vec![], 1)
+        );
+        assert_eq!(rig.sender_key_memory(), memory);
+        // The member by LID, by phone number (mapped, and only on the list),
+        // and our own other device.
+        for device in [ALICE_DEVICE, ALICE_PN_DEVICE, CAROL_PN_DEVICE, ME_OTHER] {
+            let (resent, lookups) = rig.retry(GROUP, "G1", device, None).await;
+            assert_eq!((resent, lookups), (vec![device.to_owned()], 0), "{device}");
+        }
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// The same for a reaction sent in a group.
+#[tokio::test]
+async fn a_group_reaction_retry_from_a_non_member_is_refused() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start(&temp).await;
+        let reaction = proto::Message {
+            reaction_message: Some(proto::message::ReactionMessage {
+                key: Some(proto::MessageKey {
+                    remote_jid: Some(GROUP.into()),
+                    id: Some("TARGET".into()),
+                    participant: Some(ALICE.into()),
+                    from_me: Some(false),
+                }),
+                text: Some("👍".into()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        rig.send(GROUP, "R1", reaction, with_metadata(&[(ALICE, None)]))
+            .await;
+        let members = Lookup::Members(vec![(ALICE, None)]);
+        assert_eq!(
+            rig.retry(GROUP, "R1", MALLORY_DEVICE, Some(members)).await,
+            (vec![], 1)
+        );
+        assert_eq!(
+            rig.retry(GROUP, "R1", ALICE_DEVICE, None).await,
+            (vec![ALICE_DEVICE.to_owned()], 0)
+        );
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// A member list that came with the send can be out of date: someone it
+/// misses is checked with the server. A list the socket fetched itself is not.
+#[tokio::test]
+async fn a_member_the_callers_list_misses_is_checked_with_the_server() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start(&temp).await;
+        rig.send(GROUP, "S1", text("stale"), with_metadata(&[(ALICE, None)]))
+            .await;
+        let now = Lookup::Members(vec![(ALICE, None), (BOB, None)]);
+        assert_eq!(
+            rig.retry(GROUP, "S1", BOB_DEVICE, Some(now.clone())).await,
+            (vec![BOB_DEVICE.to_owned()], 1)
+        );
+        assert_eq!(
+            rig.retry(GROUP, "S1", MALLORY_DEVICE, Some(now)).await,
+            (vec![], 1)
+        );
+        // Fetched by the socket: the record is the server's list, so no lookup.
+        let send = {
+            let socket = rig.socket.clone();
+            tokio::spawn(async move {
+                socket
+                    .relay_message(
+                        GROUP,
+                        text("fresh"),
+                        RelayOptions {
+                            message_id: Some("F1".into()),
+                            ..Default::default()
+                        },
+                    )
+                    .await
+                    .unwrap()
+            })
+        };
+        let query = rig.read_sent().await;
+        assert_eq!(query.attrs["xmlns"], "w:g2", "{query:?}");
+        rig.steps
+            .send(Step::Push(group_result(
+                &query,
+                &Lookup::Members(vec![(ALICE, None)]),
+            )))
+            .unwrap();
+        send.await.unwrap();
+        assert_eq!(rig.read_sent().await.tag, "message");
+        assert_eq!(rig.retry(GROUP, "F1", BOB_DEVICE, None).await, (vec![], 0));
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// After a restart nothing records who got a group message, so the server is
+/// asked; a failed lookup refuses.
+#[tokio::test]
+async fn without_a_record_group_membership_is_asked_of_the_server() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start(&temp).await;
+        rig.socket
+            .message_retry_manager()
+            .unwrap()
+            .add_recent_message(GROUP, "OLD", text("before the restart"))
+            .unwrap();
+        let members = Lookup::Members(vec![(ALICE, Some(ALICE_PN))]);
+        let memory = rig.sender_key_memory();
+        assert_eq!(
+            rig.retry(GROUP, "OLD", MALLORY_DEVICE, Some(members.clone()))
+                .await,
+            (vec![], 1)
+        );
+        assert_eq!(rig.sender_key_memory(), memory);
+        assert_eq!(
+            rig.retry(GROUP, "OLD", ALICE_DEVICE, Some(Lookup::Fails))
+                .await,
+            (vec![], 1)
+        );
+        assert_eq!(
+            rig.retry(GROUP, "OLD", ALICE_PN_DEVICE, Some(members))
+                .await,
+            (vec![ALICE_PN_DEVICE.to_owned()], 1)
+        );
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// A status goes again only to its audience and our own devices, and stays
+/// cached for the rest of the audience.
+#[tokio::test]
+async fn a_status_retry_from_outside_its_audience_is_refused_and_the_status_kept() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start(&temp).await;
+        let status = "status@broadcast";
+        rig.send(
+            status,
+            "ST1",
+            text("my status"),
+            RelayOptions {
+                status_jid_list: vec![ALICE.into(), CAROL.into(), DAVE_PN.into()],
+                ..Default::default()
+            },
+        )
+        .await;
+        assert_eq!(
+            rig.retry(status, "ST1", MALLORY_DEVICE, None).await,
+            (vec![], 0)
+        );
+        assert!(rig.cached(status, "ST1"));
+        // Carol has no devices, so only the list names her; Dave's hosted
+        // device is named only by the fan-out.
+        for device in [ALICE_DEVICE, CAROL_DEVICE, DAVE_HOSTED_DEVICE, ME_OTHER] {
+            assert_eq!(
+                rig.retry(status, "ST1", device, None).await,
+                (vec![device.to_owned()], 0)
+            );
+            assert!(rig.cached(status, "ST1"), "{device}");
+        }
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+fn revoke(id: &str) -> proto::Message {
+    proto::Message {
+        protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+            r#type: Some(proto::message::protocol_message::Type::Revoke as i32),
+            key: Some(proto::MessageKey {
+                remote_jid: Some(GROUP.into()),
+                id: Some(id.into()),
+                from_me: Some(true),
+                participant: None,
+            }),
+            ..Default::default()
+        })),
+        ..Default::default()
+    }
+}
+fn status_reaction(participant: Option<&str>, from_me: bool) -> proto::Message {
+    proto::Message {
+        reaction_message: Some(proto::message::ReactionMessage {
+            key: Some(proto::MessageKey {
+                remote_jid: Some("status@broadcast".into()),
+                id: Some("THEIR_STATUS".into()),
+                participant: participant.map(Into::into),
+                from_me: Some(from_me),
+            }),
+            text: Some("💚".into()),
+            ..Default::default()
+        }),
+        ..Default::default()
+    }
+}
+
+/// A status reaction goes only to the status poster and our own devices, even
+/// with no record (loaded after a restart).
+#[tokio::test]
+async fn a_status_reaction_goes_again_only_to_the_poster() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start(&temp).await;
+        let status = "status@broadcast";
+        let manager = rig.socket.message_retry_manager().unwrap();
+        manager
+            .add_recent_message(status, "SR1", status_reaction(Some(ALICE), false))
+            .unwrap();
+        manager
+            .add_recent_message(status, "SR2", status_reaction(None, true))
+            .unwrap();
+        assert_eq!(
+            rig.retry(status, "SR1", MALLORY_DEVICE, None).await,
+            (vec![], 0)
+        );
+        for device in [ALICE_PN_DEVICE, ME_OTHER] {
+            assert_eq!(
+                rig.retry(status, "SR1", device, None).await,
+                (vec![device.to_owned()], 0)
+            );
+        }
+        // A reaction to our own status: only our own devices.
+        assert_eq!(
+            rig.retry(status, "SR2", ALICE_DEVICE, None).await,
+            (vec![], 0)
+        );
+        assert_eq!(
+            rig.retry(status, "SR2", ME_OTHER, None).await,
+            (vec![ME_OTHER.to_owned()], 0)
+        );
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Once a revoke is sent, a retry receipt can't get the revoked message back
+/// (upstream 7.2.0, c10793fa).
+#[tokio::test]
+async fn a_revoked_message_is_not_resent() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start(&temp).await;
+        rig.send(
+            GROUP,
+            "GONE1",
+            text("oops"),
+            with_metadata(&[(ALICE, None)]),
+        )
+        .await;
+        assert!(rig.cached(GROUP, "GONE1"));
+        rig.send(
+            GROUP,
+            "REV1",
+            revoke("GONE1"),
+            with_metadata(&[(ALICE, None)]),
+        )
+        .await;
+        assert!(!rig.cached(GROUP, "GONE1"));
+        assert_eq!(
+            rig.retry(GROUP, "GONE1", ALICE_DEVICE, None).await,
+            (vec![], 0)
+        );
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// With no record (after a restart), a status or a direct message goes again
+/// to whoever asks: nothing says who got it (upstream documents that an app
+/// sending statuses to selected people should check in `get_message`).
+#[tokio::test]
+async fn without_a_record_a_status_or_direct_message_goes_again() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start(&temp).await;
+        let manager = rig.socket.message_retry_manager().unwrap();
+        manager
+            .add_recent_message("status@broadcast", "OLDST", text("old status"))
+            .unwrap();
+        manager
+            .add_recent_message(MALLORY, "OLDDM", text("old direct"))
+            .unwrap();
+        assert_eq!(
+            rig.retry("status@broadcast", "OLDST", MALLORY_DEVICE, None)
+                .await,
+            (vec![MALLORY_DEVICE.to_owned()], 0)
+        );
+        assert_eq!(
+            rig.retry(MALLORY, "OLDDM", MALLORY_DEVICE, None).await,
+            (vec![MALLORY_DEVICE.to_owned()], 0)
+        );
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// A revoke also drops who the message went to: an app store that still
+/// returns it makes the socket ask the server again.
+#[tokio::test]
+async fn a_revoke_drops_the_record_of_its_recipients() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start_with(&temp, true).await;
+        rig.send(
+            GROUP,
+            "GONE2",
+            text("oops"),
+            with_metadata(&[(ALICE, None)]),
+        )
+        .await;
+        assert_eq!(
+            rig.retry(GROUP, "GONE2", ALICE_DEVICE, None).await,
+            (vec![ALICE_DEVICE.to_owned()], 0)
+        );
+        rig.send(
+            GROUP,
+            "REV2",
+            revoke("GONE2"),
+            with_metadata(&[(ALICE, None)]),
+        )
+        .await;
+        let members = Lookup::Members(vec![(ALICE, None)]);
+        assert_eq!(
+            rig.retry(GROUP, "GONE2", ALICE_DEVICE, Some(members)).await,
+            (vec![ALICE_DEVICE.to_owned()], 1)
+        );
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}

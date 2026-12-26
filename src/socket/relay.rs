@@ -1,4 +1,7 @@
-use super::{Error, Socket, load_credentials};
+use super::{
+    Error, Socket, load_credentials,
+    retry_recipients::{RecipientSet, Recipients},
+};
 use crate::{
     binary,
     devices::Device,
@@ -91,6 +94,7 @@ impl Default for RelayOptions {
 pub(super) struct RelayState {
     pub props: ServerProps,
     pub in_flight: HashSet<String>,
+    pub sent_recipients: super::retry_recipients::SentRecipients,
 }
 struct Issuing {
     socket: Socket,
@@ -214,6 +218,10 @@ impl Socket {
             None
         };
         let mut sender = me.clone();
+        // Upstream 7.3.1 (60f09cf7): who a group or status message goes to, so
+        // a retry receipt from anyone else is refused.
+        let mut retry_users: Option<RecipientSet> = None;
+        let mut from_caller = false;
         // Upstream 7.2.1 (#3082, 9e02804b): a retry is encrypted once, in the
         // retry block below (WAWebSendMsgCreateDeviceStanza builds one <enc>).
         // Putting the requester into the fan-out as well encrypted it twice;
@@ -229,7 +237,10 @@ impl Socket {
                     .take()
                     .filter(|_| options.use_cached_group_metadata)
                 {
-                    Some(metadata) => Some(metadata),
+                    Some(metadata) => {
+                        from_caller = true;
+                        Some(metadata)
+                    }
                     None => Some(self.group_metadata(destination).await?),
                 }
             } else {
@@ -244,6 +255,21 @@ impl Socket {
                         .collect::<Vec<_>>()
                 })
                 .unwrap_or_default();
+            if let Some(metadata) = metadata.as_ref().filter(|m| !m.participants.is_empty()) {
+                let mut set = RecipientSet::default();
+                for p in &metadata.participants {
+                    set.add(p.id.as_deref());
+                    set.add(p.lid.as_deref());
+                    set.add(p.phone_number.as_deref());
+                }
+                retry_users = Some(set);
+            } else if destination == jid::STORIES_JID {
+                let mut set = RecipientSet::default();
+                for target in &options.status_jid_list {
+                    set.add(Some(target));
+                }
+                retry_users = Some(set);
+            }
             if let Some(metadata) = metadata {
                 if let Some(expiration) = metadata
                     .ephemeral_duration
@@ -288,6 +314,9 @@ impl Socket {
                     .transpose()?
                     .unwrap_or(false);
                 if device.device.unwrap_or(0) != sender_device || !own {
+                    if let Some(set) = retry_users.as_mut() {
+                        set.add(Some(&device.jid));
+                    }
                     devices.push(device);
                 }
             }
@@ -416,6 +445,17 @@ impl Socket {
         };
         let protocol =
             relay::normalize(Some(&message)).is_some_and(|m| m.protocol_message.is_some());
+        // The target of a revoke, dropped once the revoke has been sent, so a
+        // retry receipt can't get its content (upstream 7.2.0, c10793fa).
+        let revoked_id = if retry {
+            None
+        } else {
+            relay::normalize(Some(&message))
+                .and_then(|m| m.protocol_message.as_ref())
+                .filter(|p| p.r#type == Some(proto::message::protocol_message::Type::Revoke as i32))
+                .and_then(|p| p.key.as_ref()?.id.clone())
+                .filter(|id| !id.is_empty())
+        };
         let (node, sender_timestamp) = tokio::task::spawn_blocking(move || {
             repository.transaction(&scope, |tx| {
                 let mut attrs = relay::encrypted_attributes(&message);
@@ -655,6 +695,20 @@ impl Socket {
         }
         if let (Some(manager), Some(message)) = (&self.inner.retry_manager, recent_message) {
             manager.add_recent_message(destination, &id, message)?;
+        }
+        {
+            let mut state = self.inner.relay_state.lock().map_err(|_| Error::Task)?;
+            if let Some(RecipientSet(users)) = retry_users.filter(|_| !retry) {
+                state
+                    .sent_recipients
+                    .record(destination, &id, Recipients { users, from_caller });
+            }
+            if let Some(revoked) = &revoked_id {
+                state.sent_recipients.delete(destination, revoked);
+            }
+        }
+        if let (Some(manager), Some(revoked)) = (&self.inner.retry_manager, &revoked_id) {
+            manager.delete_recent_message(destination, revoked)?;
         }
         Ok(id)
     }

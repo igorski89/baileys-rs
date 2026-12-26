@@ -1,0 +1,26 @@
+# Upstream 7.3.1 triage
+
+Written 2026-12-26 from the diff `v7.3.0..v7.3.1` (release 2026-12-25, a security release) and this repo at `3f8f81a` (Round D of 7.3.0 merged). The diff has 9 commits without merges: six fixes, two test fixes and the release commit. Upstream says it needs no code changes and no relink.
+
+Status: the user approved Round E (rows 1-4) on 2026-12-26; it is on branch `port-7.3.1-e`.
+
+## Advisories
+
+| # | Advisory | Upstream | Here before Round E | Decision |
+|---|---|---|---|---|
+| 1 | GHSA-x2pr-g2wh-m7pq (medium): a message could be resent to someone who was not a recipient | 60f09cf7 (+142c192e tests): group, status and reaction resends only to recipients, recorded per sent message; members checked with the server after a restart; status reactions only to the poster; statuses stay cached after a resend | `send_messages_again` (`src/socket/incoming_receipts.rs`) resent to whoever sent the retry receipt. Limited by the in-memory retry cache (the connector sets no `get_message`) | **Port** (Round E) |
+| 2 | GHSA-9xf3-r85r-v86j and GHSA-mxpf-29q3-gxf6 (medium): no size limit when unpacking downloaded or inline history | dd5f5d16: 256 MiB cap on the inflated history, both paths, 413 | `history::inflate` (`src/history.rs`) has no output cap; used for both paths | **Port** (Round E) |
+| 3 | GHSA-7jgx-6q7c-cxq7 (low): a crafted video could make `ffmpeg` read another file | a666c51e: `-protocol_whitelist file`, a video `-format_whitelist`, a `file:` input, `-nostdin`, a 60 s timeout | `MediaProcessors` (`src/media/process.rs`) runs ffmpeg with none of these, for video thumbnails and our own audio waveform fallback. Opt-in; the connector doesn't use it | **Port** (Round E) |
+| 4 | GHSA-pp2h-42hr-fw78 (medium): logs could contain the history media key and account sync secrets | ee3aa551, 2f1e722d | The history notification log line already prints only metadata (`src/socket/protocol_messages.rs`); sync actions are never logged with their values, and the key share logs only key ids | Nothing to port |
+| 5 | GHSA-jh5r-fcvq-7393 (low): shared group history could mix up a PN and a LID with the same digits | 5c3310b1 | Group history sharing is not ported | Not applicable |
+
+## Also in Round E
+
+| # | Change | Source | Here | Decision |
+|---|---|---|---|---|
+| 6 | A revoked message is dropped from the retry cache once the revoke is sent | 7.2.0, c10793fa (came with the message-secret store, which is not ported) | Kept until it expires, so a retry receipt could get it back | **Port** with row 1 (same leak) |
+| 7 | Repeated number fields written unpacked, as WhatsApp Web reads them (e.g. `scanLengths` of progressive JPEGs, which Web otherwise drops) | upstream master 67f6e8ae (#3441, merged 2026-12-26, not released) | `proto/WAProto.proto` is proto3, so prost packs them | **Port** (Round E), ahead of the release |
+
+## Not in 7.3.1, seen on upstream master (2026-12-26)
+
+Speed work (login without waiting for media servers, one key query, cache timers, key locks, app-state memory, history tokens, binary writer, shared-store reads), channel request ids and subscriber counts, SQLite store fixes, a message-before-end fix, CI. Upstream announced 7.4.0 as coming soon; these are triaged with it.

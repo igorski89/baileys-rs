@@ -246,6 +246,9 @@ pub(super) async fn run(
         if let Ok(mut privacy) = inner.privacy_settings.lock() {
             *privacy = None;
         }
+        if let Ok(mut relay) = inner.relay_state.lock() {
+            relay.sent_recipients.clear();
+        }
     }
     // Before the close is announced: a reconnect reads the stored credentials.
     let unanswered: Vec<_> = actor
