@@ -152,6 +152,30 @@ async fn compressed_audio_and_video_hooks_process_real_files() {
         let expected = image::load_from_memory(&hex(&fixtures()["video"]["jpeg"])).unwrap();
         assert_eq!(image.dimensions(), expected.dimensions());
         assert_eq!(image.dimensions(), (32, 16));
+        // Upstream 7.3.1 (a666c51e, GHSA-7jgx-6q7c-cxq7): a playlist named like
+        // a video must not make ffmpeg read the file it points to.
+        let secret = dir.path().join("secret.mp4");
+        std::fs::write(&secret, hex(&fixtures()["video"]["input"])).unwrap();
+        let crafted = dir.path().join("crafted.mp4");
+        std::fs::write(&crafted, "ffconcat version 1.0\nfile 'secret.mp4'\n").unwrap();
+        let thumb = processor
+            .thumbnail(crafted, MediaType::Video)
+            .await
+            .unwrap();
+        assert_eq!(thumb.jpeg, None);
+        // The same for the audio waveform fallback.
+        let audio = dir.path().join("secret.opus");
+        let opus = fixtures()["compressed"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["format"] == "opus")
+            .unwrap()["input"]
+            .clone();
+        std::fs::write(&audio, hex(&opus)).unwrap();
+        let crafted = dir.path().join("crafted.opus");
+        std::fs::write(&crafted, "ffconcat version 1.0\nfile 'secret.opus'\n").unwrap();
+        assert_eq!(processor.waveform(Some(crafted)).await.unwrap(), None);
     }
     let unavailable = MediaProcessors {
         ffmpeg: "/nonexistent/media-ffmpeg".into(),

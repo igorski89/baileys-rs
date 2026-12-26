@@ -3,10 +3,84 @@ use super::{Error, HttpClient, Input, MediaType, PrepareHooks, PrepareOptions, T
 use futures_util::future::BoxFuture;
 use image::{GenericImageView, ImageReader, codecs::jpeg::JpegEncoder, imageops::FilterType};
 use std::{
+    ffi::OsString,
     io::{Cursor, Read},
     path::{Path, PathBuf},
-    process::{Command, Stdio},
+    process::{Command, Output, Stdio},
+    time::{Duration, Instant},
 };
+
+/// The formats ffmpeg may read for a video thumbnail. Others, like playlists,
+/// can make it open more files than the one it is given (upstream 7.3.1,
+/// a666c51e, GHSA-7jgx-6q7c-cxq7).
+const FFMPEG_VIDEO_FORMATS: &str = "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,avi,asf,flv,mpeg,mpegts,mpegvideo,m4v,h264,hevc,ogg,gif,dv,mxf,rm,wtv";
+/// The same for the audio waveform fallback, which is ours (upstream decodes
+/// audio in JavaScript): audio containers only, no playlists.
+const FFMPEG_AUDIO_FORMATS: &str =
+    "mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,ogg,mp3,wav,w64,flac,aac,amr,asf,caf,aiff,au,ac3,eac3";
+/// The first frame takes well under a second, so ffmpeg is stuck if it needs this long.
+const FFMPEG_TIMEOUT: Duration = Duration::from_secs(60);
+
+/// ffmpeg's arguments that keep it to the one local file, in one format list.
+fn ffmpeg_input(formats: &str) -> [&str; 5] {
+    [
+        "-nostdin",
+        "-protocol_whitelist",
+        "file",
+        "-format_whitelist",
+        formats,
+    ]
+}
+/// A local path as an ffmpeg input that no protocol prefix can take over.
+fn ffmpeg_file(path: &Path) -> OsString {
+    let mut input = OsString::from("file:");
+    input.push(path);
+    input
+}
+/// Runs a processor and kills it once `timeout` passes.
+fn run_with_timeout(command: &mut Command, timeout: Duration) -> Result<Output, Error> {
+    let mut child = command
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    // Read both pipes while waiting, so a full pipe can't stall the processor.
+    let pipe = |mut reader: Box<dyn Read + Send>| {
+        std::thread::spawn(move || {
+            let mut bytes = vec![];
+            reader.read_to_end(&mut bytes).map(|_| bytes)
+        })
+    };
+    let stdout = pipe(Box::new(
+        child.stdout.take().ok_or(Error::Input("processor pipe"))?,
+    ));
+    let stderr = pipe(Box::new(
+        child.stderr.take().ok_or(Error::Input("processor pipe"))?,
+    ));
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        if let Some(status) = child.try_wait()? {
+            break status;
+        }
+        if Instant::now() >= deadline {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(Error::Input("media processor timed out"));
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    };
+    let join = |handle: std::thread::JoinHandle<std::io::Result<Vec<u8>>>| {
+        handle
+            .join()
+            .map_err(|_| Error::Input("processor pipe"))?
+            .map_err(Error::from)
+    };
+    Ok(Output {
+        status,
+        stdout: join(stdout)?,
+        stderr: join(stderr)?,
+    })
+}
 use symphonia::core::{
     audio::SampleBuffer, codecs::DecoderOptions, errors::Error as AudioError,
     formats::FormatOptions, io::MediaSourceStream, meta::MetadataOptions, probe::Hint,
@@ -225,22 +299,25 @@ impl MediaProcessors {
             Ok(wave) => Ok(wave),
             Err(Error::Audio(AudioError::Unsupported(_))) => {
                 // pan selects channel zero; -ac 1 would mix stereo channels.
-                let out = Command::new(&self.ffmpeg)
-                    .args(["-v", "error", "-i"])
-                    .arg(path)
-                    .args([
-                        "-map",
-                        "0:a:0",
-                        "-af",
-                        "pan=mono|c0=c0",
-                        "-f",
-                        "f32le",
-                        "-acodec",
-                        "pcm_f32le",
-                        "pipe:1",
-                    ])
-                    .stdin(Stdio::null())
-                    .output()?;
+                let out = run_with_timeout(
+                    Command::new(&self.ffmpeg)
+                        .args(["-v", "error"])
+                        .args(ffmpeg_input(FFMPEG_AUDIO_FORMATS))
+                        .arg("-i")
+                        .arg(ffmpeg_file(path))
+                        .args([
+                            "-map",
+                            "0:a:0",
+                            "-af",
+                            "pan=mono|c0=c0",
+                            "-f",
+                            "f32le",
+                            "-acodec",
+                            "pcm_f32le",
+                            "pipe:1",
+                        ]),
+                    FFMPEG_TIMEOUT,
+                )?;
                 if !out.status.success() {
                     return Err(Error::Input("audio waveform processor failed"));
                 }
@@ -272,13 +349,16 @@ impl PrepareHooks for MediaProcessors {
                 }
                 let result = (|| -> Result<Vec<u8>, Error> {
                     let mut file = tempfile::Builder::new().suffix(".jpg").tempfile()?;
-                    let out = Command::new(ffmpeg)
-                        .args(["-v", "error", "-ss", "00:00:00", "-i"])
-                        .arg(path)
-                        .args(["-y", "-vf", "scale=32:-1", "-vframes", "1", "-f", "image2"])
-                        .arg(file.path())
-                        .stdin(Stdio::null())
-                        .output()?;
+                    let out = run_with_timeout(
+                        Command::new(ffmpeg)
+                            .args(["-v", "error"])
+                            .args(ffmpeg_input(FFMPEG_VIDEO_FORMATS))
+                            .args(["-ss", "00:00:00", "-i"])
+                            .arg(ffmpeg_file(&path))
+                            .args(["-y", "-vf", "scale=32:-1", "-vframes", "1", "-f", "image2"])
+                            .arg(file.path()),
+                        FFMPEG_TIMEOUT,
+                    )?;
                     if !out.status.success() {
                         return Err(Error::Input("video thumbnail processor failed"));
                     }
@@ -362,5 +442,36 @@ impl PrepareHooks for MediaProcessors {
             .await
             .map_err(|_| Error::Task)?
         })
+    }
+}
+
+#[cfg(test)]
+mod processor_timeout_tests {
+    use super::*;
+
+    #[test]
+    fn a_stuck_processor_is_killed_after_the_timeout() {
+        let started = Instant::now();
+        let result = run_with_timeout(
+            Command::new("sh").args(["-c", "sleep 30"]),
+            Duration::from_millis(200),
+        );
+        assert!(matches!(
+            result,
+            Err(Error::Input("media processor timed out"))
+        ));
+        assert!(started.elapsed() < Duration::from_secs(10));
+    }
+
+    #[test]
+    fn output_beyond_a_pipe_buffer_is_read_while_waiting() {
+        let out = run_with_timeout(
+            Command::new("sh").args(["-c", "head -c 1000000 /dev/zero; echo done >&2"]),
+            Duration::from_secs(20),
+        )
+        .unwrap();
+        assert!(out.status.success());
+        assert_eq!(out.stdout.len(), 1_000_000);
+        assert_eq!(out.stderr, b"done\n");
     }
 }
