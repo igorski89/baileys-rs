@@ -1357,3 +1357,236 @@ async fn messages_are_confirmed_only_once_on_the_queue() {
         }
     }
 }
+
+/// `DECRYPT_ADDONS` sets the library's switch; off unless set.
+#[tokio::test]
+async fn decrypt_addons_sets_the_library_switch() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let app = |decrypt_addons: Option<bool>| {
+        let mut settings = Settings::from_env().unwrap();
+        if let Some(on) = decrypt_addons {
+            settings.decrypt_addons = on;
+        }
+        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+        WhatsAppLoop {
+            settings,
+            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+            version: [2, 3000, 1],
+            commands: commands(&queues, "output", None, &dir),
+            storage: None,
+            missing: Default::default(),
+            shutdown: tokio::sync::watch::channel(false).1,
+            pairing_code_sent: Default::default(),
+        }
+    };
+    if std::env::var_os("DECRYPT_ADDONS").is_none() {
+        assert!(!app(None).config().decrypt_addons);
+    }
+    assert!(app(Some(true)).config().decrypt_addons);
+    assert!(!app(Some(false)).config().decrypt_addons);
+}
+
+/// What the library emits for a decrypted vote and comment
+/// (`Config::decrypt_addons`), built through its own add-on code.
+mod addon_events {
+    use baileys_rs::{
+        messages::{
+            self,
+            addon::{self, Lookups, Parent},
+            own::UpsertKind,
+            secret_crypto::{self, AddonPair, UseCase},
+        },
+        proto,
+        socket::Event,
+    };
+    use prost::Message as _;
+
+    pub const ME: &str = "100:7@s.whatsapp.net";
+    pub const CHAT: &str = "200@s.whatsapp.net";
+    const SECRET: [u8; 32] = [7; 32];
+    const IV: [u8; 12] = [9; 12];
+
+    struct Parents;
+    impl Lookups for Parents {
+        fn stored_parent(&self, _: &proto::MessageKey) -> Option<Parent> {
+            Some(Parent {
+                message_secret: Some(SECRET.to_vec()),
+                timestamp_s: None,
+            })
+        }
+        fn app_parent(&self, _: &proto::MessageKey) -> Option<Parent> {
+            None
+        }
+        fn alternate(&self, _: &str) -> Option<String> {
+            None
+        }
+    }
+    /// Our message, as the sender sees it.
+    fn their_view(id: &str) -> proto::MessageKey {
+        proto::MessageKey {
+            remote_jid: Some("100@s.whatsapp.net".into()),
+            from_me: Some(false),
+            id: Some(id.into()),
+            participant: None,
+        }
+    }
+    fn sealed(plain: &[u8], parent: &str, use_case: UseCase) -> Vec<u8> {
+        secret_crypto::encrypt_addon(
+            plain,
+            &SECRET,
+            &IV,
+            parent,
+            AddonPair {
+                original_sender: "100@s.whatsapp.net",
+                addon_sender: CHAT,
+            },
+            use_case,
+        )
+        .unwrap()
+    }
+    fn event(id: &str, content: proto::Message, metadata: &messages::EnvelopeMetadata) -> Event {
+        let mut message = proto::WebMessageInfo {
+            key: Some(proto::MessageKey {
+                remote_jid: Some(CHAT.into()),
+                from_me: Some(false),
+                id: Some(id.into()),
+                participant: None,
+            }),
+            message_timestamp: Some(1_700_000_000),
+            message: Some(content),
+            ..Default::default()
+        };
+        messages::incoming::clean_with_addons(&mut message, ME, "").unwrap();
+        let input = addon::Input {
+            key: message.key.as_ref().unwrap(),
+            participant_alt: None,
+            remote_jid_alt: None,
+            message: message.message.as_ref(),
+            message_timestamp: message.message_timestamp,
+        };
+        let me = addon::Me { id: ME, lid: None };
+        let decrypted = addon::decrypt(&input, me, &Parents).unwrap();
+        addon::emission(&message, Some(&metadata.key_metadata), decrypted)
+            .into_event(UpsertKind::Notify, Some(metadata))
+            .unwrap()
+    }
+    pub fn vote(metadata: &messages::EnvelopeMetadata) -> Event {
+        let plain = proto::message::PollVoteMessage {
+            selected_options: vec![vec![1; 32]],
+        };
+        event(
+            "VOTE",
+            proto::Message {
+                poll_update_message: Some(proto::message::PollUpdateMessage {
+                    poll_creation_message_key: Some(their_view("POLL")),
+                    vote: Some(proto::message::PollEncValue {
+                        enc_payload: Some(sealed(
+                            &plain.encode_to_vec(),
+                            "POLL",
+                            UseCase::PollVote,
+                        )),
+                        enc_iv: Some(IV.to_vec()),
+                    }),
+                    sender_timestamp_ms: Some(1_700_000_000_123),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+            metadata,
+        )
+    }
+    pub fn comment(metadata: &messages::EnvelopeMetadata) -> Event {
+        let plain = proto::Message {
+            conversation: Some("nice".into()),
+            ..Default::default()
+        };
+        event(
+            "COMMENT",
+            proto::Message {
+                enc_comment_message: Some(proto::message::EncCommentMessage {
+                    target_message_key: Some(their_view("POST")),
+                    enc_payload: Some(sealed(&plain.encode_to_vec(), "POST", UseCase::EncComment)),
+                    enc_iv: Some(IV.to_vec()),
+                }),
+                message_context_info: Some(proto::MessageContextInfo {
+                    message_secret: Some(vec![3; 32]),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+            metadata,
+        )
+    }
+}
+
+/// With `DECRYPT_ADDONS`, a vote's `messages.update` and a decrypted
+/// comment's `messages.upsert` go to the queue as the library emits them.
+#[tokio::test]
+async fn decrypted_votes_and_comments_are_forwarded() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let commands = commands(&queues, "output", Some(fake.clone()), &dir);
+    let mut settings = Settings::from_env().unwrap();
+    settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+    settings.decrypt_addons = true;
+    let app = WhatsAppLoop {
+        settings,
+        store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+        version: [2, 3000, 1],
+        commands,
+        storage: None,
+        missing: Default::default(),
+        shutdown: tokio::sync::watch::channel(false).1,
+        pairing_code_sent: Default::default(),
+    };
+    let received = baileys_rs::messages::EnvelopeMetadata {
+        key_metadata: Default::default(),
+        category: None,
+        retry_count: None,
+        author: addon_events::CHAT.into(),
+        sender: addon_events::CHAT.into(),
+        protobuf: false,
+        plain_context_info: false,
+    };
+    let vote = addon_events::vote(&received);
+    let comment = addon_events::comment(&received);
+    let expected: Vec<Value> = [&vote, &comment]
+        .iter()
+        .map(|e| e.upstream().unwrap().remove(0).1)
+        .collect();
+    app.forward(fake.as_ref(), &vote).await;
+    app.forward(fake.as_ref(), &comment).await;
+    let events = queues.drain("output", 2).await;
+    assert_eq!(events.len(), 2);
+    let update = &events[0];
+    assert_eq!(update["event"], "messages.update");
+    // The entry is the poll's, as upstream emits it.
+    assert_eq!(update["meta"], json!({"updates":[{"message_id":"POLL"}]}));
+    assert_eq!(update["payload"], expected[0]);
+    let poll_update = &update["payload"][0]["update"]["pollUpdates"][0];
+    assert_eq!(poll_update["pollUpdateMessageKey"]["id"], "VOTE");
+    assert_eq!(
+        poll_update["vote"]["selectedOptions"],
+        json!([base64::Engine::encode(
+            &base64::engine::general_purpose::STANDARD,
+            [1; 32]
+        )])
+    );
+    let upsert = &events[1];
+    assert_eq!(upsert["event"], "messages.upsert");
+    assert_eq!(upsert["payload"], expected[1]);
+    assert_eq!(
+        upsert["meta"],
+        json!({"messages":[{"message_id":"COMMENT","from":addon_events::CHAT,"direction":"incoming","has_media":false,"timestamp":1700000000}],"type":"notify"})
+    );
+    let message = &upsert["payload"]["messages"][0]["message"];
+    assert_eq!(message["conversation"], "nice");
+    assert_eq!(
+        upsert["payload"]["messages"][0]["commentMetadata"]["commentParentKey"]["id"],
+        "POST"
+    );
+    // The comment's secret, inherited from the envelope, is not stripped.
+    assert!(message["messageContextInfo"]["messageSecret"].is_string());
+}

@@ -174,7 +174,8 @@ pub struct WhatsAppLoop {
 }
 
 impl WhatsAppLoop {
-    fn config(&self) -> Config {
+    /// The library's configuration for this connector's settings.
+    pub fn config(&self) -> Config {
         let mut config = Config::default();
         if let Some(url) = &self.settings.socket_url {
             config.url = url.clone();
@@ -187,6 +188,7 @@ impl WhatsAppLoop {
         // high-quality previews.
         config.link_previews.enabled = true;
         config.link_previews.high_quality = true;
+        config.decrypt_addons = self.settings.decrypt_addons;
         config
     }
 

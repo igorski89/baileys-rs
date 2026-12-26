@@ -137,6 +137,16 @@ pub struct Settings {
     pub metrics_host: String,
     pub auth_token: Option<String>,
     pub log_level: String,
+    /// `DECRYPT_ADDONS=true` (Rust-only, default off): decrypt the add-ons
+    /// that use a message's secret, and Meta AI replies, as upstream 7.3.1
+    /// always does (`baileys_rs::socket::Config::decrypt_addons`).
+    pub decrypt_addons: bool,
+}
+
+/// A boolean setting such as `DECRYPT_ADDONS`: on only for `true`, as the
+/// connector reads `USE_PAIRING_CODE` and `S3_FORCE_PATH_STYLE`.
+pub fn enabled(value: Option<&str>) -> bool {
+    value == Some("true")
 }
 
 impl Settings {
@@ -199,6 +209,7 @@ impl Settings {
             http_host: var("HTTP_HOST").unwrap_or_else(|| "0.0.0.0".into()),
             auth_token: auth_token(std::env::var_os("AUTH_TOKEN"))?,
             log_level: var("LOG_LEVEL").unwrap_or_else(|| "debug".into()),
+            decrypt_addons: enabled(var("DECRYPT_ADDONS").as_deref()),
         })
     }
 }
@@ -260,6 +271,16 @@ mod tests {
         assert_eq!(auth_token(None), Ok(None));
         assert!(auth_token(Some("".into())).is_err());
         assert_eq!(auth_token(Some("s3cret".into())), Ok(Some("s3cret".into())));
+    }
+
+    #[test]
+    fn decrypt_addons_is_on_only_for_true() {
+        use super::enabled;
+        assert!(enabled(Some("true")));
+        assert!(!enabled(None));
+        assert!(!enabled(Some("false")));
+        assert!(!enabled(Some("1")));
+        assert!(!enabled(Some("TRUE")));
     }
 
     #[test]

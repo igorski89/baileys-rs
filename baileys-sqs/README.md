@@ -51,6 +51,14 @@ Copy `.env.example` to `.env` and adjust. The variables are those of the TypeScr
   - The consumer must tolerate the same message twice: deduplicate by `key.id`, including for poll votes.
   - Rolling back to an image without the inbox leaves the kept rows in the file, with their decrypted content.
   - With an in-memory session (`SESSION_DIR` unset) nothing survives a restart.
+- `DECRYPT_ADDONS=true` (Rust-only, default off; only the exact value `true` turns it on) decrypts what other people attach to messages with the messages' secrets, using the secrets kept in `auth.sqlite3`, and publishes the results as upstream Baileys 7.3.1 does. The TypeScript connector on Baileys 7.2 or later has no switch for this: it always decrypts. Not yet checked live. With it on, the output gains:
+  - Poll votes: a `messages.update` with `update.pollUpdates` (`pollUpdateMessageKey`, `vote.selectedOptions` as base64 option hashes, `senderTimestampMs`). Its `meta.updates[].message_id` is the **poll's** id. The raw vote `messages.upsert` still comes first, so a consumer that decrypts votes itself (with `send_poll`'s `message_secret`) would count each vote twice.
+  - Event responses: a `messages.update` with `eventResponses`.
+  - Encrypted reactions (on channel and community messages, and `encReactionMessage`): a `messages.reaction`.
+  - Encrypted comments: a second `messages.upsert` with the **same `key.id`** as the raw comment, carrying `commentMetadata` and the decrypted comment. Deduplicating by `key.id` alone drops it, so tell the two apart by `commentMetadata`.
+  - Secret-encrypted edits (of events, polls and newer messages): a `messages.update` with `message.editedMessage`.
+  - Meta AI replies: a `messages.upsert` (`notify`, or `append` when offline) from the bot's `@bot` JID. Without the switch they are refused (NACK 495) and never published. They are not kept in the durable inbox: a crash between their receipt and their publish loses them.
+  - The raw add-on's `messages.upsert` carries its target key from this account's side, as upstream sends it.
 - `LOG_LEVEL` (pino level names) and `SOCKET_URL`. As with pino, the level covers the connector and the WhatsApp library; other crates log warnings and errors only. `RUST_LOG`, when set, replaces the filter.
 
 The bucket is not created automatically.
