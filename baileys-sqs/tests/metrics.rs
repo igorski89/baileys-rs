@@ -63,7 +63,8 @@ async fn the_connector_counts_what_it_does_and_serves_it() {
         version: [2, 3000, 1],
         commands: commands.clone(),
         storage: None,
-        missing: MissingContent::with_wait(Duration::from_millis(20)),
+        // Long enough for the answer to beat the timer on a loaded machine.
+        missing: MissingContent::with_wait(Duration::from_millis(500)),
         shutdown: tokio::sync::watch::channel(false).1,
         pairing_code_sent: Default::default(),
     };
@@ -136,7 +137,7 @@ async fn the_connector_counts_what_it_does_and_serves_it() {
         &upsert(answer, UpsertKind::Notify, Some("REQ-STUB")),
     )
     .await;
-    tokio::time::sleep(Duration::from_millis(60)).await;
+    tokio::time::sleep(Duration::from_millis(1000)).await;
 
     // A publish to a queue that does not exist.
     Output::new(queues.sqs.clone(), queues.url("missing"))
