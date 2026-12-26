@@ -36,6 +36,8 @@ pub enum Error {
     #[error(transparent)]
     Crypto(#[from] crypto::Error),
     #[error(transparent)]
+    SecretCrypto(#[from] secret_crypto::Error),
+    #[error(transparent)]
     Signal(#[from] signal::Error),
     #[error(transparent)]
     Protobuf(#[from] prost::DecodeError),

@@ -6,10 +6,10 @@
 #   scripts/oracle-tree.sh <Baileys git checkout or bare clone> <new directory>
 #   node scripts/generate-<name>-fixtures.mjs <new directory>
 #
-# Needs the tags v7.0.2, v7.2.2, v7.2.3, v7.2.4 and v7.3.0, and network access for protobufjs-cli.
+# Needs the tags v7.0.2, v7.2.2, v7.2.3, v7.2.4, v7.3.0 and v7.3.1, and network access for protobufjs-cli.
 # When a port takes another upstream change, apply it to the tree, regenerate,
 # and refresh the patch: diff -ruN between v7.0.2's src (as a/) and the tree's
-# (as b/), without __tests__ and the files copied from v7.2.2 to v7.3.0 below.
+# (as b/), without __tests__ and the files copied from v7.2.2 to v7.3.1 below.
 # The change that 7.2.2 made to messages-media.ts for ranged downloads is not in
 # the patch, so media.json is not regenerated from this tree.
 set -euo pipefail
@@ -36,6 +36,12 @@ git -C "$git_dir" show "v7.3.0:$new/Utils/messages-media.ts" >"$out/src/Utils/me
 git -C "$git_dir" show "v7.3.0:$new/Utils/event-buffer.ts" >"$out/src/Utils/event-buffer.ts"
 # 7.2.4's scheduled message helpers (row 7), a new file.
 git -C "$git_dir" show "v7.2.4:$new/Utils/scheduled-messages.ts" >"$out/src/Utils/scheduled-messages.ts"
+# 7.3.1's add-on crypto (a new file; the baileys-core import is stubbed by the
+# generators), and its process-message.ts for the legacy decryptPollVote and
+# decryptEventResponse wrappers over it. The rest of process-message-731.ts isn't
+# used.
+git -C "$git_dir" show "v7.3.1:$new/Utils/message-secret-crypto.ts" >"$out/src/Utils/message-secret-crypto.ts"
+git -C "$git_dir" show "v7.3.1:$new/Utils/process-message.ts" >"$out/src/Utils/process-message-731.ts"
 for helper in audio mp4; do
   git -C "$git_dir" show "v7.3.0:$new/__tests__/TestUtils/$helper.ts" >"$out/src/__tests__/TestUtils/$helper.ts"
 done
