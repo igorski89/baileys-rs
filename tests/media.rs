@@ -435,3 +435,27 @@ fn media_types_match_upstream_7_2_4() {
     assert!(missing.is_empty(), "{missing:?}");
     assert_eq!(MediaType::ALL.len(), upstream.len());
 }
+
+/// Upstream's `getUrlFromDirectPath`, which the socket's `getMediaUrl`
+/// calls with its media host, against 7.3.1's own function
+/// (`scripts/generate-small-batch-fixtures.mjs`).
+#[test]
+fn urls_from_direct_paths_match_upstream_7_3_1() {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/small_batch.json")).unwrap();
+    let cases = fixture["urls"].as_array().unwrap();
+    assert_eq!(cases.len(), 7);
+    for case in cases {
+        let result = baileys_rs::media::url_from_direct_path(
+            case["path"].as_str().unwrap(),
+            case["host"].as_str(),
+        );
+        match result {
+            Ok(url) => assert_eq!(url, case["url"].as_str().unwrap(), "{case}"),
+            Err(error) => {
+                assert_eq!(error.to_string(), case["error"].as_str().unwrap(), "{case}");
+                assert_eq!(serde_json::json!(error.status_code()), case["status"]);
+            }
+        }
+    }
+}

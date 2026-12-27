@@ -337,3 +337,65 @@ impl Socket {
             .await?)
     }
 }
+/// Upstream 7.1.0's socket-bound download helpers (`sock.getMediaUrl`,
+/// `sock.downloadMediaMessage`, `sock.downloadContentFromMessage`): the
+/// media host of the last `media_conn` answer is the default, and a host
+/// the caller passes still wins.
+impl Socket {
+    /// The URL of a direct path on the socket's media host (upstream's
+    /// `getMediaUrl`); refused with 400 when the path is not a path.
+    pub async fn get_media_url(&self, direct_path: &str) -> Result<String, Error> {
+        Ok(crate::media::url_from_direct_path(
+            direct_path,
+            Some(&self.media_host().await),
+        )?)
+    }
+    async fn with_media_host(
+        &self,
+        options: &crate::media::DownloadOptions,
+    ) -> crate::media::DownloadOptions {
+        let mut options = options.clone();
+        if options.host.is_none() {
+            options.host = Some(self.media_host().await);
+        }
+        options
+    }
+    /// [`Self::download_media_message_to`] from the socket's media host
+    /// unless `options.host` is set (upstream's `sock.downloadMediaMessage`).
+    pub async fn download_media_message_with_host_to<W>(
+        &self,
+        message: &mut crate::proto::WebMessageInfo,
+        options: &crate::media::DownloadOptions,
+        output: W,
+        reupload: bool,
+        limit: Option<std::time::Duration>,
+    ) -> Result<u64, Error>
+    where
+        W: tokio::io::AsyncWrite + Unpin + Send + 'static,
+    {
+        let options = self.with_media_host(options).await;
+        self.download_media_message_to(message, &options, output, reupload, limit)
+            .await
+    }
+    /// Download and decrypt the media a [`crate::media::Downloadable`]
+    /// describes from the socket's media host unless `options.host` is set
+    /// (upstream's `sock.downloadContentFromMessage`); no reupload request.
+    pub async fn download_content_from_message_to<W>(
+        &self,
+        media: &crate::media::Downloadable,
+        options: &crate::media::DownloadOptions,
+        output: W,
+    ) -> Result<u64, Error>
+    where
+        W: tokio::io::AsyncWrite + Unpin + Send + 'static,
+    {
+        let http = self
+            .inner
+            .media_http
+            .get_or_try_init(|| async { crate::media::HttpClient::new() })
+            .await?
+            .clone();
+        let options = self.with_media_host(options).await;
+        Ok(http.download_content_to(media, &options, output).await?)
+    }
+}

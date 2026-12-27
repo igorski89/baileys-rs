@@ -163,6 +163,14 @@ async fn media_connection_queries_coalesce_refresh_expire_and_update_host() {
             .await
             .unwrap();
         assert_eq!(socket.media_host().await, "mmg.whatsapp.net");
+        // Upstream 7.1.0's sock.getMediaUrl, on the current host.
+        assert_eq!(
+            socket.get_media_url("/v/t62/x?ccb=1").await.unwrap(),
+            "https://mmg.whatsapp.net/v/t62/x?ccb=1"
+        );
+        let error = socket.get_media_url("@evil.example/x").await.unwrap_err();
+        assert_eq!(error.status_code(), Some(400));
+        assert_eq!(error.to_string(), "Invalid media directPath");
         let (a, b) = tokio::join!(
             socket.refresh_media_connection(false),
             socket.refresh_media_connection(false)
@@ -173,6 +181,10 @@ async fn media_connection_queries_coalesce_refresh_expire_and_update_host() {
             "initial"
         );
         assert_eq!(socket.media_host().await, "first.example");
+        assert_eq!(
+            socket.get_media_url("/x").await.unwrap(),
+            "https://first.example/x"
+        );
         assert_eq!(
             socket.refresh_media_connection(true).await.unwrap().auth,
             "forced"
@@ -959,4 +971,172 @@ async fn the_sidecar_switch_reaches_the_sockets_media_preparation() {
         .await
         .unwrap();
     }
+}
+
+/// Upstream 7.1.0's socket-bound downloads (`sock.downloadMediaMessage`,
+/// `sock.downloadContentFromMessage`): the host of the last `media_conn`
+/// answer unless the caller names one. The standalone
+/// `download_media_message_to` keeps the default host, as upstream's
+/// standalone `downloadMediaMessage`.
+#[tokio::test]
+async fn socket_downloads_use_the_media_conn_host_unless_one_is_given() {
+    timeout(Duration::from_secs(10), async {
+        use tokio::io::{AsyncReadExt, AsyncWriteExt};
+        use tokio_rustls::{
+            TlsAcceptor,
+            rustls::{
+                self,
+                pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer},
+            },
+        };
+        let cert = include_bytes!("fixtures/media-test-tls-cert.der");
+        let key = include_bytes!("fixtures/media-test-tls-key.der");
+        let tls = std::sync::Arc::new(
+            rustls::ServerConfig::builder_with_provider(std::sync::Arc::new(
+                rustls::crypto::ring::default_provider(),
+            ))
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(
+                vec![CertificateDer::from(cert.to_vec())],
+                PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.to_vec())),
+            )
+            .unwrap(),
+        );
+        let f: serde_json::Value =
+            serde_json::from_str(include_str!("fixtures/media.json")).unwrap();
+        let sample = f["encrypted"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["type"] == "document" && c["length"] == 257)
+            .unwrap();
+        let encrypted = bytes(&sample["encrypted"]);
+        let expected = bytes(&sample["plain"]);
+        // Each server answers every request with the file and reports the
+        // paths it was asked for.
+        let serve = |listener: TcpListener, count: usize| {
+            let tls = tls.clone();
+            let encrypted = encrypted.clone();
+            tokio::spawn(async move {
+                let mut paths = vec![];
+                for _ in 0..count {
+                    let (socket, _) = listener.accept().await.unwrap();
+                    let mut socket = TlsAcceptor::from(tls.clone()).accept(socket).await.unwrap();
+                    let mut header = Vec::new();
+                    while !header.ends_with(b"\r\n\r\n") {
+                        header.push(socket.read_u8().await.unwrap());
+                    }
+                    let header = String::from_utf8(header).unwrap();
+                    paths.push(header.split(' ').nth(1).unwrap().to_owned());
+                    socket
+                        .write_all(
+                            format!(
+                                "HTTP/1.1 200 OK\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+                                encrypted.len()
+                            )
+                            .as_bytes(),
+                        )
+                        .await
+                        .unwrap();
+                    socket.write_all(&encrypted).await.unwrap();
+                    socket.shutdown().await.unwrap();
+                }
+                paths
+            })
+        };
+        let assigned = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let default = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let (assigned_addr, default_addr) =
+            (assigned.local_addr().unwrap(), default.local_addr().unwrap());
+        let assigned = serve(assigned, 2);
+        let default = serve(default, 2);
+        let (listener, mut config) = setup().await;
+        let client = || {
+            reqwest::Client::builder()
+                .no_proxy()
+                .redirect(reqwest::redirect::Policy::none())
+                .resolve("media-assigned.whatsapp.net", assigned_addr)
+                .resolve("mmg.whatsapp.net", default_addr)
+                .danger_accept_invalid_certs(true)
+                .build()
+                .unwrap()
+        };
+        config.media_http = Some(baileys_rs::media::HttpClient::with_clients(
+            client(),
+            client(),
+        ));
+        let peer_server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let query = peer.read().await;
+            check_query(query.clone());
+            peer.send(reply(&query, "60", "AUTH", &["media-assigned.whatsapp.net"]))
+                .await;
+            peer.closed().await;
+        });
+        let (socket, _events) = Socket::connect(config, paired_store()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        socket.refresh_media_connection(false).await.unwrap();
+        let mut message = message_fixture();
+        let media = message
+            .message
+            .as_mut()
+            .unwrap()
+            .document_message
+            .as_mut()
+            .unwrap();
+        media.direct_path = Some("/doc".into());
+        media.url = None;
+        let downloadable = baileys_rs::media::download_content(message.message.as_ref()).unwrap();
+        let collect = || {
+            let (mut reader, writer) = tokio::io::duplex(64);
+            let read = tokio::spawn(async move {
+                let mut plain = Vec::new();
+                reader.read_to_end(&mut plain).await.unwrap();
+                plain
+            });
+            (writer, read)
+        };
+        let given = baileys_rs::media::DownloadOptions {
+            host: Some("mmg.whatsapp.net".into()),
+            ..Default::default()
+        };
+        // On the assigned host: the socket-bound message download and
+        // content download.
+        let (writer, read) = collect();
+        socket
+            .download_media_message_with_host_to(&mut message, &Default::default(), writer, false, None)
+            .await
+            .unwrap();
+        assert_eq!(read.await.unwrap(), expected);
+        let (writer, read) = collect();
+        socket
+            .download_content_from_message_to(&downloadable, &Default::default(), writer)
+            .await
+            .unwrap();
+        assert_eq!(read.await.unwrap(), expected);
+        // On the default host: a host the caller gives, and the standalone
+        // download.
+        let (writer, read) = collect();
+        socket
+            .download_content_from_message_to(&downloadable, &given, writer)
+            .await
+            .unwrap();
+        assert_eq!(read.await.unwrap(), expected);
+        let (writer, read) = collect();
+        socket
+            .download_media_message_to(&mut message, &Default::default(), writer, false, None)
+            .await
+            .unwrap();
+        assert_eq!(read.await.unwrap(), expected);
+        assert_eq!(assigned.await.unwrap(), ["/doc", "/doc"]);
+        assert_eq!(default.await.unwrap(), ["/doc", "/doc"]);
+        socket.close().await.unwrap();
+        peer_server.await.unwrap();
+    })
+    .await
+    .unwrap();
 }
