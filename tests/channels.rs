@@ -436,7 +436,7 @@ async fn replay(case: &Value) {
 async fn channel_sends_match_upstream() {
     let f = fixture();
     let cases = f["send"].as_array().unwrap();
-    assert_eq!(cases.len(), 53);
+    assert_eq!(cases.len(), 62);
     let only = std::env::var("CHANNEL_CASE").ok();
     for case in cases {
         if only
@@ -461,6 +461,9 @@ struct Harness {
 }
 impl Harness {
     async fn start(query_timeout: Duration) -> Self {
+        Self::start_with(query_timeout, false).await
+    }
+    async fn start_with(query_timeout: Duration, emit_own_events: bool) -> Self {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let config = Config {
             url: format!("ws://{}", listener.local_addr().unwrap()),
@@ -473,7 +476,7 @@ impl Harness {
                 ..Default::default()
             },
             channel_posts: true,
-            emit_own_events: false,
+            emit_own_events,
             ..Default::default()
         };
         let store = SqliteAuthStore::in_memory().unwrap();
@@ -677,4 +680,192 @@ async fn newsletter_reactions_use_a_message_id_and_fail_on_an_error_ack() {
     let error = unreact.await.unwrap().unwrap_err();
     assert_eq!(error.status_code(), Some(479));
     assert_eq!(error.to_string(), "Server rejected the newsletter reaction");
+}
+
+/// With own events on (the default, and the connector's), a post's ACK that
+/// comes while the post's own `messages.upsert` is still buffered is merged
+/// into it, as upstream's event buffer does (its docs, 69f5149): the upsert
+/// then carries `key.server_id` and status 2, and nothing is lost.
+#[tokio::test]
+async fn a_post_ack_during_its_own_upsert_is_merged_into_it() {
+    let mut h = Harness::start_with(Duration::from_secs(3), true).await;
+    h.socket
+        .send_message(
+            CHANNEL,
+            &generation::Content::text("Channel update"),
+            &Default::default(),
+            text_options("post-id"),
+        )
+        .await
+        .unwrap();
+    let post = h.read().await;
+    h.ack(&post, &[("server_id", "123")]);
+    let mut seen = vec![];
+    let deadline = tokio::time::Instant::now() + Duration::from_millis(600);
+    while let Ok(Ok(event)) = tokio::time::timeout_at(deadline, h.events.recv()).await {
+        seen.extend(event.upstream().unwrap());
+    }
+    let upserted: Vec<_> = seen
+        .iter()
+        .filter(|(name, _)| *name == "messages.upsert")
+        .flat_map(|(_, v)| v["messages"].as_array().unwrap().clone())
+        .collect();
+    assert_eq!(upserted.len(), 1, "{seen:#?}");
+    let updates: Vec<_> = seen
+        .iter()
+        .filter(|(name, _)| *name == "messages.update")
+        .collect();
+    if upserted[0]["key"]["server_id"] == "123" {
+        // Merged: the usual case, the upsert waits 100 ms in the buffer.
+        assert_eq!(upserted[0]["status"], "SERVER_ACK");
+        assert!(updates.is_empty(), "{seen:#?}");
+    } else {
+        // The upsert left the buffer before the ACK came.
+        assert_eq!(updates.len(), 1, "{seen:#?}");
+        assert_eq!(updates[0].1[0]["update"]["key"]["server_id"], "123");
+    }
+    assert_eq!(
+        h.socket.channel_server_id(CHANNEL, "post-id").as_deref(),
+        Some("123")
+    );
+}
+
+/// Upstream's "holds a timed-out mutation until expiry": a timed-out edit
+/// keeps its ID busy (409) until twice the query timeout has passed.
+#[tokio::test]
+async fn a_timed_out_edit_holds_its_id_until_the_retention_ends() {
+    let mut h = Harness::start(Duration::from_millis(300)).await;
+    let edit_socket = h.socket.clone();
+    let edit = |text: &'static str| {
+        let socket = edit_socket.clone();
+        async move {
+            socket
+                .send_message(
+                    CHANNEL,
+                    &generation::Content::text(text),
+                    &generation::Modifiers {
+                        edit: Some(channel_key("post-id")),
+                        ..Default::default()
+                    },
+                    text_options("edit-id"),
+                )
+                .await
+        }
+    };
+    let first = edit("First edit").await.unwrap_err();
+    assert_eq!(first.status_code(), Some(408));
+    assert_eq!(first.to_string(), "Timed Out");
+    h.read().await;
+    let second = edit("Second edit").await.unwrap_err();
+    assert_eq!(second.status_code(), Some(409));
+    h.quiet(Duration::from_millis(50)).await;
+    // Twice the timeout after the first was sent.
+    tokio::time::sleep(Duration::from_millis(350)).await;
+    let socket = h.socket.clone();
+    let third = tokio::spawn(async move {
+        socket
+            .send_message(
+                CHANNEL,
+                &generation::Content::text("Third edit"),
+                &generation::Modifiers {
+                    edit: Some(channel_key("post-id")),
+                    ..Default::default()
+                },
+                text_options("edit-id"),
+            )
+            .await
+    });
+    let stanza = h.read().await;
+    h.ack(&stanza, &[("edit", "3")]);
+    third.await.unwrap().unwrap();
+    assert!(h.updates(Duration::from_millis(50)).await.is_empty());
+}
+
+/// A retry resend to a channel is not fanned out (`device_fanout="false"`),
+/// as upstream adds it before its channel branch.
+#[tokio::test]
+async fn a_channel_retry_is_not_fanned_out() {
+    let mut h = Harness::start(Duration::from_secs(3)).await;
+    let mut options = RelayOptions {
+        message_id: Some("post-id".into()),
+        ..Default::default()
+    };
+    options.stanza.retry = Some(baileys_rs::relay::Retry {
+        jid: "200:3@s.whatsapp.net".into(),
+        count: 1,
+    });
+    let message = proto::Message {
+        conversation: Some("post".into()),
+        ..Default::default()
+    };
+    h.socket
+        .relay_message(CHANNEL, message.clone(), options)
+        .await
+        .unwrap();
+    let stanza = h.read().await;
+    assert_eq!(stanza.attrs["device_fanout"], "false");
+    assert_eq!(stanza.attrs["type"], "text");
+    h.socket
+        .relay_message(
+            CHANNEL,
+            message,
+            RelayOptions {
+                message_id: Some("other-id".into()),
+                ..Default::default()
+            },
+        )
+        .await
+        .unwrap();
+    assert!(!h.read().await.attrs.contains_key("device_fanout"));
+}
+
+/// Upstream's `newsletterServerIds`, an LRU of 1024: the least recently
+/// used entry goes first, and reading one keeps it.
+#[test]
+fn server_ids_keep_the_last_1024_used() {
+    let mut ids = baileys_rs::channels::ServerIds::default();
+    for i in 0..1024 {
+        ids.set(CHANNEL, &format!("p{i}"), &i.to_string());
+    }
+    assert_eq!(ids.get(CHANNEL, "p0").as_deref(), Some("0"));
+    ids.set(CHANNEL, "p1024", "1024");
+    // p1 was the least recently used once p0 was read.
+    assert_eq!(ids.get(CHANNEL, "p1"), None);
+    assert_eq!(ids.get(CHANNEL, "p0").as_deref(), Some("0"));
+    assert_eq!(ids.get(CHANNEL, "p1024").as_deref(), Some("1024"));
+    assert_eq!(ids.get("9876543210@newsletter", "p0"), None);
+    ids.set(CHANNEL, "p0", "new");
+    assert_eq!(ids.get(CHANNEL, "p0").as_deref(), Some("new"));
+    ids.remove(CHANNEL, "p0");
+    assert_eq!(ids.get(CHANNEL, "p0"), None);
+    // Setting again after a removal still evicts in order.
+    for i in 2..1030 {
+        ids.set(CHANNEL, &format!("q{i}"), "q");
+    }
+    assert_eq!(ids.get(CHANNEL, "p1024"), None);
+}
+
+/// The key's `server_id` of upstream-shaped content: a reaction's
+/// `react.key`, a delete's or an edit's key; an empty one counts as none.
+#[test]
+fn content_server_ids_come_from_the_target_key() {
+    use serde_json::json;
+    let read = generation::content_server_id;
+    assert_eq!(
+        read(&json!({"react": {"text": "x", "key": {"id": "P", "server_id": "1"}}})).as_deref(),
+        Some("1")
+    );
+    assert_eq!(
+        read(&json!({"delete": {"id": "P", "server_id": "2"}})).as_deref(),
+        Some("2")
+    );
+    assert_eq!(
+        read(&json!({"text": "t", "edit": {"id": "P", "server_id": "3"}})).as_deref(),
+        Some("3")
+    );
+    assert_eq!(read(&json!({"delete": {"id": "P", "server_id": ""}})), None);
+    assert_eq!(read(&json!({"delete": {"id": "P"}})), None);
+    assert_eq!(read(&json!({"text": "t", "server_id": "4"})), None);
+    assert_eq!(read(&json!({"react": {"text": "x"}})), None);
+    assert_eq!(read(&json!("text")), None);
 }

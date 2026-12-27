@@ -356,6 +356,145 @@
    ]
   },
   {
+   "name": "media video with server thumbnail",
+   "upload": {
+    "direct_path": "/media/example",
+    "handle": "upload-handle",
+    "thumbnail_info": {
+     "thumbnail_direct_path": "/thumb/example",
+     "thumbnail_sha256": "dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHQ="
+    }
+   },
+   "steps": [
+    {
+     "op": "send",
+     "jid": "1234567890@newsletter",
+     "content": {
+      "video": {
+       "type": "Buffer",
+       "data": "bmV3c2xldHRlciBtZWRpYQ=="
+      }
+     },
+     "options": {
+      "timestamp": 1700000000000,
+      "messageId": "newsletter-id"
+     },
+     "replies": [
+      {}
+     ],
+     "result": {
+      "ok": true,
+      "message": "0a280a1531323334353637383930406e6577736c657474657210011a0d6e6577736c65747465722d6964129a014a731209766964656f2f6d70341a209ce405437f32d8238e6bf8d1352d054221c718d559f6f452b1dfb8f0699291bb20106a0e2f6d656469612f6578616d706c65aa010e2f7468756d622f6578616d706c65b2012074747474747474747474747474747474747474747474747474747474747474749a02221a2007070707070707070707070707070707070707070707070707070707070707071880e2cfaa062001",
+      "status": 1,
+      "serverId": null
+     },
+     "stanzas": [
+      "00f80a1311faff051234567890fc0a6e6577736c657474657208fc0d6e6577736c65747465722d69640437fc086d656469615f6964fc0d75706c6f61642d68616e646c65f801f804fc09706c61696e746578742659fc9a4a731209766964656f2f6d70341a209ce405437f32d8238e6bf8d1352d054221c718d559f6f452b1dfb8f0699291bb20106a0e2f6d656469612f6578616d706c65aa010e2f7468756d622f6578616d706c65b2012074747474747474747474747474747474747474747474747474747474747474749a02221a200707070707070707070707070707070707070707070707070707070707070707"
+     ],
+     "uploads": [
+      {
+       "url": "https://upload.example.test/newsletter/newsletter-video/nOQFQ38y2COOa_jRNS0FQiHHGNVZ9vRSsd-48GmSkbs?auth=test-auth&token=nOQFQ38y2COOa_jRNS0FQiHHGNVZ9vRSsd-48GmSkbs&server_thumb_gen=1",
+       "body": "6e6577736c6574746572206d65646961"
+      }
+     ],
+     "events": []
+    }
+   ]
+  },
+  {
+   "name": "media document with server thumbnail",
+   "upload": {
+    "direct_path": "/media/example",
+    "handle": "upload-handle",
+    "thumbnail_info": {
+     "thumbnail_direct_path": "/thumb/example",
+     "thumbnail_sha256": "dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHQ="
+    }
+   },
+   "steps": [
+    {
+     "op": "send",
+     "jid": "1234567890@newsletter",
+     "content": {
+      "document": {
+       "type": "Buffer",
+       "data": "bmV3c2xldHRlciBtZWRpYQ=="
+      },
+      "mimetype": "application/pdf"
+     },
+     "options": {
+      "timestamp": 1700000000000,
+      "messageId": "newsletter-id"
+     },
+     "replies": [
+      {}
+     ],
+     "result": {
+      "ok": true,
+      "message": "0a280a1531323334353637383930406e6577736c657474657210011a0d6e6577736c65747465722d696412a4013a7d120f6170706c69636174696f6e2f70646622209ce405437f32d8238e6bf8d1352d054221c718d559f6f452b1dfb8f0699291bb2810420466696c65520e2f6d656469612f6578616d706c656a0e2f7468756d622f6578616d706c65722074747474747474747474747474747474747474747474747474747474747474749a02221a2007070707070707070707070707070707070707070707070707070707070707071880e2cfaa062001",
+      "status": 1,
+      "serverId": null
+     },
+     "stanzas": [
+      "00f80a1311faff051234567890fc0a6e6577736c657474657208fc0d6e6577736c65747465722d69640437fc086d656469615f6964fc0d75706c6f61642d68616e646c65f801f804fc09706c61696e7465787426c8fca43a7d120f6170706c69636174696f6e2f70646622209ce405437f32d8238e6bf8d1352d054221c718d559f6f452b1dfb8f0699291bb2810420466696c65520e2f6d656469612f6578616d706c656a0e2f7468756d622f6578616d706c65722074747474747474747474747474747474747474747474747474747474747474749a02221a200707070707070707070707070707070707070707070707070707070707070707"
+     ],
+     "uploads": [
+      {
+       "url": "https://upload.example.test/mms/document/nOQFQ38y2COOa_jRNS0FQiHHGNVZ9vRSsd-48GmSkbs?auth=test-auth&token=nOQFQ38y2COOa_jRNS0FQiHHGNVZ9vRSsd-48GmSkbs",
+       "body": "6e6577736c6574746572206d65646961"
+      }
+     ],
+     "events": []
+    }
+   ]
+  },
+  {
+   "name": "media sticker with server thumbnail",
+   "upload": {
+    "direct_path": "/media/example",
+    "handle": "upload-handle",
+    "thumbnail_info": {
+     "thumbnail_direct_path": "/thumb/example",
+     "thumbnail_sha256": "dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHR0dHQ="
+    }
+   },
+   "steps": [
+    {
+     "op": "send",
+     "jid": "1234567890@newsletter",
+     "content": {
+      "sticker": {
+       "type": "Buffer",
+       "data": "bmV3c2xldHRlciBtZWRpYQ=="
+      }
+     },
+     "options": {
+      "timestamp": 1700000000000,
+      "messageId": "newsletter-id"
+     },
+     "replies": [
+      {}
+     ],
+     "result": {
+      "ok": true,
+      "message": "0a280a1531323334353637383930406e6577736c657474657210011a0d6e6577736c65747465722d69641272d2014a12209ce405437f32d8238e6bf8d1352d054221c718d559f6f452b1dfb8f0699291bb2a0a696d6167652f77656270420e2f6d656469612f6578616d706c6548106800900180d095ffbc319a02221a2007070707070707070707070707070707070707070707070707070707070707071880e2cfaa062001",
+      "status": 1,
+      "serverId": null
+     },
+     "stanzas": [
+      "00f80a1311faff051234567890fc0a6e6577736c657474657208fc0d6e6577736c65747465722d69640437fc086d656469615f6964fc0d75706c6f61642d68616e646c65f801f804fc09706c61696e746578742669fc72d2014a12209ce405437f32d8238e6bf8d1352d054221c718d559f6f452b1dfb8f0699291bb2a0a696d6167652f77656270420e2f6d656469612f6578616d706c6548106800900180d095ffbc319a02221a200707070707070707070707070707070707070707070707070707070707070707"
+     ],
+     "uploads": [
+      {
+       "url": "https://upload.example.test/newsletter/newsletter-sticker/nOQFQ38y2COOa_jRNS0FQiHHGNVZ9vRSsd-48GmSkbs?auth=test-auth&token=nOQFQ38y2COOa_jRNS0FQiHHGNVZ9vRSsd-48GmSkbs",
+       "body": "6e6577736c6574746572206d65646961"
+      }
+     ],
+     "events": []
+    }
+   ]
+  },
+  {
    "name": "media without handle",
    "upload": {
     "direct_path": "/media/example"
@@ -783,6 +922,132 @@
      },
      "stanzas": [
       "00f8081311faff051234567890fc0a6e6577736c657474657208fc0872656c61792d696404eda1f802f805ed7decf7fc0f726573756c745f736e617073686f74fc0b69735f77616d6f5f7375629bf802fc09706c61696e74657874fc11c2050e0a0c506f6c6c20726573756c7473"
+     ],
+     "uploads": [],
+     "events": []
+    }
+   ]
+  },
+  {
+   "name": "relay associated image 7",
+   "steps": [
+    {
+     "op": "relay",
+     "jid": "1234567890@newsletter",
+     "message": "1a105a0e2f6d656469612f6578616d706c659a02275225080712210a1531323334353637383930406e6577736c657474657210011a06706172656e74",
+     "options": {
+      "messageId": "relay-id"
+     },
+     "result": {
+      "ok": true
+     },
+     "stanzas": [
+      "00f8081311faff051234567890fc0a6e6577736c657474657208fc0872656c61792d69640437f802f803ed7dfc186d6573736167655f6173736f63696174696f6e5f74797065fc0a6d656469615f706f6c6cf804fc09706c61696e746578742643fc3c1a105a0e2f6d656469612f6578616d706c659a02275225080712210a1531323334353637383930406e6577736c657474657210011a06706172656e74"
+     ],
+     "uploads": [],
+     "events": []
+    }
+   ]
+  },
+  {
+   "name": "relay associated image 10",
+   "steps": [
+    {
+     "op": "relay",
+     "jid": "1234567890@newsletter",
+     "message": "1a105a0e2f6d656469612f6578616d706c659a02275225080a12210a1531323334353637383930406e6577736c657474657210011a06706172656e74",
+     "options": {
+      "messageId": "relay-id"
+     },
+     "result": {
+      "ok": true
+     },
+     "stanzas": [
+      "00f8081311faff051234567890fc0a6e6577736c657474657208fc0872656c61792d69640437f802f803ed7dfc186d6573736167655f6173736f63696174696f6e5f74797065fc1468645f696d6167655f6475616c5f75706c6f6164f804fc09706c61696e746578742643fc3c1a105a0e2f6d656469612f6578616d706c659a02275225080a12210a1531323334353637383930406e6577736c657474657210011a06706172656e74"
+     ],
+     "uploads": [],
+     "events": []
+    }
+   ]
+  },
+  {
+   "name": "relay associated image 5",
+   "steps": [
+    {
+     "op": "relay",
+     "jid": "1234567890@newsletter",
+     "message": "1a105a0e2f6d656469612f6578616d706c659a02275225080512210a1531323334353637383930406e6577736c657474657210011a06706172656e74",
+     "options": {
+      "messageId": "relay-id"
+     },
+     "result": {
+      "ok": true
+     },
+     "stanzas": [
+      "00f8081311faff051234567890fc0a6e6577736c657474657208fc0872656c61792d69640437f802f803ed7dfc186d6573736167655f6173736f63696174696f6e5f74797065fc1468645f766964656f5f6475616c5f75706c6f6164f804fc09706c61696e746578742643fc3c1a105a0e2f6d656469612f6578616d706c659a02275225080512210a1531323334353637383930406e6577736c657474657210011a06706172656e74"
+     ],
+     "uploads": [],
+     "events": []
+    }
+   ]
+  },
+  {
+   "name": "relay associated image 19",
+   "steps": [
+    {
+     "op": "relay",
+     "jid": "1234567890@newsletter",
+     "message": "1a105a0e2f6d656469612f6578616d706c659a02275225081312210a1531323334353637383930406e6577736c657474657210011a06706172656e74",
+     "options": {
+      "messageId": "relay-id"
+     },
+     "result": {
+      "ok": true
+     },
+     "stanzas": [
+      "00f8081311faff051234567890fc0a6e6577736c657474657208fc0872656c61792d69640437f802f803ed7dfc186d6573736167655f6173736f63696174696f6e5f74797065fc16686576635f766964656f5f6475616c5f75706c6f6164f804fc09706c61696e746578742643fc3c1a105a0e2f6d656469612f6578616d706c659a02275225081312210a1531323334353637383930406e6577736c657474657210011a06706172656e74"
+     ],
+     "uploads": [],
+     "events": []
+    }
+   ]
+  },
+  {
+   "name": "relay associated image 1",
+   "steps": [
+    {
+     "op": "relay",
+     "jid": "1234567890@newsletter",
+     "message": "1a105a0e2f6d656469612f6578616d706c659a02275225080112210a1531323334353637383930406e6577736c657474657210011a06706172656e74",
+     "options": {
+      "messageId": "relay-id"
+     },
+     "result": {
+      "ok": true
+     },
+     "stanzas": [
+      "00f8081311faff051234567890fc0a6e6577736c657474657208fc0872656c61792d69640437f801f804fc09706c61696e746578742643fc3c1a105a0e2f6d656469612f6578616d706c659a02275225080112210a1531323334353637383930406e6577736c657474657210011a06706172656e74"
+     ],
+     "uploads": [],
+     "events": []
+    }
+   ]
+  },
+  {
+   "name": "relay associated text",
+   "steps": [
+    {
+     "op": "relay",
+     "jid": "1234567890@newsletter",
+     "message": "32030a01789a02275225080712210a1531323334353637383930406e6577736c657474657210011a06706172656e74",
+     "options": {
+      "messageId": "relay-id"
+     },
+     "result": {
+      "ok": true
+     },
+     "stanzas": [
+      "00f8081311faff051234567890fc0a6e6577736c657474657208fc0872656c61792d69640438f801f802fc09706c61696e74657874fc2f32030a01789a02275225080712210a1531323334353637383930406e6577736c657474657210011a06706172656e74"
      ],
      "uploads": [],
      "events": []
