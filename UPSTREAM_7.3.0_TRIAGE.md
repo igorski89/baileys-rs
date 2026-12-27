@@ -53,7 +53,7 @@ Left out on policy: Bun support, buttons, lists, offer cards and interactive sen
 ## Already the fixed way, or not applicable
 
 - **Already fixed:** readInt (3c8f6c1f), TOKEN_MAP prototype (0e265f63), BufferJSON reviver (561b9edb), migrateAuthState (1d2421dc), GCM tag length (fc040727), QR timer (2a15cfad), LID device query refresh (b5fd1cd4), poll options lookup (3f89ea74), maxContentLength (ddfe98a9), HeadersInit (c88fbdc8), temp files (aed5b5fc, b9ad6345, 04b2738d).
-- **Not applicable:** large-group send batching for Node's event loop (c34496db, 416127d9); delayed statuses with archived sessions (1ba69208, d2379816, 677539f9: we have no status sessions); proto-wire (6b4ad3e9: group history not ported); mapYielding (98c7a923); the addon chat check (619d1b9c); audio-decode buffer (a5c99440).
+- **Not applicable:** large-group send batching for Node's event loop (c34496db, 416127d9); delayed statuses with archived sessions (1ba69208, d2379816, 677539f9: we have no status sessions); proto-wire (6b4ad3e9: group history was not ported; since track 3 its `readFields` is `group_history::read_fields`, private, receive side only); mapYielding (98c7a923); the addon chat check (619d1b9c); audio-decode buffer (a5c99440).
 
 ## WA Web version
 
