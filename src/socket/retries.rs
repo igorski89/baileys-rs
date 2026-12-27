@@ -372,15 +372,17 @@ impl Socket {
     ) -> Result<bool, Error> {
         let _serial = self.inner.retry_requests.serial.lock().await;
         let credentials = load_credentials(self.inner.store.clone()).await?;
-        let envelope = messages::decode_node(
-            node,
-            credentials.me_id()?,
-            credentials
-                .me
-                .as_ref()
-                .and_then(|m| m.lid.as_deref())
-                .unwrap_or(""),
-        )?;
+        let me_lid = credentials
+            .me
+            .as_ref()
+            .and_then(|m| m.lid.as_deref())
+            .unwrap_or("");
+        // The chat the stub was upserted under (`Config::decrypt_addons`).
+        let envelope = if self.inner.decrypt_addons {
+            messages::decode_node_bot_chat(node, credentials.me_id()?, me_lid)?
+        } else {
+            messages::decode_node(node, credentials.me_id()?, me_lid)?
+        };
         let timestamp = envelope.message.message_timestamp.unwrap_or(0);
         let key = envelope
             .message
