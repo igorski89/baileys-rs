@@ -208,6 +208,7 @@ Not gaps, but worth knowing: like upstream, the socket does not reconnect by its
 - No test fetches a real page over TLS.
 
 ### Newsletters and MEX
+- Receiving channel edits, deletes and reactions (track 6): as upstream 7.3.1, which has not changed this since 7.0.2. A post stanza's `<plaintext>` is decoded as it comes, `edit` attribute or not, so an edit sent as WhatsApp Web sends it (`edit="3"`, the edited content in `<plaintext>`) arrives as a new `messages.upsert` under the post's id, and a `protocolMessage` edit or revoke inside `<plaintext>` is processed as in any chat. A stanza without plaintext (a delete as WhatsApp Web sends it, `edit="8"` and an empty `<plaintext>`, or a bare `<reaction>` child) becomes the absent-message stub (`CIPHERTEXT`, "Message absent from node"), which asks the phone for a placeholder resend, as upstream does. Reactions from other followers arrive as `newsletter.reaction` from notifications. Checked with upstream's `decryptMessageNode` over synthetic stanzas (tests/channels.rs, scripts/generate-channel-fixtures.mjs); what the server really sends for an edit or delete has not been captured.
 - Channel images and videos do not ask the server for thumbnails (upstream 7.2.1, #3069). That needs the channel upload paths of 7.1.1, which are not ported. Their local thumbnails, duration and waveform are sent.
 - The reach-out timelock state is its own event (`ReachoutTimelockUpdated`), not part of the connection event.
 - Newsletter metadata and untyped MEX results are returned as JSON values.
