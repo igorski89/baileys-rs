@@ -2322,6 +2322,70 @@ async fn streaming_sidecar_switch_reaches_the_socket() {
     }
 }
 
+#[tokio::test]
+async fn channel_posts_switch_reaches_the_socket() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let app = |on: bool| {
+        let mut settings = Settings::from_env().unwrap();
+        settings.channel_posts = on;
+        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+        WhatsAppLoop {
+            settings,
+            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+            version: [2, 3000, 1],
+            commands: commands(&queues, "output", None, &dir),
+            storage: None,
+            missing: Default::default(),
+            shutdown: tokio::sync::watch::channel(false).1,
+            pairing_code_sent: Default::default(),
+        }
+    };
+    assert!(app(true).config().channel_posts);
+    assert!(!app(false).config().channel_posts);
+    if std::env::var_os("CHANNEL_POSTS").is_none() {
+        assert!(!Settings::from_env().unwrap().channel_posts);
+    }
+}
+
+/// A channel post's `server_id` in `message_key` reaches the send as
+/// `target_server_id` (upstream reads it from the key), and
+/// `options.newsletterSubscriberOnly` as the subscriber-only mark.
+#[tokio::test]
+async fn channel_server_ids_and_subscriber_only_reach_the_send() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let commands = commands(&queues, "output", Some(fake.clone()), &dir);
+    let channel = "120363000000000001@newsletter";
+    for cmd in [
+        json!({"type":"send_reaction","to":channel,"reaction":"👍","message_key":{"id":"P1","server_id":"101"}}),
+        json!({"type":"send_delete","to":channel,"message_key":{"id":"P2","server_id":"102"}}),
+        json!({"type":"send_text","to":channel,"text":"for subscribers","options":{"newsletterSubscriberOnly":true}}),
+        json!({"type":"send_reaction","to":channel,"reaction":"👍","message_key":{"id":"P3"}}),
+    ] {
+        commands.dispatch(&cmd).await.unwrap();
+    }
+    let calls = fake.calls.lock().unwrap();
+    let sends: Vec<_> = calls
+        .iter()
+        .filter_map(|call| match call {
+            Call::Send {
+                content, options, ..
+            } => Some((content, options)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(sends.len(), 4);
+    assert!(matches!(sends[0].0, Content::Reaction(_)));
+    assert_eq!(sends[0].1.target_server_id.as_deref(), Some("101"));
+    assert!(matches!(sends[1].0, Content::Delete(key) if key.id.as_deref() == Some("P2")));
+    assert_eq!(sends[1].1.target_server_id.as_deref(), Some("102"));
+    assert!(sends[2].1.newsletter_subscriber_only);
+    assert!(!sends[0].1.newsletter_subscriber_only);
+    assert_eq!(sends[3].1.target_server_id, None);
+}
+
 /// Upstream 7.2.0's `resetGroupSenderKeyMemory` as a command.
 #[tokio::test]
 async fn resetting_a_groups_sender_key_memory_reaches_the_socket() {

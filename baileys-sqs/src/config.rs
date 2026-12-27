@@ -170,6 +170,9 @@ pub struct Settings {
     /// resend of a handshake whose one-time pre-key is gone, as upstream
     /// does (`baileys_rs::socket::Config::retry_missing_pre_key`).
     pub retry_missing_pre_key: bool,
+    /// `CHANNEL_POSTS=true` (Rust-only, default off): post to channels as
+    /// upstream 7.3.1 does (`baileys_rs::socket::Config::channel_posts`).
+    pub channel_posts: bool,
     /// `RELINK_ON_LOGOUT=true` (Rust-only, default off): when the server logs
     /// the device out (401), forget the pairing (keeping a backup of the old
     /// database and the durable inbox) and link a new device, instead of
@@ -279,6 +282,7 @@ impl Settings {
             group_admin_reports: enabled(var("GROUP_ADMIN_REPORTS").as_deref()),
             streaming_sidecar: enabled(var("STREAMING_SIDECAR").as_deref()),
             retry_missing_pre_key: enabled(var("RETRY_MISSING_PRE_KEY").as_deref()),
+            channel_posts: enabled(var("CHANNEL_POSTS").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),
             relink_window: relink_window(var("RELINK_WINDOW").as_deref()),
             reconnect_policy: crate::lifecycle::ReconnectPolicy::from_env(

@@ -8,7 +8,7 @@ use crate::{
     whatsapp::{User, WhatsApp},
 };
 use baileys_rs::{
-    messages::generation::{Content, Modifiers, PollVote, content_from_json},
+    messages::generation::{Content, Modifiers, PollVote, content_from_json, content_server_id},
     messages::{EnvelopeMetadata, KeyMetadata, own},
     proto,
     proto_json::JsonField,
@@ -108,6 +108,10 @@ fn message_key(key: &Value, jid: &str, from_me_default: bool) -> Value {
     });
     if let Some(participant) = key.get("participant").filter(|v| !v.is_null()) {
         out["participant"] = participant.clone();
+    }
+    // A channel post's server ID, for reactions and deletes (upstream 7.3.1).
+    if let Some(server_id) = key.get("server_id").filter(|v| !v.is_null()) {
+        out["server_id"] = server_id.clone();
     }
     out
 }
@@ -236,9 +240,12 @@ impl Commands {
         content: &Value,
         options: &Map<String, Value>,
     ) -> Result<Option<proto::WebMessageInfo>> {
+        // The key's `server_id` of a channel reaction or delete.
+        let target_server_id = content_server_id(content);
         let (content, modifiers) = content_from_json(content).map_err(from_error)?;
-        let options =
+        let mut options =
             SendOptions::from_json(&Value::Object(options.clone())).map_err(from_error)?;
+        options.target_server_id = target_server_id;
         whatsapp
             .send_message(jid, content, modifiers, options)
             .await
