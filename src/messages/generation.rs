@@ -209,6 +209,13 @@ pub struct Options {
     /// The quoted key's `remoteJidAlt`: the other ID (LID or number) of its chat.
     pub quoted_remote_jid_alt: Option<String>,
     pub ephemeral_expiration: Option<u32>,
+    /// Quote as upstream 7.2.3 (#3144): a channel post keeps a quote of the
+    /// same channel, with the channel as its participant; a quote of a
+    /// channel post elsewhere names the channel; and plain text with a quote
+    /// goes as extended text. Without it a channel post drops every quote
+    /// and plain text with a quote is an error, as in 7.0.2. Set by the
+    /// socket with `socket::Config::channel_posts`.
+    pub channel_quotes: bool,
 }
 
 pub(crate) fn normalize_mut(mut message: &mut proto::Message) -> Option<&mut proto::Message> {
@@ -252,12 +259,34 @@ pub fn from_content(
     options: &Options,
 ) -> Result<proto::WebMessageInfo, Error> {
     let newsletter = recipient.ends_with("@newsletter");
-    let quoted = options.quoted.as_ref().filter(|_| !newsletter);
+    let quoted_chat = options
+        .quoted
+        .as_ref()
+        .and_then(|q| q.key.as_ref())
+        .and_then(|k| k.remote_jid.as_deref())
+        .filter(|chat| !chat.is_empty());
+    // WhatsApp Web only lets a channel post quote the same channel.
+    let can_quote = !newsletter
+        || (options.channel_quotes
+            && quoted_chat
+                .is_none_or(|chat| jid::normalized_user(chat) == jid::normalized_user(recipient)));
+    let quoted = options.quoted.as_ref().filter(|_| can_quote);
     let expiration = options
         .ephemeral_expiration
         .filter(|v| *v != 0 && !newsletter);
     if quoted.is_some() || expiration.is_some() {
         let inner = normalize_mut(&mut message).ok_or(Error::InvalidContent)?;
+        // Plain text has nowhere to carry the quote, so it goes as extended
+        // text (upstream 7.2.3, #3144); before, this was an error.
+        if options.channel_quotes
+            && quoted.is_some()
+            && let Some(text) = inner.conversation.take()
+        {
+            inner.extended_text_message = Some(Box::new(proto::message::ExtendedTextMessage {
+                text: Some(text),
+                ..Default::default()
+            }));
+        }
         let field = Field::first(inner, true).ok_or(Error::InvalidContent)?;
         if field == Field::Conversation {
             return Err(Error::InvalidContent);
@@ -265,7 +294,14 @@ pub fn from_content(
         let mut context = field.context(inner).cloned().unwrap_or_default();
         if let Some(quoted) = quoted {
             let key = quoted.key.as_ref().ok_or(Error::InvalidContent)?;
-            let participant = if key.from_me == Some(true) {
+            // WhatsApp Web names the channel for a quote in or of a channel.
+            let participant = if newsletter {
+                Some(recipient)
+            } else if options.channel_quotes
+                && quoted_chat.is_some_and(|chat| chat.ends_with("@newsletter"))
+            {
+                quoted_chat
+            } else if key.from_me == Some(true) {
                 Some(options.user_jid.as_str())
             } else {
                 quoted

@@ -530,6 +530,7 @@ async fn request_location_matches_upstream_7_3_1() {
             ephemeral_expiration: case["options"]["ephemeralExpiration"]
                 .as_u64()
                 .map(|v| v as u32),
+            channel_quotes: false,
         };
         let built = g::from_content("200@s.whatsapp.net", message, &options).unwrap();
         assert_eq!(built.message.unwrap(), expected, "case {i}");
