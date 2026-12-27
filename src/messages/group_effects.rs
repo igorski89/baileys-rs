@@ -33,6 +33,10 @@ pub enum Change {
     /// WhatsApp suspended (`true`) or unsuspended the group: a `suspended` or
     /// `unsuspended` notification, which carries no stub (upstream 7.3.0, 9cfb8c5b).
     Suspended(bool),
+    /// Who may share the group's history changed: `admin_share` or
+    /// `all_member_share` (a MEX notification, upstream 7.2.0, 8146c17d;
+    /// `Config::receive_group_history`).
+    MemberShareGroupHistoryMode(String),
 }
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Author {

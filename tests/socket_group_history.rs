@@ -686,3 +686,142 @@ async fn receiving_advertises_group_history_when_pairing() {
         let _ = socket.close().await;
     }
 }
+
+fn share_mode_notification(data: serde_json::Value) -> BinaryNode {
+    BinaryNode::new("notification")
+        .attr("from", "s.whatsapp.net")
+        .attr("type", "mex")
+        .attr("id", "n-share")
+        .attr("t", "1700000000")
+        .with_content(NodeContent::Children(vec![
+            BinaryNode::new("update")
+                .attr(
+                    "op_name",
+                    "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+                )
+                .with_content(NodeContent::Bytes(
+                    json!({ "data": data }).to_string().into_bytes(),
+                )),
+        ]))
+}
+fn share_mode_payload(id: serde_json::Value, mode: serde_json::Value) -> serde_json::Value {
+    json!({"xwa2_notify_group_on_prop_change": {
+        "id": id, "update_time": "1700000000",
+        "properties": {"member_share_group_history_mode": mode},
+        "updated_by": {"id": "55555@lid", "pn": OTHER, "notify_name": "Other"},
+    }})
+}
+
+#[tokio::test]
+async fn a_changed_history_sharing_mode_is_a_groups_update_with_the_flag() {
+    let mut rig = connect(true, false, vec![]).await;
+    let notify = |data| {
+        let socket = rig.socket.clone();
+        async move {
+            socket.buffer_events();
+            socket
+                .handle_notification(&share_mode_notification(data))
+                .await
+                .unwrap();
+            socket.flush_events().unwrap();
+        }
+    };
+    notify(share_mode_payload(json!(GROUP), json!("ALL_MEMBER_SHARE"))).await;
+    // anything else is admin_share; the group id is normalised
+    notify(share_mode_payload(
+        json!("120363000000000001:3@g.us"),
+        json!("SOMETHING_ELSE"),
+    ))
+    .await;
+    // no group, no mode, a mode that is not a string: nothing
+    notify(share_mode_payload(json!(SENDER), json!("ALL_MEMBER_SHARE"))).await;
+    notify(share_mode_payload(json!(GROUP), json!(""))).await;
+    notify(share_mode_payload(json!(GROUP), json!(1))).await;
+    notify(share_mode_payload(json!(5), json!("ALL_MEMBER_SHARE"))).await;
+    let mut updates = vec![];
+    while let Ok(event) = rig.events.try_recv() {
+        if let Event::GroupEffects(_) = &event {
+            for (name, value) in event.upstream().unwrap() {
+                assert_eq!(name, "groups.update");
+                updates.extend(value.as_array().unwrap().clone());
+            }
+        }
+    }
+    assert_eq!(
+        json!(updates),
+        json!([
+            {"id": GROUP, "memberShareGroupHistoryMode": "all_member_share", "author": "55555@lid", "authorPn": OTHER},
+            {"id": GROUP, "memberShareGroupHistoryMode": "admin_share", "author": "55555@lid", "authorPn": OTHER},
+        ])
+    );
+    // without an author
+    rig.socket.buffer_events();
+    rig.socket
+        .handle_notification(&share_mode_notification(
+            json!({"xwa2_notify_group_on_prop_change": {
+            "id": GROUP, "properties": {"member_share_group_history_mode": "ADMIN_SHARE"},
+            "updated_by": {"id": "", "pn": 7}}}),
+        ))
+        .await
+        .unwrap();
+    rig.socket.flush_events().unwrap();
+    let event = rig
+        .next_event(|e| matches!(e, Event::GroupEffects(_)))
+        .await;
+    assert_eq!(
+        event.upstream().unwrap()[0].1,
+        json!([{"id": GROUP, "memberShareGroupHistoryMode": "admin_share"}])
+    );
+}
+
+#[tokio::test]
+async fn without_the_flag_a_changed_history_sharing_mode_is_not_emitted() {
+    let mut rig = connect(false, true, vec![]).await;
+    rig.socket.buffer_events();
+    rig.socket
+        .handle_notification(&share_mode_notification(share_mode_payload(
+            json!(GROUP),
+            json!("ALL_MEMBER_SHARE"),
+        )))
+        .await
+        .unwrap();
+    rig.socket.flush_events().unwrap();
+    while let Ok(event) = rig.events.try_recv() {
+        assert!(!matches!(event, Event::GroupEffects(_)), "{event:?}");
+    }
+}
+
+#[test]
+fn group_metadata_says_who_may_share_history() {
+    use baileys_rs::groups::extract_group;
+    let group = |mode: Option<&str>| {
+        let mut children = vec![
+            BinaryNode::new("member_add_mode")
+                .with_content(NodeContent::Text("all_member_add".into())),
+        ];
+        if let Some(mode) = mode {
+            children.push(
+                BinaryNode::new("member_share_group_history_mode")
+                    .with_content(NodeContent::Text(mode.into())),
+            );
+        }
+        let node = BinaryNode::new("group")
+            .attr("id", "120363000000000001")
+            .attr("subject", "S")
+            .attr("s_t", "1")
+            .attr("creation", "1")
+            .with_content(NodeContent::Children(children));
+        serde_json::to_value(extract_group(&node).unwrap()).unwrap()
+    };
+    let value = group(Some("all_member_share"));
+    assert_eq!(
+        value["memberShareGroupHistoryMode"],
+        json!("all_member_share")
+    );
+    let keys: Vec<_> = value.as_object().unwrap().keys().cloned().collect();
+    let at = |k: &str| keys.iter().position(|x| x == k).unwrap();
+    assert_eq!(at("memberShareGroupHistoryMode"), at("memberAddMode") + 1);
+    assert_eq!(at("participants"), at("memberShareGroupHistoryMode") + 1);
+    assert!(group(None).get("memberShareGroupHistoryMode").is_none());
+    assert!(group(Some("")).get("memberShareGroupHistoryMode").is_none());
+}

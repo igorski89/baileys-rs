@@ -334,8 +334,10 @@ pub struct Config {
     /// is set), the empty `<enc type="skmsg" mediatype="group_history">` a
     /// bundle carries beside its pairwise `<enc>` is skipped rather than
     /// failing as undecryptable, so the bundle arrives as a `messages.upsert`
-    /// (where it was a CIPHERTEXT stub answered with a retry receipt). Off
-    /// by default (Rust-only switch; upstream always does it). Importing is
+    /// (where it was a CIPHERTEXT stub answered with a retry receipt), and a
+    /// change of who may share a group's history is emitted as
+    /// `groups.update` with `memberShareGroupHistoryMode`. Off by default
+    /// (Rust-only switch; upstream always does it). Importing is
     /// [`Socket::import_group_history_bundle`] or `auto_import_group_history`.
     pub receive_group_history: bool,
     /// Import each received group history bundle that lists us, after its

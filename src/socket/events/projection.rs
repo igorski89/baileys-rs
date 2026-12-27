@@ -158,6 +158,7 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
                         group_effects::Change::MemberAddMode(v) => ("memberAddMode", json!(v)),
                         group_effects::Change::JoinApprovalMode(v) => ("joinApprovalMode", json!(v)),
                         group_effects::Change::Suspended(v) => ("suspended", json!(v)),
+                        group_effects::Change::MemberShareGroupHistoryMode(v) => ("memberShareGroupHistoryMode", json!(v)),
                     };
                     let mut value = json!({"id":id, field:value});
                     for (field, v) in [("author", &author.jid), ("authorPn", &author.pn), ("authorUsername", &author.username)] {
