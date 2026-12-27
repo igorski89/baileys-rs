@@ -2216,3 +2216,82 @@ async fn a_failed_reset_stops_as_a_logout() {
     assert!(app.commands.socket.read().await.is_some());
     assert!(!app.commands.lifecycle.unlinked());
 }
+
+/// Upstream 7.3.0's group admin reports as commands: the setting, the
+/// reports (in the ack, upstream-shaped) and a report by message id or key.
+#[tokio::test]
+async fn group_admin_report_commands_reach_the_socket() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let commands = commands(&queues, "output", Some(fake.clone()), &dir);
+    for cmd in [
+        json!({"type":"group_allow_admin_reports","to":"123-456@g.us","allow":true,"correlation_id":"a"}),
+        json!({"type":"group_allow_admin_reports","to":"123-456@g.us","allow":false}),
+        json!({"type":"group_fetch_admin_reports","to":"123-456@g.us","correlation_id":"f"}),
+        json!({"type":"group_report_message_to_admins","to":"123-456@g.us","message_id":"3EB0AAA","correlation_id":"r"}),
+        json!({"type":"group_report_message_to_admins","to":"123-456@g.us","message_key":{"id":"3EB0BBB"}}),
+    ] {
+        commands.dispatch(&cmd).await.unwrap();
+    }
+    for (cmd, error) in [
+        (
+            json!({"type":"group_allow_admin_reports","to":"123-456@g.us","allow":"yes"}),
+            "group_allow_admin_reports requires \"allow\" (true or false)",
+        ),
+        (
+            json!({"type":"group_report_message_to_admins","to":"123-456@g.us","message_id":""}),
+            "group_report_message_to_admins requires \"message_id\" or \"message_key.id\"",
+        ),
+    ] {
+        assert_eq!(commands.dispatch(&cmd).await.unwrap_err().0, error);
+    }
+    let acks = queues.drain("output", 3).await;
+    let base = |id: &str, kind: &str| json!({"correlation_id":id,"command_type":kind,"to":"123-456@g.us","from":"100:7@s.whatsapp.net","me_lid":"900@lid","ok":true,"message_id":null});
+    assert_eq!(acks[0]["payload"], base("a", "group_allow_admin_reports"));
+    let mut fetched = base("f", "group_fetch_admin_reports");
+    fetched["reports"] =
+        json!([{"messageId":"3EB0AAA","reporters":[{"jid":"200@lid","timestamp":1700000001}]}]);
+    assert_eq!(acks[1]["payload"], fetched);
+    let mut reported = base("r", "group_report_message_to_admins");
+    reported["message_id"] = json!("3EB0AAA");
+    assert_eq!(acks[2]["payload"], reported);
+    let calls = fake.calls.lock().unwrap();
+    let g = || "123-456@g.us".to_string();
+    assert!(
+        matches!(&calls[..], [
+        Call::AllowAdminReports(a, true),
+        Call::AllowAdminReports(b, false),
+        Call::FetchAdminReports(c),
+        Call::ReportToAdmins(d, first),
+        Call::ReportToAdmins(e, second),
+    ] if [a, b, c, d, e].iter().all(|j| **j == g()) && first == "3EB0AAA" && second == "3EB0BBB"),
+        "{calls:?}"
+    );
+}
+
+#[tokio::test]
+async fn group_admin_reports_switch_reaches_the_socket() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let app = |on: bool| {
+        let mut settings = Settings::from_env().unwrap();
+        settings.group_admin_reports = on;
+        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+        WhatsAppLoop {
+            settings,
+            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+            version: [2, 3000, 1],
+            commands: commands(&queues, "output", None, &dir),
+            storage: None,
+            missing: Default::default(),
+            shutdown: tokio::sync::watch::channel(false).1,
+            pairing_code_sent: Default::default(),
+        }
+    };
+    assert!(app(true).config().group_admin_reports);
+    assert!(!app(false).config().group_admin_reports);
+    if std::env::var_os("GROUP_ADMIN_REPORTS").is_none() {
+        assert!(!Settings::from_env().unwrap().group_admin_reports);
+    }
+}

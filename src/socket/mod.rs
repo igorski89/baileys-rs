@@ -378,6 +378,15 @@ pub struct Config {
     /// `isGroupStatus` are on received messages either way. The connector's
     /// `STATUS_STANZAS`.
     pub status_stanzas: bool,
+    /// Emit a group's admin-reports setting change, an
+    /// `allow_admin_reports` or `not_allow_admin_reports` notification, as
+    /// `groups.update` with `allowAdminReports` and the acting admin, as
+    /// upstream 7.3.0 does (2b2a63ca). Without it the notification is acked
+    /// and nothing is emitted, as before. Off by default (Rust-only switch;
+    /// upstream always does it). Fetched metadata carries
+    /// `allow_admin_reports` either way. The connector's
+    /// `GROUP_ADMIN_REPORTS`.
+    pub group_admin_reports: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -438,6 +447,7 @@ impl Default for Config {
             auto_import_group_history: false,
             status_session_mode: Default::default(),
             status_stanzas: false,
+            group_admin_reports: false,
         }
     }
 }
@@ -807,6 +817,7 @@ struct Inner {
     auto_import_group_history: bool,
     status_session_mode: crate::messages::status::StatusSessionMode,
     status_stanzas: bool,
+    group_admin_reports: bool,
     group_history_imports: std::sync::Mutex<group_history::Imports>,
     media_preparation_hooks: crate::media::PreparationHooks,
     own_messages: Option<queue::Sender<proto::WebMessageInfo>>,
@@ -1168,6 +1179,7 @@ impl Socket {
             auto_import_group_history: config.auto_import_group_history,
             status_session_mode: config.status_session_mode,
             status_stanzas: config.status_stanzas,
+            group_admin_reports: config.group_admin_reports,
             group_history_imports: Default::default(),
             media_preparation_hooks: config.media_preparation_hooks.clone(),
             own_messages: config.emit_own_events.then_some(own_sender),

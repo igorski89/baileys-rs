@@ -648,6 +648,57 @@ impl Commands {
                     ..Default::default()
                 }))
             }
+            // Upstream 7.3.0's group admin reports (Rust-only commands).
+            "group_allow_admin_reports" => {
+                let Some(allow) = cmd.get("allow").and_then(Value::as_bool) else {
+                    return Err(fail(
+                        "group_allow_admin_reports requires \"allow\" (true or false)",
+                    ));
+                };
+                whatsapp
+                    .group_allow_admin_reports(&jid, allow)
+                    .await
+                    .map_err(from_error)?;
+                tracing::debug!(jid, allow, "changed whether members may report to admins");
+                Ok(Some(Outcome {
+                    to: Some(jid),
+                    ..Default::default()
+                }))
+            }
+            "group_fetch_admin_reports" => {
+                let reports = whatsapp
+                    .group_fetch_admin_reports(&jid)
+                    .await
+                    .map_err(from_error)?;
+                tracing::debug!(jid, count = reports.len(), "fetched admin reports");
+                let mut extra = Map::new();
+                extra.insert("reports".into(), json!(reports));
+                Ok(Some(Outcome {
+                    to: Some(jid),
+                    extra,
+                    ..Default::default()
+                }))
+            }
+            "group_report_message_to_admins" => {
+                let message_id = js::get(cmd, "message_key")
+                    .and_then(|key| js::get(key, "id"))
+                    .or_else(|| js::get(cmd, "message_id"))
+                    // `js::get` skips empty strings, as JavaScript's `||`.
+                    .and_then(Value::as_str)
+                    .ok_or_else(|| {
+                        fail("group_report_message_to_admins requires \"message_id\" or \"message_key.id\"")
+                    })?;
+                whatsapp
+                    .group_report_message_to_admins(&jid, message_id)
+                    .await
+                    .map_err(from_error)?;
+                tracing::debug!(jid, message_id, "reported a message to the group's admins");
+                Ok(Some(Outcome {
+                    to: Some(jid),
+                    message_id: Some(message_id.into()),
+                    ..Default::default()
+                }))
+            }
             "raw" => {
                 let body = cmd.get("body");
                 let Some(body @ Value::Object(_)) = body else {

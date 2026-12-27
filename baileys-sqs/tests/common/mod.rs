@@ -132,6 +132,9 @@ pub enum Call {
     Read(Vec<proto::MessageKey>),
     Resend(proto::MessageKey),
     PairingCode(String),
+    AllowAdminReports(String, bool),
+    FetchAdminReports(String),
+    ReportToAdmins(String, String),
 }
 
 #[derive(Default)]
@@ -142,6 +145,46 @@ pub struct Fake {
 }
 
 impl WhatsApp for Fake {
+    fn group_allow_admin_reports<'a>(
+        &'a self,
+        jid: &'a str,
+        allow: bool,
+    ) -> BoxFuture<'a, Result<()>> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(Call::AllowAdminReports(jid.into(), allow));
+        Box::pin(async { Ok(()) })
+    }
+    fn group_fetch_admin_reports<'a>(
+        &'a self,
+        jid: &'a str,
+    ) -> BoxFuture<'a, Result<Vec<baileys_rs::groups::AdminReport>>> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(Call::FetchAdminReports(jid.into()));
+        Box::pin(async {
+            Ok(vec![baileys_rs::groups::AdminReport {
+                message_id: "3EB0AAA".into(),
+                reporters: vec![baileys_rs::groups::AdminReporter {
+                    jid: "200@lid".into(),
+                    timestamp: 1700000001.0,
+                }],
+            }])
+        })
+    }
+    fn group_report_message_to_admins<'a>(
+        &'a self,
+        jid: &'a str,
+        message_id: &'a str,
+    ) -> BoxFuture<'a, Result<()>> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(Call::ReportToAdmins(jid.into(), message_id.into()));
+        Box::pin(async { Ok(()) })
+    }
     fn request_pairing_code<'a>(&'a self, phone: &'a str) -> BoxFuture<'a, Result<String>> {
         self.calls
             .lock()

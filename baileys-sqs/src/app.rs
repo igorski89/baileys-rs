@@ -194,6 +194,7 @@ impl WhatsAppLoop {
         config.auto_import_group_history = self.settings.group_history;
         config.status_session_mode = self.settings.status_sessions;
         config.status_stanzas = self.settings.status_stanzas;
+        config.group_admin_reports = self.settings.group_admin_reports;
         config
     }
 

@@ -346,6 +346,23 @@ fn group(
                 change: Change::Suspended(child.tag == "suspended"),
             })));
         }
+        // No stub type exists for this setting, so it only updates the
+        // metadata; empty author fields are left out (upstream 7.3.0, 2b2a63ca).
+        "allow_admin_reports" | "not_allow_admin_reports" => {
+            use crate::messages::group_effects::{Author, Change, GroupEvent};
+            let present = |value: Option<String>| value.filter(|s| !s.is_empty());
+            effects.push(Effect::Group(Box::new(GroupEvent::Changed {
+                id: attr(full, "from")
+                    .map(|from| jid::normalized_user(&from))
+                    .unwrap_or_default(),
+                author: Author {
+                    jid: present(acting_lid.clone()),
+                    pn: present(acting_pn.clone()),
+                    username: present(attr(full, "participant_username")),
+                },
+                change: Change::AllowAdminReports(child.tag == "allow_admin_reports"),
+            })));
+        }
         "invite" => msg.stub(
             StubType::GroupChangeInviteLink,
             vec![string(attr(child, "code"))],

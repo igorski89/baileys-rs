@@ -14,11 +14,15 @@ pub enum Error {
         text: String,
         node: Box<BinaryNode>,
     },
+    /// A request the caller got wrong, refused before anything is sent (400).
+    #[error("{0}")]
+    Invalid(&'static str),
 }
 impl Error {
     pub fn status_code(&self) -> u16 {
         match self {
             Self::Response { code, .. } => *code,
+            Self::Invalid(_) => 400,
         }
     }
 }
@@ -97,6 +101,11 @@ pub struct Metadata {
     pub linked_parent: Option<String>,
     pub restrict: bool,
     pub announce: bool,
+    /// Whether members may report messages to the group's admins
+    /// (`<allow_admin_reports/>`, upstream 7.3.0, 9a48f2a4). `None` for
+    /// community metadata, which upstream doesn't read it for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_admin_reports: Option<bool>,
     pub is_community: bool,
     pub is_community_announce: bool,
     /// Whether WhatsApp has suspended the group (`<suspended/>`, upstream 7.3.0).
@@ -230,6 +239,7 @@ pub fn extract_group(group: &BinaryNode) -> Result<Metadata, Error> {
             .and_then(|n| nonempty(n, "jid")),
         restrict: group.child("locked").is_some(),
         announce: group.child("announcement").is_some(),
+        allow_admin_reports: Some(group.child("allow_admin_reports").is_some()),
         is_community: group.child("parent").is_some(),
         is_community_announce: group.child("default_sub_group").is_some(),
         suspended: Some(group.child("suspended").is_some()),
@@ -244,6 +254,60 @@ pub fn extract_group(group: &BinaryNode) -> Result<Metadata, Error> {
             .filter(|n| nonempty(n, "expiration").is_some())
             .map(|n| Number(numeric(n, "expiration"))),
     })
+}
+/// A message members reported to the group's admins, with who reported it
+/// (upstream 7.3.0's `GroupAdminReport`, 9a48f2a4).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct AdminReport {
+    pub message_id: String,
+    pub reporters: Vec<AdminReporter>,
+}
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct AdminReporter {
+    pub jid: String,
+    /// Seconds, as JavaScript's `Number(timestamp) || 0`: 0 when missing or
+    /// not a number.
+    #[serde(serialize_with = "js_number")]
+    pub timestamp: f64,
+}
+/// A whole number as a JSON integer, as JavaScript writes it.
+fn js_number<S: serde::Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::Error> {
+    if value.is_finite() && value.fract() == 0.0 && value.abs() < 9_007_199_254_740_992.0 {
+        serializer.serialize_i64(*value as i64)
+    } else {
+        serializer.serialize_f64(*value)
+    }
+}
+/// Upstream's `extractGroupAdminReports`: the `<report>`s of the answer's
+/// `<reports>`, skipping those without a `message_id` and reporters without
+/// a `jid`.
+pub fn extract_admin_reports(result: &BinaryNode) -> Vec<AdminReport> {
+    let Some(reports) = result.child("reports") else {
+        return vec![];
+    };
+    reports
+        .children("report")
+        .filter_map(|report| {
+            Some(AdminReport {
+                message_id: nonempty(report, "message_id")?,
+                reporters: report
+                    .children("reporter")
+                    .filter_map(|reporter| {
+                        Some(AdminReporter {
+                            jid: nonempty(reporter, "jid")?,
+                            timestamp: reporter
+                                .attrs
+                                .get("timestamp")
+                                .map(|t| crate::privacy::number(t))
+                                .filter(|t| !t.is_nan() && *t != 0.0)
+                                .unwrap_or(0.0),
+                        })
+                    })
+                    .collect(),
+            })
+        })
+        .collect()
 }
 pub fn extract_participating(result: &BinaryNode) -> Result<IndexMap<String, Metadata>, Error> {
     let mut groups = IndexMap::new();
@@ -624,6 +688,36 @@ pub mod request {
 
     pub fn setting_update(jid: &str, setting: Setting) -> BinaryNode {
         query(jid, QueryType::Set, vec![BinaryNode::new(setting.tag())])
+    }
+
+    /// `groupAllowAdminReports` (upstream 7.3.0, 9a48f2a4 and fe954779).
+    pub fn allow_admin_reports(jid: &str, allow: bool) -> BinaryNode {
+        query(
+            jid,
+            QueryType::Set,
+            vec![BinaryNode::new(if allow {
+                "allow_admin_reports"
+            } else {
+                "not_allow_admin_reports"
+            })],
+        )
+    }
+
+    /// `groupFetchAdminReports`.
+    pub fn fetch_admin_reports(jid: &str) -> BinaryNode {
+        query(jid, QueryType::Get, vec![BinaryNode::new("reports")])
+    }
+
+    /// `groupReportMessageToAdmins`.
+    pub fn report_message_to_admins(jid: &str, message_id: &str) -> BinaryNode {
+        query(
+            jid,
+            QueryType::Set,
+            vec![children(
+                "reports",
+                vec![BinaryNode::new("report").attr("message_id", message_id)],
+            )],
+        )
     }
 
     pub fn member_add_mode(jid: &str, mode: MemberAddMode) -> BinaryNode {

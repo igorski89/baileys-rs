@@ -33,6 +33,11 @@ pub enum Change {
     /// WhatsApp suspended (`true`) or unsuspended the group: a `suspended` or
     /// `unsuspended` notification, which carries no stub (upstream 7.3.0, 9cfb8c5b).
     Suspended(bool),
+    /// Members may (`true`) or may no longer report messages to the group's
+    /// admins: an `allow_admin_reports` or `not_allow_admin_reports`
+    /// notification, which carries no stub (upstream 7.3.0, 2b2a63ca;
+    /// emitted with `Config::group_admin_reports`).
+    AllowAdminReports(bool),
     /// Who may share the group's history changed: `admin_share` or
     /// `all_member_share` (a MEX notification, upstream 7.2.0, 8146c17d;
     /// `Config::receive_group_history`).

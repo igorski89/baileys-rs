@@ -831,3 +831,76 @@ async fn picture_notifications_name_the_changed_chat() {
     .await
     .unwrap();
 }
+
+/// A group's admin-reports setting (upstream 7.3.0, 2b2a63ca): the
+/// notification is acked either way; it becomes a `groups.update` only with
+/// `Config::group_admin_reports`. A suspension follows as a marker.
+#[tokio::test]
+async fn admin_reports_setting_changes_are_emitted_only_when_switched_on() {
+    for switched_on in [false, true] {
+        timeout(Duration::from_secs(10), async {
+            let temp = tempfile::tempdir().unwrap();
+            let (listener, mut config, store) = setup(&temp).await;
+            config.group_admin_reports = switched_on;
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success")).await;
+                assert!(peer.read().await.child("unified_session").is_some());
+                for node in [
+                    notification(
+                        "REPORTS",
+                        "group@g.us",
+                        "w:gp2",
+                        vec![BinaryNode::new("allow_admin_reports")],
+                    )
+                    .attr("participant", "300@lid")
+                    .attr("participant_pn", "300@s.whatsapp.net"),
+                    notification(
+                        "SUSPEND",
+                        "group@g.us",
+                        "w:gp2",
+                        vec![BinaryNode::new("suspended")],
+                    ),
+                ] {
+                    peer.send(node.clone()).await;
+                    let ack = timeout(Duration::from_secs(2), peer.read())
+                        .await
+                        .expect("no ack");
+                    assert_eq!(ack, receipts::acknowledgement(&node, None, None));
+                }
+            });
+            let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+            let mut changes = vec![];
+            while changes.last() != Some(&Change::Suspended(true)) {
+                if let Event::GroupEffects(effects) = events.recv().await.unwrap() {
+                    for effect in effects {
+                        if let GroupEvent::Changed { id, author, change } = effect {
+                            assert_eq!(id, "group@g.us");
+                            if change == Change::AllowAdminReports(true) {
+                                assert_eq!(
+                                    author,
+                                    Author {
+                                        jid: Some("300@lid".into()),
+                                        pn: Some("300@s.whatsapp.net".into()),
+                                        username: None,
+                                    }
+                                );
+                            }
+                            changes.push(change);
+                        }
+                    }
+                }
+            }
+            let expected = if switched_on {
+                vec![Change::AllowAdminReports(true), Change::Suspended(true)]
+            } else {
+                vec![Change::Suspended(true)]
+            };
+            assert_eq!(changes, expected, "switched on: {switched_on}");
+            server.await.unwrap();
+        })
+        .await
+        .unwrap();
+    }
+}

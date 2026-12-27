@@ -1769,6 +1769,16 @@ async fn group_operations_match_original_requests_over_encrypted_transport() {
                 }
             }
         }
+        // Refused before anything is sent (upstream's Boom 400): the server
+        // reads the metadata query next.
+        assert_eq!(
+            socket
+                .group_report_message_to_admins("12345@g.us", "")
+                .await
+                .unwrap_err()
+                .status_code(),
+            Some(400)
+        );
         assert_eq!(
             socket
                 .group_metadata("missing@g.us")
