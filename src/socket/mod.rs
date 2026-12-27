@@ -872,6 +872,7 @@ impl Inner {
             group_history: self.receive_group_history,
             status_mode: self.status_session_mode,
             status_stanzas: self.status_stanzas,
+            retry_missing_pre_key: self.retry_missing_pre_key,
         }
     }
 }

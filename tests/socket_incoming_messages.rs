@@ -778,7 +778,7 @@ async fn a_handshake_without_its_pre_key_is_retried_only_when_switched_on() {
         ("chat-with-prekey", true, 2),
     ] {
         timeout(Duration::from_secs(8), async {
-            let (_, store, mut node) = prekey_case(name);
+            let (case, store, mut node) = prekey_case(name);
             // A status over a day old gets no retry, as upstream; this one is new.
             let now = std::time::SystemTime::now()
                 .duration_since(std::time::UNIX_EPOCH)
@@ -831,10 +831,11 @@ async fn a_handshake_without_its_pre_key_is_retried_only_when_switched_on() {
                     assert_eq!(last.attrs["type"], "retry");
                     // No reason: WhatsApp Web reports none for this error.
                     assert!(!last.child("retry").unwrap().attrs.contains_key("error"));
+                    // Upstream 7.3.1's own stub (the fixture's).
                     let upsert = upserted.expect("the stub is emitted");
                     assert_eq!(
-                        upsert.messages[0].message_stub_parameters,
-                        [messages::incoming::MISSING_PRE_KEY]
+                        serde_json::json!(upsert.messages[0].message_stub_parameters),
+                        case["stubParameters"]
                     );
                 }
                 (_, false) => {

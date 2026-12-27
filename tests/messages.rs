@@ -793,10 +793,12 @@ fn a_failed_part_of_a_stanza_undoes_only_its_own_writes() {
 
 /// A handshake whose one-time pre-key is gone, against 7.3.1's
 /// decryptMessageNode with its own repository as the receiver
-/// (`scripts/generate-small-batch-fixtures.mjs`): the stub carries
-/// upstream's libsignal text, no retry reason, and the pre-key stays gone;
-/// with the pre-key there the same handshake decrypts. The public plan
-/// keeps the default (`Config::retry_missing_pre_key` off): NACK 487.
+/// (`scripts/generate-small-batch-fixtures.mjs`): a CIPHERTEXT stub, no
+/// retry reason, and the pre-key stays gone; with the pre-key there the
+/// same handshake decrypts. `decrypt_node` keeps the default
+/// (`Config::retry_missing_pre_key` off): the used-key text, NACKed 487, as
+/// before; upstream's own text (`MISSING_PRE_KEY`, which the socket test
+/// checks with the switch on) is the fixture's.
 #[test]
 fn missing_one_time_pre_key_matches_upstream_7_3_1() {
     use baileys_rs::crypto::{KeyPair, SignedKeyPair};
@@ -867,12 +869,17 @@ fn missing_one_time_pre_key_matches_upstream_7_3_1() {
             case["stubType"],
             "{name}"
         );
+        // Upstream's text stands in for ours, which the switch picks.
+        let ours = case["stubParameters"].as_array().map(|parameters| {
+            assert_eq!(parameters, &[messages::incoming::MISSING_PRE_KEY]);
+            vec![messages::incoming::MISSING_KEYS]
+        });
         assert_eq!(
             serde_json::json!(
                 (!message.message_stub_parameters.is_empty())
                     .then_some(&message.message_stub_parameters)
             ),
-            case["stubParameters"],
+            serde_json::json!(ours),
             "{name}"
         );
         assert_eq!(
@@ -896,10 +903,6 @@ fn missing_one_time_pre_key_matches_upstream_7_3_1() {
             "{name}"
         );
         if case["stubParameters"].is_array() {
-            assert_eq!(
-                message.message_stub_parameters,
-                [messages::incoming::MISSING_PRE_KEY]
-            );
             assert!(matches!(
                 messages::incoming::plan(&result.envelope, &node, true, 1_700_000_000),
                 messages::incoming::Plan::Drop { nack: Some(487) }
