@@ -453,6 +453,7 @@ async fn events_are_forwarded_with_metadata_media_and_ephemeral_learning() {
         sender: "1@s.whatsapp.net".into(),
         protobuf: false,
         plain_context_info: false,
+        status: Default::default(),
     };
     let mut sent = image.clone();
     sent.key = Some(proto::MessageKey {
@@ -1096,6 +1097,7 @@ async fn a_kept_scheduled_placeholder_is_revealed_on_request() {
                 sender: String::new(),
                 protobuf: false,
                 plain_context_info: false,
+                status: Default::default(),
             }],
             metadata_indices: vec![],
             runtime_fields: vec![],
@@ -1585,6 +1587,7 @@ async fn decrypted_votes_and_comments_are_forwarded() {
         sender: addon_events::CHAT.into(),
         protobuf: false,
         plain_context_info: false,
+        status: Default::default(),
     };
     let vote = addon_events::vote(&received);
     let comment = addon_events::comment(&received);

@@ -1,4 +1,5 @@
 use super::{Command, Error, RelayOptions, Socket, load_credentials};
+use crate::signal::direct::Scope;
 use crate::{jid, messages, proto, relay};
 use std::{sync::Arc, time::Duration};
 use tokio::sync::oneshot;
@@ -367,8 +368,21 @@ impl Socket {
     pub(super) async fn send_retry_receipt(
         &self,
         node: &crate::binary::BinaryNode,
+        force_include_keys: bool,
+        reason: Option<crate::retry::Reason>,
+    ) -> Result<bool, Error> {
+        self.send_retry_receipt_for(node, force_include_keys, reason, None)
+            .await
+    }
+    /// [`Self::send_retry_receipt`] for a stanza whose decryption found it
+    /// to be this kind of status (a decrypted group status post), which the
+    /// stanza alone may not show.
+    pub(super) async fn send_retry_receipt_for(
+        &self,
+        node: &crate::binary::BinaryNode,
         mut force_include_keys: bool,
         reason: Option<crate::retry::Reason>,
+        status_kind: Option<messages::status::StatusKind>,
     ) -> Result<bool, Error> {
         let _serial = self.inner.retry_requests.serial.lock().await;
         let credentials = load_credentials(self.inner.store.clone()).await?;
@@ -378,11 +392,15 @@ impl Socket {
             .and_then(|m| m.lid.as_deref())
             .unwrap_or("");
         // The chat the stub was upserted under (`Config::decrypt_addons`).
-        let envelope = if self.inner.decrypt_addons {
-            messages::decode_node_bot_chat(node, credentials.me_id()?, me_lid)?
-        } else {
-            messages::decode_node(node, credentials.me_id()?, me_lid)?
-        };
+        let envelope = messages::decode_node_with(
+            node,
+            credentials.me_id()?,
+            me_lid,
+            self.inner.decrypt_addons,
+            self.inner.status_stanzas,
+        )?;
+        let status_kind = status_kind.or(envelope.status.status_kind);
+        let author = envelope.author.clone();
         let timestamp = envelope.message.message_timestamp.unwrap_or(0);
         let key = envelope
             .message
@@ -422,7 +440,44 @@ impl Socket {
             }
             count
         };
+        let status_mode = self.inner.status_session_mode;
         if self.inner.enable_auto_session_recreation
+            && count > 1
+            && status_mode != messages::status::StatusSessionMode::Disabled
+            && let Some(manager) = &self.inner.retry_manager
+        {
+            // Upstream 7.3.1 (#2904): the author's session, in the scope the
+            // stanza is decrypted in, with one cooldown per account.
+            let repository = self.inner.decryptor.direct.clone();
+            let scope = messages::status::session_scope(node, status_mode);
+            let manager = manager.clone();
+            let session_jid = author.clone();
+            match tokio::task::spawn_blocking(move || {
+                let has_session = repository.validate_session_in(&session_jid, scope)?;
+                let key = retry_session_key(&repository, &session_jid, scope)?;
+                let recreate = manager.should_recreate_session(&key, has_session, None)?;
+                if recreate.recreate {
+                    tracing::debug!(
+                        from_jid = %session_jid,
+                        retry_count = count,
+                        reason = ?recreate.reason,
+                        "recreating session for retry"
+                    );
+                    repository.delete_sessions_in(&[session_jid], scope)?;
+                }
+                Ok::<_, Error>(recreate.recreate)
+            })
+            .await
+            .map_err(|_| Error::Task)?
+            {
+                Ok(recreate) => force_include_keys |= recreate,
+                Err(error) => tracing::warn!(
+                    ?error,
+                    from_jid = ?node.attrs.get("from"),
+                    "failed to check session recreation"
+                ),
+            }
+        } else if self.inner.enable_auto_session_recreation
             && count > 1
             && let Some(manager) = &self.inner.retry_manager
         {
@@ -438,7 +493,7 @@ impl Socket {
                 let recreate = manager.should_recreate_session(&from, has_session, None)?;
                 if recreate.recreate {
                     // Resolves a PN to its LID first, as upstream 7.1.0.
-                    repository.delete_sessions(&[from])?;
+                    repository.delete_sessions_in(&[from], Scope::Chat)?;
                 }
                 Ok::<_, Error>(recreate.recreate)
             })
@@ -501,6 +556,7 @@ impl Socket {
                 count,
                 include_keys: count > 1 || force_include_keys,
                 reason,
+                status_class: self.inner.status_stanzas && status_kind.is_some(),
                 reply,
             })
             .await
@@ -515,4 +571,42 @@ impl Socket {
         );
         Ok(true)
     }
+}
+/// The retry manager's key for a session (upstream 7.3.1): the address of
+/// the account's LID when the PN's mapping is stored (never looked up on the
+/// server), so a phone number and its LID share one cooldown; a status
+/// session's key ends in `_status`, so the two scopes don't.
+fn retry_session_key(
+    repository: &crate::signal::direct::Repository,
+    jid: &str,
+    scope: Scope,
+) -> Result<String, Error> {
+    let parsed = crate::jid::Jid::parse(jid);
+    let canonical = match parsed.filter(|j| j.is_pn_user() || j.is_hosted_pn_user()) {
+        Some(pn) => repository
+            .lid_mapping()
+            .stored_lid_users(std::slice::from_ref(&pn.user))?
+            .remove(&pn.user)
+            .map(|lid| {
+                let lid_user = lid.split('@').next().unwrap_or(&lid);
+                let lid_user = lid_user.split(':').next().unwrap_or(lid_user);
+                crate::jid::encode(
+                    lid_user,
+                    if pn.is_hosted_pn_user() {
+                        "hosted.lid"
+                    } else {
+                        "lid"
+                    },
+                    pn.device.filter(|d| *d != 0),
+                    None,
+                )
+            })
+            .unwrap_or_else(|| jid.to_owned()),
+        None => jid.to_owned(),
+    };
+    let address = crate::signal::Address::from_jid(&canonical)?.to_string();
+    Ok(match scope {
+        Scope::Status => format!("{address}_status"),
+        Scope::Chat => address,
+    })
 }

@@ -60,6 +60,19 @@ impl Socket {
         node: &BinaryNode,
         acked: &mut bool,
     ) -> Result<(), Error> {
+        // Upstream 7.3.1's `handleStatus`: a `<status>` stanza comes from
+        // status@broadcast, a group or a channel, or is refused unread.
+        if self.inner.status_stanzas
+            && node.tag == "status"
+            && !node.attrs.get("from").is_some_and(|from| {
+                from == "status@broadcast"
+                    || from.ends_with("@g.us")
+                    || from.ends_with("@newsletter")
+            })
+        {
+            *acked = true;
+            return self.send_message_ack(node, Some(487)).await;
+        }
         if node
             .child("enc")
             .is_some_and(|n| n.attrs.get("type").is_some_and(|t| t == "msmsg"))
@@ -74,8 +87,7 @@ impl Socket {
         let decoder = self.inner.decryptor.clone();
         let message_node = node.clone();
         let auth = credentials.clone();
-        let bot_chat = self.inner.decrypt_addons;
-        let group_history = self.inner.receive_group_history;
+        let options = self.inner.decrypt_options();
         let decrypted = tokio::task::spawn_blocking(move || {
             let me = auth.me_id()?;
             let lid = auth
@@ -83,11 +95,13 @@ impl Socket {
                 .as_ref()
                 .and_then(|m| m.lid.as_deref())
                 .unwrap_or("");
-            let envelope = if bot_chat {
-                messages::decode_node_bot_chat(&message_node, me, lid)?
-            } else {
-                messages::decode_node(&message_node, me, lid)?
-            };
+            let envelope = messages::decode_node_with(
+                &message_node,
+                me,
+                lid,
+                options.bot_chat,
+                options.status_stanzas,
+            )?;
             // Upstream 7.2.4: usernames are learned from the decoded key,
             // before mappings are stored and the content decrypted.
             let usernames = envelope
@@ -137,14 +151,7 @@ impl Socket {
             }
             Ok::<_, Error>((
                 usernames,
-                messages::decrypt_node_with(
-                    &message_node,
-                    me,
-                    lid,
-                    decoder.as_ref(),
-                    bot_chat,
-                    group_history,
-                ),
+                messages::decrypt_node_with(&message_node, me, lid, decoder.as_ref(), options),
             ))
         })
         .await
@@ -199,11 +206,13 @@ impl Socket {
             .duration_since(UNIX_EPOCH)
             .map_err(|_| Error::Config)?
             .as_secs();
-        let plan = incoming::plan(
+        let plan = incoming::plan_statuses(
             envelope,
             node,
             self.inner.active_receipts.load(Ordering::Relaxed),
             now,
+            false,
+            self.inner.status_stanzas,
         );
         match plan {
             Plan::Drop { nack } => {
@@ -234,10 +243,11 @@ impl Socket {
                 };
                 let mut sent = false;
                 if !closed() {
-                    match Box::pin(self.send_retry_receipt(
+                    match Box::pin(self.send_retry_receipt_for(
                         node,
                         node.child("enc").is_none(),
                         decrypted.retry_reason,
+                        envelope.status.status_kind,
                     ))
                     .await
                     {
@@ -307,8 +317,25 @@ impl Socket {
                 *acked = true;
                 // Upstream 7.2.3 (#3143): a failed receipt never drops a message that
                 // decrypted; the same ciphertext can't be decrypted again.
+                // Upstream 7.3.1 (WAWebDeliveryReceiptClassUtils): personal and
+                // channel statuses, and group statuses flagged on the stanza.
+                let class = (self.inner.status_stanzas
+                    && (matches!(
+                        envelope.status.status_kind,
+                        Some(
+                            messages::status::StatusKind::Personal
+                                | messages::status::StatusKind::Channel
+                        )
+                    ) || messages::status::is_group_status_stanza(node)))
+                .then_some("status");
                 if let Err(error) = self
-                    .send_receipt(remote, participant.as_deref(), &[id.into()], kind)
+                    .send_receipt_with_class(
+                        remote,
+                        participant.as_deref(),
+                        &[id.into()],
+                        kind,
+                        class,
+                    )
                     .await
                 {
                     tracing::error!(?error, msg_id = id, "failed to send delivery receipt");

@@ -10,6 +10,7 @@ pub mod own;
 pub mod protocol;
 pub mod secret_crypto;
 pub mod secrets;
+pub mod status;
 pub mod updates;
 use crate::{
     binary::{BinaryNode, NodeContent},
@@ -43,6 +44,10 @@ pub enum Error {
     Signal(#[from] signal::Error),
     #[error(transparent)]
     Protobuf(#[from] prost::DecodeError),
+    /// A stanza needs the status session and the decryptor has none
+    /// (upstream 7.3.1's `UNSUPPORTED_STATUS_SESSION_ERROR_TEXT`).
+    #[error("Signal repository does not support status sessions")]
+    UnsupportedStatusSession,
 }
 
 pub fn pad_with_byte(message: &[u8], random_byte: u8) -> Vec<u8> {
@@ -241,6 +246,9 @@ pub struct EnvelopeMetadata {
     /// scalar fields are written as `JSON.stringify` writes them.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub plain_context_info: bool,
+    /// `statusKind` and `isGroupStatus` (upstream 7.3.1).
+    #[serde(default, skip_serializing_if = "status::StatusInfo::is_empty")]
+    pub status: status::StatusInfo,
 }
 impl From<&Envelope> for EnvelopeMetadata {
     fn from(envelope: &Envelope) -> Self {
@@ -252,6 +260,7 @@ impl From<&Envelope> for EnvelopeMetadata {
             sender: envelope.sender.clone(),
             protobuf: envelope.protobuf,
             plain_context_info: false,
+            status: envelope.status,
         }
     }
 }
@@ -265,6 +274,8 @@ pub struct Envelope {
     pub sender: String,
     /// See `EnvelopeMetadata::protobuf`.
     pub protobuf: bool,
+    /// `statusKind` and `isGroupStatus` (upstream 7.3.1).
+    pub status: status::StatusInfo,
 }
 impl std::fmt::Debug for Envelope {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
@@ -277,19 +288,25 @@ impl std::fmt::Debug for Envelope {
 }
 
 pub fn decode_node(node: &BinaryNode, me: &str, me_lid: &str) -> Result<Envelope, Error> {
-    decode(node, me, me_lid, false, false)
+    decode(node, me, me_lid, false, false, false)
 }
-/// [`decode_node`] where our own devices' copies of a message we sent a
-/// Meta AI `@bot` belong to the bot's chat, not to our own, as upstream
-/// master's `decodeMessageNode` does (ddf6a96b, 2026-10-14; not in 7.3.1).
-/// The bot's reply is looked up under that chat. Only used with
-/// `Config::decrypt_addons`, since it changes the chat callers see.
-pub(crate) fn decode_node_bot_chat(
+/// [`decode_node`]; with `bot_chat` (`Config::decrypt_addons`), our own
+/// devices' copies of a message we sent a Meta AI `@bot` belong to the bot's
+/// chat, not to our own, as upstream master's `decodeMessageNode` does
+/// (ddf6a96b, 2026-10-14; not in 7.3.1), and the bot's reply is looked up
+/// under that chat; with
+/// `status_stanzas` (`Config::status_stanzas`), a broadcast's key is built
+/// as upstream 7.3.1 builds it (#2904): `fromMe` also when the participant
+/// is our LID, and the sender's other address as `participantAlt`, not
+/// `remoteJidAlt`.
+pub(crate) fn decode_node_with(
     node: &BinaryNode,
     me: &str,
     me_lid: &str,
+    bot_chat: bool,
+    status_stanzas: bool,
 ) -> Result<Envelope, Error> {
-    decode(node, me, me_lid, false, true)
+    decode(node, me, me_lid, false, bot_chat, status_stanzas)
 }
 /// [`decode_node`] that also takes a 1:1 stanza from a Meta AI `@bot` JID,
 /// as upstream 7.1.0's `decodeMessageNode` does (793d8847). Only the
@@ -300,7 +317,7 @@ pub(crate) fn decode_bot_node(
     me: &str,
     me_lid: &str,
 ) -> Result<Envelope, Error> {
-    decode(node, me, me_lid, true, true)
+    decode(node, me, me_lid, true, true, false)
 }
 fn decode(
     node: &BinaryNode,
@@ -308,6 +325,7 @@ fn decode(
     me_lid: &str,
     meta_ai: bool,
     own_bot_chat: bool,
+    status_stanzas: bool,
 ) -> Result<Envelope, Error> {
     let id = truthy_attr(node, "id").ok_or(Error::Envelope("missing id"))?;
     let from = truthy_attr(node, "from").ok_or(Error::Envelope("missing from"))?;
@@ -339,8 +357,9 @@ fn decode(
             .clone()
             .filter(|s| !s.is_empty())
             .ok_or(Error::Envelope("missing participant"))?;
-        // Broadcast source matching intentionally only uses the PN identity.
-        let from_me = if jid.is_group() {
+        // Broadcast source matching only uses the PN identity, as upstream
+        // did before 7.3.1 (#2904 also takes the LID).
+        let from_me = if jid.is_group() || status_stanzas {
             is_me(&author)
         } else {
             jid::are_same_user(&author, me)
@@ -362,7 +381,9 @@ fn decode(
         .parse()
         .map_err(|_| Error::Envelope("invalid timestamp"))?;
     let key_metadata = KeyMetadata {
-        remote_jid_alt: (!group).then(|| context.sender_alt.clone()).flatten(),
+        remote_jid_alt: (!group && !(status_stanzas && broadcast))
+            .then(|| context.sender_alt.clone())
+            .flatten(),
         // Upstream 7.2.3 (#3155): incoming 1:1 messages name the sender in `username`;
         // our own carry the recipient's in `peer_recipient_username` / `recipient_username`.
         remote_jid_username: (!group && !broadcast)
@@ -377,7 +398,9 @@ fn decode(
                 }
             })
             .flatten(),
-        participant_alt: group.then_some(context.sender_alt).flatten(),
+        participant_alt: (group || (status_stanzas && broadcast))
+            .then_some(context.sender_alt)
+            .flatten(),
         participant_username: participant
             .as_ref()
             .filter(|s| !s.is_empty())
@@ -415,6 +438,7 @@ fn decode(
         author: author.clone(),
         sender: if is_chat { author } else { chat },
         protobuf: false,
+        status: status::StatusInfo::of_stanza(node),
     })
 }
 
@@ -435,6 +459,23 @@ pub trait Decryptor {
         kind: signal::direct::MessageType,
         ciphertext: &[u8],
     ) -> Result<Vec<u8>, Error>;
+    /// [`Self::decrypt_direct`] on the chat or the status session (upstream
+    /// 7.3.1's `decryptMessage({ sessionScope })`). The default has no status
+    /// sessions: it refuses the status scope with
+    /// [`Error::UnsupportedStatusSession`], as upstream does for a repository
+    /// without `supportsStatusSessions`.
+    fn decrypt_direct_scoped(
+        &self,
+        author: &str,
+        kind: signal::direct::MessageType,
+        ciphertext: &[u8],
+        scope: signal::direct::Scope,
+    ) -> Result<Vec<u8>, Error> {
+        match scope {
+            signal::direct::Scope::Chat => self.decrypt_direct(author, kind, ciphertext),
+            signal::direct::Scope::Status => Err(Error::UnsupportedStatusSession),
+        }
+    }
     fn decrypt_group(
         &self,
         sender: &str,
@@ -468,6 +509,20 @@ pub trait StanzaDecryptor {
         kind: signal::direct::MessageType,
         ciphertext: &[u8],
     ) -> Result<Vec<u8>, Error>;
+    /// [`Decryptor::decrypt_direct_scoped`] within the stanza; the default
+    /// refuses the status scope.
+    fn decrypt_direct_scoped(
+        &mut self,
+        author: &str,
+        kind: signal::direct::MessageType,
+        ciphertext: &[u8],
+        scope: signal::direct::Scope,
+    ) -> Result<Vec<u8>, Error> {
+        match scope {
+            signal::direct::Scope::Chat => self.decrypt_direct(author, kind, ciphertext),
+            signal::direct::Scope::Status => Err(Error::UnsupportedStatusSession),
+        }
+    }
     fn decrypt_group(
         &mut self,
         sender: &str,
@@ -497,6 +552,16 @@ impl<D: Decryptor + ?Sized> StanzaDecryptor for PerCall<'_, D> {
         ciphertext: &[u8],
     ) -> Result<Vec<u8>, Error> {
         self.0.decrypt_direct(author, kind, ciphertext)
+    }
+    fn decrypt_direct_scoped(
+        &mut self,
+        author: &str,
+        kind: signal::direct::MessageType,
+        ciphertext: &[u8],
+        scope: signal::direct::Scope,
+    ) -> Result<Vec<u8>, Error> {
+        self.0
+            .decrypt_direct_scoped(author, kind, ciphertext, scope)
     }
     fn decrypt_group(
         &mut self,
@@ -545,15 +610,25 @@ impl StanzaDecryptor for SignalStanza<'_, '_> {
         kind: signal::direct::MessageType,
         ciphertext: &[u8],
     ) -> Result<Vec<u8>, Error> {
+        self.decrypt_direct_scoped(author, kind, ciphertext, signal::direct::Scope::Chat)
+    }
+    fn decrypt_direct_scoped(
+        &mut self,
+        author: &str,
+        kind: signal::direct::MessageType,
+        ciphertext: &[u8],
+        scope: signal::direct::Scope,
+    ) -> Result<Vec<u8>, Error> {
         let address = self.address(author)?;
         Ok(self.tx.savepoint(|tx| {
-            signal::direct::Repository::decrypt_in_transaction(
+            signal::direct::Repository::decrypt_scoped_in_transaction(
                 tx,
                 author,
                 &address,
                 kind,
                 ciphertext,
                 crate::crypto::KeyPair::generate,
+                scope,
             )
         })?)
     }
@@ -694,6 +769,17 @@ impl Decryptor for SignalDecryptor {
         ciphertext: &[u8],
     ) -> Result<Vec<u8>, Error> {
         Ok(self.direct.decrypt(author, kind, ciphertext)?)
+    }
+    fn decrypt_direct_scoped(
+        &self,
+        author: &str,
+        kind: signal::direct::MessageType,
+        ciphertext: &[u8],
+        scope: signal::direct::Scope,
+    ) -> Result<Vec<u8>, Error> {
+        Ok(self
+            .direct
+            .decrypt_scoped(author, kind, ciphertext, scope)?)
     }
     fn decrypt_group(
         &self,
@@ -848,7 +934,19 @@ pub fn decrypt_node(
     me_lid: &str,
     repository: &impl Decryptor,
 ) -> Result<Decrypted, Error> {
-    decrypt_node_with(node, me, me_lid, repository, false, false)
+    decrypt_node_with(node, me, me_lid, repository, DecryptOptions::default())
+}
+/// How [`decrypt_node_with`] reads a stanza; the default is [`decrypt_node`]'s.
+#[derive(Debug, Clone, Copy, Default)]
+pub(crate) struct DecryptOptions {
+    /// Decode with `bot_chat` (`Config::decrypt_addons`, see [`decode_node_with`]).
+    pub bot_chat: bool,
+    /// Skip an empty group history `<enc>` (`Config::receive_group_history`).
+    pub group_history: bool,
+    /// When status stanzas use the status session (`Config::status_session_mode`).
+    pub status_mode: status::StatusSessionMode,
+    /// Broadcast keys as upstream 7.3.1 (`Config::status_stanzas`).
+    pub status_stanzas: bool,
 }
 /// Upstream 7.2.0 (#3033, 1374b071): a group direct send (a history bundle)
 /// carries an empty `<enc type="skmsg" mediatype="group_history">` next to
@@ -862,18 +960,42 @@ fn empty_group_history_enc(child: &BinaryNode) -> bool {
             .is_some_and(|t| t == "group_history")
         && matches!(&child.content, Some(NodeContent::Bytes(bytes)) if bytes.is_empty())
 }
-/// [`decrypt_node`]; with `bot_chat`, decoded as [`decode_node_bot_chat`]
-/// (`Config::decrypt_addons`); with `group_history`, an empty group history
-/// `<enc>` is skipped (`Config::receive_group_history`).
+/// [`decrypt_node`] with [`DecryptOptions`]. A stanza's pairwise parts are
+/// decrypted on the session [`status::session_scope`] picks; one that needs
+/// the status session from a decryptor without them stops the stanza with
+/// [`Error::UnsupportedStatusSession`], as upstream 7.3.1 does.
 pub(crate) fn decrypt_node_with(
     node: &BinaryNode,
     me: &str,
     me_lid: &str,
     repository: &impl Decryptor,
-    bot_chat: bool,
-    group_history: bool,
+    options: DecryptOptions,
 ) -> Result<Decrypted, Error> {
-    let mut envelope = decode(node, me, me_lid, false, bot_chat)?;
+    let DecryptOptions {
+        bot_chat,
+        group_history,
+        status_mode,
+        status_stanzas,
+    } = options;
+    let mut envelope = decode(node, me, me_lid, false, bot_chat, status_stanzas)?;
+    let scope = status::session_scope(node, status_mode);
+    if scope == signal::direct::Scope::Status {
+        tracing::debug!(
+            id = ?node.attrs.get("id"),
+            from = ?node.attrs.get("from"),
+            "decrypting a status on the status session"
+        );
+    } else if envelope.status.status_kind.is_some() {
+        tracing::debug!(
+            id = ?node.attrs.get("id"),
+            from = ?node.attrs.get("from"),
+            session_scope = ?node.child("meta").and_then(|m| m.attrs.get("session_scope")),
+            "decrypting a status on the chat session"
+        );
+    }
+    // Upstream's `msgType === 'group'`.
+    let group_stanza = node.attrs.get("from").is_some_and(|f| f.ends_with("@g.us"));
+    let mut unsupported = false;
     let mut decryptables = 0;
     let mut distribution_errors = Vec::new();
     let mut mapping_errors = Vec::new();
@@ -898,6 +1020,9 @@ pub(crate) fn decrypt_node_with(
     let author = envelope.author.clone();
     repository.stanza(&author, &mut |stanza| {
         for child in node.all_children() {
+            if unsupported {
+                break;
+            }
             if child.tag == "unavailable"
                 && child.attrs.get("type").is_some_and(|s| s == "view_once")
             {
@@ -941,15 +1066,17 @@ pub(crate) fn decrypt_node_with(
                         Some("skmsg") => {
                             stanza.decrypt_group(&envelope.sender, &envelope.author, bytes)?
                         }
-                        Some("pkmsg") => stanza.decrypt_direct(
+                        Some("pkmsg") => stanza.decrypt_direct_scoped(
                             &envelope.author,
                             signal::direct::MessageType::PreKey,
                             bytes,
+                            scope,
                         )?,
-                        Some("msg") => stanza.decrypt_direct(
+                        Some("msg") => stanza.decrypt_direct_scoped(
                             &envelope.author,
                             signal::direct::MessageType::Signal,
                             bytes,
+                            scope,
                         )?,
                         _ => return Err(Error::EncryptionType),
                     }
@@ -961,6 +1088,20 @@ pub(crate) fn decrypt_node_with(
                 };
                 raw.push(payload.to_vec());
                 let message = unwrap_device_sent_message(proto::Message::decode(payload)?);
+                // Upstream 7.3.1: a group status post decrypted in a group.
+                if message
+                    .group_status_message_v2
+                    .as_ref()
+                    .is_some_and(|w| w.message.is_some())
+                    && envelope
+                        .message
+                        .key
+                        .as_ref()
+                        .and_then(|k| k.remote_jid.as_deref())
+                        .is_some_and(|chat| chat.ends_with("@g.us"))
+                {
+                    envelope.status.status_kind = Some(status::StatusKind::Group);
+                }
                 if let Some(distribution) = &message.sender_key_distribution_message
                     && let Err(error) = stanza.process_distribution(&envelope.author, distribution)
                 {
@@ -1018,6 +1159,8 @@ pub(crate) fn decrypt_node_with(
                     } else {
                         error.to_string()
                     };
+                // Upstream stops at a stanza its repository can't decrypt.
+                unsupported = matches!(error, Error::UnsupportedStatusSession);
                 ciphertext_stub(&mut envelope, reason);
             }
         }
@@ -1040,6 +1183,9 @@ pub(crate) fn decrypt_node_with(
         }
         Ok(())
     })?;
+    if group_stanza && status::has_group_status_wrapper(envelope.message.message.as_ref()) {
+        envelope.status.is_group_status = true;
+    }
     if decryptables == 0 && !envelope.key_metadata.is_view_once {
         ciphertext_stub(&mut envelope, "Message absent from node".into());
     }
@@ -1117,7 +1263,7 @@ mod bot_chat_tests {
     #[test]
     fn our_copy_of_a_message_to_a_bot_belongs_to_the_bots_chat() {
         let node = stanza("104596261339233:0@lid", BOT);
-        let envelope = decode_node_bot_chat(&node, ME, ME_LID).unwrap();
+        let envelope = decode_node_with(&node, ME, ME_LID, true, false).unwrap();
         assert_eq!(chat(&envelope), BOT);
         assert!(envelope.message.key.as_ref().unwrap().from_me.unwrap());
         // 7.3.1, and this crate with the flag off: our own chat.
@@ -1130,7 +1276,7 @@ mod bot_chat_tests {
     #[test]
     fn a_contacts_message_naming_a_bot_stays_in_their_chat() {
         let node = stanza("800:3@lid", BOT);
-        let envelope = decode_node_bot_chat(&node, ME, ME_LID).unwrap();
+        let envelope = decode_node_with(&node, ME, ME_LID, true, false).unwrap();
         assert_eq!(chat(&envelope), "800:3@lid");
         assert!(!envelope.message.key.as_ref().unwrap().from_me.unwrap());
     }

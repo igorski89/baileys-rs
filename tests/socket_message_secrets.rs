@@ -100,6 +100,7 @@ fn envelope(key: proto::MessageKey, message: proto::Message, timestamp: u64) -> 
         author: sender.clone(),
         sender,
         protobuf: false,
+        status: Default::default(),
     }
 }
 /// The stored secret's first byte and send time, through the store API.

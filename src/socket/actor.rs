@@ -553,6 +553,7 @@ impl Actor<'_> {
                 count,
                 include_keys,
                 reason,
+                status_class,
                 reply,
             } => {
                 let store = self.store.clone();
@@ -590,6 +591,10 @@ impl Actor<'_> {
                             prekey.as_ref().map(|(id, pair)| (*id, pair)),
                             reason,
                         )?;
+                        let mut receipt = receipt;
+                        if status_class {
+                            receipt.attrs.insert("class".into(), "status".into());
+                        }
                         binary::encode(&receipt)?;
                         Ok::<_, Error>((receipt, tx.load_credentials()?))
                     })

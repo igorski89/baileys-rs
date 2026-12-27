@@ -348,7 +348,11 @@ impl Socket {
                             retry_count = count,
                             "base key collision on retry, forcing fresh session"
                         );
-                        repository.delete_sessions(std::slice::from_ref(&target))?;
+                        // Upstream 7.3.1: the chat session only.
+                        repository.delete_sessions_in(
+                            std::slice::from_ref(&target),
+                            crate::signal::direct::Scope::Chat,
+                        )?;
                     }
                     manager.delete_base_key(&address, id)?;
                 }
@@ -362,7 +366,10 @@ impl Socket {
                     let exists = repository.validate_session(&target)?;
                     let decision = manager.should_recreate_session(&target, exists, None)?;
                     if decision.recreate {
-                        repository.delete_sessions(std::slice::from_ref(&target))?;
+                        repository.delete_sessions_in(
+                            std::slice::from_ref(&target),
+                            crate::signal::direct::Scope::Chat,
+                        )?;
                     }
                     Ok::<_, Error>(())
                 })();

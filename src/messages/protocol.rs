@@ -19,6 +19,12 @@ pub fn restore_placeholder(
         // Upstream sets the decoded message on the cached plain object.
         protobuf: cached.protobuf,
         plain_context_info: false,
+        // Upstream 7.3.1 caches `statusKind` with the placeholder, not
+        // `isGroupStatus`.
+        status: super::status::StatusInfo {
+            status_kind: cached.status.status_kind,
+            is_group_status: false,
+        },
     };
     let original = cached.message;
     // An empty cached name stays when the phone has none either.

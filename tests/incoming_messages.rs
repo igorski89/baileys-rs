@@ -127,6 +127,7 @@ fn incoming_receive_decisions_and_cleaned_upserts_match_original_handler() {
             author: case["author"].as_str().unwrap().into(),
             sender: String::new(),
             protobuf: false,
+            status: Default::default(),
         };
         let node = node(&case["node"]);
         let action = incoming::plan(

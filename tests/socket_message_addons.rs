@@ -301,6 +301,7 @@ async fn corpus_through_the_socket_matches_upstream_buffered_events() {
                 author: String::new(),
                 sender: String::new(),
                 protobuf: false,
+                status: Default::default(),
             };
             message_events(&mut events);
             logs.take("");

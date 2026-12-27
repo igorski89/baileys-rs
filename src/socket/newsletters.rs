@@ -312,6 +312,7 @@ impl Socket {
                         sender: author.clone(),
                         author,
                         protobuf: true,
+                        status: Default::default(),
                     };
                     // Upstream logs a failed plaintext message without failing the notification.
                     if let Err(error) = self

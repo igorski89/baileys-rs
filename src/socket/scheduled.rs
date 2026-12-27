@@ -384,6 +384,7 @@ impl Socket {
                         sender: String::new(),
                         protobuf: false,
                         plain_context_info: filled,
+                        status: Default::default(),
                     }],
                     metadata_indices: vec![],
                     runtime_fields: vec![],
