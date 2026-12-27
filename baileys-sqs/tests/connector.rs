@@ -2005,3 +2005,32 @@ async fn the_upstream_policy_stops_restarts_and_backs_off() {
     assert!(store.load_credentials().unwrap().me.is_some());
     assert!(!dir.path().join("auth.sqlite3.logged-out.bak").exists());
 }
+
+/// If the session can't be reset (here the backup can't be written), the
+/// connector stops as after a logout: no `logged_out`, and the session and
+/// the closed socket kept, so commands reach it as after any logout.
+#[tokio::test]
+async fn a_failed_reset_stops_as_a_logout() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let (store, _) = linked_session(&dir);
+    // A non-empty directory where the backup goes: the rename fails.
+    let backup = dir.path().join("auth.sqlite3.logged-out.bak");
+    std::fs::create_dir(&backup).unwrap();
+    std::fs::write(backup.join("keep"), b"x").unwrap();
+    let app = relink_app(&queues, &fake, &dir, store.clone(), true);
+    assert!(
+        !app.after_connection(Some((401, "Connection Failure".into())))
+            .await
+    );
+    let published = queues.drain("output", 1).await;
+    let statuses: Vec<_> = published
+        .iter()
+        .map(|e| e["payload"]["status"].clone())
+        .collect();
+    assert_eq!(statuses, ["disconnected"]);
+    assert!(store.load_credentials().unwrap().me.is_some());
+    assert!(app.commands.socket.read().await.is_some());
+    assert!(!app.commands.lifecycle.unlinked());
+}

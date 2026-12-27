@@ -179,6 +179,7 @@ fn describe() {
     // Exported from the start, so an alert sees 0 rather than no series.
     for name in [
         "baileys_logged_out_total",
+        "baileys_relinks_total",
         "baileys_pairing_code_requests_total",
         "baileys_qr_codes_total",
         "baileys_missing_content_unrecovered_total",

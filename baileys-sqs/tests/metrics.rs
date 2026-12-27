@@ -51,6 +51,11 @@ fn value(text: &str, series: &str) -> Option<f64> {
 #[tokio::test]
 async fn the_connector_counts_what_it_does_and_serves_it() {
     let handle = telemetry::install();
+    // Exported as 0 from the start, so an alert sees a series.
+    let text = handle.render();
+    for name in ["baileys_logged_out_total", "baileys_relinks_total"] {
+        assert!(text.lines().any(|l| l == format!("{name} 0")), "{name}");
+    }
     let queues = Queues::start(&[("output", false)]).await;
     let dir = tempfile::tempdir().unwrap();
     let fake = Arc::new(Fake::default());

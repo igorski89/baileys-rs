@@ -352,6 +352,19 @@ impl WhatsAppLoop {
     /// a new device. Returns `false`, as a logout without relinking, when the
     /// store could not be reset.
     async fn relink(&self, closed: Option<&(u16, String)>) -> bool {
+        // The closed connection's socket goes before the store is reset; it
+        // is put back if the reset fails, as after a logout without relinking.
+        let old = self.commands.socket.write().await.take();
+        let backup = self.backup_path();
+        if let Err(error) = self.store.forget_pairing(backup.as_deref()) {
+            *self.commands.socket.write().await = old;
+            tracing::error!(
+                ?error,
+                "Could not reset the session after the logout; not relinking. You are logged out."
+            );
+            return false;
+        }
+        drop(old);
         metrics::counter!("baileys_relinks_total").increment(1);
         let mut payload = json!({"status":"logged_out"});
         if let Some((code, message)) = closed {
@@ -362,16 +375,6 @@ impl WhatsAppLoop {
             .output
             .send(&json!({"type":"connection","payload":payload}))
             .await;
-        // The closed connection's socket goes before the store is reset.
-        *self.commands.socket.write().await = None;
-        let backup = self.backup_path();
-        if let Err(error) = self.store.forget_pairing(backup.as_deref()) {
-            tracing::error!(
-                ?error,
-                "Could not reset the session after the logout; not relinking. You are logged out."
-            );
-            return false;
-        }
         self.commands.lifecycle.set_unlinked(true);
         self.commands.lifecycle.start_window();
         self.pairing_code_sent.store(false, Ordering::Relaxed);
