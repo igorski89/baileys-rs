@@ -361,6 +361,43 @@ impl SqliteAuthStore {
     pub fn save_credentials(&self, credentials: &Credentials) -> Result<(), Error> {
         self.transaction(|tx| tx.save_credentials(credentials))
     }
+    /// Rust-only: forget the pairing after a logout, so the next connection
+    /// links a new device, as upstream does with a new auth folder. The
+    /// credentials are replaced with fresh ones (`Credentials::generate`) and
+    /// every key goes: sessions, pre-keys, sender keys, app-state keys, privacy
+    /// tokens, LID mappings and message secrets, in one transaction. The
+    /// durable inbox is kept, with the rows this process already delivered
+    /// (they hold finished envelopes, which need no keys), and so are other
+    /// tables in the file and an encrypted store's key: it stays encrypted
+    /// with the same key.
+    ///
+    /// With `backup`, the old database is first copied there (`VACUUM INTO`,
+    /// encrypted as the store is), replacing a previous backup only once the
+    /// copy is complete; if the copy fails, nothing is reset.
+    ///
+    /// Call it only once the connection using this store has closed: a
+    /// `Socket` still running could write its old keys back.
+    pub fn forget_pairing(&self, backup: Option<&Path>) -> Result<(), Error> {
+        let fresh = Credentials::generate()?;
+        let mut connection = self.connection.lock().map_err(|_| Error::Poisoned)?;
+        if let Some(backup) = backup {
+            backup_into(&connection, backup)?;
+        }
+        let tx = connection.transaction_with_behavior(TransactionBehavior::Immediate)?;
+        let data = seal_credentials(self.cipher.as_deref(), &fresh)?;
+        tx.execute(
+            "INSERT OR REPLACE INTO credentials (id,data) VALUES (1,?1)",
+            [data.as_slice()],
+        )?;
+        tx.execute("DELETE FROM signal_keys", [])?;
+        tx.execute("DELETE FROM message_secrets", [])?;
+        tx.commit()?;
+        drop(connection);
+        if let Ok(mut recent) = self.recent_secrets.lock() {
+            recent.clear();
+        }
+        Ok(())
+    }
     pub fn transaction<T>(
         &self,
         work: impl FnOnce(&mut AuthTransaction<'_>) -> Result<T, Error>,
@@ -557,6 +594,30 @@ fn private_write(path: &Path, data: &[u8]) -> Result<(), Error> {
     file.write_all(data)?;
     file.sync_all()?;
     Ok(())
+}
+/// Copy the database to `backup` through a private file beside it, renamed
+/// over `backup` once complete, so a failed copy keeps the previous backup.
+fn backup_into(connection: &Connection, backup: &Path) -> Result<(), Error> {
+    let mut partial = backup.as_os_str().to_owned();
+    partial.push(".partial");
+    let partial = PathBuf::from(partial);
+    match fs::remove_file(&partial) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => return Err(e.into()),
+    }
+    // `VACUUM INTO` accepts an empty file, which keeps the mode set here.
+    private_write(&partial, &[])?;
+    let copied = (|| -> Result<(), Error> {
+        let target = partial.to_str().ok_or(Error::FileName)?;
+        connection.execute("VACUUM INTO ?1", [target])?;
+        fs::rename(&partial, backup)?;
+        Ok(())
+    })();
+    if copied.is_err() {
+        let _ = fs::remove_file(&partial);
+    }
+    copied
 }
 /// Whether a store encrypted in place may still hold plaintext pages.
 fn scrub_pending(connection: &Connection) -> Result<bool, Error> {

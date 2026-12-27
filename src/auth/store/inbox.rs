@@ -212,3 +212,26 @@ impl SqliteAuthStore {
         })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::SqliteAuthStore;
+
+    /// A relink keeps the rows and this process's record of what it already
+    /// delivered, so a reconnect after it doesn't publish them again.
+    #[test]
+    fn forgetting_the_pairing_keeps_the_inbox_and_what_was_delivered() {
+        let store = SqliteAuthStore::in_memory().unwrap();
+        let (delivered, waiting) = store
+            .transaction(|tx| Ok((tx.inbox_put("A", b"one", 1)?, tx.inbox_put("B", b"two", 1)?)))
+            .unwrap();
+        store.inbox_mark_delivered(delivered).unwrap();
+        store.forget_pairing(None).unwrap();
+        assert_eq!(store.inbox_len().unwrap(), 2);
+        assert!(!store.inbox_pending(delivered).unwrap());
+        assert!(store.inbox_pending(waiting).unwrap());
+        let rows = store.inbox_undelivered().unwrap();
+        assert_eq!(rows.iter().map(|r| r.seq).collect::<Vec<_>>(), [waiting]);
+        assert_eq!(rows[0].data.as_slice(), b"two");
+    }
+}

@@ -461,3 +461,60 @@ fn a_plaintext_store_opened_without_a_key_is_left_as_it_was() {
         .unwrap();
     assert_eq!(ids, 1);
 }
+
+/// `forget_pairing` on an encrypted store: the new credentials are sealed with
+/// the same key, and the backup is an encrypted copy.
+#[test]
+fn forgetting_the_pairing_keeps_the_store_and_its_backup_encrypted() {
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("auth.sqlite3");
+    let backup = temp.path().join("auth.sqlite3.logged-out.bak");
+    let store = SqliteAuthStore::open_file_with_key(&path, &KEY).unwrap();
+    let mut old = store.load_credentials().unwrap();
+    old.me = Some(Contact {
+        id: "100:5@s.whatsapp.net".into(),
+        ..Default::default()
+    });
+    store.save_credentials(&old).unwrap();
+    store.set(&keys()).unwrap();
+    store.forget_pairing(Some(&backup)).unwrap();
+    let fresh = store.load_credentials().unwrap();
+    assert!(fresh.me.is_none());
+    assert!(fresh.noise_key.public != old.noise_key.public);
+    assert_eq!(device_list(&store, SECRET_ID), None);
+    drop(store);
+
+    let reopened = SqliteAuthStore::open_file_with_key(&path, &KEY).unwrap();
+    assert!(reopened.load_credentials().unwrap().noise_key.public == fresh.noise_key.public);
+    drop(reopened);
+    assert!(matches!(
+        SqliteAuthStore::open_file(&path),
+        Err(Error::Encrypted)
+    ));
+    assert!(matches!(
+        SqliteAuthStore::open_file_with_key(&path, &OTHER_KEY),
+        Err(Error::WrongKey)
+    ));
+    assert_eq!(plaintext_left(&path), Vec::<String>::new());
+
+    assert_eq!(plaintext_left(&backup), Vec::<String>::new());
+    assert!(matches!(
+        SqliteAuthStore::open_file(&backup),
+        Err(Error::Encrypted)
+    ));
+    let copy = SqliteAuthStore::open_file_with_key(&backup, &KEY).unwrap();
+    assert_eq!(
+        copy.load_credentials()
+            .unwrap()
+            .me
+            .as_ref()
+            .unwrap()
+            .id
+            .clone(),
+        "100:5@s.whatsapp.net"
+    );
+    assert_eq!(
+        device_list(&copy, SECRET_ID),
+        Some(vec![SECRET_DEVICE.into()])
+    );
+}

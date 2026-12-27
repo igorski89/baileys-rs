@@ -701,3 +701,111 @@ fn typescript_folders_import_with_the_token_index_and_other_files() {
         &token,
     );
 }
+
+/// Rust-only `forget_pairing`: afterwards the store holds what a new upstream
+/// auth folder holds, plus the durable inbox and other tables in the file.
+#[test]
+fn forgetting_the_pairing_resets_credentials_and_keys_and_keeps_the_inbox() {
+    let f = fixture();
+    let temp = tempfile::tempdir().unwrap();
+    let path = temp.path().join("auth.sqlite3");
+    let backup = temp.path().join("auth.sqlite3.logged-out.bak");
+    let store = SqliteAuthStore::open_file(&path).unwrap();
+    let mut old = store.load_credentials().unwrap();
+    old.me = Some(Contact {
+        id: "100:5@s.whatsapp.net".into(),
+        ..Default::default()
+    });
+    old.account = Some(proto::AdvSignedDeviceIdentity::default());
+    old.registered = true;
+    store.save_credentials(&old).unwrap();
+    let mutations: Vec<_> = KeyCategory::ALL
+        .into_iter()
+        .map(|c| {
+            KeyMutation::put(
+                "synthetic",
+                KeyValue::from_baileys_json(c, f["keys"][c.as_str()].clone()).unwrap(),
+            )
+        })
+        .collect();
+    store.set(&mutations).unwrap();
+    let secret_id = "4915112345678@s.whatsapp.net_4915112345678@s.whatsapp.net_A1";
+    store
+        .put_message_secrets(&[(
+            secret_id.into(),
+            MessageSecretRecord {
+                secret: vec![1; 32],
+                timestamp_s: Some(100),
+                expires_at_s: None,
+            },
+        )])
+        .unwrap();
+    let raw = rusqlite::Connection::open(&path).unwrap();
+    raw.execute_batch(
+        "INSERT INTO inbox (key_id,stored_at,data) VALUES ('K',1,x'01');
+         CREATE TABLE connector_cache (v TEXT); INSERT INTO connector_cache VALUES ('kept');",
+    )
+    .unwrap();
+    let count = |raw: &rusqlite::Connection, table: &str| -> i64 {
+        raw.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
+    };
+
+    store.forget_pairing(Some(&backup)).unwrap();
+    let fresh = store.load_credentials().unwrap();
+    assert!(fresh.me.is_none() && fresh.account.is_none() && !fresh.registered);
+    assert!(fresh.noise_key.public != old.noise_key.public);
+    assert!(fresh.signed_identity_key.public != old.signed_identity_key.public);
+    assert!(fresh.adv_secret_key != old.adv_secret_key);
+    for category in KeyCategory::ALL {
+        assert!(
+            store.get(category, &ids("synthetic")).unwrap().is_empty(),
+            "{category:?}"
+        );
+    }
+    // Also gone from the handle's memory.
+    assert!(store.message_secret(secret_id).unwrap().is_none());
+    assert_eq!(count(&raw, "signal_keys"), 0);
+    assert_eq!(count(&raw, "message_secrets"), 0);
+    assert_eq!(count(&raw, "inbox"), 1);
+    assert_eq!(count(&raw, "connector_cache"), 1);
+    drop(store);
+    let reopened = SqliteAuthStore::open_file(&path).unwrap();
+    assert!(reopened.load_credentials().unwrap().noise_key.public == fresh.noise_key.public);
+
+    // The backup is the old database, private like it.
+    let copy = SqliteAuthStore::open_file(&backup).unwrap();
+    let kept = copy.load_credentials().unwrap();
+    assert_eq!(kept.me.as_ref().unwrap().id, "100:5@s.whatsapp.net");
+    assert!(kept.noise_key.public == old.noise_key.public);
+    assert_eq!(
+        copy.get(KeyCategory::Session, &ids("synthetic"))
+            .unwrap()
+            .len(),
+        1
+    );
+    assert!(copy.message_secret(secret_id).unwrap().is_some());
+    drop(copy);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        let mode = std::fs::metadata(&backup).unwrap().permissions().mode();
+        assert_eq!(mode & 0o777, 0o600);
+    }
+
+    // Twice works, and there is one backup: the latest.
+    reopened.forget_pairing(Some(&backup)).unwrap();
+    let copy = SqliteAuthStore::open_file(&backup).unwrap();
+    assert!(copy.load_credentials().unwrap().me.is_none());
+    assert!(copy.load_credentials().unwrap().noise_key.public == fresh.noise_key.public);
+    let mut names: Vec<_> = std::fs::read_dir(temp.path())
+        .unwrap()
+        .map(|e| e.unwrap().file_name().into_string().unwrap())
+        .filter(|n| n.ends_with(".bak") || n.ends_with(".partial"))
+        .collect();
+    names.sort();
+    assert_eq!(names, ["auth.sqlite3.logged-out.bak"]);
+    // Without a backup, nothing is written beside the store.
+    reopened.forget_pairing(None).unwrap();
+    assert_eq!(count(&raw, "inbox"), 1);
+}
