@@ -9,6 +9,7 @@ pub mod config;
 pub mod ephemeral;
 pub mod http;
 pub mod js;
+pub mod lifecycle;
 pub mod media;
 pub mod missing;
 pub mod output;
@@ -47,6 +48,7 @@ pub async fn run(settings: config::Settings) -> Result<(), Box<dyn std::error::E
         polls: polls::PollCache::open(&settings.session_db)?,
         output: output::Output::new(sqs.clone(), output_queue),
         http: http.clone(),
+        lifecycle: Default::default(),
     };
     let storage = match settings.s3.clone() {
         Some(s3) => Some(media::S3Storage::new(s3).await),

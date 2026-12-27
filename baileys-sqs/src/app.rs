@@ -3,6 +3,7 @@ use crate::{
     commands::Commands,
     config::{SessionDb, Settings},
     js,
+    lifecycle::{self, Next},
     media::{self, S3Storage},
     output, telemetry,
     whatsapp::{Live, WhatsApp},
@@ -218,36 +219,117 @@ impl WhatsAppLoop {
                     None
                 }
             };
-            let code = closed.as_ref().map(|(code, _)| *code);
-            let should_reconnect = code != Some(401);
-            telemetry::connection_state("closed");
-            if should_reconnect {
-                let code = code.map_or_else(|| "none".to_owned(), |c| c.to_string());
-                metrics::counter!("baileys_reconnects_total", "code" => code).increment(1);
-            } else {
-                metrics::counter!("baileys_logged_out_total").increment(1);
-            }
-            tracing::error!(status_code = ?code, should_reconnect, "Connection closed");
-            let mut payload = json!({"status":"disconnected"});
-            if let Some((code, message)) = closed {
-                // `lastDisconnect.error.message`, upstream's Boom message.
-                payload["error"] = json!(message);
-                payload["code"] = json!(code);
-            }
-            self.commands
-                .output
-                .send(&json!({"type":"connection","payload":payload}))
-                .await;
-            if *self.shutdown.borrow() {
-                tracing::info!("Shut down after publishing the queued events");
+            if !self.after_connection(closed).await {
                 return;
             }
-            if !should_reconnect {
+        }
+    }
+
+    /// Whether the store holds a linked device.
+    fn linked(&self) -> bool {
+        self.store
+            .load_credentials()
+            .is_ok_and(|credentials| lifecycle::linked(&credentials))
+    }
+
+    /// After a connection ended with `closed` (see [`Self::handle_events`]):
+    /// publish the close, then wait to reconnect, or relink. Returns whether
+    /// to connect again. Public for tests.
+    pub async fn after_connection(&self, closed: Option<(u16, String)>) -> bool {
+        let code = closed.as_ref().map(|(code, _)| *code);
+        let close = lifecycle::Close {
+            code,
+            message: closed.as_ref().map(|(_, message)| message.as_str()),
+        };
+        let next = lifecycle::after_close(
+            close,
+            lifecycle::Context {
+                relink_on_logout: self.settings.relink_on_logout,
+                linked: self.linked(),
+            },
+        );
+        let should_reconnect = next != Next::LoggedOut;
+        telemetry::connection_state("closed");
+        if matches!(next, Next::Reconnect(_)) {
+            let code = code.map_or_else(|| "none".to_owned(), |c| c.to_string());
+            metrics::counter!("baileys_reconnects_total", "code" => code).increment(1);
+        } else {
+            metrics::counter!("baileys_logged_out_total").increment(1);
+        }
+        tracing::error!(status_code = ?code, should_reconnect, "Connection closed");
+        let mut payload = json!({"status":"disconnected"});
+        if let Some((code, message)) = &closed {
+            // `lastDisconnect.error.message`, upstream's Boom message.
+            payload["error"] = json!(message);
+            payload["code"] = json!(code);
+        }
+        self.commands
+            .output
+            .send(&json!({"type":"connection","payload":payload}))
+            .await;
+        if *self.shutdown.borrow() {
+            tracing::info!("Shut down after publishing the queued events");
+            return false;
+        }
+        match next {
+            Next::LoggedOut => {
                 tracing::error!("Connection closed. You are logged out.");
-                return;
+                false
             }
-            tracing::info!("Reconnecting in 5 seconds...");
-            tokio::time::sleep(Duration::from_secs(5)).await;
+            Next::Relink => self.relink(closed.as_ref()).await,
+            Next::Reconnect(delay) => {
+                tracing::info!("Reconnecting in {} seconds...", delay.as_secs());
+                tokio::time::sleep(delay).await;
+                true
+            }
+        }
+    }
+
+    /// Rust-only (`RELINK_ON_LOGOUT`): the server logged the device out.
+    /// Publish `logged_out`, forget the pairing (backing up the old database
+    /// beside it) and allow a new pairing code, so the next connection links
+    /// a new device. Returns `false`, as a logout without relinking, when the
+    /// store could not be reset.
+    async fn relink(&self, closed: Option<&(u16, String)>) -> bool {
+        metrics::counter!("baileys_relinks_total").increment(1);
+        let mut payload = json!({"status":"logged_out"});
+        if let Some((code, message)) = closed {
+            payload["error"] = json!(message);
+            payload["code"] = json!(code);
+        }
+        self.commands
+            .output
+            .send(&json!({"type":"connection","payload":payload}))
+            .await;
+        // The closed connection's socket goes before the store is reset.
+        *self.commands.socket.write().await = None;
+        let backup = self.backup_path();
+        if let Err(error) = self.store.forget_pairing(backup.as_deref()) {
+            tracing::error!(
+                ?error,
+                "Could not reset the session after the logout; not relinking. You are logged out."
+            );
+            return false;
+        }
+        self.commands.lifecycle.set_unlinked(true);
+        self.pairing_code_sent.store(false, Ordering::Relaxed);
+        tracing::warn!(
+            backup = ?backup,
+            "Logged out by WhatsApp: the session was reset; link a new device with the QR code or pairing code"
+        );
+        true
+    }
+
+    /// Where `relink` keeps the old database: one file beside it, replaced
+    /// by every relink. None for an in-memory session.
+    fn backup_path(&self) -> Option<std::path::PathBuf> {
+        match &self.settings.session_db {
+            SessionDb::File(path) => {
+                let mut backup = path.clone().into_os_string();
+                backup.push(".logged-out.bak");
+                Some(backup.into())
+            }
+            SessionDb::Memory => None,
         }
     }
 
@@ -327,6 +409,7 @@ impl WhatsAppLoop {
                 Event::Connection(ConnectionState::Open) => {
                     tracing::info!("WhatsApp connection opened");
                     telemetry::connection_state("open");
+                    self.commands.lifecycle.set_unlinked(false);
                     self.commands
                         .output
                         .send(&json!({"type":"connection","payload":{"status":"connected"}}))

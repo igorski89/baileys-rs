@@ -255,5 +255,6 @@ pub fn commands(
         polls: PollCache::open(&SessionDb::File(dir.path().join("auth.sqlite3"))).unwrap(),
         output: Output::new(queues.sqs.clone(), queues.url(output)),
         http: reqwest::Client::new(),
+        lifecycle: Default::default(),
     }
 }

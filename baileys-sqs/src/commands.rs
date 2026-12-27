@@ -80,6 +80,8 @@ pub struct Commands {
     pub polls: PollCache,
     pub output: Output,
     pub http: reqwest::Client,
+    /// Rust-only: the WhatsApp loop's relink state.
+    pub lifecycle: crate::lifecycle::Lifecycle,
 }
 
 fn message_id(message: &Option<proto::WebMessageInfo>) -> Option<String> {
@@ -248,6 +250,13 @@ impl Commands {
     pub async fn handle(&self, cmd: &Value) -> Result<Option<Outcome>> {
         if cmd.get("type").and_then(Value::as_str) == Some("decrypt_scheduled") {
             return self.decrypt_scheduled(cmd).await.map(Some);
+        }
+        // Rust-only (`RELINK_ON_LOGOUT`): no socket can send for a device
+        // that was forgotten, and no ack may claim it did.
+        if self.lifecycle.unlinked() {
+            return Err(fail(
+                "WhatsApp is logged out; waiting for a new device to be linked",
+            ));
         }
         let Some(whatsapp) = self.socket.read().await.clone() else {
             tracing::error!("Socket not initialized");

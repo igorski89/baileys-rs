@@ -1590,3 +1590,191 @@ async fn decrypted_votes_and_comments_are_forwarded() {
     // The comment's secret, inherited from the envelope, is not stripped.
     assert!(message["messageContextInfo"]["messageSecret"].is_string());
 }
+
+/// A linked file session for the relink tests, with a key and a kept inbox
+/// row; returns the store and its path.
+fn linked_session(
+    dir: &tempfile::TempDir,
+) -> (baileys_rs::auth::SqliteAuthStore, std::path::PathBuf) {
+    use baileys_rs::auth::{Contact, KeyMutation, KeyStore, KeyValue};
+    let path = dir.path().join("auth.sqlite3");
+    let store = baileys_rs::auth::SqliteAuthStore::open_file(&path).unwrap();
+    let mut creds = store.load_credentials().unwrap();
+    creds.me = Some(Contact {
+        id: "100:7@s.whatsapp.net".into(),
+        ..Default::default()
+    });
+    store.save_credentials(&creds).unwrap();
+    store
+        .set(&[KeyMutation::put(
+            "200@s.whatsapp.net",
+            KeyValue::LidMapping("2000@lid".into()),
+        )])
+        .unwrap();
+    rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute(
+            "INSERT INTO inbox (key_id,stored_at,data) VALUES ('K',1,x'01')",
+            [],
+        )
+        .unwrap();
+    (store, path)
+}
+
+fn relink_app(
+    queues: &Queues,
+    fake: &Arc<Fake>,
+    dir: &tempfile::TempDir,
+    store: baileys_rs::auth::SqliteAuthStore,
+    relink_on_logout: bool,
+) -> WhatsAppLoop {
+    let commands = commands(queues, "output", Some(fake.clone()), dir);
+    let mut settings = Settings::from_env().unwrap();
+    settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+    settings.use_pairing_code = true;
+    settings.phone_number = Some("15550000001".into());
+    settings.relink_on_logout = relink_on_logout;
+    WhatsAppLoop {
+        settings,
+        store,
+        version: [2, 3000, 1],
+        commands,
+        storage: None,
+        missing: Default::default(),
+        shutdown: tokio::sync::watch::channel(false).1,
+        // The device was linked with a code earlier in this process.
+        pairing_code_sent: true.into(),
+    }
+}
+
+async fn close_with(app: &WhatsAppLoop, fake: &Fake, events: Vec<Event>) -> Option<(u16, String)> {
+    let (sender, receiver) = tokio::sync::broadcast::channel(64);
+    for event in events {
+        sender.send(event).unwrap();
+    }
+    let close = || -> futures_util::future::BoxFuture<'static, ()> { Box::pin(async {}) };
+    app.handle_events(fake, receiver, &close).await
+}
+
+fn closed(code: u16, message: &str) -> Event {
+    Event::Connection(baileys_rs::socket::ConnectionState::Closed {
+        code,
+        message: message.into(),
+    })
+}
+
+/// Rust-only, `RELINK_ON_LOGOUT=true`: a logout from the server resets the
+/// session (keeping a backup and the inbox), publishes `logged_out`, and
+/// allows one new pairing code for the device linked next.
+#[tokio::test]
+async fn a_server_logout_relinks_when_asked_to() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let (store, path) = linked_session(&dir);
+    let app = relink_app(&queues, &fake, &dir, store.clone(), true);
+    let ended = close_with(&app, &fake, vec![closed(401, "Connection Failure")]).await;
+    assert_eq!(ended, Some((401, "Connection Failure".into())));
+    assert!(app.after_connection(ended).await, "the loop goes on");
+    let published = queues.drain("output", 2).await;
+    let statuses: Vec<_> = published
+        .iter()
+        .map(|e| (e["type"].clone(), e["payload"].clone()))
+        .collect();
+    assert_eq!(
+        statuses,
+        [
+            (
+                json!("connection"),
+                json!({"status":"disconnected","error":"Connection Failure","code":401})
+            ),
+            (
+                json!("connection"),
+                json!({"status":"logged_out","error":"Connection Failure","code":401})
+            ),
+        ]
+    );
+    // A new identity; the old one is in the backup.
+    assert!(store.load_credentials().unwrap().me.is_none());
+    let backup = dir.path().join("auth.sqlite3.logged-out.bak");
+    let old = baileys_rs::auth::SqliteAuthStore::open_file(&backup).unwrap();
+    assert_eq!(
+        old.load_credentials().unwrap().me.as_ref().unwrap().id,
+        "100:7@s.whatsapp.net"
+    );
+    let raw = rusqlite::Connection::open(&path).unwrap();
+    let count = |table: &str| -> i64 {
+        raw.query_row(&format!("SELECT count(*) FROM {table}"), [], |r| r.get(0))
+            .unwrap()
+    };
+    assert_eq!(count("signal_keys"), 0);
+    assert_eq!(count("inbox"), 1);
+    // Commands fail clearly until a new device is linked.
+    assert!(app.commands.socket.read().await.is_none());
+    let error = app
+        .commands
+        .dispatch(
+            &json!({"type":"send_text","to":"1@s.whatsapp.net","text":"hi","correlation_id":"c1"}),
+        )
+        .await
+        .unwrap_err();
+    assert!(error.0.contains("logged out"), "{}", error.0);
+    let ack = queues.drain("output", 1).await;
+    assert_eq!(ack[0]["payload"]["ok"], false, "{ack:?}");
+    // One new code for the new link, however often it reconnects.
+    for _ in 0..2 {
+        let qr = Event::Qr("ref".into());
+        close_with(
+            &app,
+            &fake,
+            vec![qr.clone(), qr, closed(408, "QR refs attempts ended")],
+        )
+        .await;
+    }
+    {
+        let calls = fake.calls.lock().unwrap();
+        assert!(
+            matches!(calls.as_slice(), [Call::PairingCode(phone)] if phone == "15550000001"),
+            "{calls:?}"
+        );
+    }
+    let sent = queues.drain("output", 5).await;
+    assert_eq!(
+        sent.iter().filter(|e| e["type"] == "pairing_code").count(),
+        1
+    );
+    // Once the new device's connection opens, commands go through again.
+    close_with(
+        &app,
+        &fake,
+        vec![
+            Event::Connection(baileys_rs::socket::ConnectionState::Open),
+            closed(428, "Connection Closed"),
+        ],
+    )
+    .await;
+    assert!(!app.commands.lifecycle.unlinked());
+}
+
+/// With `RELINK_ON_LOGOUT` off (the default) a logout stops the loop and
+/// leaves the session alone, as the TypeScript connector does; on, our own
+/// logout does the same.
+#[tokio::test]
+async fn a_logout_stops_without_a_reset_by_default_and_after_our_own_logout() {
+    for (relink, message) in [(false, "Connection Failure"), (true, "Intentional Logout")] {
+        let queues = Queues::start(&[("output", false)]).await;
+        let dir = tempfile::tempdir().unwrap();
+        let fake = Arc::new(Fake::default());
+        let (store, _) = linked_session(&dir);
+        let app = relink_app(&queues, &fake, &dir, store.clone(), relink);
+        let ended = close_with(&app, &fake, vec![closed(401, message)]).await;
+        assert!(!app.after_connection(ended).await, "stops");
+        let published = queues.drain("output", 1).await;
+        assert_eq!(published.len(), 1, "{published:?}");
+        assert_eq!(published[0]["payload"]["status"], "disconnected");
+        assert!(store.load_credentials().unwrap().me.is_some());
+        assert!(!dir.path().join("auth.sqlite3.logged-out.bak").exists());
+        assert!(app.commands.socket.read().await.is_some());
+        assert!(!app.commands.lifecycle.unlinked());
+    }
+}

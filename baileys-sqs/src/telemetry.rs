@@ -89,6 +89,10 @@ fn describe() {
         "Connections closed with 401: the device was unlinked"
     );
     describe_counter!(
+        "baileys_relinks_total",
+        "Pairings forgotten after the server logged the device out (RELINK_ON_LOGOUT)"
+    );
+    describe_counter!(
         "baileys_pairing_code_requests_total",
         "Pairing codes requested; above 0 on a paired device means the session was lost"
     );

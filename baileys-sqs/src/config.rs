@@ -141,6 +141,11 @@ pub struct Settings {
     /// that use a message's secret, and Meta AI replies, as upstream 7.3.1
     /// always does (`baileys_rs::socket::Config::decrypt_addons`).
     pub decrypt_addons: bool,
+    /// `RELINK_ON_LOGOUT=true` (Rust-only, default off): when the server logs
+    /// the device out (401), forget the pairing (keeping a backup of the old
+    /// database and the durable inbox) and link a new device, instead of
+    /// stopping.
+    pub relink_on_logout: bool,
 }
 
 /// A boolean setting such as `DECRYPT_ADDONS`: on only for `true`, as the
@@ -210,6 +215,7 @@ impl Settings {
             auth_token: auth_token(std::env::var_os("AUTH_TOKEN"))?,
             log_level: var("LOG_LEVEL").unwrap_or_else(|| "debug".into()),
             decrypt_addons: enabled(var("DECRYPT_ADDONS").as_deref()),
+            relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),
         })
     }
 }
