@@ -213,7 +213,36 @@ struct Rig {
     paths: mpsc::UnboundedReceiver<String>,
 }
 async fn connect(receive: bool, auto: bool, bodies: Vec<Vec<u8>>) -> Rig {
-    let auth = account();
+    connect_with(account(), receive, auto, bodies).await
+}
+/// A store paired from upstream's pairing fixture, which can send retry
+/// receipts (it has the signed device identity they carry).
+fn paired() -> SqliteAuthStore {
+    let hex = |s: &str| -> Vec<u8> {
+        (0..s.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
+            .collect()
+    };
+    let store = SqliteAuthStore::in_memory().unwrap();
+    let auth: serde_json::Value = serde_json::from_str(include_str!("fixtures/auth.json")).unwrap();
+    let mut creds: Credentials = serde_json::from_value(auth["empty"].clone()).unwrap();
+    let connection: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/connection.json")).unwrap();
+    let node = baileys_rs::binary::decode(&hex(connection["pair"][0]["stanza"].as_str().unwrap()))
+        .unwrap();
+    baileys_rs::connection::configure_successful_pairing(&node, &creds)
+        .unwrap()
+        .apply(&mut creds);
+    store.save_credentials(&creds).unwrap();
+    store
+}
+async fn connect_with(
+    auth: SqliteAuthStore,
+    receive: bool,
+    auto: bool,
+    bodies: Vec<Vec<u8>>,
+) -> Rig {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let (media, paths) = media_server(bodies).await;
     // The bundle has no host: the default media host is resolved to the
@@ -555,7 +584,7 @@ async fn without_auto_import_a_received_bundle_is_only_upserted() {
 async fn with_the_flags_off_the_empty_enc_fails_as_before() {
     let now = now();
     let (encrypted, bundle) = bundle(&compressed(&history(now)), &[ME]);
-    let mut rig = connect(false, false, vec![encrypted]).await;
+    let mut rig = connect_with(paired(), false, false, vec![encrypted]).await;
     let message = bundle_message(bundle, now);
     rig.push.send(stanza(&message, Some(vec![]), now)).unwrap();
     let Event::MessagesUpserted(upsert) = rig
@@ -577,15 +606,12 @@ async fn with_the_flags_off_the_empty_enc_fails_as_before() {
             .message_history_bundle
             .is_some()
     );
-    // answered as a failed decryption: a retry receipt, or (this test store
-    // has no pre-keys to send one) the plain ack after it, never a delivery
-    // receipt
-    let answer = rig
-        .next_sent(|n| matches!(n.tag.as_str(), "receipt" | "ack"))
-        .await;
-    assert!(
-        answer.tag == "ack" || answer.attrs.get("type").map(String::as_str) == Some("retry"),
-        "{answer:?}"
+    // answered with a retry receipt, as any skmsg that fails to decrypt
+    let receipt = rig.next_sent(|n| n.tag == "receipt").await;
+    assert_eq!(receipt.attrs.get("type").map(String::as_str), Some("retry"));
+    assert_eq!(
+        upsert.messages[0].message_stub_parameters,
+        ["invalid Signal message or record"]
     );
     tokio::time::sleep(Duration::from_millis(300)).await;
     assert_eq!(rig.history_sets(), 0);
