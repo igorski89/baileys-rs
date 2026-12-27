@@ -54,6 +54,9 @@ pub async fn run(settings: config::Settings) -> Result<(), Box<dyn std::error::E
         Some(s3) => Some(media::S3Storage::new(s3).await),
         None => None,
     };
+    if settings.relink_on_logout {
+        commands.lifecycle.enable_relink(store.clone());
+    }
     let version = app::whatsapp_version(&settings, &http).await;
     let (shutdown, shutdown_receiver) = tokio::sync::watch::channel(false);
     let mut whatsapp = tokio::spawn(

@@ -146,12 +146,28 @@ pub struct Settings {
     /// database and the durable inbox) and link a new device, instead of
     /// stopping.
     pub relink_on_logout: bool,
+    /// `RELINK_WINDOW` (minutes, default 30; relink mode only): how long QR
+    /// codes are offered while no device is linked before the connector
+    /// publishes `pairing_paused` and waits for a `relink` command.
+    pub relink_window: std::time::Duration,
 }
 
 /// A boolean setting such as `DECRYPT_ADDONS`: on only for `true`, as the
 /// connector reads `USE_PAIRING_CODE` and `S3_FORCE_PATH_STYLE`.
 pub fn enabled(value: Option<&str>) -> bool {
     value == Some("true")
+}
+
+/// `RELINK_WINDOW` in whole minutes; unset, unparsable or not above 0 gives
+/// the default of 30 minutes.
+pub fn relink_window(value: Option<&str>) -> std::time::Duration {
+    value
+        .and_then(parse_int)
+        .and_then(|minutes| u64::try_from(minutes).ok())
+        .filter(|minutes| *minutes > 0)
+        .map_or(crate::lifecycle::DEFAULT_RELINK_WINDOW, |minutes| {
+            std::time::Duration::from_secs(minutes * 60)
+        })
 }
 
 impl Settings {
@@ -216,6 +232,7 @@ impl Settings {
             log_level: var("LOG_LEVEL").unwrap_or_else(|| "debug".into()),
             decrypt_addons: enabled(var("DECRYPT_ADDONS").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),
+            relink_window: relink_window(var("RELINK_WINDOW").as_deref()),
         })
     }
 }
@@ -287,6 +304,17 @@ mod tests {
         assert!(!enabled(Some("false")));
         assert!(!enabled(Some("1")));
         assert!(!enabled(Some("TRUE")));
+    }
+
+    #[test]
+    fn the_relink_window_is_in_minutes_and_defaults_to_30() {
+        use super::relink_window;
+        use std::time::Duration;
+        assert_eq!(relink_window(None), Duration::from_secs(1800));
+        assert_eq!(relink_window(Some("10")), Duration::from_secs(600));
+        assert_eq!(relink_window(Some("0")), Duration::from_secs(1800));
+        assert_eq!(relink_window(Some("-5")), Duration::from_secs(1800));
+        assert_eq!(relink_window(Some("soon")), Duration::from_secs(1800));
     }
 
     #[test]

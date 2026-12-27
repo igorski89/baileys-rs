@@ -44,6 +44,7 @@ const COMMANDS: &[&str] = &[
     "vote_poll",
     "request_resend",
     "decrypt_scheduled",
+    "relink",
     "raw",
 ];
 

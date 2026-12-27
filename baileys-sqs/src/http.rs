@@ -2,7 +2,6 @@
 use crate::commands::Commands;
 use axum::{
     Router,
-    body::Bytes,
     extract::{Request, State},
     http::{HeaderMap, Method, StatusCode, header},
     response::{IntoResponse, Response},
@@ -64,10 +63,27 @@ async fn handle(State(endpoint): State<Endpoint>, request: Request) -> Response 
             json!({"ok":false,"error":"Unauthorized"}),
         );
     }
-    if endpoint.commands.socket.read().await.is_none() {
+    let bytes = axum::body::to_bytes(body, usize::MAX).await;
+    let parsed = match &bytes {
+        Ok(bytes) if bytes.is_empty() => Ok(json!({})),
+        Ok(bytes) => serde_json::from_slice::<Value>(bytes).map_err(|_| "Invalid JSON body".into()),
+        Err(err) => Err(err.to_string()),
+    };
+    // Rust-only: `relink` needs no socket and no `to`, but hands out link
+    // material, so only behind a token.
+    let relink = parsed
+        .as_ref()
+        .is_ok_and(|cmd| cmd.get("type").and_then(Value::as_str) == Some("relink"));
+    if !relink && endpoint.commands.socket.read().await.is_none() {
         return reply(
             StatusCode::SERVICE_UNAVAILABLE,
             json!({"ok":false,"error":"WhatsApp socket not ready"}),
+        );
+    }
+    if relink && endpoint.auth_token.is_none() {
+        return reply(
+            StatusCode::FORBIDDEN,
+            json!({"ok":false,"error":"relink over HTTP needs AUTH_TOKEN"}),
         );
     }
     let error = |message: String| {
@@ -79,19 +95,11 @@ async fn handle(State(endpoint): State<Endpoint>, request: Request) -> Response 
         };
         reply(StatusCode::BAD_REQUEST, json!({"ok":false,"error":message}))
     };
-    let bytes: Bytes = match axum::body::to_bytes(body, usize::MAX).await {
-        Ok(bytes) => bytes,
-        Err(err) => return error(err.to_string()),
+    let cmd: Value = match parsed {
+        Ok(cmd) => cmd,
+        Err(message) => return error(message),
     };
-    let cmd: Value = if bytes.is_empty() {
-        json!({})
-    } else {
-        match serde_json::from_slice(&bytes) {
-            Ok(cmd) => cmd,
-            Err(_) => return error("Invalid JSON body".into()),
-        }
-    };
-    if !crate::js::truthy(cmd.get("type")) || !crate::js::truthy(cmd.get("to")) {
+    if !relink && (!crate::js::truthy(cmd.get("type")) || !crate::js::truthy(cmd.get("to"))) {
         return reply(
             StatusCode::BAD_REQUEST,
             json!({"ok":false,"error":"Command must include \"type\" and \"to\""}),

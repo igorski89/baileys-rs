@@ -1778,3 +1778,186 @@ async fn a_logout_stops_without_a_reset_by_default_and_after_our_own_logout() {
         assert!(!app.commands.lifecycle.unlinked());
     }
 }
+
+/// Rust-only `{"type":"relink"}`: only in relink mode and only while no
+/// device is linked; it never logs a device out.
+#[tokio::test]
+async fn the_relink_command_is_refused_unless_relink_mode_has_no_device() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let (store, _) = linked_session(&dir);
+    let commands = commands(&queues, "output", Some(fake), &dir);
+    let relink = |id: &str| json!({"type":"relink","correlation_id":id});
+    let off = commands.dispatch(&relink("off")).await.unwrap_err();
+    assert!(off.0.contains("RELINK_ON_LOGOUT"), "{}", off.0);
+    commands.lifecycle.enable_relink(store.clone());
+    let linked = commands.dispatch(&relink("linked")).await.unwrap_err();
+    assert!(linked.0.contains("never logs out"), "{}", linked.0);
+    assert!(store.load_credentials().unwrap().me.is_some());
+    store.forget_pairing(None).unwrap();
+    commands.dispatch(&relink("unlinked")).await.unwrap();
+    assert_eq!(
+        baileys_sqs::telemetry::command_label(Some("relink")),
+        "relink"
+    );
+    let acks = queues.drain("output", 3).await;
+    let ack = |id: &str| {
+        acks.iter()
+            .find(|e| e["payload"]["correlation_id"] == id)
+            .unwrap_or_else(|| panic!("no ack {id}: {acks:#?}"))["payload"]
+            .clone()
+    };
+    assert_eq!(ack("off")["ok"], false);
+    assert_eq!(ack("linked")["ok"], false);
+    assert_eq!(ack("unlinked")["ok"], true);
+    assert_eq!(ack("unlinked")["command_type"], "relink");
+    assert_eq!(ack("unlinked")["to"], Value::Null);
+}
+
+/// Rust-only: with no device linked once `RELINK_WINDOW` has passed, the
+/// connector publishes `pairing_paused` and waits; `relink` resumes it with
+/// one more pairing code.
+#[tokio::test]
+async fn a_paused_pairing_window_resumes_on_relink_with_one_more_code() {
+    tokio::time::timeout(std::time::Duration::from_secs(20), async {
+        let queues = Queues::start(&[("output", false)]).await;
+        let dir = tempfile::tempdir().unwrap();
+        let fake = Arc::new(Fake::default());
+        let (store, _) = linked_session(&dir);
+        store.forget_pairing(None).unwrap();
+        let mut app = relink_app(&queues, &fake, &dir, store.clone(), true);
+        app.settings.relink_window = std::time::Duration::ZERO;
+        app.commands.lifecycle.enable_relink(store);
+        let returned = std::sync::atomic::AtomicBool::new(false);
+        let (resumed, ()) = tokio::join!(
+            async {
+                let resumed = app
+                    .after_connection(Some((408, "QR refs attempts ended".into())))
+                    .await;
+                returned.store(true, std::sync::atomic::Ordering::Relaxed);
+                resumed
+            },
+            async {
+                let published = queues.drain("output", 2).await;
+                let statuses: Vec<_> = published
+                    .iter()
+                    .map(|e| e["payload"]["status"].clone())
+                    .collect();
+                assert_eq!(statuses, [json!("disconnected"), json!("pairing_paused")]);
+                // Still paused a while later.
+                tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+                assert!(!returned.load(std::sync::atomic::Ordering::Relaxed));
+                app.commands
+                    .dispatch(&json!({"type":"relink"}))
+                    .await
+                    .unwrap();
+            }
+        );
+        assert!(resumed);
+        for _ in 0..2 {
+            let qr = Event::Qr("ref".into());
+            close_with(
+                &app,
+                &fake,
+                vec![qr.clone(), qr, closed(408, "QR refs attempts ended")],
+            )
+            .await;
+        }
+        let calls = fake.calls.lock().unwrap();
+        assert!(
+            matches!(calls.as_slice(), [Call::PairingCode(_)]),
+            "{calls:?}"
+        );
+    })
+    .await
+    .unwrap();
+}
+
+/// Over HTTP, `relink` needs no `to` and no socket, but needs `AUTH_TOKEN`.
+#[tokio::test]
+async fn relink_over_http_needs_a_token() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let (store, _) = linked_session(&dir);
+    store.forget_pairing(None).unwrap();
+    let client = reqwest::Client::new();
+    for token in [None, Some("secret")] {
+        // No socket: the old one went with the relink.
+        let commands = commands(&queues, "output", None, &dir);
+        commands.lifecycle.enable_relink(store.clone());
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let base = format!("http://{}", listener.local_addr().unwrap());
+        let router = http::router(http::Endpoint {
+            commands,
+            auth_token: token.map(Into::into),
+        });
+        tokio::spawn(async move { axum::serve(listener, router).await.unwrap() });
+        let mut request = client
+            .post(format!("{base}/commands"))
+            .body(r#"{"type":"relink"}"#);
+        if let Some(token) = token {
+            request = request.header("Authorization", format!("Bearer {token}"));
+        }
+        let response = request.send().await.unwrap();
+        let status = response.status().as_u16();
+        let body: Value = response.json().await.unwrap();
+        match token {
+            None => assert_eq!(
+                (status, body),
+                (
+                    403,
+                    json!({"ok":false,"error":"relink over HTTP needs AUTH_TOKEN"})
+                )
+            ),
+            Some(_) => assert_eq!((status, body), (200, json!({"ok":true}))),
+        }
+        // Other commands still need the socket.
+        let mut request = client
+            .post(format!("{base}/commands"))
+            .body(r#"{"type":"send_text","to":"1","text":"x"}"#);
+        if let Some(token) = token {
+            request = request.header("Authorization", format!("Bearer {token}"));
+        }
+        assert_eq!(request.send().await.unwrap().status().as_u16(), 503);
+    }
+}
+
+/// Rust-only: in relink mode a wait between pairing attempts ends early on a
+/// `relink` command (connect now) or a shutdown (stop).
+#[tokio::test]
+async fn pairing_waits_end_on_relink_or_shutdown() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let (store, _) = linked_session(&dir);
+    store.forget_pairing(None).unwrap();
+    let mut app = relink_app(&queues, &fake, &dir, store.clone(), true);
+    let (shutdown, receiver) = tokio::sync::watch::channel(false);
+    app.shutdown = receiver;
+    app.commands.lifecycle.enable_relink(store);
+    let started = std::time::Instant::now();
+    let (again, ()) = tokio::join!(
+        app.after_connection(Some((408, "QR refs attempts ended".into()))),
+        async {
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            app.commands
+                .dispatch(&json!({"type":"relink"}))
+                .await
+                .unwrap();
+        }
+    );
+    assert!(again);
+    // The first wait is 5 s.
+    assert!(started.elapsed() < std::time::Duration::from_secs(4));
+    let started = std::time::Instant::now();
+    let (again, ()) = tokio::join!(
+        app.after_connection(Some((408, "QR refs attempts ended".into()))),
+        async {
+            tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+            shutdown.send(true).unwrap();
+        }
+    );
+    assert!(!again);
+    assert!(started.elapsed() < std::time::Duration::from_secs(4));
+}

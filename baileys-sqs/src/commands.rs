@@ -251,6 +251,12 @@ impl Commands {
         if cmd.get("type").and_then(Value::as_str) == Some("decrypt_scheduled") {
             return self.decrypt_scheduled(cmd).await.map(Some);
         }
+        // Rust-only (`RELINK_ON_LOGOUT`): start pairing again.
+        if cmd.get("type").and_then(Value::as_str) == Some("relink") {
+            self.lifecycle.request_relink().map_err(fail)?;
+            tracing::info!("relink requested: pairing again");
+            return Ok(Some(Outcome::default()));
+        }
         // Rust-only (`RELINK_ON_LOGOUT`): no socket can send for a device
         // that was forgotten, and no ack may claim it did.
         if self.lifecycle.unlinked() {

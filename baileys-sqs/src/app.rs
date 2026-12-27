@@ -241,11 +241,23 @@ impl WhatsAppLoop {
             code,
             message: closed.as_ref().map(|(_, message)| message.as_str()),
         };
+        let relink_mode = self.settings.relink_on_logout;
+        let linked = self.linked();
+        let lifecycle = &self.commands.lifecycle;
+        let pairing = if relink_mode && !linked {
+            Some(lifecycle.pairing_close(self.settings.relink_window))
+        } else {
+            lifecycle.end_window();
+            None
+        };
+        // A `relink` that came during the connection restarted the window.
+        lifecycle.clear_resume();
         let next = lifecycle::after_close(
             close,
             lifecycle::Context {
-                relink_on_logout: self.settings.relink_on_logout,
-                linked: self.linked(),
+                relink_on_logout: relink_mode,
+                linked,
+                pairing,
             },
         );
         let should_reconnect = next != Next::LoggedOut;
@@ -277,11 +289,41 @@ impl WhatsAppLoop {
                 false
             }
             Next::Relink => self.relink(closed.as_ref()).await,
+            Next::PausePairing => self.pause_pairing().await,
             Next::Reconnect(delay) => {
                 tracing::info!("Reconnecting in {} seconds...", delay.as_secs());
-                tokio::time::sleep(delay).await;
-                true
+                if !relink_mode {
+                    tokio::time::sleep(delay).await;
+                    return true;
+                }
+                // Relink mode waits up to 10 minutes: a `relink` command
+                // connects at once, and a shutdown doesn't wait.
+                let mut shutdown = self.shutdown.clone();
+                tokio::select! {
+                    () = tokio::time::sleep(delay) => true,
+                    () = lifecycle.relink_requested() => true,
+                    Ok(()) = shutdown.changed() => false,
+                }
             }
+        }
+    }
+
+    /// Rust-only (`RELINK_ON_LOGOUT`): the pairing window passed with no
+    /// device linked. Publish `pairing_paused` and wait for a `relink`
+    /// command; returns `false` on shutdown.
+    async fn pause_pairing(&self) -> bool {
+        tracing::warn!(
+            window = ?self.settings.relink_window,
+            "No device was linked in time; pairing is paused until a relink command"
+        );
+        self.commands
+            .output
+            .send(&json!({"type":"connection","payload":{"status":"pairing_paused"}}))
+            .await;
+        let mut shutdown = self.shutdown.clone();
+        tokio::select! {
+            () = self.commands.lifecycle.resumed() => true,
+            Ok(()) = shutdown.changed() => false,
         }
     }
 
@@ -312,6 +354,7 @@ impl WhatsAppLoop {
             return false;
         }
         self.commands.lifecycle.set_unlinked(true);
+        self.commands.lifecycle.start_window();
         self.pairing_code_sent.store(false, Ordering::Relaxed);
         tracing::warn!(
             backup = ?backup,
@@ -399,6 +442,11 @@ impl WhatsAppLoop {
                         .output
                         .send(&json!({"type":"qr","payload":{"qr":qr}}))
                         .await;
+                    // Rust-only: a `relink` command allows one more code.
+                    if self.commands.lifecycle.take_fresh_code() {
+                        self.pairing_code_sent.store(false, Ordering::Relaxed);
+                        pairing_requested = false;
+                    }
                     if !pairing_requested {
                         pairing_requested = self.pairing_code(whatsapp).await;
                     }
