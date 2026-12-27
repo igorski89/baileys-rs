@@ -141,7 +141,7 @@ pub struct Settings {
     /// that use a message's secret, and Meta AI replies, as upstream 7.3.1
     /// always does (`baileys_rs::socket::Config::decrypt_addons`).
     pub decrypt_addons: bool,
-    /// `GROUP_HISTORY=true` (Rust-only, default off): receive the recent
+    /// `GROUP_HISTORY` (Rust-only, on unless exactly `false`; default off before 2026-12-27): receive the recent
     /// messages a member's phone shares when it adds this account to a group,
     /// and publish them as `messaging-history.set`, as upstream 7.3.1 with
     /// `autoImportGroupHistory` does (`baileys_rs::socket::Config::
@@ -153,11 +153,11 @@ pub struct Settings {
     /// status session for every status (`baileys_rs::socket::Config::
     /// status_session_mode`). Anything else leaves it off.
     pub status_sessions: baileys_rs::messages::status::StatusSessionMode,
-    /// `STATUS_STANZAS=true` (Rust-only, default off): answer and key status
+    /// `STATUS_STANZAS` (Rust-only, on unless exactly `false`; default off before 2026-12-27): answer and key status
     /// stanzas as upstream 7.3.1 does (`baileys_rs::socket::Config::
     /// status_stanzas`).
     pub status_stanzas: bool,
-    /// `GROUP_ADMIN_REPORTS=true` (Rust-only, default off): publish a
+    /// `GROUP_ADMIN_REPORTS` (Rust-only, on unless exactly `false`; default off before 2026-12-27): publish a
     /// group's admin-reports setting change as `groups.update` with
     /// `allowAdminReports`, as upstream 7.3.0 does
     /// (`baileys_rs::socket::Config::group_admin_reports`).
@@ -166,7 +166,7 @@ pub struct Settings {
     /// streaming sidecar of sent video and audio, as upstream 7.3.0 does
     /// (`baileys_rs::socket::Config::streaming_sidecar`).
     pub streaming_sidecar: bool,
-    /// `RETRY_MISSING_PRE_KEY=true` (Rust-only, default off): ask for a
+    /// `RETRY_MISSING_PRE_KEY` (Rust-only, on unless exactly `false`; default off before 2026-12-27): ask for a
     /// resend of a handshake whose one-time pre-key is gone, as upstream
     /// does (`baileys_rs::socket::Config::retry_missing_pre_key`).
     pub retry_missing_pre_key: bool,
@@ -187,6 +187,11 @@ pub struct Settings {
 /// connector reads `USE_PAIRING_CODE` and `S3_FORCE_PATH_STYLE`.
 pub fn enabled(value: Option<&str>) -> bool {
     value == Some("true")
+}
+
+/// On unless the value is exactly `false` (switches that are on by default).
+pub fn enabled_unless_false(value: Option<&str>) -> bool {
+    value != Some("false")
 }
 
 /// `STATUS_SESSIONS`: `true` is upstream's receiver mode, `forced` its
@@ -273,12 +278,12 @@ impl Settings {
             auth_token: auth_token(std::env::var_os("AUTH_TOKEN"))?,
             log_level: var("LOG_LEVEL").unwrap_or_else(|| "debug".into()),
             decrypt_addons: enabled(var("DECRYPT_ADDONS").as_deref()),
-            group_history: enabled(var("GROUP_HISTORY").as_deref()),
+            group_history: enabled_unless_false(var("GROUP_HISTORY").as_deref()),
             status_sessions: status_session_mode(var("STATUS_SESSIONS").as_deref()),
-            status_stanzas: enabled(var("STATUS_STANZAS").as_deref()),
-            group_admin_reports: enabled(var("GROUP_ADMIN_REPORTS").as_deref()),
+            status_stanzas: enabled_unless_false(var("STATUS_STANZAS").as_deref()),
+            group_admin_reports: enabled_unless_false(var("GROUP_ADMIN_REPORTS").as_deref()),
             streaming_sidecar: enabled(var("STREAMING_SIDECAR").as_deref()),
-            retry_missing_pre_key: enabled(var("RETRY_MISSING_PRE_KEY").as_deref()),
+            retry_missing_pre_key: enabled_unless_false(var("RETRY_MISSING_PRE_KEY").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),
             relink_window: relink_window(var("RELINK_WINDOW").as_deref()),
             reconnect_policy: crate::lifecycle::ReconnectPolicy::from_env(
@@ -306,6 +311,16 @@ pub fn log_filter(level: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn default_on_switches_are_off_only_for_false() {
+        use super::enabled_unless_false as on;
+        assert!(on(None));
+        assert!(on(Some("true")));
+        assert!(on(Some("")));
+        assert!(on(Some("FALSE")));
+        assert!(!on(Some("false")));
+    }
+
     use super::{SessionDb, parse_int, session_db};
     use std::path::Path;
 

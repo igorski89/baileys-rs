@@ -336,13 +336,14 @@ pub struct Config {
     /// failing as undecryptable, so the bundle arrives as a `messages.upsert`
     /// (where it was a CIPHERTEXT stub answered with a retry receipt), and a
     /// change of who may share a group's history is emitted as
-    /// `groups.update` with `memberShareGroupHistoryMode`. Off by default
-    /// (Rust-only switch; upstream always does it). Importing is
+    /// `groups.update` with `memberShareGroupHistoryMode`. On by default, as
+    /// upstream always does it (off before 2026-12-27; set `false` for that). Importing is
     /// [`Socket::import_group_history_bundle`] or `auto_import_group_history`.
     pub receive_group_history: bool,
     /// Import each received group history bundle that lists us, after its
     /// `messages.upsert`, and emit its messages as `messaging-history.set`
-    /// (upstream's `autoImportGroupHistory`, also off by default). Without
+    /// (upstream's `autoImportGroupHistory`, off by default there; on by
+    /// default here since 2026-12-27, set `false` to turn it off). Without
     /// `receive_group_history`, a bundle is a CIPHERTEXT stub that still
     /// carries the bundle (upstream keeps what did decrypt too), and is
     /// imported all the same; set both, as the connector's `GROUP_HISTORY`.
@@ -373,8 +374,8 @@ pub struct Config {
     /// undecryptable group status older than 24 hours is acked without a
     /// retry, as a personal one is; and a broadcast's key is `fromMe` also
     /// when the participant is our LID and carries the sender's other
-    /// address as `participantAlt` instead of `remoteJidAlt`. Off by default
-    /// (Rust-only switch; upstream always does it). `statusKind` and
+    /// address as `participantAlt` instead of `remoteJidAlt`. On by default,
+    /// as upstream always does it (off before 2026-12-27; set `false` for that). `statusKind` and
     /// `isGroupStatus` are on received messages either way. The connector's
     /// `STATUS_STANZAS`.
     pub status_stanzas: bool,
@@ -382,8 +383,8 @@ pub struct Config {
     /// `allow_admin_reports` or `not_allow_admin_reports` notification, as
     /// `groups.update` with `allowAdminReports` and the acting admin, as
     /// upstream 7.3.0 does (2b2a63ca). Without it the notification is acked
-    /// and nothing is emitted, as before. Off by default (Rust-only switch;
-    /// upstream always does it). Fetched metadata carries
+    /// and nothing is emitted, as before. On by default, as upstream always
+    /// does it (off before 2026-12-27; set `false` for that). Fetched metadata carries
     /// `allow_admin_reports` either way. The connector's
     /// `GROUP_ADMIN_REPORTS`.
     pub group_admin_reports: bool,
@@ -398,8 +399,8 @@ pub struct Config {
     /// retry receipt, and emit its CIPHERTEXT stub (with upstream's
     /// "decryptPreKey failed: unknown prekey"), as upstream does (7.3.1, and
     /// 7.0.2 with libsignal's "Invalid PreKey ID"), so the sender can resend
-    /// on a new session. Off by default (Rust-only switch): such a message is
-    /// NACKed 487 and dropped, without an event, as before. A message key
+    /// on a new session. On by default, as upstream (off before 2026-12-27);
+    /// with `false` such a message is NACKed 487 and dropped, without an event. A message key
     /// that was already used is NACKed 487 either way, as upstream does. The
     /// connector's `RETRY_MISSING_PRE_KEY`.
     pub retry_missing_pre_key: bool,
@@ -459,13 +460,13 @@ impl Default for Config {
             emit_history_payloads: false,
             emit_raw_messages: false,
             decrypt_addons: false,
-            receive_group_history: false,
-            auto_import_group_history: false,
+            receive_group_history: true,
+            auto_import_group_history: true,
             status_session_mode: Default::default(),
-            status_stanzas: false,
-            group_admin_reports: false,
+            status_stanzas: true,
+            group_admin_reports: true,
             streaming_sidecar: false,
-            retry_missing_pre_key: false,
+            retry_missing_pre_key: true,
         }
     }
 }
