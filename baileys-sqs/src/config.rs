@@ -162,6 +162,10 @@ pub struct Settings {
     /// `allowAdminReports`, as upstream 7.3.0 does
     /// (`baileys_rs::socket::Config::group_admin_reports`).
     pub group_admin_reports: bool,
+    /// `STREAMING_SIDECAR=true` (Rust-only, default off): compute the
+    /// streaming sidecar of sent video and audio, as upstream 7.3.0 does
+    /// (`baileys_rs::socket::Config::streaming_sidecar`).
+    pub streaming_sidecar: bool,
     /// `RELINK_ON_LOGOUT=true` (Rust-only, default off): when the server logs
     /// the device out (401), forget the pairing (keeping a backup of the old
     /// database and the durable inbox) and link a new device, instead of
@@ -269,6 +273,7 @@ impl Settings {
             status_sessions: status_session_mode(var("STATUS_SESSIONS").as_deref()),
             status_stanzas: enabled(var("STATUS_STANZAS").as_deref()),
             group_admin_reports: enabled(var("GROUP_ADMIN_REPORTS").as_deref()),
+            streaming_sidecar: enabled(var("STREAMING_SIDECAR").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),
             relink_window: relink_window(var("RELINK_WINDOW").as_deref()),
             reconnect_policy: crate::lifecycle::ReconnectPolicy::from_env(

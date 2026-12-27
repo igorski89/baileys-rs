@@ -387,6 +387,13 @@ pub struct Config {
     /// `allow_admin_reports` either way. The connector's
     /// `GROUP_ADMIN_REPORTS`.
     pub group_admin_reports: bool,
+    /// Compute the streaming sidecar of the video and audio this socket
+    /// sends, as upstream 7.3.0 does (1317da6d), so receivers can play them
+    /// before the whole file has arrived, and drop one the caller set
+    /// (`media::PrepareOptions::streaming_sidecar`). Off by default
+    /// (Rust-only switch; upstream always does it): video and audio go out
+    /// without one, as before. The connector's `STREAMING_SIDECAR`.
+    pub streaming_sidecar: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -448,6 +455,7 @@ impl Default for Config {
             status_session_mode: Default::default(),
             status_stanzas: false,
             group_admin_reports: false,
+            streaming_sidecar: false,
         }
     }
 }
@@ -818,6 +826,7 @@ struct Inner {
     status_session_mode: crate::messages::status::StatusSessionMode,
     status_stanzas: bool,
     group_admin_reports: bool,
+    streaming_sidecar: bool,
     group_history_imports: std::sync::Mutex<group_history::Imports>,
     media_preparation_hooks: crate::media::PreparationHooks,
     own_messages: Option<queue::Sender<proto::WebMessageInfo>>,
@@ -1180,6 +1189,7 @@ impl Socket {
             status_session_mode: config.status_session_mode,
             status_stanzas: config.status_stanzas,
             group_admin_reports: config.group_admin_reports,
+            streaming_sidecar: config.streaming_sidecar,
             group_history_imports: Default::default(),
             media_preparation_hooks: config.media_preparation_hooks.clone(),
             own_messages: config.emit_own_events.then_some(own_sender),

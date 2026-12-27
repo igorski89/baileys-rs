@@ -162,6 +162,14 @@ pub struct PrepareOptions {
     /// Invalid fields fail before input, upload or cache hooks run.
     pub clear_fields: Vec<MediaField>,
     pub background_color: Option<Color>,
+    /// Compute the streaming sidecar of video and audio while encrypting,
+    /// as upstream 7.3.0 does (1317da6d), and drop the one the caller set
+    /// (with a clear of it): a sidecar only matches the encryption it came
+    /// from. A cached upload keeps its own. Off by default (Rust-only switch;
+    /// upstream always does it): video and audio then go out as before,
+    /// without one unless the caller set it. `Config::streaming_sidecar`
+    /// turns it on for the socket's sends.
+    pub streaming_sidecar: bool,
 }
 pub trait MediaUploader: Send + Sync {
     fn upload_media<'a>(
@@ -498,6 +506,18 @@ pub async fn prepare(
 ) -> Result<proto::Message, Error> {
     let mut payload = request.payload.clone();
     super::fields::clear(&mut payload, &options.clear_fields)?;
+    // Upstream deletes the caller's sidecar before the cache is read.
+    let mut sidecar_clears = std::borrow::Cow::Borrowed(options.clear_fields.as_slice());
+    if options.streaming_sidecar {
+        match &mut payload {
+            Payload::Video(p) => p.streaming_sidecar = None,
+            Payload::Audio(p) => p.streaming_sidecar = None,
+            _ => {}
+        }
+        sidecar_clears
+            .to_mut()
+            .retain(|f| *f != MediaField::StreamingSidecar);
+    }
     // A voice note always goes out as Ogg Opus; other audio sent without a type
     // gets the type of the file (upstream 7.3.0).
     let detect_mimetype = matches!(&payload, Payload::Audio(p)
@@ -543,7 +563,7 @@ pub async fn prepare(
             audio.background_argb = None;
         }
         // The cached message has the type read from the file.
-        let mut clears = std::borrow::Cow::Borrowed(options.clear_fields.as_slice());
+        let mut clears = sidecar_clears;
         if detect_mimetype && let Payload::Audio(p) = &mut payload {
             p.mimetype = None;
             clears.to_mut().retain(|f| *f != MediaField::Mimetype);
@@ -577,8 +597,14 @@ pub async fn prepare(
             .map_err(|_| Error::Task)??
     } else {
         let key = hooks.media_key()?;
+        let sidecar = options.streaming_sidecar;
         tokio::task::spawn_blocking(move || {
-            EncryptedFile::encrypt_with(input, cipher_kind, key, save_original).map(File::Encrypted)
+            if sidecar {
+                EncryptedFile::encrypt_with_sidecar(input, cipher_kind, key, save_original)
+            } else {
+                EncryptedFile::encrypt_with(input, cipher_kind, key, save_original)
+            }
+            .map(File::Encrypted)
         })
         .await
         .map_err(|_| Error::Task)??
@@ -634,6 +660,15 @@ pub async fn prepare(
             }
         }
     });
+    if let File::Encrypted(f) = &file
+        && let Some(sidecar) = &f.metadata.streaming_sidecar
+    {
+        match &mut payload {
+            Payload::Video(p) => p.streaming_sidecar = Some(sidecar.clone()),
+            Payload::Audio(p) => p.streaming_sidecar = Some(sidecar.clone()),
+            _ => {}
+        }
+    }
     if raw && let Payload::Sticker(p) = &mut payload {
         p.sticker_sent_ts = Some(hooks.now_ms()?);
     }

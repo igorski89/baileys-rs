@@ -884,3 +884,79 @@ async fn history_and_app_state_downloads_use_the_host_current_at_download_time()
     .await
     .unwrap();
 }
+
+/// `Config::streaming_sidecar` turns the sidecar on for the socket's own
+/// preparations (upstream 7.3.0, 1317da6d); off, video goes out without one.
+#[tokio::test]
+async fn the_sidecar_switch_reaches_the_sockets_media_preparation() {
+    use baileys_rs::media::{
+        DefaultPrepareHooks, Error as MediaError, Input, MediaType, MediaUploader, Payload,
+        PrepareOptions, Request, UploadFunction, UploadOptions, UploadResponse,
+    };
+    struct Uploader;
+    impl MediaUploader for Uploader {
+        fn upload_media<'a>(
+            &'a self,
+            _path: std::path::PathBuf,
+            _kind: MediaType,
+            _hash: String,
+            _options: UploadOptions,
+        ) -> futures_util::future::BoxFuture<'a, Result<UploadResponse, MediaError>> {
+            Box::pin(async {
+                Ok(UploadResponse {
+                    url: Some("https://media.example/file".into()),
+                    direct_path: Some("/media/file".into()),
+                    ..Default::default()
+                })
+            })
+        }
+    }
+    // With a media store configured, the options are rebuilt on another path.
+    for (on, store) in [(false, false), (true, false), (true, true), (false, true)] {
+        timeout(Duration::from_secs(10), async {
+            let (listener, mut config) = setup().await;
+            config.streaming_sidecar = on;
+            if store {
+                config.media_cache = Some(baileys_rs::cache::Cache::new(
+                    baileys_rs::cache::MemoryStore::new(Duration::from_secs(60)),
+                ));
+            }
+            let server = tokio::spawn(async move {
+                let _peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                tokio::time::sleep(Duration::from_secs(3)).await;
+            });
+            let (socket, _events) = Socket::connect(config, SqliteAuthStore::in_memory().unwrap())
+                .await
+                .unwrap();
+            let request = Request {
+                input: Input::Bytes(vec![5u8; 100].into()),
+                payload: Payload::Video(Box::new(baileys_rs::proto::message::VideoMessage {
+                    seconds: Some(1),
+                    width: Some(1),
+                    height: Some(1),
+                    jpeg_thumbnail: Some(vec![1]),
+                    ..Default::default()
+                })),
+                video_note: false,
+            };
+            let options = PrepareOptions {
+                uploader: Some(UploadFunction::new(Uploader)),
+                ..Default::default()
+            };
+            let message = socket
+                .prepare_media_message(&request, &options, &DefaultPrepareHooks)
+                .await
+                .unwrap();
+            let sidecar = message.video_message.unwrap().streaming_sidecar;
+            assert_eq!(
+                sidecar.map(|s| s.len()),
+                on.then_some(10),
+                "on={on} store={store}"
+            );
+            socket.close().await.unwrap();
+            server.abort();
+        })
+        .await
+        .unwrap();
+    }
+}

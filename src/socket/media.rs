@@ -159,10 +159,19 @@ impl Socket {
             options.uploader.as_ref().map(|u| u.get()).unwrap_or(self);
         // A configured media cache applies to every preparation, as upstream's mediaCache.
         let configured;
+        let sidecar = options.streaming_sidecar || self.inner.streaming_sidecar;
         let options = match (&options.media_cache, &self.inner.media_store) {
             (None, Some(store)) if cached => {
                 configured = crate::media::PrepareOptions {
                     media_cache: Some(store.clone()),
+                    streaming_sidecar: sidecar,
+                    ..options.clone()
+                };
+                &configured
+            }
+            _ if sidecar != options.streaming_sidecar => {
+                configured = crate::media::PrepareOptions {
+                    streaming_sidecar: sidecar,
                     ..options.clone()
                 };
                 &configured

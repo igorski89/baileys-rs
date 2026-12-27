@@ -48,7 +48,7 @@ Left out on policy: Bun support, buttons, lists, offer cards and interactive sen
 - Event answers, keep/unkeep, `reminderOffsetSec`, and a secret lookup for poll votes (34ec72ed). We already send poll votes ourselves.
 - Group admin reports (9a48f2a4, 2b2a63ca, fe954779): **ported** (track 5, branch `small-batch`; the notification behind `Config::group_admin_reports`).
 - `labels.edit` with type, active, immutable and order (2c996f41): **ported** (track 5, branch `small-batch`).
-- Streaming sidecar for video and audio (1317da6d).
+- Streaming sidecar for video and audio (1317da6d): **ported** (track 5, branch `small-batch`; behind `Config::streaming_sidecar`).
 
 ## Already the fixed way, or not applicable
 
