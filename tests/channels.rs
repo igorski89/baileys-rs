@@ -869,3 +869,72 @@ fn content_server_ids_come_from_the_target_key() {
     assert_eq!(read(&json!({"react": {"text": "x"}})), None);
     assert_eq!(read(&json!("text")), None);
 }
+
+/// Cache hooks that record their use and always have an entry.
+struct Cached(Arc<Mutex<Vec<&'static str>>>);
+impl media::PrepareHooks for Cached {
+    fn cache_get(
+        &self,
+        _key: String,
+    ) -> futures_util::future::BoxFuture<'_, Result<Option<Vec<u8>>, media::Error>> {
+        self.0.lock().unwrap().push("get");
+        let cached = proto::Message {
+            image_message: Some(Box::new(proto::message::ImageMessage {
+                direct_path: Some("/cached".into()),
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        Box::pin(async move { Ok(Some(cached.encode_to_vec())) })
+    }
+    fn cache_set(
+        &self,
+        _key: String,
+        _value: Vec<u8>,
+    ) -> futures_util::future::BoxFuture<'_, Result<(), media::Error>> {
+        self.0.lock().unwrap().push("set");
+        Box::pin(async { Ok(()) })
+    }
+}
+
+/// Channel media skips the media cache (upstream 7.1.1: the cache holds
+/// encrypted chat media and no upload handle); without the channel flag a
+/// channel send still reads it, as before.
+#[tokio::test]
+async fn channel_uploads_skip_the_media_cache() {
+    let file = tempfile::NamedTempFile::new().unwrap();
+    std::fs::write(file.path(), b"newsletter media").unwrap();
+    let http = media::HttpClient::new().unwrap();
+    for newsletter in [true, false] {
+        let used = Arc::new(Mutex::new(vec![]));
+        let seen = Arc::new(Mutex::new(vec![]));
+        let uploader = Uploader {
+            answer: serde_json::json!({"direct_path": "/media/example", "handle": "h"}),
+            seen: seen.clone(),
+        };
+        let request = media::Request {
+            input: media::Input::Url(file.path().to_str().unwrap().into()),
+            payload: media::Payload::Image(Default::default()),
+            video_note: false,
+        };
+        let mut options = media::PrepareOptions {
+            destination: Some(CHANNEL.into()),
+            cache: true,
+            ..Default::default()
+        };
+        options.upload.newsletter = newsletter;
+        let message = media::prepare(&request, &options, &http, &uploader, &Cached(used.clone()))
+            .await
+            .unwrap();
+        let path = message.image_message.unwrap().direct_path;
+        if newsletter {
+            assert_eq!(path.as_deref(), Some("/media/example"));
+            assert!(used.lock().unwrap().is_empty());
+            assert_eq!(seen.lock().unwrap().len(), 1);
+        } else {
+            assert_eq!(path.as_deref(), Some("/cached"));
+            assert_eq!(*used.lock().unwrap(), ["get"]);
+            assert!(seen.lock().unwrap().is_empty());
+        }
+    }
+}
