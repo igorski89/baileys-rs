@@ -258,15 +258,23 @@ impl WhatsAppLoop {
                 relink_on_logout: relink_mode,
                 linked,
                 pairing,
+                policy: self.settings.reconnect_policy,
+                attempt: lifecycle.attempt(),
+                jitter: Duration::from_millis(rand::random_range(0..250)),
             },
         );
-        let should_reconnect = next != Next::LoggedOut;
+        lifecycle.record(matches!(next, Next::Reconnect(_)));
+        let should_reconnect = matches!(next, Next::Reconnect(_) | Next::Relink);
         telemetry::connection_state("closed");
-        if matches!(next, Next::Reconnect(_)) {
-            let code = code.map_or_else(|| "none".to_owned(), |c| c.to_string());
-            metrics::counter!("baileys_reconnects_total", "code" => code).increment(1);
-        } else {
-            metrics::counter!("baileys_logged_out_total").increment(1);
+        match next {
+            Next::Reconnect(_) => {
+                let code = code.map_or_else(|| "none".to_owned(), |c| c.to_string());
+                metrics::counter!("baileys_reconnects_total", "code" => code).increment(1);
+            }
+            Next::LoggedOut | Next::Relink => {
+                metrics::counter!("baileys_logged_out_total").increment(1);
+            }
+            Next::PausePairing | Next::Stop => {}
         }
         tracing::error!(status_code = ?code, should_reconnect, "Connection closed");
         let mut payload = json!({"status":"disconnected"});
@@ -290,8 +298,19 @@ impl WhatsAppLoop {
             }
             Next::Relink => self.relink(closed.as_ref()).await,
             Next::PausePairing => self.pause_pairing().await,
+            Next::Stop => {
+                tracing::error!(
+                    status_code = ?code,
+                    "Connection closed with a code reconnecting can't fix (RECONNECT_POLICY=upstream); not reconnecting"
+                );
+                false
+            }
             Next::Reconnect(delay) => {
-                tracing::info!("Reconnecting in {} seconds...", delay.as_secs());
+                if delay.subsec_nanos() == 0 {
+                    tracing::info!("Reconnecting in {} seconds...", delay.as_secs());
+                } else {
+                    tracing::info!("Reconnecting in {:.3} seconds...", delay.as_secs_f64());
+                }
                 if !relink_mode {
                     tokio::time::sleep(delay).await;
                     return true;
@@ -458,6 +477,7 @@ impl WhatsAppLoop {
                     tracing::info!("WhatsApp connection opened");
                     telemetry::connection_state("open");
                     self.commands.lifecycle.set_unlinked(false);
+                    self.commands.lifecycle.opened();
                     self.commands
                         .output
                         .send(&json!({"type":"connection","payload":{"status":"connected"}}))

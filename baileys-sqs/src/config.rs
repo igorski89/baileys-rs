@@ -150,6 +150,8 @@ pub struct Settings {
     /// codes are offered while no device is linked before the connector
     /// publishes `pairing_paused` and waits for a `relink` command.
     pub relink_window: std::time::Duration,
+    /// `RECONNECT_POLICY` (Rust-only): `fixed` (default) or `upstream`.
+    pub reconnect_policy: crate::lifecycle::ReconnectPolicy,
 }
 
 /// A boolean setting such as `DECRYPT_ADDONS`: on only for `true`, as the
@@ -233,6 +235,9 @@ impl Settings {
             decrypt_addons: enabled(var("DECRYPT_ADDONS").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),
             relink_window: relink_window(var("RELINK_WINDOW").as_deref()),
+            reconnect_policy: crate::lifecycle::ReconnectPolicy::from_env(
+                var("RECONNECT_POLICY").as_deref(),
+            ),
         })
     }
 }

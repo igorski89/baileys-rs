@@ -1961,3 +1961,47 @@ async fn pairing_waits_end_on_relink_or_shutdown() {
     assert!(!again);
     assert!(started.elapsed() < std::time::Duration::from_secs(4));
 }
+
+/// Rust-only `RECONNECT_POLICY=upstream`: stop without a reset on codes
+/// reconnecting can't fix, restart at once after 515, and count attempts
+/// from the last open connection.
+#[tokio::test]
+async fn the_upstream_policy_stops_restarts_and_backs_off() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let (store, _) = linked_session(&dir);
+    let mut app = relink_app(&queues, &fake, &dir, store.clone(), false);
+    app.settings.reconnect_policy = baileys_sqs::lifecycle::ReconnectPolicy::Upstream;
+    let started = std::time::Instant::now();
+    assert!(
+        app.after_connection(Some((515, "Stream Errored (restart required)".into())))
+            .await
+    );
+    assert!(started.elapsed() < std::time::Duration::from_secs(1));
+    // The 515 was the first reconnect; a drop now is the second (2 s).
+    assert_eq!(app.commands.lifecycle.attempt(), 2);
+    close_with(
+        &app,
+        &fake,
+        vec![
+            Event::Connection(baileys_rs::socket::ConnectionState::Open),
+            closed(428, "Connection Closed"),
+        ],
+    )
+    .await;
+    assert_eq!(app.commands.lifecycle.attempt(), 1);
+    assert!(
+        !app.after_connection(Some((440, "Stream Errored (replaced)".into())))
+            .await
+    );
+    let published = queues.drain("output", 3).await;
+    let statuses: Vec<_> = published
+        .iter()
+        .filter(|e| e["type"] == "connection")
+        .map(|e| e["payload"]["status"].clone())
+        .collect();
+    assert_eq!(statuses, ["disconnected", "connected", "disconnected"]);
+    assert!(store.load_credentials().unwrap().me.is_some());
+    assert!(!dir.path().join("auth.sqlite3.logged-out.bak").exists());
+}

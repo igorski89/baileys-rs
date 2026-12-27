@@ -6,7 +6,7 @@ use baileys_rs::auth::{Credentials, SqliteAuthStore};
 use std::{
     sync::{
         Arc, Mutex,
-        atomic::{AtomicBool, Ordering},
+        atomic::{AtomicBool, AtomicU32, Ordering},
     },
     time::{Duration, Instant},
 };
@@ -63,6 +63,46 @@ pub struct Context {
     pub linked: bool,
     /// In relink mode with no device linked: where the pairing window stands.
     pub pairing: Option<Pairing>,
+    /// `RECONNECT_POLICY`.
+    pub policy: ReconnectPolicy,
+    /// For the upstream policy: this reconnect's number since the last open
+    /// connection (from 1), and the random part of its delay (under 250 ms).
+    pub attempt: u32,
+    pub jitter: Duration,
+}
+
+/// `RECONNECT_POLICY` (Rust-only).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ReconnectPolicy {
+    /// `fixed` (the default, and anything but `upstream`): the TypeScript
+    /// connector's 5 s after every close but a logout.
+    #[default]
+    Fixed,
+    /// `upstream`: upstream 7.3.1's `defaultReconnectPolicy`, which sockets
+    /// with `autoConnect: false` use, plus stopping on 402, 405 and 406.
+    Upstream,
+}
+
+impl ReconnectPolicy {
+    pub fn from_env(value: Option<&str>) -> Self {
+        match value {
+            Some("upstream") => Self::Upstream,
+            _ => Self::Fixed,
+        }
+    }
+}
+
+/// Codes after which the upstream policy stops (parks without a reset):
+/// upstream's forbidden (403), multi-device mismatch (411) and replaced by
+/// another client (440); 401 is a logout. Rust-only: also 402, 405 and 406
+/// (banned, or a client WhatsApp no longer accepts), which retrying can't
+/// fix either.
+pub const UPSTREAM_STOP_CODES: [u16; 6] = [402, 403, 405, 406, 411, 440];
+
+/// Upstream's backoff: 1 s, 2 s, 4 s … up to 30 s, plus the jitter.
+pub fn upstream_backoff(attempt: u32, jitter: Duration) -> Duration {
+    let exponent = attempt.saturating_sub(1).min(5);
+    Duration::from_millis((1000u64 << exponent).min(30_000)) + jitter
 }
 
 /// The pairing window: QR codes (and a pairing code) are offered while no
@@ -91,6 +131,9 @@ pub enum Next {
     /// No device linked and the pairing window has passed: publish
     /// `pairing_paused` and wait for a `relink` command.
     PausePairing,
+    /// The upstream policy gave up on this code: stop without a reset,
+    /// leaving the process up, as after a logout.
+    Stop,
 }
 
 /// The decision after a close. With `RELINK_ON_LOGOUT` off it is the
@@ -107,6 +150,17 @@ pub fn after_close(close: Close<'_>, context: Context) -> Next {
             return Next::Relink;
         }
     }
+    let upstream = context.policy == ReconnectPolicy::Upstream;
+    if upstream && close.code == Some(515) {
+        return Next::Reconnect(Duration::ZERO);
+    }
+    if upstream
+        && close
+            .code
+            .is_some_and(|code| UPSTREAM_STOP_CODES.contains(&code))
+    {
+        return Next::Stop;
+    }
     // The restart after a new link comes while the store is linked; any
     // other close while unlinked is a pairing attempt that ended.
     if relink
@@ -118,6 +172,11 @@ pub fn after_close(close: Close<'_>, context: Context) -> Next {
             return Next::PausePairing;
         }
         return Next::Reconnect(pairing_delay(pairing.round));
+    }
+    // Deviation: upstream also stops while not paired, so that its QR
+    // codes don't run for ever; here only relink mode's window bounds them.
+    if upstream {
+        return Next::Reconnect(upstream_backoff(context.attempt, context.jitter));
     }
     Next::Reconnect(FIXED_DELAY)
 }
@@ -144,6 +203,9 @@ struct Shared {
     fresh_code: AtomicBool,
     /// A `relink` command ends a pause.
     resume: AtomicBool,
+    /// Reconnects since the last open connection, and whether one opened.
+    reconnects: AtomicU32,
+    opened: AtomicBool,
     wake: tokio::sync::Notify,
 }
 
@@ -220,6 +282,28 @@ impl Lifecycle {
         }
     }
 
+    /// A connection opened: the next reconnect is the first again.
+    pub fn opened(&self) {
+        self.0.opened.store(true, Ordering::Relaxed);
+    }
+
+    /// The number of the reconnect being decided, from 1.
+    pub fn attempt(&self) -> u32 {
+        if self.0.opened.swap(false, Ordering::Relaxed) {
+            self.0.reconnects.store(0, Ordering::Relaxed);
+        }
+        self.0.reconnects.load(Ordering::Relaxed) + 1
+    }
+
+    /// Count the decision: a reconnect, or the end of reconnecting.
+    pub fn record(&self, reconnecting: bool) {
+        if reconnecting {
+            self.0.reconnects.fetch_add(1, Ordering::Relaxed);
+        } else {
+            self.0.reconnects.store(0, Ordering::Relaxed);
+        }
+    }
+
     /// Wait for a `relink` command.
     pub async fn relink_requested(&self) {
         self.0.wake.notified().await;
@@ -276,6 +360,7 @@ mod tests {
                     round: 9,
                     window: DEFAULT_RELINK_WINDOW,
                 }),
+                ..Default::default()
             };
             for code in CODES {
                 for message in [
@@ -309,6 +394,7 @@ mod tests {
             relink_on_logout: true,
             linked,
             pairing: None,
+            ..Default::default()
         };
         for message in ["Connection Failure", "Stream Errored (conflict)"] {
             assert_eq!(
@@ -361,6 +447,7 @@ mod tests {
                 round,
                 window: minutes(30),
             }),
+            ..Default::default()
         };
         let delays: Vec<_> = (1..=6)
             .map(|round| {
@@ -425,6 +512,156 @@ mod tests {
         off.relink_on_logout = false;
         assert_eq!(after_close(close(Some(408), "x"), off), secs(5));
         assert_eq!(pairing_delay(0), Duration::from_secs(5));
+    }
+
+    /// Upstream 7.3.1's `defaultReconnectPolicy` table
+    /// (`__tests__/Socket/lifecycle.test.ts`), as the connector applies it.
+    #[test]
+    fn the_upstream_policy_follows_upstreams_table() {
+        let base = Context {
+            linked: true,
+            policy: ReconnectPolicy::Upstream,
+            attempt: 1,
+            ..Default::default()
+        };
+        // Restarts at once after the post-pairing restart, even before login.
+        for linked in [false, true] {
+            for relink_on_logout in [false, true] {
+                let context = Context {
+                    linked,
+                    relink_on_logout,
+                    ..base
+                };
+                assert_eq!(
+                    after_close(close(Some(515), "restart required"), context),
+                    Next::Reconnect(Duration::ZERO)
+                );
+            }
+        }
+        // Stops on logged out, forbidden, replaced, multi-device mismatch,
+        // and (Rust-only) 402, 405 and 406.
+        assert_eq!(
+            after_close(close(Some(401), "Connection Failure"), base),
+            Next::LoggedOut
+        );
+        for code in [403, 440, 411, 402, 405, 406] {
+            assert_eq!(
+                after_close(close(Some(code), "x"), base),
+                Next::Stop,
+                "{code}"
+            );
+            let relinking = Context {
+                relink_on_logout: true,
+                linked: false,
+                ..base
+            };
+            assert_eq!(
+                after_close(close(Some(code), "x"), relinking),
+                Next::Stop,
+                "{code}"
+            );
+        }
+        // Relink mode still handles a server logout.
+        let relinking = Context {
+            relink_on_logout: true,
+            ..base
+        };
+        assert_eq!(
+            after_close(close(Some(401), "Connection Failure"), relinking),
+            Next::Relink
+        );
+        // Backs off exponentially up to 30 s, plus the jitter.
+        let delay = |attempt, jitter_ms| {
+            after_close(
+                close(Some(428), "Connection Closed"),
+                Context {
+                    attempt,
+                    jitter: Duration::from_millis(jitter_ms),
+                    ..base
+                },
+            )
+        };
+        let ms = |ms| Next::Reconnect(Duration::from_millis(ms));
+        assert_eq!(delay(1, 0), ms(1000));
+        assert_eq!(delay(1, 249), ms(1249));
+        assert_eq!(delay(2, 0), ms(2000));
+        assert_eq!(delay(3, 0), ms(4000));
+        assert_eq!(delay(5, 0), ms(16_000));
+        assert_eq!(delay(6, 0), ms(30_000));
+        assert_eq!(delay(20, 249), ms(30_249));
+        assert_eq!(delay(0, 0), ms(1000));
+        // A failed connect backs off too.
+        let failed = Context { attempt: 2, ..base };
+        assert_eq!(
+            after_close(
+                Close {
+                    code: None,
+                    message: None
+                },
+                failed
+            ),
+            ms(2000)
+        );
+        // Deviation: before pairing (QR codes ran out) it keeps trying
+        // without relink mode, where upstream stops.
+        let unpaired = Context {
+            linked: false,
+            attempt: 4,
+            ..base
+        };
+        assert_eq!(
+            after_close(close(Some(408), "QR refs attempts ended"), unpaired),
+            ms(8000)
+        );
+        // With relink mode, the pairing window decides instead.
+        let window = Context {
+            relink_on_logout: true,
+            linked: false,
+            pairing: Some(Pairing {
+                elapsed: Duration::ZERO,
+                round: 2,
+                window: DEFAULT_RELINK_WINDOW,
+            }),
+            ..base
+        };
+        assert_eq!(after_close(close(Some(408), "x"), window), ms(30_000));
+        // Fixed, none of this applies.
+        let fixed = Context {
+            policy: ReconnectPolicy::Fixed,
+            ..base
+        };
+        for code in [403, 440, 411, 402, 405, 406, 515, 428] {
+            assert_eq!(
+                after_close(close(Some(code), "x"), fixed),
+                Next::Reconnect(FIXED_DELAY)
+            );
+        }
+    }
+
+    #[test]
+    fn the_policy_is_upstream_only_when_asked_for() {
+        assert_eq!(
+            ReconnectPolicy::from_env(Some("upstream")),
+            ReconnectPolicy::Upstream
+        );
+        for other in [None, Some("fixed"), Some("Upstream"), Some("")] {
+            assert_eq!(ReconnectPolicy::from_env(other), ReconnectPolicy::Fixed);
+        }
+    }
+
+    #[test]
+    fn attempts_count_from_the_last_open_connection() {
+        let lifecycle = Lifecycle::default();
+        assert_eq!(lifecycle.attempt(), 1);
+        lifecycle.record(true);
+        lifecycle.record(true);
+        assert_eq!(lifecycle.attempt(), 3);
+        lifecycle.opened();
+        assert_eq!(lifecycle.attempt(), 1);
+        lifecycle.record(true);
+        assert_eq!(lifecycle.attempt(), 2);
+        lifecycle.record(false);
+        assert_eq!(lifecycle.attempt(), 1);
     }
 
     #[test]
