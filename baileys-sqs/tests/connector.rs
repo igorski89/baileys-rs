@@ -404,6 +404,88 @@ async fn key_material_is_not_published() {
     );
 }
 
+/// A status's `statusKind` and `isGroupStatus` reach the output, as
+/// upstream 7.3.1's `WAMessage` carries them; a plain message has neither.
+#[tokio::test]
+async fn status_fields_are_forwarded() {
+    use baileys_rs::messages::status::{StatusInfo, StatusKind};
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let commands = commands(&queues, "output", Some(fake.clone()), &dir);
+    let mut settings = Settings::from_env().unwrap();
+    settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+    let app = WhatsAppLoop {
+        settings,
+        store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+        version: [2, 3000, 1],
+        commands: commands.clone(),
+        storage: None,
+        missing: Default::default(),
+        shutdown: tokio::sync::watch::channel(false).1,
+        pairing_code_sent: Default::default(),
+    };
+    let message = |chat: &str, id: &str| proto::WebMessageInfo {
+        key: Some(proto::MessageKey {
+            remote_jid: Some(chat.into()),
+            from_me: Some(false),
+            id: Some(id.into()),
+            participant: Some("2@s.whatsapp.net".into()),
+        }),
+        message_timestamp: Some(1_700_000_000),
+        message: Some(proto::Message {
+            conversation: Some("status".into()),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let metadata = |status: StatusInfo| baileys_rs::messages::EnvelopeMetadata {
+        key_metadata: Default::default(),
+        category: None,
+        retry_count: None,
+        author: "2@s.whatsapp.net".into(),
+        sender: "status@broadcast".into(),
+        protobuf: false,
+        plain_context_info: false,
+        status,
+    };
+    app.forward(
+        fake.as_ref(),
+        &Event::MessagesUpserted(baileys_rs::messages::own::Upsert {
+            messages: vec![
+                message("status@broadcast", "PERSONAL"),
+                message("1@g.us", "GROUP"),
+                message("1@g.us", "PLAIN"),
+            ],
+            kind: baileys_rs::messages::own::UpsertKind::Notify,
+            request_id: None,
+            metadata: vec![
+                metadata(StatusInfo {
+                    status_kind: Some(StatusKind::Personal),
+                    is_group_status: false,
+                }),
+                metadata(StatusInfo {
+                    status_kind: Some(StatusKind::Group),
+                    is_group_status: true,
+                }),
+                metadata(StatusInfo::default()),
+            ],
+            metadata_indices: vec![],
+            runtime_fields: vec![],
+            receipt: Default::default(),
+        }),
+    )
+    .await;
+    let events = queues.drain("output", 1).await;
+    let messages = events[0]["payload"]["messages"].as_array().unwrap();
+    assert_eq!(messages[0]["statusKind"], "personal");
+    assert!(messages[0].get("isGroupStatus").is_none());
+    assert_eq!(messages[1]["statusKind"], "group");
+    assert_eq!(messages[1]["isGroupStatus"], true);
+    assert!(messages[2].get("statusKind").is_none());
+    assert!(messages[2].get("isGroupStatus").is_none());
+}
+
 #[tokio::test]
 async fn events_are_forwarded_with_metadata_media_and_ephemeral_learning() {
     let queues = Queues::start(&[("output", false)]).await;
@@ -1423,6 +1505,67 @@ async fn group_history_sets_both_library_switches() {
     }
     assert_eq!(switches(app(Some(true)).config()), (true, true));
     assert_eq!(switches(app(Some(false)).config()), (false, false));
+}
+
+/// `STATUS_SESSIONS` and `STATUS_STANZAS` set the library's status
+/// switches; off unless set to exactly `true` (or `forced`).
+#[tokio::test]
+async fn status_switches_set_the_library_config() {
+    use baileys_rs::messages::status::StatusSessionMode;
+    use baileys_sqs::config::status_session_mode;
+    assert_eq!(status_session_mode(None), StatusSessionMode::Disabled);
+    assert_eq!(
+        status_session_mode(Some("true")),
+        StatusSessionMode::Receiver
+    );
+    assert_eq!(
+        status_session_mode(Some("forced")),
+        StatusSessionMode::Forced
+    );
+    assert_eq!(
+        status_session_mode(Some("TRUE")),
+        StatusSessionMode::Disabled
+    );
+    assert_eq!(status_session_mode(Some("1")), StatusSessionMode::Disabled);
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let app = |sessions: Option<StatusSessionMode>, stanzas: Option<bool>| {
+        let mut settings = Settings::from_env().unwrap();
+        if let Some(mode) = sessions {
+            settings.status_sessions = mode;
+        }
+        if let Some(on) = stanzas {
+            settings.status_stanzas = on;
+        }
+        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+        WhatsAppLoop {
+            settings,
+            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+            version: [2, 3000, 1],
+            commands: commands(&queues, "output", None, &dir),
+            storage: None,
+            missing: Default::default(),
+            shutdown: tokio::sync::watch::channel(false).1,
+            pairing_code_sent: Default::default(),
+        }
+    };
+    let switches =
+        |config: baileys_rs::socket::Config| (config.status_session_mode, config.status_stanzas);
+    if std::env::var_os("STATUS_SESSIONS").is_none() && std::env::var_os("STATUS_STANZAS").is_none()
+    {
+        assert_eq!(
+            switches(app(None, None).config()),
+            (StatusSessionMode::Disabled, false)
+        );
+    }
+    assert_eq!(
+        switches(app(Some(StatusSessionMode::Receiver), Some(true)).config()),
+        (StatusSessionMode::Receiver, true)
+    );
+    assert_eq!(
+        switches(app(Some(StatusSessionMode::Forced), Some(false)).config()),
+        (StatusSessionMode::Forced, false)
+    );
 }
 
 /// What the library emits for a decrypted vote and comment
