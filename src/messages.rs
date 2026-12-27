@@ -848,7 +848,18 @@ pub fn decrypt_node(
     me_lid: &str,
     repository: &impl Decryptor,
 ) -> Result<Decrypted, Error> {
-    let mut envelope = decode_node(node, me, me_lid)?;
+    decrypt_node_with(node, me, me_lid, repository, false)
+}
+/// [`decrypt_node`]; with `bot_chat`, decoded as [`decode_node_bot_chat`]
+/// (`Config::decrypt_addons`).
+pub(crate) fn decrypt_node_with(
+    node: &BinaryNode,
+    me: &str,
+    me_lid: &str,
+    repository: &impl Decryptor,
+    bot_chat: bool,
+) -> Result<Decrypted, Error> {
+    let mut envelope = decode(node, me, me_lid, false, bot_chat)?;
     let mut decryptables = 0;
     let mut distribution_errors = Vec::new();
     let mut mapping_errors = Vec::new();

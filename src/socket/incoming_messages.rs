@@ -136,7 +136,7 @@ impl Socket {
             }
             Ok::<_, Error>((
                 usernames,
-                messages::decrypt_node(&message_node, me, lid, decoder.as_ref()),
+                messages::decrypt_node_with(&message_node, me, lid, decoder.as_ref(), bot_chat),
             ))
         })
         .await

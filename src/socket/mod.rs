@@ -1714,6 +1714,7 @@ impl Socket {
         // Manual decryption keeps nothing in the durable inbox: its caller
         // has the result.
         let decryptor = self.inner.decryptor.as_ref().clone().with_inbox(false);
+        let bot_chat = self.inner.decrypt_addons;
         tokio::task::spawn_blocking(move || {
             let credentials = store.load_credentials()?;
             let me = credentials.me_id()?;
@@ -1722,7 +1723,9 @@ impl Socket {
                 .as_ref()
                 .and_then(|me| me.lid.as_deref())
                 .unwrap_or_default();
-            Ok(crate::messages::decrypt_node(&node, me, lid, &decryptor)?)
+            Ok(crate::messages::decrypt_node_with(
+                &node, me, lid, &decryptor, bot_chat,
+            )?)
         })
         .await
         .map_err(|_| Error::Task)?

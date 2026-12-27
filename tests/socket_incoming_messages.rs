@@ -646,3 +646,56 @@ async fn a_message_whose_receipt_fails_is_still_published() {
     .await
     .unwrap();
 }
+
+/// Upstream master (ddf6a96b), with `Config::decrypt_addons`: our phone's copy
+/// of what we sent Meta AI is upserted in the bot's chat, where its reply
+/// looks for it. With the flag off it stays in our own chat, as in 7.3.1.
+#[tokio::test]
+async fn our_copy_of_a_message_to_meta_ai_is_in_the_bots_chat_with_decrypt_addons() {
+    for decrypt_addons in [true, false] {
+        timeout(Duration::from_secs(8), async {
+            let temp = tempfile::tempdir().unwrap();
+            let auth = store(&temp);
+            let (listener, mut config) = listener().await;
+            config.decrypt_addons = decrypt_addons;
+            let me = auth.load_credentials().unwrap().me_id().unwrap().to_owned();
+            let phone = baileys_rs::jid::encode(
+                &baileys_rs::jid::Jid::parse(&me).unwrap().user,
+                "s.whatsapp.net",
+                None,
+                None,
+            );
+            let node = stanza(
+                "PROMPT",
+                &phone,
+                proto::Message {
+                    conversation: Some("hi Meta AI".into()),
+                    ..Default::default()
+                },
+            )
+            .attr("recipient", "867051314767696@bot");
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success")).await;
+                assert_eq!(peer.read().await.tag, "ib");
+                peer.send(node).await;
+                peer.closed().await;
+            });
+            let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+            let received = upsert(&mut events).await;
+            let key = received.messages[0].key.as_ref().unwrap();
+            assert_eq!(key.from_me, Some(true));
+            let expected = if decrypt_addons {
+                "867051314767696@bot".to_owned()
+            } else {
+                phone.clone()
+            };
+            assert_eq!(key.remote_jid.as_deref(), Some(expected.as_str()));
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        })
+        .await
+        .unwrap();
+    }
+}
