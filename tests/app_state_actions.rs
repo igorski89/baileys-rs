@@ -144,8 +144,7 @@ fn contact_empty_ids_native_index_boundaries_and_initial_setting_sequences() {
 #[test]
 fn label_edits_carry_list_fields_as_upstream_7_3_1() {
     use baileys_rs::socket::Event;
-    let fixture: Value =
-        serde_json::from_str(include_str!("fixtures/small_batch.json")).unwrap();
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/small_batch.json")).unwrap();
     let cases = fixture["labels"].as_array().unwrap();
     assert_eq!(cases.len(), 7);
     let me: Contact = serde_json::from_value(json!({"id": "100:1@s.whatsapp.net"})).unwrap();
