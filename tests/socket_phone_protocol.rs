@@ -103,6 +103,7 @@ fn cached(v: &Value) -> messages::Envelope {
         author: "3000@lid".into(),
         sender: "2000@lid".into(),
         protobuf: false,
+        status: Default::default(),
     }
 }
 #[tokio::test]

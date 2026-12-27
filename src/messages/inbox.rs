@@ -87,6 +87,7 @@ pub(crate) fn decode(data: &[u8]) -> Result<(BinaryNode, Envelope, Vec<Vec<u8>>)
         author: metadata.author,
         sender: metadata.sender,
         protobuf: metadata.protobuf,
+        status: metadata.status,
     };
     Ok((node, envelope, raw))
 }

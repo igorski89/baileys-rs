@@ -199,6 +199,7 @@ fn emitted_add_on_events_match_process_message_addon() {
             author: String::new(),
             sender: String::new(),
             protobuf: false,
+            status: Default::default(),
         };
         let metadata = messages::EnvelopeMetadata::from(&envelope);
         let (events, logs) = match result {

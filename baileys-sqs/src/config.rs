@@ -147,6 +147,16 @@ pub struct Settings {
     /// `autoImportGroupHistory` does (`baileys_rs::socket::Config::
     /// receive_group_history` and `auto_import_group_history`).
     pub group_history: bool,
+    /// `STATUS_SESSIONS` (Rust-only, default off): `true` decrypts statuses
+    /// marked `session_scope="status"` on their own status session, as
+    /// upstream 7.3.1 does by default (receiver mode); `forced` uses the
+    /// status session for every status (`baileys_rs::socket::Config::
+    /// status_session_mode`). Anything else leaves it off.
+    pub status_sessions: baileys_rs::messages::status::StatusSessionMode,
+    /// `STATUS_STANZAS=true` (Rust-only, default off): answer and key status
+    /// stanzas as upstream 7.3.1 does (`baileys_rs::socket::Config::
+    /// status_stanzas`).
+    pub status_stanzas: bool,
     /// `RELINK_ON_LOGOUT=true` (Rust-only, default off): when the server logs
     /// the device out (401), forget the pairing (keeping a backup of the old
     /// database and the durable inbox) and link a new device, instead of
@@ -164,6 +174,17 @@ pub struct Settings {
 /// connector reads `USE_PAIRING_CODE` and `S3_FORCE_PATH_STYLE`.
 pub fn enabled(value: Option<&str>) -> bool {
     value == Some("true")
+}
+
+/// `STATUS_SESSIONS`: `true` is upstream's receiver mode, `forced` its
+/// forced mode; anything else (unset included) is off.
+pub fn status_session_mode(value: Option<&str>) -> baileys_rs::messages::status::StatusSessionMode {
+    use baileys_rs::messages::status::StatusSessionMode;
+    match value {
+        Some("true") => StatusSessionMode::Receiver,
+        Some("forced") => StatusSessionMode::Forced,
+        _ => StatusSessionMode::Disabled,
+    }
 }
 
 /// `RELINK_WINDOW` in whole minutes; unset, unparsable or not above 0 gives
@@ -240,6 +261,8 @@ impl Settings {
             log_level: var("LOG_LEVEL").unwrap_or_else(|| "debug".into()),
             decrypt_addons: enabled(var("DECRYPT_ADDONS").as_deref()),
             group_history: enabled(var("GROUP_HISTORY").as_deref()),
+            status_sessions: status_session_mode(var("STATUS_SESSIONS").as_deref()),
+            status_stanzas: enabled(var("STATUS_STANZAS").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),
             relink_window: relink_window(var("RELINK_WINDOW").as_deref()),
             reconnect_policy: crate::lifecycle::ReconnectPolicy::from_env(

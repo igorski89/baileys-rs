@@ -148,6 +148,7 @@ impl Socket {
                 sender: author.clone(),
                 author,
                 protobuf: true,
+                status: Default::default(),
             };
             self.upsert_message(&envelope, messages::own::UpsertKind::Append)
                 .await?;

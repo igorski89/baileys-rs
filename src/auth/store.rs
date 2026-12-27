@@ -1,5 +1,6 @@
 mod inbox;
 mod message_secrets;
+mod status_sessions;
 use super::{
     Credentials, Error,
     encryption::{self, StoreCipher},
@@ -304,6 +305,7 @@ impl SqliteAuthStore {
             CREATE TABLE IF NOT EXISTS signal_keys (category TEXT NOT NULL,id TEXT NOT NULL,data BLOB NOT NULL,PRIMARY KEY(category,id)); PRAGMA user_version=1;")?;
         tx.execute_batch(inbox::SCHEMA)?;
         tx.execute_batch(message_secrets::SCHEMA)?;
+        tx.execute_batch(status_sessions::SCHEMA)?;
         let existing: Option<Vec<u8>> = tx
             .query_row("SELECT data FROM credentials WHERE id=1", [], |r| r.get(0))
             .optional()?;
@@ -364,8 +366,9 @@ impl SqliteAuthStore {
     /// Rust-only: forget the pairing after a logout, so the next connection
     /// links a new device, as upstream does with a new auth folder. The
     /// credentials are replaced with fresh ones (`Credentials::generate`) and
-    /// every key goes: sessions, pre-keys, sender keys, app-state keys, privacy
-    /// tokens, LID mappings and message secrets, in one transaction. The
+    /// every key goes: sessions (status sessions too), pre-keys, sender keys,
+    /// app-state keys, privacy tokens, LID mappings and message secrets, in one
+    /// transaction. The
     /// durable inbox is kept, with the rows this process already delivered
     /// (they hold finished envelopes, which need no keys), and so are other
     /// tables in the file and an encrypted store's key: it stays encrypted
@@ -391,6 +394,7 @@ impl SqliteAuthStore {
         )?;
         tx.execute("DELETE FROM signal_keys", [])?;
         tx.execute("DELETE FROM message_secrets", [])?;
+        tx.execute("DELETE FROM status_sessions", [])?;
         tx.commit()?;
         drop(connection);
         if let Ok(mut recent) = self.recent_secrets.lock() {
@@ -443,6 +447,7 @@ impl SqliteAuthStore {
         credentials.validate()?;
         let mut mutations = Vec::new();
         let mut secrets = Vec::new();
+        let mut status_sessions = Vec::new();
         for entry in fs::read_dir(folder)? {
             let entry = entry?;
             let name = entry
@@ -466,6 +471,33 @@ impl SqliteAuthStore {
                 let data = Zeroizing::new(fs::read(entry.path())?);
                 let record: MessageSecretRecord = serde_json::from_slice(&data)?;
                 secrets.push((id.to_owned(), record));
+                continue;
+            }
+            // Upstream 7.3.1's status sessions: `session` keys `<address>_status`,
+            // kept here in their own table.
+            if let Some(id) = name
+                .strip_prefix("session-")
+                .and_then(|n| n.strip_suffix(".json"))
+                .filter(|id| id.ends_with(status_sessions::ID_SUFFIX))
+            {
+                let id = match id_map.get(&name) {
+                    Some(mapped) => mapped.as_str(),
+                    None if id.contains("__") || id.contains('-') => return Err(Error::FileName),
+                    None => id,
+                };
+                let address = id
+                    .strip_suffix(status_sessions::ID_SUFFIX)
+                    .filter(|a| !a.is_empty())
+                    .ok_or(Error::FileName)?;
+                let data = Zeroizing::new(fs::read(entry.path())?);
+                let value = KeyValue::from_baileys_json(
+                    KeyCategory::Session,
+                    serde_json::from_slice(&data)?,
+                )?;
+                let KeyValue::Session(value) = value else {
+                    return Err(Error::CategoryMismatch);
+                };
+                status_sessions.push((address.to_owned(), value));
                 continue;
             }
             // Other JSON files, such as an application's own caches, are not
@@ -496,11 +528,16 @@ impl SqliteAuthStore {
         }
         self.transaction(|tx| {
             tx.sql.execute("DELETE FROM signal_keys", [])?;
-            // The import replaces the session, its message secrets included.
+            // The import replaces the session, its message secrets and status
+            // sessions included.
             tx.sql.execute("DELETE FROM message_secrets", [])?;
+            tx.sql.execute("DELETE FROM status_sessions", [])?;
             tx.set(&mutations)?;
             for (id, record) in &secrets {
                 message_secrets::write(&tx.sql, tx.cipher.as_deref(), id, record)?;
+            }
+            for (id, value) in &status_sessions {
+                status_sessions::write(&tx.sql, tx.cipher.as_deref(), id, value)?;
             }
             tx.save_credentials(&credentials)
         })?;
@@ -515,7 +552,7 @@ impl SqliteAuthStore {
         &self,
         folder: impl AsRef<Path>,
     ) -> Result<BTreeMap<String, String>, Error> {
-        let (credentials, keys, secrets) = self.transaction(|tx| {
+        let (credentials, keys, secrets, status) = self.transaction(|tx| {
             let credentials = Zeroizing::new(serde_json::to_vec(&tx.load_credentials()?)?);
             let mut stmt = tx
                 .sql
@@ -540,7 +577,9 @@ impl SqliteAuthStore {
             keys.sort_by(|a, b| (&a.0, &a.1).cmp(&(&b.0, &b.1)));
             let mut secrets = message_secrets::read_all(&tx.sql, tx.cipher.as_deref())?;
             secrets.sort_by(|a, b| a.0.cmp(&b.0));
-            Ok((credentials, keys, secrets))
+            let mut status = status_sessions::read_all(&tx.sql, tx.cipher.as_deref())?;
+            status.sort_by(|a, b| a.0.cmp(&b.0));
+            Ok((credentials, keys, secrets, status))
         })?;
         let mut id_map = BTreeMap::new();
         let mut files = Vec::new();
@@ -565,6 +604,22 @@ impl SqliteAuthStore {
                 return Err(Error::FileName);
             }
             files.push((name, Zeroizing::new(serde_json::to_vec(&record)?)));
+        }
+        // Upstream's status sessions: `session` keys `<address>_status`.
+        for (address, value) in status {
+            let id = format!("{address}{}", status_sessions::ID_SUFFIX);
+            let name = format!("session-{id}.json")
+                .replace('/', "__")
+                .replace(':', "-");
+            if name.contains('\\') || id_map.insert(name.clone(), id).is_some() {
+                return Err(Error::FileName);
+            }
+            files.push((
+                name,
+                Zeroizing::new(serde_json::to_vec(
+                    &KeyValue::Session(value).to_baileys_json()?,
+                )?),
+            ));
         }
         let folder = folder.as_ref();
         let mut builder = fs::DirBuilder::new();
@@ -831,6 +886,7 @@ fn encrypt_store(
     connection.execute("DELETE FROM signal_keys", [])?;
     inbox::encrypt_rows(connection, cipher)?;
     message_secrets::encrypt_rows(connection, cipher)?;
+    status_sessions::encrypt_rows(connection, cipher)?;
     for (category, id, data) in rows {
         let value: KeyValue = serde_json::from_slice(&Zeroizing::new(data))?;
         if value.category().as_str() != category {
@@ -994,6 +1050,7 @@ impl KeyStore for SqliteAuthStore {
             tx.sql.execute("DELETE FROM signal_keys", [])?;
             tx.sql.execute("DELETE FROM inbox", [])?;
             tx.sql.execute("DELETE FROM message_secrets", [])?;
+            tx.sql.execute("DELETE FROM status_sessions", [])?;
             Ok(())
         })?;
         if let Ok(mut delivered) = self.delivered.lock() {

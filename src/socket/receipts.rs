@@ -21,6 +21,31 @@ impl Socket {
         };
         self.send_receipt_group(&group, kind).await
     }
+    /// [`Self::send_receipt`] with the `class` attribute WhatsApp Web puts on
+    /// a status's delivery receipt (`status`, upstream 7.3.1).
+    pub(super) async fn send_receipt_with_class(
+        &self,
+        jid: &str,
+        participant: Option<&str>,
+        ids: &[String],
+        kind: Option<Type>,
+        class: Option<&str>,
+    ) -> Result<(), Error> {
+        let group = Group {
+            jid: Some(jid.into()),
+            participant: participant.map(str::to_owned),
+            message_ids: ids.iter().cloned().map(Some).collect(),
+        };
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|_| Error::Config)?
+            .as_secs();
+        let mut node = receipts::receipt(&group, kind, now)?;
+        if let Some(class) = class {
+            node.attrs.insert("class".into(), class.into());
+        }
+        self.send_node(node).await
+    }
     async fn send_receipt_group(&self, group: &Group, kind: Option<Type>) -> Result<(), Error> {
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)

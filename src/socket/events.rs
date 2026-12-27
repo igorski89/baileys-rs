@@ -471,6 +471,7 @@ mod tests {
             sender: "200@s.whatsapp.net".into(),
             protobuf: false,
             plain_context_info: false,
+            status: Default::default(),
         }
     }
     #[tokio::test(start_paused = true)]

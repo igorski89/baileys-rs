@@ -192,6 +192,8 @@ impl WhatsAppLoop {
         config.decrypt_addons = self.settings.decrypt_addons;
         config.receive_group_history = self.settings.group_history;
         config.auto_import_group_history = self.settings.group_history;
+        config.status_session_mode = self.settings.status_sessions;
+        config.status_stanzas = self.settings.status_stanzas;
         config
     }
 

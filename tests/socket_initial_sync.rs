@@ -77,6 +77,7 @@ fn envelope(sync_type: Option<i32>) -> messages::Envelope {
         author: "100@s.whatsapp.net".into(),
         sender: "100@s.whatsapp.net".into(),
         protobuf: false,
+        status: Default::default(),
     }
 }
 async fn pending(events: &mut tokio::sync::broadcast::Receiver<Event>) {

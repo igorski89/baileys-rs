@@ -1,0 +1,1891 @@
+{
+ "scope": [
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "status@broadcast",
+     "participant": "200000000002:2@lid",
+     "id": "S1"
+    }
+   },
+   "modes": [
+    null,
+    null,
+    null,
+    "status"
+   ]
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "status@broadcast",
+     "participant": "200000000002:2@lid",
+     "id": "S2"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "session_scope": "status"
+      }
+     }
+    ]
+   },
+   "modes": [
+    null,
+    "status",
+    "status",
+    "status"
+   ]
+  },
+  {
+   "stanza": {
+    "tag": "status",
+    "attrs": {
+     "from": "status@broadcast",
+     "participant": "200000000002:2@lid",
+     "id": "S3"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "session_scope": "status"
+      }
+     }
+    ]
+   },
+   "modes": [
+    null,
+    "status",
+    "status",
+    "status"
+   ]
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "status@broadcast",
+     "participant": "200000000002:2@lid",
+     "id": "S4"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "session_scope": "chat"
+      }
+     }
+    ]
+   },
+   "modes": [
+    null,
+    null,
+    null,
+    "status"
+   ]
+  },
+  {
+   "stanza": {
+    "tag": "status",
+    "attrs": {
+     "from": "120363000000000001@g.us",
+     "participant": "200000000002:2@lid",
+     "id": "S5"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "session_scope": "status"
+      }
+     }
+    ]
+   },
+   "modes": [
+    null,
+    "status",
+    "status",
+    "status"
+   ]
+  },
+  {
+   "stanza": {
+    "tag": "status",
+    "attrs": {
+     "from": "120363000000000001@g.us",
+     "participant": "200000000002:2@lid",
+     "id": "S6"
+    }
+   },
+   "modes": [
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "120363000000000001@g.us",
+     "participant": "200000000002:2@lid",
+     "id": "S7"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "session_scope": "status"
+      }
+     }
+    ]
+   },
+   "modes": [
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "200000000002:2@lid",
+     "id": "S8"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "session_scope": "status"
+      }
+     }
+    ]
+   },
+   "modes": [
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "stanza": {
+    "tag": "status",
+    "attrs": {
+     "from": "120363000000000002@newsletter",
+     "id": "S9"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "session_scope": "status"
+      }
+     }
+    ]
+   },
+   "modes": [
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "id": "S10"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "session_scope": "status"
+      }
+     }
+    ]
+   },
+   "modes": [
+    null,
+    null,
+    null,
+    null
+   ]
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "status@broadcast",
+     "participant": "200000000002:2@lid",
+     "id": "S11"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "type": "pkmsg"
+      }
+     },
+     {
+      "tag": "meta",
+      "attrs": {
+       "session_scope": "status"
+      }
+     }
+    ]
+   },
+   "modes": [
+    null,
+    "status",
+    "status",
+    "status"
+   ]
+  }
+ ],
+ "stanza": [
+  {
+   "stanza": {
+    "tag": "status",
+    "attrs": {
+     "from": "120363000000000001@g.us"
+    }
+   },
+   "group": true
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "120363000000000001@g.us"
+    }
+   },
+   "group": false
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "120363000000000001@g.us"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "is_group_status": "true"
+      }
+     }
+    ]
+   },
+   "group": true
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "120363000000000001@g.us"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "is_group_status": "false"
+      }
+     }
+    ]
+   },
+   "group": false
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "status@broadcast"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "is_group_status": "true"
+      }
+     }
+    ]
+   },
+   "group": false
+  },
+  {
+   "stanza": {
+    "tag": "status",
+    "attrs": {
+     "from": "status@broadcast"
+    }
+   },
+   "group": false
+  },
+  {
+   "stanza": {
+    "tag": "status",
+    "attrs": {
+     "from": "200000000002:2@lid"
+    }
+   },
+   "group": false
+  },
+  {
+   "stanza": {
+    "tag": "status",
+    "attrs": {}
+   },
+   "group": false
+  }
+ ],
+ "wrapper": [
+  {
+   "message": "ba06100a0e320c0a04706f73748a0103900401",
+   "wrapper": true,
+   "flagged": true,
+   "unflagged": true
+  },
+  {
+   "message": "ba0600",
+   "wrapper": false,
+   "flagged": true,
+   "unflagged": false
+  },
+  {
+   "message": "8206060a040a027631",
+   "wrapper": true,
+   "flagged": true,
+   "unflagged": true
+  },
+  {
+   "message": "820600",
+   "wrapper": false,
+   "flagged": true,
+   "unflagged": false
+  },
+  {
+   "message": "0a05706c61696e",
+   "wrapper": false,
+   "flagged": true,
+   "unflagged": false
+  },
+  {
+   "message": "f2020b0a031a01581204f09f918d",
+   "wrapper": false,
+   "flagged": true,
+   "unflagged": false
+  },
+  {
+   "message": "c202150a13ba06100a0e320c0a04706f73748a0103900401",
+   "wrapper": false,
+   "flagged": true,
+   "unflagged": false
+  },
+  {
+   "message": "ba053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641019",
+   "wrapper": false,
+   "flagged": true,
+   "unflagged": false
+  },
+  {
+   "message": "e2053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641019",
+   "wrapper": false,
+   "flagged": true,
+   "unflagged": false
+  },
+  {
+   "message": "ba053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641000",
+   "wrapper": false,
+   "flagged": true,
+   "unflagged": false
+  },
+  {
+   "message": "ba053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641019e2053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641000",
+   "wrapper": false,
+   "flagged": true,
+   "unflagged": false
+  },
+  {
+   "message": "ba053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641019e205050a030a0178",
+   "wrapper": false,
+   "flagged": true,
+   "unflagged": false
+  },
+  {
+   "message": "ba05100a0e620c0a081a064f4e4c5949441019",
+   "wrapper": false,
+   "flagged": true,
+   "unflagged": false
+  },
+  {
+   "message": "ba05060a0462021019",
+   "wrapper": false,
+   "flagged": true,
+   "unflagged": false
+  }
+ ],
+ "mention": [
+  {
+   "message": "ba06100a0e320c0a04706f73748a0103900401",
+   "mention": null
+  },
+  {
+   "message": "ba0600",
+   "mention": null
+  },
+  {
+   "message": "8206060a040a027631",
+   "mention": null
+  },
+  {
+   "message": "820600",
+   "mention": null
+  },
+  {
+   "message": "0a05706c61696e",
+   "mention": null
+  },
+  {
+   "message": "f2020b0a031a01581204f09f918d",
+   "mention": null
+  },
+  {
+   "message": "c202150a13ba06100a0e320c0a04706f73748a0103900401",
+   "mention": null
+  },
+  {
+   "message": "ba053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641019",
+   "mention": {
+    "statusId": "3EB0STATUS",
+    "statusKey": "0a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c6964",
+    "isGroupMention": false
+   }
+  },
+  {
+   "message": "e2053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641019",
+   "mention": {
+    "statusId": "3EB0STATUS",
+    "statusKey": "0a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c6964",
+    "isGroupMention": true
+   }
+  },
+  {
+   "message": "ba053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641000",
+   "mention": null
+  },
+  {
+   "message": "ba053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641019e2053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641000",
+   "mention": null
+  },
+  {
+   "message": "ba053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641019e205050a030a0178",
+   "mention": {
+    "statusId": "3EB0STATUS",
+    "statusKey": "0a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c6964",
+    "isGroupMention": false
+   }
+  },
+  {
+   "message": "ba05100a0e620c0a081a064f4e4c5949441019",
+   "mention": {
+    "statusId": "ONLYID",
+    "statusKey": "1a064f4e4c594944",
+    "isGroupMention": false
+   }
+  },
+  {
+   "message": "ba05060a0462021019",
+   "mention": {
+    "statusId": null,
+    "statusKey": null,
+    "isGroupMention": false
+   }
+  }
+ ],
+ "decode": [
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "status@broadcast",
+     "participant": "200000000002:2@lid",
+     "participant_pn": "200000000002:2@s.whatsapp.net",
+     "id": "D1",
+     "t": "1800000000",
+     "notify": "Contact"
+    },
+    "content": [
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "0a0568656c6c6f"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": false,
+    "id": "D1",
+    "participant": "200000000002:2@lid",
+    "remoteJidAlt": null,
+    "participantAlt": "200000000002:2@s.whatsapp.net",
+    "addressingMode": "lid"
+   },
+   "statusKind": "personal",
+   "isGroupStatus": null,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "0a0568656c6c6f"
+  },
+  {
+   "stanza": {
+    "tag": "status",
+    "attrs": {
+     "from": "status@broadcast",
+     "participant": "200000000002:2@s.whatsapp.net",
+     "participant_lid": "200000000002:2@lid",
+     "id": "D2",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "0a0568656c6c6f"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": false,
+    "id": "D2",
+    "participant": "200000000002:2@s.whatsapp.net",
+    "remoteJidAlt": null,
+    "participantAlt": "200000000002:2@lid",
+    "addressingMode": "pn"
+   },
+   "statusKind": "personal",
+   "isGroupStatus": null,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "0a0568656c6c6f"
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "status@broadcast",
+     "participant": "900000000001:7@lid",
+     "id": "D3",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "0a0568656c6c6f"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": true,
+    "id": "D3",
+    "participant": "900000000001:7@lid",
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "statusKind": "personal",
+   "isGroupStatus": null,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "0a0568656c6c6f"
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "status@broadcast",
+     "participant": "100000000001:7@s.whatsapp.net",
+     "id": "D4",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "0a0568656c6c6f"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": true,
+    "id": "D4",
+    "participant": "100000000001:7@s.whatsapp.net",
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "pn"
+   },
+   "statusKind": "personal",
+   "isGroupStatus": null,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "0a0568656c6c6f"
+  },
+  {
+   "stanza": {
+    "tag": "status",
+    "attrs": {
+     "from": "120363000000000001@g.us",
+     "participant": "200000000002:2@lid",
+     "participant_pn": "200000000002:2@s.whatsapp.net",
+     "id": "D5",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "ba06100a0e320c0a04706f73748a0103900401"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "120363000000000001@g.us",
+    "fromMe": false,
+    "id": "D5",
+    "participant": "200000000002:2@lid",
+    "remoteJidAlt": null,
+    "participantAlt": "200000000002:2@s.whatsapp.net",
+    "addressingMode": "lid"
+   },
+   "statusKind": "group",
+   "isGroupStatus": true,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "ba06100a0e320c0a04706f73748a0103900401"
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "120363000000000001@g.us",
+     "participant": "200000000002:2@lid",
+     "id": "D6",
+     "t": "1800000000",
+     "type": "reaction"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "is_group_status": "true"
+      }
+     },
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "f202390a310a1731323033363330303030303030303030303140672e75731a02443522123230303030303030303030323a32406c69641204f09f94a5"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "120363000000000001@g.us",
+    "fromMe": false,
+    "id": "D6",
+    "participant": "200000000002:2@lid",
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "statusKind": null,
+   "isGroupStatus": true,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "f202390a310a1731323033363330303030303030303030303140672e75731a02443522123230303030303030303030323a32406c69641204f09f94a5"
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "120363000000000001@g.us",
+     "participant": "200000000002:2@lid",
+     "id": "D7",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "ba06100a0e320c0a04706f73748a0103900401"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "120363000000000001@g.us",
+    "fromMe": false,
+    "id": "D7",
+    "participant": "200000000002:2@lid",
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "statusKind": "group",
+   "isGroupStatus": true,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "ba06100a0e320c0a04706f73748a0103900401"
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "120363000000000001@g.us",
+     "participant": "200000000002:2@lid",
+     "id": "D8",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "8206060a040a027631"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "120363000000000001@g.us",
+    "fromMe": false,
+    "id": "D8",
+    "participant": "200000000002:2@lid",
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "statusKind": null,
+   "isGroupStatus": true,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "8206060a040a027631"
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "120363000000000001@g.us",
+     "participant": "200000000002:2@lid",
+     "id": "D9",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "0a0568656c6c6f"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "120363000000000001@g.us",
+    "fromMe": false,
+    "id": "D9",
+    "participant": "200000000002:2@lid",
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "statusKind": null,
+   "isGroupStatus": null,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "0a0568656c6c6f"
+  },
+  {
+   "stanza": {
+    "tag": "status",
+    "attrs": {
+     "from": "120363000000000002@newsletter",
+     "id": "D10",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "0a0568656c6c6f"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "120363000000000002@newsletter",
+    "fromMe": false,
+    "id": "D10",
+    "participant": null,
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "pn"
+   },
+   "statusKind": "channel",
+   "isGroupStatus": null,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "0a0568656c6c6f"
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "200000000002:2@lid",
+     "id": "D11",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "ba06100a0e320c0a04706f73748a0103900401"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "200000000002:2@lid",
+    "fromMe": false,
+    "id": "D11",
+    "participant": null,
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "statusKind": null,
+   "isGroupStatus": null,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "ba06100a0e320c0a04706f73748a0103900401"
+  },
+  {
+   "stanza": {
+    "tag": "status",
+    "attrs": {
+     "from": "200000000002:2@lid",
+     "id": "D12",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "0a0568656c6c6f"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "200000000002:2@lid",
+    "fromMe": false,
+    "id": "D12",
+    "participant": null,
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "statusKind": null,
+   "isGroupStatus": null,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "0a0568656c6c6f"
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "200000000002:2@lid",
+     "id": "D13",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "is_status_mention": "true"
+      }
+     },
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "ba053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641019"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "200000000002:2@lid",
+    "fromMe": false,
+    "id": "D13",
+    "participant": null,
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "statusKind": null,
+   "isGroupStatus": null,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "ba053c0a3a62380a340a107374617475734062726f61646361737410001a0a3345423053544154555322123230303030303030303030323a32406c69641019"
+  },
+  {
+   "stanza": {
+    "tag": "status",
+    "attrs": {
+     "from": "120363000000000001@g.us",
+     "participant": "200000000002:2@lid",
+     "id": "D14",
+     "t": "1800000000"
+    }
+   },
+   "key": {
+    "remoteJid": "120363000000000001@g.us",
+    "fromMe": false,
+    "id": "D14",
+    "participant": "200000000002:2@lid",
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "statusKind": "group",
+   "isGroupStatus": true,
+   "stubType": 2,
+   "stubParameters": [
+    "Message absent from node"
+   ],
+   "message": null
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "status@broadcast",
+     "participant": "200000000002:2@lid",
+     "id": "D15",
+     "t": "1800000000",
+     "type": "reaction"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "content_type": "add_on"
+      }
+     },
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "f2023a0a320a107374617475734062726f61646361737410001a08334542304d494e4522123930303030303030303030313a37406c69641204f09f988d"
+      }
+     },
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "skmsg"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": false,
+    "id": "D15",
+    "participant": "200000000002:2@lid",
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "statusKind": "personal",
+   "isGroupStatus": null,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "f2023a0a320a107374617475734062726f61646361737410001a08334542304d494e4522123930303030303030303030313a37406c69641204f09f988d"
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "120363000000000001@g.us",
+     "participant": "900000000001:7@lid",
+     "id": "D16",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "ba06100a0e320c0a04706f73748a0103900401"
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "120363000000000001@g.us",
+    "fromMe": true,
+    "id": "D16",
+    "participant": "900000000001:7@lid",
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "statusKind": "group",
+   "isGroupStatus": true,
+   "stubType": null,
+   "stubParameters": null,
+   "message": "ba06100a0e320c0a04706f73748a0103900401"
+  },
+  {
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "status@broadcast",
+     "participant": "200000000002:2@lid",
+     "id": "D17",
+     "t": "1800000000",
+     "type": "reaction"
+    },
+    "content": [
+     {
+      "tag": "meta",
+      "attrs": {
+       "content_type": "add_on"
+      }
+     },
+     {
+      "tag": "plaintext",
+      "attrs": {},
+      "content": {
+       "bytes": "f2023a0a320a107374617475734062726f61646361737410001a08334542304d494e4522123930303030303030303030313a37406c69641204f09f988d"
+      }
+     },
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "skmsg"
+      },
+      "content": {
+       "bytes": ""
+      }
+     }
+    ]
+   },
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": false,
+    "id": "D17",
+    "participant": "200000000002:2@lid",
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "statusKind": "personal",
+   "isGroupStatus": null,
+   "stubType": 2,
+   "stubParameters": [
+    "No sender key"
+   ],
+   "message": "f2023a0a320a107374617475734062726f61646361737410001a08334542304d494e4522123930303030303030303030313a37406c69641204f09f988d"
+  }
+ ],
+ "me": "100000000001:7@s.whatsapp.net",
+ "meLid": "900000000001:7@lid",
+ "sessions": [
+  {
+   "name": "alternating",
+   "receiver": {
+    "identity": "5858fa52434b1c5a539f09119e0e8e5b0d5d4eb0f2103ff5b6c7c1735a01ed60",
+    "signed": "e8ee3c9f9fde7a6f173e844d37bb7d5e9789027a4fce92fdb8fa04b1a8874048",
+    "signedId": 1,
+    "signature": "690410fd597767f1a6ba51ff6a995f9a84dbfd1e575df0fbb67e613f7078105a66771d387ac0ebab66393d0d4e0cda1a9506a44a82fc568c4975b6b8a496340d",
+    "registration": 9071
+   },
+   "steps": [
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "331221058394aee2f2213ff3711077d959c6c133102075714bffbcecc413a8095bf0a12b1a2105b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf252422729082242330a2105b67f33b39f5783e56be7ae1753f3b766f87fb10ebcd5eabbb9a1842dd5ffea451000180022105e08378f2048a92376a570eaece98d2cadd44e3ef4cd9d2728d37a3001",
+     "scope": null,
+     "expect": {
+      "ok": "617574686f7265642030"
+     },
+     "rows": {
+      "200000000002.2": {
+       "chat": true,
+       "status": false,
+       "identity": "05b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf25242272908"
+      }
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "33122105b82392eff24b5391165ba1e62b197d5528ec61443fbf34a5ffa9fe513de829441a2105b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf252422729082242330a210584c98c990d75b3adbff786d8867da958a0a052b59a19ee8f0aa7355b7e864a6710001800221021de5a6ce7115ae6c26f24bf3a8cb52cc9fcc8b08136bfcb28d37a3001",
+     "scope": "status",
+     "expect": {
+      "ok": "617574686f7265642031"
+     },
+     "rows": {
+      "200000000002.2": {
+       "chat": true,
+       "status": true,
+       "identity": "05b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf25242272908"
+      }
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "331221058394aee2f2213ff3711077d959c6c133102075714bffbcecc413a8095bf0a12b1a2105b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf252422729082242330a2105b67f33b39f5783e56be7ae1753f3b766f87fb10ebcd5eabbb9a1842dd5ffea45100118002210cc13e38fa5c5634d2cbc60c7b3ea01c481454cd27632e7fa28d37a3001",
+     "scope": null,
+     "expect": {
+      "ok": "617574686f7265642032"
+     },
+     "rows": {
+      "200000000002.2": {
+       "chat": true,
+       "status": true,
+       "identity": "05b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf25242272908"
+      }
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "33122105b82392eff24b5391165ba1e62b197d5528ec61443fbf34a5ffa9fe513de829441a2105b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf252422729082242330a210584c98c990d75b3adbff786d8867da958a0a052b59a19ee8f0aa7355b7e864a6710011800221006b45fba62d4bfa83cb6c6c12530d56bbc6653aadda8d20b28d37a3001",
+     "scope": "status",
+     "expect": {
+      "ok": "617574686f7265642033"
+     },
+     "rows": {
+      "200000000002.2": {
+       "chat": true,
+       "status": true,
+       "identity": "05b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf25242272908"
+      }
+     }
+    },
+    {
+     "op": "deviceList",
+     "user": "200000000002",
+     "devices": [
+      "2"
+     ]
+    },
+    {
+     "op": "migrate",
+     "from": "200000000002:2@s.whatsapp.net",
+     "to": "300000000003:2@lid",
+     "result": {
+      "migrated": 1,
+      "skipped": 0,
+      "total": 1
+     },
+     "rows": {
+      "200000000002.2": {
+       "chat": false,
+       "status": false,
+       "identity": "05b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf25242272908"
+      },
+      "300000000003_1.2": {
+       "chat": true,
+       "status": true,
+       "identity": null
+      }
+     }
+    },
+    {
+     "op": "mapping",
+     "pn": "200000000002:2@s.whatsapp.net",
+     "lid": "300000000003:2@lid"
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "33122105b82392eff24b5391165ba1e62b197d5528ec61443fbf34a5ffa9fe513de829441a2105b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf252422729082242330a210584c98c990d75b3adbff786d8867da958a0a052b59a19ee8f0aa7355b7e864a67100218002210a418635b0852168910afad8c918c50b7f0e0e913c459b39228d37a3001",
+     "scope": "status",
+     "expect": {
+      "ok": "6166746572206d6f7665"
+     },
+     "rows": {
+      "200000000002.2": {
+       "chat": false,
+       "status": false,
+       "identity": "05b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf25242272908"
+      },
+      "300000000003_1.2": {
+       "chat": true,
+       "status": true,
+       "identity": "05b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf25242272908"
+      }
+     }
+    },
+    {
+     "op": "delete",
+     "jids": [
+      "200000000002:2@s.whatsapp.net"
+     ],
+     "scope": "status",
+     "rows": {
+      "200000000002.2": {
+       "chat": false,
+       "status": false,
+       "identity": "05b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf25242272908"
+      },
+      "300000000003_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "05b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf25242272908"
+      }
+     }
+    },
+    {
+     "op": "delete",
+     "jids": [
+      "200000000002:2@s.whatsapp.net"
+     ],
+     "scope": null,
+     "rows": {
+      "200000000002.2": {
+       "chat": false,
+       "status": false,
+       "identity": "05b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf25242272908"
+      },
+      "300000000003_1.2": {
+       "chat": false,
+       "status": false,
+       "identity": "05b1c2210d68e87b1e6a024b7bd25287fb818ce2ff5db97d1950ddf25242272908"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "handshake-on-chat",
+   "receiver": {
+    "identity": "98ae60ea3f111bdb971ea53a8c3157b8cd2c41a6fcc5a7096673ee1ddab1d86b",
+    "signed": "38d6f8f5632f37470ce047049c94699b7b8a5a8cb4423d1daf3c0dca2b98016f",
+    "signedId": 1,
+    "signature": "b2a7c80eb8625d6e670d7ecd17381ce2b2746fb71b5fa2fcebf7d0501e8035f2ce2377a278ec369276ca46ddf525312b04f65cc7ad6d61754862fe0e5ab35e0b",
+    "registration": 3795
+   },
+   "steps": [
+    {
+     "op": "prekey",
+     "id": 1,
+     "private": "8813ad941382c07b5b4892debcf4f1fd19aac52dcd4baf5aedec56816945447e"
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "330801122105aa3b718fddf891cd65d3778e279caea377b3eff708d61e6564677a2fb844102f1a2105e1b0048ff1fa1b46627c310e45cfbc66066b3fefbdc6f3840f261b9b9f0511042242330a2105cd037d79d7be2ba32ef2de6704d55e32e31128b82fc5c5e0d510cdf10f7ee45f100018002210345fe9b147e77b39ed5e1c36c2a94bafdf60cf291df5539d28d3053001",
+     "scope": null,
+     "expect": {
+      "ok": "63686174206f70656e696e67"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "05e1b0048ff1fa1b46627c310e45cfbc66066b3fefbdc6f3840f261b9b9f051104"
+      }
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "330801122105aa3b718fddf891cd65d3778e279caea377b3eff708d61e6564677a2fb844102f1a2105e1b0048ff1fa1b46627c310e45cfbc66066b3fefbdc6f3840f261b9b9f0511042252330a2105cd037d79d7be2ba32ef2de6704d55e32e31128b82fc5c5e0d510cdf10f7ee45f1001180022202fb371d3ccfc20476f37f61122d7cfb9a6553e5d5aa1b68fe0b0f49d48723ddf60f67011977ef81228d3053001",
+     "scope": "status",
+     "expect": {
+      "ok": "737461747573206f6e20636861742073657373696f6e"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "05e1b0048ff1fa1b46627c310e45cfbc66066b3fefbdc6f3840f261b9b9f051104"
+      }
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "330801122105aa3b718fddf891cd65d3778e279caea377b3eff708d61e6564677a2fb844102f1a2105e1b0048ff1fa1b46627c310e45cfbc66066b3fefbdc6f3840f261b9b9f0511042252330a2105cd037d79d7be2ba32ef2de6704d55e32e31128b82fc5c5e0d510cdf10f7ee45f10021800222017a6219c2b280f5c9fe0013aad3c5b52aad1198d0ee0147364e4a03cba28ad34d2e1b789e3806ff028d3053001",
+     "scope": null,
+     "expect": {
+      "ok": "6368617420616674657220737461747573"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "05e1b0048ff1fa1b46627c310e45cfbc66066b3fefbdc6f3840f261b9b9f051104"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "handshake-other-base",
+   "receiver": {
+    "identity": "e01d2ae08d0855d6f95edf1698a593332bc963ac39c70129e385e31ec9d1135a",
+    "signed": "80783148ea93dd8394954f86b895b11bfc157577d2321b1af1f370cf65b9346b",
+    "signedId": 1,
+    "signature": "61236aa759f2b77957e60b3871dcaeb8b2c12f1ef4ea05eca93aeaf7c50e3dc4ec205b871125e3c5e074e44e5b3bb19b10ffc5dc7c06ce846103882f4da5cc0e",
+    "registration": 3807
+   },
+   "steps": [
+    {
+     "op": "prekey",
+     "id": 1,
+     "private": "b0189ea4e032751f217012d89f74db195500caa84c90881a150d11cd697b715e"
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "330801122105d94f47daae1f83f49d72a16999be62c8e4331ce36a59a641d2352b84e78ac8421a210505dcdc438bb44745f6d54af93e619e35b0419abd330c8ef39e224a97267c94042242330a21055582849fde31b3e1e146e4002e6f18b2a9135bd4c4ba0888c5b546eec3523156100018002210d1859e35f4c32ac62e02cb1b4c2595522393b5caa6ff7ba728c41c3001",
+     "scope": null,
+     "expect": {
+      "ok": "63686174206f70656e696e67"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "0505dcdc438bb44745f6d54af93e619e35b0419abd330c8ef39e224a97267c9404"
+      }
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "330801122105d4443108ce62e0a2e1c8488e47d600b3e1e3ac2fa2c934f9cad1952ede78a1211a210505dcdc438bb44745f6d54af93e619e35b0419abd330c8ef39e224a97267c94042252330a2105d56face54658e868bd0f495c8d4b6fb064c2f1788991596e67d93aac53561b681000180022202d965edbfbdd3f25993d9adb7484806b7b2b0d73dfe0d4c2eb30c9f1695014cdb5728d41a6799df528c41c3001",
+     "scope": "status",
+     "expect": {
+      "error": "MISSING_PRE_KEY"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "0505dcdc438bb44745f6d54af93e619e35b0419abd330c8ef39e224a97267c9404"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "handshake-beside-status-row",
+   "receiver": {
+    "identity": "38886ceb91df33d7eb5313e69737163738611621ad07ba7869397d20a43a7b5d",
+    "signed": "d8161b4e9292a08730c679579a84b7355e0d2a54cd1bf2b8725b6f89225c584d",
+    "signedId": 1,
+    "signature": "29c0c37c4e7604207f8f68d33a65dc73b759ede8a1c9d2fc95e45b705b3a98af30996e26c9283e2b7000c643a6fbd0e6206c0a9fa957615c904eac76ed13660d",
+    "registration": 4045
+   },
+   "steps": [
+    {
+     "op": "prekey",
+     "id": 1,
+     "private": "18dc00a3e12b9c2841a885d729adcf7e6f6c7948d0922cb339b8994b4a8bbc67"
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "330801122105e9dfbf76b24e93f8a1925e66bf13cc0d9826b0308d0e41a948133731201121691a2105ee095ad6f6adbf641a4cea00aac03c2e7ca31728269df12e00d14a5f6582d1772242330a21056f8122b459fc2afc74a4d8fe400158093649851e37629afca4a537c80c51a935100018002210d9afa15c3f6d1c2998e20167b0e1aefccb4c81538867a97828ea333001",
+     "scope": null,
+     "expect": {
+      "ok": "63686174206f70656e696e67"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "05ee095ad6f6adbf641a4cea00aac03c2e7ca31728269df12e00d14a5f6582d177"
+      }
+     }
+    },
+    {
+     "op": "statusRow",
+     "address": "200000000002_1.2"
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "330801122105e9dfbf76b24e93f8a1925e66bf13cc0d9826b0308d0e41a948133731201121691a2105ee095ad6f6adbf641a4cea00aac03c2e7ca31728269df12e00d14a5f6582d1772252330a21056f8122b459fc2afc74a4d8fe400158093649851e37629afca4a537c80c51a935100118002220bfb518ca841e00d25da7272b41eb1044e6712c73ec1aed3c101e3e0cd58a3d2c8c2642539250a50328ea333001",
+     "scope": "status",
+     "expect": {
+      "error": "MISSING_PRE_KEY"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": true,
+       "identity": "05ee095ad6f6adbf641a4cea00aac03c2e7ca31728269df12e00d14a5f6582d177"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "archived",
+   "receiver": {
+    "identity": "808659c368dc15e149c01d41c814bbc3e36b61d632e2e2399e436695199adb42",
+    "signed": "c8abe33892a118d6fff13c0639da1ac5500534d7c901f36125800f98889d1574",
+    "signedId": 1,
+    "signature": "06f87c6d285c3b63d6fdec0d2672797f7c3ab712a7c7b7e9cc3c8557d5084cf7a65cf684d7468f687d9763b384610836669df7b18308ee7e905ecdec2961630d",
+    "registration": 12382
+   },
+   "steps": [
+    {
+     "op": "prekey",
+     "id": 1,
+     "private": "d8d629f2620590a0b2a56d4848f198ccb16c881938cb575b1f30a09ba35f6351"
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "330801122105c6673b0ea84ff5c0dfbe03bbae524cc5a578f57d57312bd060148befb324c7261a21051944a1f1f4942d303275f7c0e4607e44352b0e784856839f8d13a9e2a4fd172b2242330a2105a8ab3ae4c2798a36e337fd58190042508e0fcda23298c1ec466e122d57b71645100018002210c0f245e37b4ec08efe109bc1ef06bb339a48f506f29a75de28f0263001",
+     "scope": null,
+     "expect": {
+      "ok": "63686174206f70656e696e67"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "051944a1f1f4942d303275f7c0e4607e44352b0e784856839f8d13a9e2a4fd172b"
+      }
+     }
+    },
+    {
+     "op": "prekey",
+     "id": 2,
+     "private": "d8d629f2620590a0b2a56d4848f198ccb16c881938cb575b1f30a09ba35f6351"
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "33080212210568994ddc8d3308035aa6be7ee6525a335f7662b5e4d1f80292c099d6475c74621a21051944a1f1f4942d303275f7c0e4607e44352b0e784856839f8d13a9e2a4fd172b2252330a21053032bbddc1b717ed8e98ce94abb0eb8262abc1a74c8cdcb15c348a4ae8257b1c1000180022201e978d82275c3e202d0d5979e7803d12cb1713861367fd52ddbc612bfca37e94f79a1ec55a7dadc928f0263001",
+     "scope": null,
+     "expect": {
+      "ok": "6e65772063757272656e742063686174"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "051944a1f1f4942d303275f7c0e4607e44352b0e784856839f8d13a9e2a4fd172b"
+      }
+     }
+    },
+    {
+     "op": "prekey",
+     "id": 3,
+     "private": "d8d629f2620590a0b2a56d4848f198ccb16c881938cb575b1f30a09ba35f6351"
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "3308031221052229fd5804a04d621211508974c0e53eeb85ebd7608fb419891fdb4ffdf60e221a21051944a1f1f4942d303275f7c0e4607e44352b0e784856839f8d13a9e2a4fd172b2252330a2105e9ad6bea0d47155b4c9d81f183e52ea4b5eba4a28881909b2c8703aff5a41a671000180022205ae8cc91d68c1c65411c5211fcb9e94d113256ad622c3de8b297a38aca8a7123818349e5e36bb45828f0263001",
+     "scope": null,
+     "expect": {
+      "ok": "6e65772063757272656e742063686174"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "051944a1f1f4942d303275f7c0e4607e44352b0e784856839f8d13a9e2a4fd172b"
+      }
+     }
+    },
+    {
+     "op": "entries",
+     "address": "200000000002_1.2",
+     "entries": {
+      "BSIp/VgEoE1iEhFQiXTA5T7rhevXYI+0GYkf20/99g4i": "open",
+      "BWiZTdyNMwgDWqa+fuZSWjNfdmK15NH4ApLAmdZHXHRi": "closed",
+      "BcZnOw6oT/XA374Du65STMWlePV9VzEr0GAUi++zJMcm": "closed"
+     },
+     "base": "BcZnOw6oT/XA374Du65STMWlePV9VzEr0GAUi++zJMcm"
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "330801122105c6673b0ea84ff5c0dfbe03bbae524cc5a578f57d57312bd060148befb324c7261a21051944a1f1f4942d303275f7c0e4607e44352b0e784856839f8d13a9e2a4fd172b2242330a2105a8ab3ae4c2798a36e337fd58190042508e0fcda23298c1ec466e122d57b7164510011800221069a0b3666477fe74da0fa988b0fade1dcc3cb1f4b40b933b28f0263001",
+     "scope": "status",
+     "expect": {
+      "ok": "64656c6179656420737461747573"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "051944a1f1f4942d303275f7c0e4607e44352b0e784856839f8d13a9e2a4fd172b"
+      }
+     }
+    },
+    {
+     "op": "entries",
+     "address": "200000000002_1.2",
+     "entries": {
+      "BSIp/VgEoE1iEhFQiXTA5T7rhevXYI+0GYkf20/99g4i": "open",
+      "BWiZTdyNMwgDWqa+fuZSWjNfdmK15NH4ApLAmdZHXHRi": "closed",
+      "BcZnOw6oT/XA374Du65STMWlePV9VzEr0GAUi++zJMcm": "closed"
+     },
+     "base": "BcZnOw6oT/XA374Du65STMWlePV9VzEr0GAUi++zJMcm"
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "330801122105c6673b0ea84ff5c0dfbe03bbae524cc5a578f57d57312bd060148befb324c7261a21051944a1f1f4942d303275f7c0e4607e44352b0e784856839f8d13a9e2a4fd172b2242330a2105a8ab3ae4c2798a36e337fd58190042508e0fcda23298c1ec466e122d57b7164510011800221069a0b3666477fe74da0fa988b0fade1dcc3cb1f4b40b933b28f0263001",
+     "scope": "status",
+     "expect": {
+      "error": "Key used already or never filled"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "051944a1f1f4942d303275f7c0e4607e44352b0e784856839f8d13a9e2a4fd172b"
+      }
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "3308031221052229fd5804a04d621211508974c0e53eeb85ebd7608fb419891fdb4ffdf60e221a21051944a1f1f4942d303275f7c0e4607e44352b0e784856839f8d13a9e2a4fd172b2242330a2105e9ad6bea0d47155b4c9d81f183e52ea4b5eba4a28881909b2c8703aff5a41a67100118002210f358d1b6c50189c66051d60649b434d3f77f595a11ba3a1b28f0263001",
+     "scope": null,
+     "expect": {
+      "ok": "6e65787420444d"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "051944a1f1f4942d303275f7c0e4607e44352b0e784856839f8d13a9e2a4fd172b"
+      }
+     }
+    },
+    {
+     "op": "entries",
+     "address": "200000000002_1.2",
+     "entries": {
+      "BSIp/VgEoE1iEhFQiXTA5T7rhevXYI+0GYkf20/99g4i": "open",
+      "BWiZTdyNMwgDWqa+fuZSWjNfdmK15NH4ApLAmdZHXHRi": "closed",
+      "BcZnOw6oT/XA374Du65STMWlePV9VzEr0GAUi++zJMcm": "closed"
+     },
+     "base": "BcZnOw6oT/XA374Du65STMWlePV9VzEr0GAUi++zJMcm"
+    }
+   ]
+  },
+  {
+   "name": "archived-other-identity",
+   "receiver": {
+    "identity": "88d5e1016e42f9bc99e59c040621fdd79c41fb6f4c9bb9453c4775a3ca7ab27e",
+    "signed": "9850687bd534c70e36c84995a35d026b0fd322e9f3683c3b32ded7e82fd9bd57",
+    "signedId": 1,
+    "signature": "9aae064c0357e4804966cc887a85ad40899013d70f35612773fdbad002aaee3a721218d2ec3b16b518ec5c7df0e9bafd23f9f689654995d46c093a96259b5204",
+    "registration": 6916
+   },
+   "steps": [
+    {
+     "op": "prekey",
+     "id": 1,
+     "private": "c03687e9ddcdb31aa63d19eb21f2f8ece07b4ceda22425f60188aa8c3fd21b7a"
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "330801122105531ac2c763d42b253d7ad9a83754dd21e369ce87e3a3d51e7010c32e064dcb421a210549d26e96f5dd2c36f906fda0d2f7fc09c99bd682d0d2e7984f73556eb47feb072242330a21052a0225151e9b30a76800f3a9f73208eae72c931f2a1dcbe727e9f02d415bea6d100018002210fb4822122334b203ca36a938db8b4fdc71e755862aa8ed3c28c9123001",
+     "scope": null,
+     "expect": {
+      "ok": "63686174206f70656e696e67"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "0549d26e96f5dd2c36f906fda0d2f7fc09c99bd682d0d2e7984f73556eb47feb07"
+      }
+     }
+    },
+    {
+     "op": "prekey",
+     "id": 2,
+     "private": "c03687e9ddcdb31aa63d19eb21f2f8ece07b4ceda22425f60188aa8c3fd21b7a"
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "330802122105095305ebb77423822843c5571a7ae22b626ffd10d92879e9fb6c9681ff47cc711a210549d26e96f5dd2c36f906fda0d2f7fc09c99bd682d0d2e7984f73556eb47feb072242330a2105a3d876f4160a657b501c55e84f48e9f697b80d45925ca5d6f4147425d8959e7210001800221071677ac9d2f323262f39654da4ad9c2bde47c71b231fc39628c9123001",
+     "scope": null,
+     "expect": {
+      "ok": "63757272656e742063686174"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "0549d26e96f5dd2c36f906fda0d2f7fc09c99bd682d0d2e7984f73556eb47feb07"
+      }
+     }
+    },
+    {
+     "op": "identity",
+     "address": "200000000002_1.2",
+     "key": "05bdef9cf9597b7f04142e277651e5699bb3f5e37d760ff7f7ff631477ad5dfb4e"
+    },
+    {
+     "op": "entries",
+     "address": "200000000002_1.2",
+     "entries": {
+      "BQlTBeu3dCOCKEPFVxp64itib/0Q2Sh56ftsloH/R8xx": "open",
+      "BVMawsdj1CslPXrZqDdU3SHjac6H46PVHnAQwy4GTctC": "closed"
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "330801122105531ac2c763d42b253d7ad9a83754dd21e369ce87e3a3d51e7010c32e064dcb421a210549d26e96f5dd2c36f906fda0d2f7fc09c99bd682d0d2e7984f73556eb47feb072242330a21052a0225151e9b30a76800f3a9f73208eae72c931f2a1dcbe727e9f02d415bea6d100118002210336a13ffb2ac06019ebae1b2a4d889542e6927cd9c02985c28c9123001",
+     "scope": "status",
+     "expect": {
+      "error": "MISSING_PRE_KEY"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "05bdef9cf9597b7f04142e277651e5699bb3f5e37d760ff7f7ff631477ad5dfb4e"
+      }
+     }
+    },
+    {
+     "op": "entries",
+     "address": "200000000002_1.2",
+     "entries": {
+      "BQlTBeu3dCOCKEPFVxp64itib/0Q2Sh56ftsloH/R8xx": "open",
+      "BVMawsdj1CslPXrZqDdU3SHjac6H46PVHnAQwy4GTctC": "closed"
+     }
+    }
+   ]
+  },
+  {
+   "name": "identity-replaced-by-status",
+   "receiver": {
+    "identity": "98fdf6ec51367fa9e8084f527a1d793484cdc35935dec5a66501a173da28695f",
+    "signed": "983be9954934042682f8c94c4609db11fff9334606d0a4e6c6d3695fa778d362",
+    "signedId": 1,
+    "signature": "f3489de44a2fc85dcbdc5fc4b752c5bfb7cb0232858ebff474a17ccee20dbb9a9c7db7f00a4231f1e2b1358391eeb43c5915a5360882ab5cb0909dc045a8ae0f",
+    "registration": 1011
+   },
+   "steps": [
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "3312210529fafe42c2271b1ff4af9d98b40787305686f039929f23e84638f4626c539c081a21055244b567513b780e830d85a054ab7111191ab501f2d167c0696f72651f3359402252330a21059906dd26fd81424ba619984cb34e24116ed33cc3d333d91ed424c57213196d55100018002220a8a2df18896205afb47d5fd048bc2b23debba92181d73e6c69e4f892fad5f46ff63855868a4a1e5128e32d3001",
+     "scope": null,
+     "expect": {
+      "ok": "6f6c64206964656e746974792063686174"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "055244b567513b780e830d85a054ab7111191ab501f2d167c0696f72651f335940"
+      }
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "331221054deaa55926fca1df71e3202467d8b9e533000fb5bb0b01dd9ec6efabe36733041a21053024c1f01fad5269e2def45e938a80c63972af2dd28ea1d65e2caf5c72a86e212252330a2105d4f8bf7745794e4636d4f0fc301c99fb0756a5b87330991bfca6e14755960d6c100018002220bbc68efdb9c1ade98389642af720dd81c264484a357752f2b796f260055a1ba235f5faca1a6ef00c28de1a3001",
+     "scope": "status",
+     "expect": {
+      "ok": "7265706c6163656d656e7420737461747573"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": false,
+       "status": true,
+       "identity": "053024c1f01fad5269e2def45e938a80c63972af2dd28ea1d65e2caf5c72a86e21"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "identity-replaced-by-chat",
+   "receiver": {
+    "identity": "809d5b1c9980b15a2d718901c8097f0e64034c32e10cfdecec0ea4b2cc6c1969",
+    "signed": "58a454df7e9ddcbc436384b50f9928a353be14929f33adc28e9dd35bb4addc47",
+    "signedId": 1,
+    "signature": "c4c4b558cc0fab313db0688ec243a6d35cfcf6738dd2133722699d1c8b39144765b00fd9ffb7e905c102c3ed94777c313d1a67ba3c9526a8b449593f84f02d0b",
+    "registration": 7919
+   },
+   "steps": [
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "33122105a203bf030649b5b44d5a3824e68f8dd4b4c1a7f99cdb75ebd9bb8e7f4c954d0b1a210563df1ea5429283453b8cbce0fa73e43a30dd162aa0db2319b82db8594456df3f2242330a2105daf42c70bec83256e00b4618c76c1fb8691a4eff9e45212e794173b95c83662a100018002210881291504e6f9dba717d0da8b2408102621bd89335a2572c28e4413001",
+     "scope": "status",
+     "expect": {
+      "ok": "737461747573206669727374"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": false,
+       "status": true,
+       "identity": "0563df1ea5429283453b8cbce0fa73e43a30dd162aa0db2319b82db8594456df3f"
+      }
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "331221056c87feed27fb0b872692cf71e53857cfe5c36430205af8295c763c9afdf2c92f1a2105a663b6626636e77dce864805ad90cfbf5cd22ca30e29357df70dee95e36c944b2252330a21057c3e6cf9d90a263d031f1b6be77ba73569821eac406776fa568d42102e82770a1000180022205df0aac0c7c4c71c6350d513240ec6d62e9c18dceeace5c7362050002dbc845af3ef3ab37d82ceaf28b7433001",
+     "scope": null,
+     "expect": {
+      "ok": "6e6577206964656e746974792063686174"
+     },
+     "rows": {
+      "200000000002_1.2": {
+       "chat": true,
+       "status": false,
+       "identity": "05a663b6626636e77dce864805ad90cfbf5cd22ca30e29357df70dee95e36c944b"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "status-migrates-without-device-list",
+   "receiver": {
+    "identity": "68748e8ec6e43580df23998c5b108f74ff92791d837d29feee5273a7575a8451",
+    "signed": "9011054b4e0dda5ced5804ecc4d2458f9b3b2e2048fab419bb162b5649c1cd46",
+    "signedId": 1,
+    "signature": "661ceef9b74b7cc9cf6248a356221e949c0514add32f3ee062fcabad032910be62ce85c0ce6fa64b887aa9fd7109710a292762f1ac1e97acc4f2e99fb1aea103",
+    "registration": 10236
+   },
+   "steps": [
+    {
+     "op": "decrypt",
+     "jid": "200000000002:2@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "3312210544fb791656da72273fa83b26cd63c68b4d17953e6826261b84d9073eca945a741a2105019e9c0f478f747f5c0558af762f5fe2d8bac8ff3687ae94c160587679fead172242330a2105f93d7d085c46a774759d59995691e77688916b433c3d698d201ffc86da46695c100018002210ba5c60f7237a52e22b0793667fe2a231f2ce89597371afd228c4783001",
+     "scope": "status",
+     "expect": {
+      "ok": "726563656976656420737461747573"
+     },
+     "rows": {
+      "200000000002.2": {
+       "chat": false,
+       "status": true,
+       "identity": "05019e9c0f478f747f5c0558af762f5fe2d8bac8ff3687ae94c160587679fead17"
+      },
+      "300000000003_1.2": {
+       "chat": false,
+       "status": false,
+       "identity": null
+      }
+     }
+    },
+    {
+     "op": "mapping",
+     "pn": "200000000002:2@s.whatsapp.net",
+     "lid": "300000000003:2@lid"
+    },
+    {
+     "op": "migrate",
+     "from": "200000000002:2@s.whatsapp.net",
+     "to": "300000000003:2@lid",
+     "result": {
+      "migrated": 1,
+      "skipped": 0,
+      "total": 1
+     },
+     "rows": {
+      "200000000002.2": {
+       "chat": false,
+       "status": false,
+       "identity": "05019e9c0f478f747f5c0558af762f5fe2d8bac8ff3687ae94c160587679fead17"
+      },
+      "300000000003_1.2": {
+       "chat": false,
+       "status": true,
+       "identity": null
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

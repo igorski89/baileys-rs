@@ -6,6 +6,9 @@ pub const NO_MESSAGE: &str = "Message absent from node";
 /// parameter of its placeholder.
 pub const SENDER_DROP: &str = "sender_drop";
 pub const MISSING_KEYS: &str = "Key used already or never filled";
+/// The stub parameter of a stanza that needed status sessions the decryptor
+/// doesn't have (upstream 7.3.1's `UNSUPPORTED_STATUS_SESSION_ERROR_TEXT`).
+pub const UNSUPPORTED_STATUS_SESSION: &str = "Signal repository does not support status sessions";
 /// The second stub parameter of a hosted account's message the phone can't send.
 pub const HOSTED: &str = "hosted";
 /// Upstream 7.2.3 (#3142): `<unavailable>` messages the phone is never asked for.
@@ -71,6 +74,37 @@ pub fn plan_with(
     now: u64,
     bot_decrypted: bool,
 ) -> Plan {
+    plan_statuses(envelope, node, active, now, bot_decrypted, false)
+}
+/// [`plan_with`]; with `status_stanzas` (`Config::status_stanzas`), an
+/// undecryptable group status (`statusKind` group or `isGroupStatus`) older
+/// than 24 hours is acked without a retry, as a personal status is
+/// (upstream 7.3.1). A stanza that needed status sessions the decryptor
+/// doesn't have is NACKed 488 and not delivered, as upstream does.
+pub(crate) fn plan_statuses(
+    envelope: &Envelope,
+    node: &BinaryNode,
+    active: bool,
+    now: u64,
+    bot_decrypted: bool,
+    status_stanzas: bool,
+) -> Plan {
+    let ciphertext = envelope.message.message_stub_type
+        == Some(proto::web_message_info::StubType::Ciphertext as i32);
+    if ciphertext
+        && envelope
+            .message
+            .message_stub_parameters
+            .first()
+            .map(String::as_str)
+            == Some(UNSUPPORTED_STATUS_SESSION)
+    {
+        tracing::warn!(
+            msg_id = ?envelope.message.key.as_ref().and_then(|k| k.id.as_deref()),
+            "status session unsupported by configured repository"
+        );
+        return Plan::Drop { nack: Some(488) };
+    }
     if !bot_decrypted
         && node
             .child("enc")
@@ -117,7 +151,10 @@ pub fn plan_with(
             }
             return Plan::Placeholder;
         }
-        if remote == "status@broadcast" && age > 86400 {
+        let group_status = status_stanzas
+            && (envelope.status.status_kind == Some(super::status::StatusKind::Group)
+                || envelope.status.is_group_status);
+        if (remote == "status@broadcast" || group_status) && age > 86400 {
             return Plan::Drop { nack: None };
         }
         return Plan::Retry;

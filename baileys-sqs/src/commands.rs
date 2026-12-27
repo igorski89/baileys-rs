@@ -730,6 +730,7 @@ impl Commands {
                 sender: String::new(),
                 protobuf: false,
                 plain_context_info: revealed.plain_context_info,
+                status: Default::default(),
             }],
             metadata_indices: vec![],
             runtime_fields: vec![],

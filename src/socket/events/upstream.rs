@@ -333,6 +333,14 @@ fn public_message(message: &mut Value) {
         if let Some(count) = metadata.get("retry_count").filter(|v| !v.is_null()) {
             fields.insert("retryCount".into(), count.clone());
         }
+        // Upstream 7.3.1's `statusKind` and `isGroupStatus`, when set.
+        if let Some(status) = metadata.get("status").and_then(Value::as_object) {
+            for name in ["statusKind", "isGroupStatus"] {
+                if let Some(value) = status.get(name).filter(|v| !v.is_null()) {
+                    fields.insert(name.into(), value.clone());
+                }
+            }
+        }
     }
 }
 

@@ -131,6 +131,13 @@ pub(super) fn migrate(
             .filter(|key| !cache.contains(key))
             .collect::<Vec<_>>();
         let discovered = tx.get(KeyCategory::Session, &keys)?;
+        // Upstream 7.3.1 (#2904): a device's status session moves with it.
+        let mut status_sources = std::collections::HashMap::new();
+        for key in &keys {
+            if let Some(value) = tx.status_session(key)? {
+                status_sources.insert(key.clone(), value);
+            }
+        }
         let mut operations = Vec::new();
         // Object.entries on upstream's discovered object collapses duplicate keys.
         let mut seen = std::collections::HashSet::new();
@@ -138,7 +145,7 @@ pub(super) fn migrate(
             if !seen.insert(key) {
                 continue;
             }
-            if !discovered.contains_key(key) {
+            if !discovered.contains_key(key) && !status_sources.contains_key(key) {
                 continue;
             }
             let device = key
@@ -172,19 +179,42 @@ pub(super) fn migrate(
         let mut updates = Vec::new();
         let mut completed = Vec::new();
         let total = operations.len();
+        let mut status_updates = Vec::new();
         for (pn, lid, cache_key) in operations {
-            let Some(KeyValue::Session(value)) = sources.get(&pn) else {
-                continue;
-            };
-            let record = Record::from_json(value.clone())?;
-            if !record.has_open_session() {
-                continue;
+            let mut moved = false;
+            if let Some(KeyValue::Session(value)) = sources.get(&pn) {
+                let record = Record::from_json(value.clone())?;
+                if record.has_open_session() {
+                    updates.push(KeyMutation::put(
+                        lid.clone(),
+                        KeyValue::Session(record.to_json()?),
+                    ));
+                    updates.push(KeyMutation::delete(KeyCategory::Session, pn.clone()));
+                    moved = true;
+                }
             }
-            updates.push(KeyMutation::put(lid, KeyValue::Session(record.to_json()?)));
-            updates.push(KeyMutation::delete(KeyCategory::Session, pn));
-            completed.push(cache_key);
+            // As upstream 7.3.1 moves a status row: only an open one, and a
+            // live LID status session is kept. Counted once per device.
+            if let Some(value) = tx.status_session(&pn)? {
+                let record = Record::from_json(value)?;
+                let live = match tx.status_session(&lid)? {
+                    Some(target) => Record::from_json(target)?.has_open_session(),
+                    None => false,
+                };
+                if record.has_open_session() && !live {
+                    status_updates.push((lid.clone(), Some(record.to_json()?)));
+                    status_updates.push((pn.clone(), None));
+                    moved = true;
+                }
+            }
+            if moved {
+                completed.push(cache_key);
+            }
         }
         tx.set(&updates)?;
+        for (id, value) in &status_updates {
+            tx.set_status_session(id, value.as_ref())?;
+        }
         Ok::<_, Error>((
             Result {
                 migrated: completed.len(),

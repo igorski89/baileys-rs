@@ -216,6 +216,7 @@ impl Socket {
             sender: author.clone(),
             author,
             protobuf: false,
+            status: Default::default(),
         };
         Box::pin(self.upsert_message(&envelope, crate::messages::own::UpsertKind::Notify)).await?;
         Ok(result.attrs.get("from").cloned())

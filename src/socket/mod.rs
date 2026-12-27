@@ -347,6 +347,37 @@ pub struct Config {
     /// carries the bundle (upstream keeps what did decrypt too), and is
     /// imported all the same; set both, as the connector's `GROUP_HISTORY`.
     pub auto_import_group_history: bool,
+    /// When a status is decrypted on its own status-scoped Signal session
+    /// (upstream 7.3.1, #2904, `getStatusSessionMode`). With `Receiver` (or
+    /// `Sender`), a `status@broadcast` stanza or a group `<status>` that
+    /// carries `<meta session_scope="status">` is decrypted on the status
+    /// session (stored in the auth store's `status_sessions` table). Without
+    /// it, such a status goes to the chat session: its handshake replaces the
+    /// chat session that was open, so our own messages to that sender then
+    /// go out on the status ratchet (a receive that fails because of this
+    /// was not reproduced here). A status handshake built on the chat session
+    /// still decrypts with it. `Forced` uses the status session for
+    /// every `status@broadcast` stanza. Also, a retry receipt's session
+    /// recreation then works as 7.3.1's, for every chat: on the author's
+    /// session (the group's or status's sender, not the chat) in the scope
+    /// the stanza was decrypted in, with the cooldown kept per account (a
+    /// PN's LID when the mapping is known). `Disabled` by default (Rust-only
+    /// default; upstream decrypts in `Receiver` mode when the application
+    /// gives no mode). The connector's `STATUS_SESSIONS`.
+    pub status_session_mode: crate::messages::status::StatusSessionMode,
+    /// Answer and key status stanzas as upstream 7.3.1 does (#2904, #3032):
+    /// delivery receipts of personal statuses and of group statuses flagged
+    /// on the stanza, and retry receipts of every status, carry
+    /// `class="status"`; a `<status>` stanza from anything but
+    /// `status@broadcast`, a group or a channel is NACKed 487; an
+    /// undecryptable group status older than 24 hours is acked without a
+    /// retry, as a personal one is; and a broadcast's key is `fromMe` also
+    /// when the participant is our LID and carries the sender's other
+    /// address as `participantAlt` instead of `remoteJidAlt`. Off by default
+    /// (Rust-only switch; upstream always does it). `statusKind` and
+    /// `isGroupStatus` are on received messages either way. The connector's
+    /// `STATUS_STANZAS`.
+    pub status_stanzas: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -405,6 +436,8 @@ impl Default for Config {
             decrypt_addons: false,
             receive_group_history: false,
             auto_import_group_history: false,
+            status_session_mode: Default::default(),
+            status_stanzas: false,
         }
     }
 }
@@ -772,6 +805,8 @@ struct Inner {
     decrypt_addons: bool,
     receive_group_history: bool,
     auto_import_group_history: bool,
+    status_session_mode: crate::messages::status::StatusSessionMode,
+    status_stanzas: bool,
     group_history_imports: std::sync::Mutex<group_history::Imports>,
     media_preparation_hooks: crate::media::PreparationHooks,
     own_messages: Option<queue::Sender<proto::WebMessageInfo>>,
@@ -797,6 +832,17 @@ struct Inner {
     sequence: AtomicU64,
     prefix: String,
     query_timeout: Duration,
+}
+impl Inner {
+    /// How received stanzas are read, from the configuration.
+    fn decrypt_options(&self) -> crate::messages::DecryptOptions {
+        crate::messages::DecryptOptions {
+            bot_chat: self.decrypt_addons,
+            group_history: self.receive_group_history,
+            status_mode: self.status_session_mode,
+            status_stanzas: self.status_stanzas,
+        }
+    }
 }
 #[derive(Clone)]
 pub struct Socket {
@@ -857,6 +903,8 @@ enum Command {
         count: u64,
         include_keys: bool,
         reason: Option<crate::retry::Reason>,
+        /// `class="status"` on a status's retry receipt (upstream 7.3.1).
+        status_class: bool,
         reply: oneshot::Sender<Result<(), Error>>,
     },
     Query {
@@ -1118,6 +1166,8 @@ impl Socket {
             decrypt_addons: config.decrypt_addons,
             receive_group_history: config.receive_group_history,
             auto_import_group_history: config.auto_import_group_history,
+            status_session_mode: config.status_session_mode,
+            status_stanzas: config.status_stanzas,
             group_history_imports: Default::default(),
             media_preparation_hooks: config.media_preparation_hooks.clone(),
             own_messages: config.emit_own_events.then_some(own_sender),
@@ -1753,8 +1803,7 @@ impl Socket {
         // Manual decryption keeps nothing in the durable inbox: its caller
         // has the result.
         let decryptor = self.inner.decryptor.as_ref().clone().with_inbox(false);
-        let bot_chat = self.inner.decrypt_addons;
-        let group_history = self.inner.receive_group_history;
+        let options = self.inner.decrypt_options();
         tokio::task::spawn_blocking(move || {
             let credentials = store.load_credentials()?;
             let me = credentials.me_id()?;
@@ -1764,12 +1813,7 @@ impl Socket {
                 .and_then(|me| me.lid.as_deref())
                 .unwrap_or_default();
             Ok(crate::messages::decrypt_node_with(
-                &node,
-                me,
-                lid,
-                &decryptor,
-                bot_chat,
-                group_history,
+                &node, me, lid, &decryptor, options,
             )?)
         })
         .await
