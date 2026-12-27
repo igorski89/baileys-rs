@@ -189,6 +189,10 @@ fn events() -> Vec<Event> {
             color: Some(2),
             deleted: Some(false),
             predefined_id: None,
+            list_type: None,
+            is_active: None,
+            is_immutable: None,
+            order_index: None,
         }),
         Event::LabelAssociationUpdated(LabelAssociation {
             add: true,
