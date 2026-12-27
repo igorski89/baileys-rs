@@ -2321,3 +2321,26 @@ async fn streaming_sidecar_switch_reaches_the_socket() {
         assert!(!Settings::from_env().unwrap().streaming_sidecar);
     }
 }
+
+/// Upstream 7.2.0's `resetGroupSenderKeyMemory` as a command.
+#[tokio::test]
+async fn resetting_a_groups_sender_key_memory_reaches_the_socket() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let commands = commands(&queues, "output", Some(fake.clone()), &dir);
+    commands
+        .dispatch(&json!({"type":"reset_group_sender_key_memory","to":"123-456@g.us","correlation_id":"k"}))
+        .await
+        .unwrap();
+    let acks = queues.drain("output", 1).await;
+    assert_eq!(
+        acks[0]["payload"],
+        json!({"correlation_id":"k","command_type":"reset_group_sender_key_memory","to":"123-456@g.us","from":"100:7@s.whatsapp.net","me_lid":"900@lid","ok":true,"message_id":null})
+    );
+    let calls = fake.calls.lock().unwrap();
+    assert!(
+        matches!(&calls[..], [Call::ResetSenderKeyMemory(jid)] if jid == "123-456@g.us"),
+        "{calls:?}"
+    );
+}

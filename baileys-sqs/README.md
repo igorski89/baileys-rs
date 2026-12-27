@@ -103,6 +103,7 @@ Send the JSON below to `INPUT_QUEUE`, or POST it to `http://<host>:<PORT>/comman
 | `group_allow_admin_reports` | `allow` (true or false); `to` is the group |
 | `group_fetch_admin_reports` | none; `to` is the group |
 | `group_report_message_to_admins` | `message_id` or `message_key.id`; `to` is the group |
+| `reset_group_sender_key_memory` | none; `to` is the group |
 | `raw` | `body`: any Baileys `sendMessage` content object; `options` |
 | `relink` | none (no `to`); only with `RELINK_ON_LOGOUT=true` while no device is linked; over HTTP only with `AUTH_TOKEN` set |
 
@@ -117,6 +118,8 @@ On failure `ok` is false and `error` holds the message. `send_poll` acks carry `
 `relink` is not in the TypeScript connector. While no device is linked in relink mode, it restarts the pairing window at once (ending a `pairing_paused` wait) and allows one more pairing code, published with the next QR code. It is refused (an error ack, or HTTP 400) when a device is linked, since it never logs one out, and when `RELINK_ON_LOGOUT` is off; over HTTP without `AUTH_TOKEN` it is refused with 403, because it hands out link material. The codes themselves arrive on `OUTPUT_QUEUE`.
 
 The three `group_*admin*` commands are not in the TypeScript connector; they call upstream 7.3.0's `groupAllowAdminReports`, `groupFetchAdminReports` and `groupReportMessageToAdmins`. Only a group admin may change the setting or fetch the reports; WhatsApp's refusal comes back as the ack's `error`. The `group_fetch_admin_reports` ack carries `reports`: `[{"messageId", "reporters": [{"jid", "timestamp"}]}]`, `timestamp` in seconds (0 when WhatsApp sends none). `group_report_message_to_admins` reports a message in the group to its admins (the group must allow it) and echoes its id as `message_id`. Not yet checked live.
+
+`reset_group_sender_key_memory` is not in the TypeScript connector; it calls upstream's `resetGroupSenderKeyMemory`. It makes the next message to the group hand this account's sender key to every member device again, which can help when members can't read this account's group messages. It changes nothing on WhatsApp's side by itself and waits for a send in progress.
 
 `vote_poll` is not in the TypeScript connector. It works in 1:1 chats and groups, on polls with one or several choices. A new vote from the same account replaces its previous one, and an empty `selected_options` withdraws it. The connector remembers every poll it sees in `messages.upsert`, received or sent (in the session database), so for those the poll's `id` is enough, and both the option names and the poll's limit on selected options (`selectableCount`, 0 for any number) are checked. For any other poll, such as one known only from a history sync, give `message_secret` (the poll's `messageContextInfo.messageSecret` or the history message's `messageSecret`, base64) and the poll's key as it appears in that message (`remoteJid`, `fromMe`, and `participant` in groups). Option names and their number are then sent unchecked. Its ack carries `poll_creator_jid` and `voter_jid`, the JIDs the vote is encrypted with: by default the creator's and our own, deviceless, in the chat's addressing mode (LIDs in a LID chat). Those are what WhatsApp clients decrypt with.
 

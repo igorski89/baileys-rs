@@ -47,6 +47,7 @@ const COMMANDS: &[&str] = &[
     "group_allow_admin_reports",
     "group_fetch_admin_reports",
     "group_report_message_to_admins",
+    "reset_group_sender_key_memory",
     "relink",
     "raw",
 ];

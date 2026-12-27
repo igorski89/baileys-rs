@@ -135,6 +135,7 @@ pub enum Call {
     AllowAdminReports(String, bool),
     FetchAdminReports(String),
     ReportToAdmins(String, String),
+    ResetSenderKeyMemory(String),
 }
 
 #[derive(Default)]
@@ -183,6 +184,13 @@ impl WhatsApp for Fake {
             .lock()
             .unwrap()
             .push(Call::ReportToAdmins(jid.into(), message_id.into()));
+        Box::pin(async { Ok(()) })
+    }
+    fn reset_group_sender_key_memory<'a>(&'a self, jid: &'a str) -> BoxFuture<'a, Result<()>> {
+        self.calls
+            .lock()
+            .unwrap()
+            .push(Call::ResetSenderKeyMemory(jid.into()));
         Box::pin(async { Ok(()) })
     }
     fn request_pairing_code<'a>(&'a self, phone: &'a str) -> BoxFuture<'a, Result<String>> {

@@ -1281,3 +1281,57 @@ async fn a_group_send_leaves_this_socket_out_of_a_cached_device_list() {
     .await
     .unwrap();
 }
+
+/// Upstream 7.2.0's `resetGroupSenderKeyMemory`: only that group's record of
+/// who has its sender key is forgotten.
+#[tokio::test]
+async fn resetting_a_groups_sender_key_memory_forgets_only_that_group() {
+    timeout(Duration::from_secs(8), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let memory = |devices: &[&str]| {
+            KeyValue::SenderKeyMemory(devices.iter().map(|d| ((*d).to_owned(), true)).collect())
+        };
+        let devices = |value: &KeyValue| match value {
+            KeyValue::SenderKeyMemory(memory) => memory.keys().cloned().collect::<Vec<_>>(),
+            other => panic!("{other:?}"),
+        };
+        store
+            .set(&[
+                KeyMutation::put("1@g.us", memory(&["200:1@lid", "300:2@lid"])),
+                KeyMutation::put("2@g.us", memory(&["200:1@lid"])),
+            ])
+            .unwrap();
+        let (listener, config) = listener().await;
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            peer.closed().await;
+        });
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket
+            .reset_group_sender_key_memory("1@g.us")
+            .await
+            .unwrap();
+        // Nothing to forget is not an error.
+        socket
+            .reset_group_sender_key_memory("3@g.us")
+            .await
+            .unwrap();
+        let left = store
+            .get(
+                KeyCategory::SenderKeyMemory,
+                &["1@g.us".into(), "2@g.us".into()],
+            )
+            .unwrap();
+        let left: Vec<_> = left
+            .iter()
+            .map(|(jid, v)| (jid.clone(), devices(v)))
+            .collect();
+        assert_eq!(left, [("2@g.us".to_owned(), vec!["200:1@lid".to_owned()])]);
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

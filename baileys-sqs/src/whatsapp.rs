@@ -74,6 +74,8 @@ pub trait WhatsApp: Send + Sync {
         jid: &'a str,
         message_id: &'a str,
     ) -> BoxFuture<'a, Result<()>>;
+    /// `resetGroupSenderKeyMemory(jid)` (upstream 7.2.0).
+    fn reset_group_sender_key_memory<'a>(&'a self, jid: &'a str) -> BoxFuture<'a, Result<()>>;
 }
 
 /// A connected baileys-rs socket and its credential store.
@@ -114,6 +116,10 @@ impl WhatsApp for Live {
                 .group_report_message_to_admins(jid, message_id)
                 .await?)
         })
+    }
+
+    fn reset_group_sender_key_memory<'a>(&'a self, jid: &'a str) -> BoxFuture<'a, Result<()>> {
+        Box::pin(async move { Ok(self.socket.reset_group_sender_key_memory(jid).await?) })
     }
 
     fn user(&self) -> Option<User> {

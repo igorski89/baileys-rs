@@ -699,6 +699,18 @@ impl Commands {
                     ..Default::default()
                 }))
             }
+            // Upstream 7.2.0's resetGroupSenderKeyMemory (Rust-only command).
+            "reset_group_sender_key_memory" => {
+                whatsapp
+                    .reset_group_sender_key_memory(&jid)
+                    .await
+                    .map_err(from_error)?;
+                tracing::debug!(jid, "forgot who has the group's sender key");
+                Ok(Some(Outcome {
+                    to: Some(jid),
+                    ..Default::default()
+                }))
+            }
             "raw" => {
                 let body = cmd.get("body");
                 let Some(body @ Value::Object(_)) = body else {
