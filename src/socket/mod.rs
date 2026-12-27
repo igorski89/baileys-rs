@@ -351,9 +351,12 @@ pub struct Config {
     /// (upstream 7.3.1, #2904, `getStatusSessionMode`). With `Receiver` (or
     /// `Sender`), a `status@broadcast` stanza or a group `<status>` that
     /// carries `<meta session_scope="status">` is decrypted on the status
-    /// session (stored in the auth store's `status_sessions` table) instead
-    /// of failing on the chat session; a status handshake built on the chat
-    /// session still decrypts with it. `Forced` uses the status session for
+    /// session (stored in the auth store's `status_sessions` table). Without
+    /// it, such a status goes to the chat session: its handshake replaces the
+    /// chat session that was open, so our own messages to that sender then
+    /// go out on the status ratchet (a receive that fails because of this
+    /// was not reproduced here). A status handshake built on the chat session
+    /// still decrypts with it. `Forced` uses the status session for
     /// every `status@broadcast` stanza. Also, a retry receipt's session
     /// recreation then works as 7.3.1's, for every chat: on the author's
     /// session (the group's or status's sender, not the chat) in the scope

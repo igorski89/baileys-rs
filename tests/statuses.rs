@@ -99,6 +99,47 @@ fn outcome(result: Result<Vec<u8>, Error>) -> Value {
 /// of every decrypt and which session rows exist afterwards.
 #[test]
 fn status_sessions_follow_upstream_7_3_1() {
+    replay_flows(false);
+}
+
+/// The same flows through the socket's path: one stanza's transaction, each
+/// part under its own savepoint (`SignalDecryptor::stanza`), which nests the
+/// savepoint of a failed status handshake.
+#[test]
+fn status_sessions_follow_upstream_7_3_1_in_a_stanza() {
+    replay_flows(true);
+}
+
+/// A decrypt as the repository runs it, or as a received stanza does.
+fn decrypt(
+    repo: &Repository,
+    store: &SqliteAuthStore,
+    stanza: bool,
+    jid: &str,
+    kind: MessageType,
+    wire: &[u8],
+    scope: Scope,
+) -> Result<Vec<u8>, Error> {
+    if !stanza {
+        return repo.decrypt_scoped(jid, kind, wire, scope);
+    }
+    use baileys_rs::messages::{self, Decryptor};
+    let mut decryptor = messages::SignalDecryptor::new(store.clone());
+    decryptor.direct = repo.clone();
+    let mut out = None;
+    decryptor
+        .stanza(jid, &mut |part| {
+            out = Some(part.decrypt_direct_scoped(jid, kind, wire, scope));
+            Ok(())
+        })
+        .unwrap();
+    out.unwrap().map_err(|error| match error {
+        messages::Error::Signal(error) => error,
+        other => panic!("{other}"),
+    })
+}
+
+fn replay_flows(stanza: bool) {
     let f = fixture();
     for flow in f["sessions"].as_array().unwrap() {
         let name = flow["name"].as_str().unwrap();
@@ -153,7 +194,10 @@ fn status_sessions_follow_upstream_7_3_1() {
                     } else {
                         Scope::Chat
                     };
-                    let result = repo.decrypt_scoped(
+                    let result = decrypt(
+                        &repo,
+                        &store,
+                        stanza,
                         step["jid"].as_str().unwrap(),
                         kind,
                         &hex(step["ciphertext"].as_str().unwrap()),

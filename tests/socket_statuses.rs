@@ -646,3 +646,35 @@ async fn chat_and_status_sessions_recreate_on_their_own_cooldowns() {
     );
     rig.socket.close().await.unwrap();
 }
+
+/// A group status post that decrypted in part is a status for its retry
+/// receipt too, though the stanza alone doesn't say so.
+#[tokio::test]
+async fn a_partly_decrypted_group_status_post_retries_with_the_status_class() {
+    let mut rig = connect(account(), StatusSessionMode::Disabled, true).await;
+    let post = proto::Message {
+        group_status_message_v2: Some(Box::new(proto::message::FutureProofMessage {
+            message: Some(Box::new(proto::Message {
+                conversation: Some("group post".into()),
+                ..Default::default()
+            })),
+        })),
+        ..Default::default()
+    };
+    let garbage = BinaryNode::new("enc")
+        .attr("type", "skmsg")
+        .with_content(NodeContent::Bytes(vec![1, 2, 3]));
+    rig.push
+        .send(with(
+            stanza("message", "PARTLY", GROUP, Some(CONTACT), now()),
+            vec![plaintext(&post), garbage],
+        ))
+        .unwrap();
+    let receipt = rig.answer("PARTLY").await;
+    assert_eq!(receipt.attrs["type"], "retry");
+    assert_eq!(
+        receipt.attrs.get("class").map(String::as_str),
+        Some("status")
+    );
+    rig.socket.close().await.unwrap();
+}

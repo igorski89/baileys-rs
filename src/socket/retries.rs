@@ -610,3 +610,33 @@ fn retry_session_key(
         Scope::Chat => address,
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{Scope, retry_session_key};
+    use crate::{auth::SqliteAuthStore, signal::direct::Repository, signal::mapping::Mapping};
+
+    /// A phone number shares its LID's cooldown once the pair is stored; the
+    /// status scope has its own.
+    #[test]
+    fn retry_session_keys_follow_the_stored_lid() {
+        let repository = Repository::new(SqliteAuthStore::in_memory().unwrap());
+        let key = |jid: &str, scope| retry_session_key(&repository, jid, scope).unwrap();
+        assert_eq!(key("200:1@s.whatsapp.net", Scope::Chat), "200.1");
+        repository
+            .lid_mapping()
+            .store_mappings(&[Mapping {
+                pn: "200@s.whatsapp.net".into(),
+                lid: "2000@lid".into(),
+            }])
+            .unwrap();
+        assert_eq!(key("200:1@s.whatsapp.net", Scope::Chat), "2000_1.1");
+        assert_eq!(key("2000:1@lid", Scope::Chat), "2000_1.1");
+        assert_eq!(key("200@s.whatsapp.net", Scope::Chat), "2000_1.0");
+        assert_eq!(
+            key("200:1@s.whatsapp.net", Scope::Status),
+            "2000_1.1_status"
+        );
+        assert_eq!(key("300:1@s.whatsapp.net", Scope::Status), "300.1_status");
+    }
+}

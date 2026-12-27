@@ -582,4 +582,26 @@ mod tests {
         let (_, old, _) = messages::inbox::decode(&serde_json::to_vec(&row).unwrap()).unwrap();
         assert_eq!(old.status, StatusInfo::default());
     }
+
+    /// A placeholder the phone fills keeps `statusKind`, not `isGroupStatus`,
+    /// as upstream caches only the first with it.
+    #[test]
+    fn a_restored_placeholder_keeps_the_status_kind() {
+        let stanza = BinaryNode::new("status")
+            .attr("from", "120363000000000001@g.us")
+            .attr("participant", "200000000002:2@lid")
+            .attr("id", "PLACEHOLDER")
+            .attr("t", "1800000000");
+        let cached = messages::decode_node(&stanza, "100@s.whatsapp.net", "900@lid").unwrap();
+        assert!(cached.status.is_group_status);
+        let (_, metadata) =
+            messages::protocol::restore_placeholder(proto::WebMessageInfo::default(), Some(cached));
+        assert_eq!(
+            metadata.unwrap().status,
+            StatusInfo {
+                status_kind: Some(StatusKind::Group),
+                is_group_status: false
+            }
+        );
+    }
 }
