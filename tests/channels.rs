@@ -55,13 +55,9 @@ fn received_channel_stanzas_decode_as_upstream() {
     assert_eq!(cases.len(), 10);
     for case in cases {
         let stanza = node(case["stanza"].as_str().unwrap());
-        let decrypted = messages::decrypt_node(
-            &stanza,
-            "5550001:2@s.whatsapp.net",
-            "5550000:2@lid",
-            &Plain,
-        )
-        .unwrap();
+        let decrypted =
+            messages::decrypt_node(&stanza, "5550001:2@s.whatsapp.net", "5550000:2@lid", &Plain)
+                .unwrap();
         let envelope = decrypted.envelope;
         let id = case["key"]["id"].as_str().unwrap();
         let key = envelope.message.key.as_ref().unwrap();
@@ -104,4 +100,581 @@ fn received_channel_stanzas_decode_as_upstream() {
             "{id}"
         );
     }
+}
+
+#[allow(dead_code)]
+#[path = "support/socket_peer.rs"]
+mod socket_peer;
+use baileys_rs::{
+    auth::{Contact, SqliteAuthStore},
+    crypto::KeyPair,
+    media,
+    messages::generation,
+    relay::{MessagePatch, Patch},
+    socket::{Config, Event, RelayOptions, SendOptions, Socket},
+};
+use base64::{Engine, engine::general_purpose::STANDARD};
+use socket_peer::{Peer, ROOT_PRIVATE};
+use std::{
+    sync::{Arc, Mutex},
+    time::Duration,
+};
+use tokio::{net::TcpListener, sync::mpsc, time::timeout};
+
+const CHANNEL: &str = "1234567890@newsletter";
+
+struct Hooks;
+impl generation::ContentHooks for Hooks {
+    fn now_ms(&self) -> Result<i64, generation::Error> {
+        Ok(1_700_000_000_000)
+    }
+    fn message_secret(&self) -> Result<Vec<u8>, generation::Error> {
+        Ok(vec![7; 32])
+    }
+}
+struct Clock;
+impl media::PrepareHooks for Clock {
+    fn now_ms(&self) -> Result<i64, media::Error> {
+        Ok(1_700_000_000_000)
+    }
+}
+/// Answers uploads as the fixture's mocked fetch did, and records them.
+struct Uploader {
+    answer: Value,
+    seen: Arc<Mutex<Vec<(media::MediaType, String, bool)>>>,
+}
+impl media::MediaUploader for Uploader {
+    fn upload_media<'a>(
+        &'a self,
+        _path: std::path::PathBuf,
+        kind: media::MediaType,
+        hash: String,
+        options: media::UploadOptions,
+    ) -> futures_util::future::BoxFuture<'a, Result<media::UploadResponse, media::Error>> {
+        self.seen
+            .lock()
+            .unwrap()
+            .push((kind, hash, options.newsletter));
+        let answer = serde_json::from_value(self.answer.clone()).unwrap();
+        Box::pin(async move { Ok(answer) })
+    }
+}
+/// The patch hooks of the fixture's cases.
+fn patch(spec: &Value) -> MessagePatch {
+    let spec = spec.clone();
+    MessagePatch::new(move |message, _| {
+        let mut out = message.clone();
+        if let Some(bytes) = spec["replace"].as_str() {
+            out = proto::Message::decode(hex(bytes).as_slice()).unwrap();
+        } else if let Some(path) = spec["imageDirectPath"].as_str() {
+            let image = message.image_message.clone().unwrap();
+            out = proto::Message {
+                image_message: Some(Box::new(proto::message::ImageMessage {
+                    direct_path: Some(path.into()),
+                    ..*image
+                })),
+                ..Default::default()
+            };
+        } else if let Some(url) = spec["imageUrl"].as_str() {
+            let image = message.image_message.clone().unwrap();
+            out = proto::Message {
+                image_message: Some(Box::new(proto::message::ImageMessage {
+                    url: Some(url.into()),
+                    ..*image
+                })),
+                ..Default::default()
+            };
+        } else if let Some(id) = spec["reactionTarget"].as_str()
+            && let Some(reaction) = out.reaction_message.as_mut()
+        {
+            reaction.key = Some(proto::MessageKey {
+                remote_jid: Some(CHANNEL.into()),
+                from_me: Some(true),
+                id: Some(id.into()),
+                participant: None,
+            });
+        }
+        Ok(Patch::Shared(Box::new(out)))
+    })
+}
+
+/// What the server side does for one step: read the stanzas the step sends,
+/// answer each with its ACK, or send a lone ACK.
+enum PeerStep {
+    Read { count: usize, replies: Vec<Value> },
+    Ack(Value),
+}
+fn ack(attrs: &Value, to: &BinaryNode) -> BinaryNode {
+    let mut node = BinaryNode::new("ack")
+        .attr("from", to.attrs["to"].as_str())
+        .attr("id", to.attrs["id"].as_str())
+        .attr("class", "message");
+    for (name, value) in attrs.as_object().unwrap() {
+        node = node.attr(name.as_str(), value.as_str().unwrap());
+    }
+    node
+}
+
+async fn replay(case: &Value) {
+    let name = case["name"].as_str().unwrap();
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let mut config = Config {
+        url: format!("ws://{}", listener.local_addr().unwrap()),
+        initialize_session: false,
+        fire_init_queries: false,
+        announce_presence_on_connect: false,
+        query_timeout: Duration::from_millis(400),
+        noise: baileys_rs::noise::Config {
+            certificate_public_key: KeyPair::from_private(ROOT_PRIVATE).public,
+            ..Default::default()
+        },
+        channel_posts: true,
+        // As the fixture's socket (`emitOwnEvents: false`).
+        emit_own_events: false,
+        ..Default::default()
+    };
+    if !case["patch"].is_null() {
+        config.patch_message_before_sending = patch(&case["patch"]);
+    }
+    let store = SqliteAuthStore::in_memory().unwrap();
+    let mut creds = store.load_credentials().unwrap();
+    creds.me = Some(Contact {
+        id: "1234567890@s.whatsapp.net".into(),
+        ..Default::default()
+    });
+    store.save_credentials(&creds).unwrap();
+    let (steps_tx, mut steps_rx) = mpsc::unbounded_channel::<PeerStep>();
+    let (read_tx, mut read_rx) = mpsc::unbounded_channel::<Vec<BinaryNode>>();
+    let server = tokio::spawn(async move {
+        let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+        peer.send(BinaryNode::new("success")).await;
+        assert!(peer.read().await.child("unified_session").is_some());
+        while let Some(step) = steps_rx.recv().await {
+            match step {
+                PeerStep::Read { count, replies } => {
+                    let mut read = vec![];
+                    for i in 0..count {
+                        let node = peer.read().await;
+                        if let Some(reply) = replies.get(i) {
+                            tokio::time::sleep(Duration::from_millis(5)).await;
+                            peer.send(ack(reply, &node)).await;
+                        }
+                        read.push(node);
+                    }
+                    read_tx.send(read).unwrap();
+                }
+                PeerStep::Ack(attrs) => {
+                    let mut node = BinaryNode::new("ack");
+                    for (name, value) in attrs.as_object().unwrap() {
+                        node = node.attr(name.as_str(), value.as_str().unwrap());
+                    }
+                    peer.send(node).await;
+                    read_tx.send(vec![]).unwrap();
+                }
+            }
+        }
+        peer.closed().await;
+    });
+    let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+    socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+    // The connection's own events leave the event buffer 100 ms after it
+    // ends; the steps' events are compared once it has.
+    tokio::time::sleep(Duration::from_millis(150)).await;
+    while events.try_recv().is_ok() {}
+    let upload_answer = if case["upload"].is_null() {
+        serde_json::json!({"direct_path": "/media/example", "handle": "upload-handle"})
+    } else {
+        case["upload"].clone()
+    };
+    for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
+        let what = format!("{name} step {index}");
+        let expected: Vec<BinaryNode> = step["stanzas"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|s| node(s.as_str().unwrap()))
+            .collect();
+        let seen = Arc::new(Mutex::new(vec![]));
+        let op = step["op"].as_str().unwrap();
+        if op == "ack" {
+            steps_tx.send(PeerStep::Ack(step["attrs"].clone())).unwrap();
+        } else {
+            steps_tx
+                .send(PeerStep::Read {
+                    count: expected.len(),
+                    replies: step["replies"].as_array().cloned().unwrap_or_default(),
+                })
+                .unwrap();
+        }
+        let result = match op {
+            "send" => {
+                let mut options = SendOptions::from_json(&step["options"]).unwrap();
+                options.target_server_id = generation::content_server_id(&step["content"]);
+                options.hooks = Some(generation::GenerationHooks::new(Hooks));
+                options.media_hooks = Some(media::PreparationHooks::new(Clock));
+                options.content.media.uploader = Some(media::UploadFunction::new(Uploader {
+                    answer: upload_answer.clone(),
+                    seen: seen.clone(),
+                }));
+                let (content, modifiers) = generation::content_from_json(&step["content"]).unwrap();
+                socket
+                    .send_message(step["jid"].as_str().unwrap(), &content, &modifiers, options)
+                    .await
+                    .map(|sent| sent.map(|m| m.encode_to_vec()))
+            }
+            "relay" => {
+                let options = &step["options"];
+                let mut relay = RelayOptions {
+                    message_id: options["messageId"].as_str().map(str::to_owned),
+                    newsletter_subscriber_only: options["newsletterSubscriberOnly"] == true,
+                    ..Default::default()
+                };
+                if let Some(attrs) = options["additionalAttributes"].as_object() {
+                    for (k, v) in attrs {
+                        relay
+                            .stanza
+                            .additional_attributes
+                            .insert(k.clone(), v.as_str().unwrap().into());
+                    }
+                }
+                let message =
+                    proto::Message::decode(hex(step["message"].as_str().unwrap()).as_slice())
+                        .unwrap();
+                socket
+                    .relay_message(step["jid"].as_str().unwrap(), message, relay)
+                    .await
+                    .map(|_| None)
+            }
+            _ => Ok(None),
+        };
+        let read = timeout(Duration::from_secs(3), read_rx.recv())
+            .await
+            .unwrap_or_else(|_| panic!("{what}: the server did not get the stanzas"))
+            .unwrap();
+        assert_eq!(read, expected, "{what}");
+        // ACKs and their events.
+        tokio::time::sleep(Duration::from_millis(40)).await;
+        let expected_result = &step["result"];
+        match &result {
+            Ok(sent) => {
+                assert!(expected_result["ok"] == true, "{what}: {result:?}");
+                if let Some(message) = expected_result["message"].as_str() {
+                    assert_eq!(
+                        sent.as_deref()
+                            .map(|b| proto::WebMessageInfo::decode(b).unwrap()),
+                        Some(proto::WebMessageInfo::decode(hex(message).as_slice()).unwrap()),
+                        "{what}"
+                    );
+                }
+            }
+            Err(error) => {
+                assert!(expected_result["ok"] == false, "{what}: {error:?}");
+                assert_eq!(
+                    error.status_code(),
+                    expected_result["status"].as_u64().map(|s| s as u16),
+                    "{what}"
+                );
+                assert_eq!(
+                    error.to_string(),
+                    expected_result["error"].as_str().unwrap(),
+                    "{what}"
+                );
+            }
+        }
+        let uploads: Vec<_> = seen.lock().unwrap().clone();
+        let expected_uploads = step["uploads"].as_array().unwrap();
+        assert_eq!(uploads.len(), expected_uploads.len(), "{what}");
+        for ((kind, hash, newsletter), upload) in uploads.iter().zip(expected_uploads) {
+            assert!(newsletter, "{what}");
+            assert_eq!(
+                media::newsletter_upload_url("upload.example.test", *kind, hash, "test-auth"),
+                upload["url"].as_str().unwrap(),
+                "{what}"
+            );
+            let body = hex(upload["body"].as_str().unwrap());
+            assert_eq!(
+                *hash,
+                STANDARD.encode(baileys_rs::crypto::sha256(&body)),
+                "{what}"
+            );
+        }
+        // The expected events, waited for (ACKs are handled beside the
+        // connection), then anything else that came.
+        let wanted = step["events"].as_array().unwrap().len();
+        let mut updates = vec![];
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(3);
+        loop {
+            let event = if updates.len() < wanted {
+                match tokio::time::timeout_at(deadline, events.recv()).await {
+                    Ok(Ok(event)) => event,
+                    _ => break,
+                }
+            } else {
+                match events.try_recv() {
+                    Ok(event) => event,
+                    Err(_) => break,
+                }
+            };
+            if let Event::MessageUpdates(_) = &event {
+                for (name, value) in event.upstream().unwrap() {
+                    assert_eq!(name, "messages.update");
+                    updates.push(value);
+                }
+            }
+        }
+        assert_eq!(Value::Array(updates), step["events"], "{what}");
+    }
+    drop(steps_tx);
+    socket.close().await.unwrap();
+    server.await.unwrap();
+}
+
+/// Channel posts, edits, deletes and reactions go out as upstream 7.3.1's
+/// sends them, with `Config::channel_posts`: every stanza, upload, result,
+/// error and `messages.update`.
+#[tokio::test]
+async fn channel_sends_match_upstream() {
+    let f = fixture();
+    let cases = f["send"].as_array().unwrap();
+    assert_eq!(cases.len(), 53);
+    let only = std::env::var("CHANNEL_CASE").ok();
+    for case in cases {
+        if only
+            .as_deref()
+            .is_some_and(|o| !case["name"].as_str().unwrap().contains(o))
+        {
+            continue;
+        }
+        timeout(Duration::from_secs(20), replay(case))
+            .await
+            .unwrap();
+    }
+}
+
+/// A socket with `Config::channel_posts` and a server the test drives:
+/// every stanza the server gets is handed to the test, which sends nodes back.
+struct Harness {
+    socket: Socket,
+    events: tokio::sync::broadcast::Receiver<Event>,
+    sends: mpsc::UnboundedSender<BinaryNode>,
+    stanzas: mpsc::UnboundedReceiver<BinaryNode>,
+}
+impl Harness {
+    async fn start(query_timeout: Duration) -> Self {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = Config {
+            url: format!("ws://{}", listener.local_addr().unwrap()),
+            initialize_session: false,
+            fire_init_queries: false,
+            announce_presence_on_connect: false,
+            query_timeout,
+            noise: baileys_rs::noise::Config {
+                certificate_public_key: KeyPair::from_private(ROOT_PRIVATE).public,
+                ..Default::default()
+            },
+            channel_posts: true,
+            emit_own_events: false,
+            ..Default::default()
+        };
+        let store = SqliteAuthStore::in_memory().unwrap();
+        let mut creds = store.load_credentials().unwrap();
+        creds.me = Some(Contact {
+            id: "1234567890@s.whatsapp.net".into(),
+            ..Default::default()
+        });
+        store.save_credentials(&creds).unwrap();
+        let (sends, mut to_send) = mpsc::unbounded_channel::<BinaryNode>();
+        let (got, stanzas) = mpsc::unbounded_channel::<BinaryNode>();
+        tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            loop {
+                // A whole WebSocket message or nothing: cancelling is safe.
+                if let Ok(node) = timeout(Duration::from_millis(5), peer.read()).await
+                    && got.send(node).is_err()
+                {
+                    return;
+                }
+                loop {
+                    match to_send.try_recv() {
+                        Ok(node) => peer.send(node).await,
+                        Err(mpsc::error::TryRecvError::Empty) => break,
+                        Err(mpsc::error::TryRecvError::Disconnected) => return,
+                    }
+                }
+            }
+        });
+        let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(150)).await;
+        while events.try_recv().is_ok() {}
+        Self {
+            socket,
+            events,
+            sends,
+            stanzas,
+        }
+    }
+    async fn read(&mut self) -> BinaryNode {
+        timeout(Duration::from_secs(3), self.stanzas.recv())
+            .await
+            .unwrap()
+            .unwrap()
+    }
+    /// Nothing reaches the server within `wait`.
+    async fn quiet(&mut self, wait: Duration) {
+        if let Ok(node) = timeout(wait, self.stanzas.recv()).await {
+            panic!("the server got {node:?}");
+        }
+    }
+    fn ack(&self, to: &BinaryNode, attrs: &[(&str, &str)]) {
+        let mut node = BinaryNode::new("ack")
+            .attr("from", to.attrs["to"].as_str())
+            .attr("id", to.attrs["id"].as_str())
+            .attr("class", "message");
+        for (name, value) in attrs {
+            node = node.attr(*name, *value);
+        }
+        self.sends.send(node).unwrap();
+    }
+    async fn updates(&mut self, wait: Duration) -> Vec<Value> {
+        let mut out = vec![];
+        let deadline = tokio::time::Instant::now() + wait;
+        while let Ok(Ok(event)) = tokio::time::timeout_at(deadline, self.events.recv()).await {
+            if let Event::MessageUpdates(_) = &event {
+                out.extend(event.upstream().unwrap().into_iter().map(|(_, v)| v));
+            }
+        }
+        out
+    }
+}
+fn text_options(id: &str) -> SendOptions {
+    SendOptions {
+        message_id: Some(id.into()),
+        hooks: Some(generation::GenerationHooks::new(Hooks)),
+        ..Default::default()
+    }
+}
+fn channel_key(id: &str) -> proto::MessageKey {
+    proto::MessageKey {
+        remote_jid: Some(CHANNEL.into()),
+        from_me: Some(true),
+        id: Some(id.into()),
+        participant: None,
+    }
+}
+
+/// Upstream's "waits for the original publish ACK before sending an edit":
+/// the edit goes out once the post's ACK came, and an error ACK fails the
+/// edit without marking the post as failed.
+#[tokio::test]
+async fn an_edit_waits_for_the_posts_publish_ack() {
+    let mut h = Harness::start(Duration::from_secs(3)).await;
+    h.socket
+        .send_message(
+            CHANNEL,
+            &generation::Content::text("Channel update"),
+            &Default::default(),
+            text_options("post-id"),
+        )
+        .await
+        .unwrap();
+    let post = h.read().await;
+    let socket = h.socket.clone();
+    let edit = tokio::spawn(async move {
+        socket
+            .send_message(
+                CHANNEL,
+                &generation::Content::text("Edited update"),
+                &generation::Modifiers {
+                    edit: Some(channel_key("post-id")),
+                    ..Default::default()
+                },
+                text_options("edit-id"),
+            )
+            .await
+    });
+    h.quiet(Duration::from_millis(200)).await;
+    h.ack(&post, &[("server_id", "123")]);
+    let updates = h.updates(Duration::from_millis(300)).await;
+    assert_eq!(updates.len(), 1);
+    assert_eq!(updates[0][0]["update"]["key"]["server_id"], "123");
+    assert_eq!(
+        h.socket.channel_server_id(CHANNEL, "post-id").as_deref(),
+        Some("123")
+    );
+    let stanza = h.read().await;
+    assert_eq!(stanza.attrs["id"], "post-id");
+    assert_eq!(stanza.attrs["edit"], "3");
+    h.ack(&stanza, &[("error", "403"), ("edit", "3")]);
+    let error = edit.await.unwrap().unwrap_err();
+    assert_eq!(error.status_code(), Some(403));
+    assert!(h.updates(Duration::from_millis(100)).await.is_empty());
+}
+
+/// An edit waiting for its ACK when the connection closes fails with 428
+/// (upstream's `clearMessageAcks`).
+#[tokio::test]
+async fn a_waiting_edit_fails_when_the_connection_closes() {
+    let mut h = Harness::start(Duration::from_secs(5)).await;
+    let socket = h.socket.clone();
+    let edit = tokio::spawn(async move {
+        socket
+            .send_message(
+                CHANNEL,
+                &generation::Content::text("Edited update"),
+                &generation::Modifiers {
+                    edit: Some(channel_key("post-id")),
+                    ..Default::default()
+                },
+                text_options("edit-id"),
+            )
+            .await
+    });
+    h.read().await;
+    h.socket.close().await.unwrap();
+    let error = timeout(Duration::from_secs(2), edit)
+        .await
+        .unwrap()
+        .unwrap()
+        .unwrap_err();
+    assert_eq!(error.status_code(), Some(428));
+}
+
+/// `newsletter_react_message` with `Config::channel_posts` (upstream 7.2.3,
+/// #3141, its newsletter-react test): a message ID instead of a query tag,
+/// `edit="7"` and an empty `<reaction>` to take it back, and an error ACK
+/// fails it with the ACK's code.
+#[tokio::test]
+async fn newsletter_reactions_use_a_message_id_and_fail_on_an_error_ack() {
+    let mut h = Harness::start(Duration::from_secs(3)).await;
+    let socket = h.socket.clone();
+    let react = tokio::spawn(async move {
+        socket
+            .newsletter_react_message(CHANNEL, "123", Some("👍"))
+            .await
+    });
+    let stanza = h.read().await;
+    assert_eq!(stanza.tag, "message");
+    assert_eq!(stanza.attrs["type"], "reaction");
+    assert_eq!(stanza.attrs["server_id"], "123");
+    assert!(!stanza.attrs.contains_key("edit"));
+    // generateMessageIDV2: 3EB0 and 18 more hex digits, not a query tag.
+    let id = &stanza.attrs["id"];
+    assert!(id.starts_with("3EB0") && id.len() == 22, "{id}");
+    assert_eq!(stanza.all_children()[0].attrs["code"], "👍");
+    h.ack(&stanza, &[]);
+    react.await.unwrap().unwrap();
+
+    let socket = h.socket.clone();
+    let unreact =
+        tokio::spawn(async move { socket.newsletter_react_message(CHANNEL, "123", None).await });
+    let stanza = h.read().await;
+    assert_eq!(stanza.attrs["edit"], "7");
+    assert!(stanza.all_children()[0].attrs.is_empty());
+    h.ack(&stanza, &[("error", "479")]);
+    let error = unreact.await.unwrap().unwrap_err();
+    assert_eq!(error.status_code(), Some(479));
+    assert_eq!(error.to_string(), "Server rejected the newsletter reaction");
 }

@@ -6,6 +6,7 @@ pub mod binary;
 pub mod business;
 pub mod cache;
 pub mod calls;
+pub mod channels;
 pub mod chats;
 pub mod communities;
 pub mod connection;

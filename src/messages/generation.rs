@@ -4,7 +4,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 mod content;
 mod json;
 pub use content::*;
-pub use json::content_from_json;
+pub use json::{content_from_json, content_server_id};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {

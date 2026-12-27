@@ -75,6 +75,9 @@ pub struct RelayOptions {
     /// 7.2.4's `awaitServerAck`). A second send with the same ID waiting for
     /// its ack fails with 409.
     pub await_server_ack: bool,
+    /// Mark a channel post as for subscribers only (upstream 7.3.1's
+    /// `newsletterSubscriberOnly`); only with `Config::channel_posts`.
+    pub newsletter_subscriber_only: bool,
 }
 impl Default for RelayOptions {
     fn default() -> Self {
@@ -87,6 +90,7 @@ impl Default for RelayOptions {
             status_jid_list: vec![],
             enc_media_type: None,
             await_server_ack: false,
+            newsletter_subscriber_only: false,
         }
     }
 }
@@ -182,6 +186,24 @@ impl Socket {
             .filter(|s| !s.is_empty())
             .map(Ok)
             .unwrap_or_else(|| messages::generate_id_v2(Some(&me)))?;
+        if target.is_newsletter() && self.inner.channel_posts {
+            // Upstream 7.3.1's channel publish, without an upload handle:
+            // only `send_message` knows the upload of its own media.
+            drop(_serial);
+            Box::pin(self.publish_channel(
+                destination,
+                message,
+                &id,
+                super::channels::Publish {
+                    subscriber_only: options.newsletter_subscriber_only,
+                    additional_attributes: options.stanza.additional_attributes.clone(),
+                    retry: options.stanza.retry.is_some(),
+                    ..Default::default()
+                },
+            ))
+            .await?;
+            return Ok(id);
+        }
         // Upstream 7.3.1: kept before the send, so a fast add-on reply (a
         // vote, a bot answer) finds it; a retry resend keeps nothing new.
         if options.stanza.retry.is_none() {
