@@ -314,6 +314,19 @@ async fn a_status_retry_receipt_carries_the_status_class_with_the_flag() {
             receipt.attrs.get("class").map(String::as_str),
             on.then_some("status")
         );
+        // Not for other chats.
+        let garbage = BinaryNode::new("enc")
+            .attr("type", "msg")
+            .with_content(NodeContent::Bytes(vec![0x33, 1, 2, 3]));
+        rig.push
+            .send(with(
+                stanza("message", "DM", CONTACT, None, now()),
+                vec![garbage],
+            ))
+            .unwrap();
+        let receipt = rig.answer("DM").await;
+        assert_eq!(receipt.attrs["type"], "retry");
+        assert_eq!(receipt.attrs.get("class"), None);
         rig.socket.close().await.unwrap();
     }
 }
@@ -562,4 +575,74 @@ async fn a_failing_scoped_status_recreates_only_the_status_session() {
         );
         rig.socket.close().await.unwrap();
     }
+}
+
+/// The chat and the status session of one sender have separate recreation
+/// cooldowns: recreating the chat session doesn't hold back the status one.
+#[tokio::test]
+async fn chat_and_status_sessions_recreate_on_their_own_cooldowns() {
+    let auth = account();
+    let creds = auth.load_credentials().unwrap();
+    let me = creds.me_id().unwrap().to_owned();
+    let identity = Credentials::generate().unwrap();
+    let chat = sender(&creds, &identity);
+    let status = sender(&creds, &identity);
+    let mut rig = connect(auth, StatusSessionMode::Receiver, false).await;
+    let t = now();
+    let scoped = || BinaryNode::new("meta").attr("session_scope", "status");
+    let garbage = || {
+        BinaryNode::new("enc")
+            .attr("type", "msg")
+            .with_content(NodeContent::Bytes(vec![0x33, 1, 2, 3]))
+    };
+    rig.push
+        .send(with(
+            stanza("message", "CHAT", CONTACT, None, t),
+            vec![enc(&chat, &me, "hello")],
+        ))
+        .unwrap();
+    rig.answer("CHAT").await;
+    rig.push
+        .send(with(
+            stanza("message", "STATUS", "status@broadcast", Some(CONTACT), t),
+            vec![enc(&status, &me, "my status"), scoped()],
+        ))
+        .unwrap();
+    rig.answer("STATUS").await;
+    // The chat session fails twice and is recreated.
+    for _ in 0..2 {
+        rig.push
+            .send(with(
+                stanza("message", "BAD_DM", CONTACT, None, t),
+                vec![garbage()],
+            ))
+            .unwrap();
+        rig.answer("BAD_DM").await;
+    }
+    assert!(
+        rig.open_chat_base("200.1").is_none(),
+        "the chat session was recreated"
+    );
+    assert!(rig.status_row("200.1"));
+    // Then the status session, at once.
+    for _ in 0..2 {
+        rig.push
+            .send(with(
+                stanza(
+                    "message",
+                    "BAD_STATUS",
+                    "status@broadcast",
+                    Some(CONTACT),
+                    t,
+                ),
+                vec![garbage(), scoped()],
+            ))
+            .unwrap();
+        rig.answer("BAD_STATUS").await;
+    }
+    assert!(
+        !rig.status_row("200.1"),
+        "the status session was recreated too"
+    );
+    rig.socket.close().await.unwrap();
 }

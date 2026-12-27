@@ -543,3 +543,161 @@ fn encrypted_stores_seal_status_sessions() {
         .unwrap();
     assert_ne!(stored, "1.0");
 }
+
+/// A migration keeps an open LID status session that is already there (as
+/// upstream 7.3.1 keeps a live destination row), and counts a device once.
+#[test]
+fn migration_keeps_a_live_lid_status_session() {
+    let f = fixture();
+    let flow = f["sessions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|flow| flow["name"] == "alternating")
+        .unwrap();
+    let store = receiver(&flow["receiver"], SqliteAuthStore::in_memory().unwrap());
+    let repo = Repository::new(store.clone());
+    for step in flow["steps"].as_array().unwrap().iter().take(4) {
+        let scope = if step["scope"] == "status" {
+            Scope::Status
+        } else {
+            Scope::Chat
+        };
+        repo.decrypt_scoped(
+            step["jid"].as_str().unwrap(),
+            MessageType::PreKey,
+            &hex(step["ciphertext"].as_str().unwrap()),
+            scope,
+        )
+        .unwrap();
+    }
+    let (pn, lid) = ("200000000002.2", "300000000003_1.2");
+    let chat = match store
+        .get(KeyCategory::Session, &[pn.into()])
+        .unwrap()
+        .remove(pn)
+    {
+        Some(KeyValue::Session(row)) => row,
+        _ => panic!("no chat row"),
+    };
+    let status = status_row(&store, pn).unwrap();
+    assert_ne!(chat, status);
+    // An open status session of its own under the LID.
+    store
+        .transaction(|tx| tx.set_status_session(lid, Some(&chat)))
+        .unwrap();
+    store
+        .set(&[KeyMutation::put(
+            "200000000002",
+            KeyValue::DeviceList(vec!["2".into()]),
+        )])
+        .unwrap();
+    let result = repo
+        .migrate_session("200000000002:2@s.whatsapp.net", "300000000003:2@lid")
+        .unwrap();
+    assert_eq!((result.migrated, result.skipped, result.total), (1, 0, 1));
+    assert_eq!(
+        status_row(&store, lid).unwrap(),
+        chat,
+        "the live LID row stays"
+    );
+    assert_eq!(
+        status_row(&store, pn).unwrap(),
+        status,
+        "and the PN row with it"
+    );
+    assert!(
+        !store
+            .get(KeyCategory::Session, &[lid.into()])
+            .unwrap()
+            .is_empty()
+    );
+}
+
+fn replay_decrypts(flow: &Value, store: &SqliteAuthStore, repo: &Repository, count: usize) {
+    let steps = flow["steps"].as_array().unwrap();
+    for step in steps.iter().filter(|s| s["op"] == "decrypt").take(count) {
+        let scope = if step["scope"] == "status" {
+            Scope::Status
+        } else {
+            Scope::Chat
+        };
+        let _ = store;
+        repo.decrypt_scoped(
+            step["jid"].as_str().unwrap(),
+            MessageType::PreKey,
+            &hex(step["ciphertext"].as_str().unwrap()),
+            scope,
+        )
+        .unwrap();
+    }
+}
+fn flow<'a>(f: &'a Value, name: &str) -> &'a Value {
+    f["sessions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|flow| flow["name"] == name)
+        .unwrap()
+}
+
+/// Deleting without a scope removes both ratchets of the address; with a
+/// scope, only that one.
+#[test]
+fn deleting_sessions_covers_both_scopes_unless_one_is_named() {
+    let f = fixture();
+    let flow = flow(&f, "alternating");
+    let pn = "200000000002:2@s.whatsapp.net";
+    let address = "200000000002.2";
+    let has_chat = |store: &SqliteAuthStore| {
+        !store
+            .get(KeyCategory::Session, &[address.into()])
+            .unwrap()
+            .is_empty()
+    };
+    for (scope, chat, status) in [
+        (None, false, false),
+        (Some(Scope::Chat), false, true),
+        (Some(Scope::Status), true, false),
+    ] {
+        let store = receiver(&flow["receiver"], SqliteAuthStore::in_memory().unwrap());
+        let repo = Repository::new(store.clone());
+        replay_decrypts(flow, &store, &repo, 4);
+        assert!(has_chat(&store) && status_row(&store, address).is_some());
+        assert!(repo.validate_session_in(pn, Scope::Status).unwrap());
+        match scope {
+            None => repo.delete_sessions(&[pn.into()]).unwrap(),
+            Some(scope) => repo.delete_sessions_in(&[pn.into()], scope).unwrap(),
+        }
+        assert_eq!(
+            (has_chat(&store), status_row(&store, address).is_some()),
+            (chat, status),
+            "{scope:?}"
+        );
+        assert_eq!(repo.validate_session_in(pn, Scope::Status).unwrap(), status);
+        assert_eq!(repo.validate_session(pn).unwrap(), chat);
+    }
+}
+
+/// A device with only a status session moves with a migration too (with a
+/// device list: see the deviation in the flow test).
+#[test]
+fn a_status_only_device_migrates() {
+    let f = fixture();
+    let flow = flow(&f, "status-migrates-without-device-list");
+    let store = receiver(&flow["receiver"], SqliteAuthStore::in_memory().unwrap());
+    let repo = Repository::new(store.clone());
+    replay_decrypts(flow, &store, &repo, 1);
+    store
+        .set(&[KeyMutation::put(
+            "200000000002",
+            KeyValue::DeviceList(vec!["2".into()]),
+        )])
+        .unwrap();
+    let result = repo
+        .migrate_session("200000000002:2@s.whatsapp.net", "300000000003:2@lid")
+        .unwrap();
+    assert_eq!((result.migrated, result.skipped, result.total), (1, 0, 1));
+    assert!(status_row(&store, "200000000002.2").is_none());
+    assert!(status_row(&store, "300000000003_1.2").is_some());
+}
