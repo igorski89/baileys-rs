@@ -127,7 +127,8 @@ fn newsletter_and_mex_notifications_match_original_handlers() {
                 Effect::ScheduledReveal { .. }
                 | Effect::ScheduledPost { .. }
                 | Effect::Usernames(_)
-                | Effect::OwnUsername { .. } => {
+                | Effect::OwnUsername { .. }
+                | Effect::GroupShareHistoryMode { .. } => {
                     panic!("non-newsletter effect in a newsletter fixture: {case}")
                 }
                 Effect::Settings { id, update } => (

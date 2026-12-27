@@ -151541,6 +151541,636 @@
           ]
         }
       ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [
+              {
+                "id": "chat"
+              }
+            ],
+            "messages": [
+              {
+                "key": {
+                  "id": "S",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "contacts": [],
+            "syncType": 2,
+            "progress": 40,
+            "chunkOrder": 3,
+            "peerDataRequestSessionId": "P",
+            "isLatest": true
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [],
+            "messages": [
+              {
+                "key": {
+                  "id": "G",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "contacts": []
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messaging-history.set": {
+                "chats": [
+                  {
+                    "id": "chat"
+                  }
+                ],
+                "messages": [
+                  {
+                    "key": {
+                      "id": "S",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10
+                  },
+                  {
+                    "key": {
+                      "id": "G",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10
+                  }
+                ],
+                "contacts": [],
+                "syncType": 2,
+                "progress": 40,
+                "isLatest": true,
+                "chunkOrder": 3,
+                "peerDataRequestSessionId": "P"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [],
+            "messages": [
+              {
+                "key": {
+                  "id": "G",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "contacts": []
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [],
+            "messages": [
+              {
+                "key": {
+                  "id": "H",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "contacts": []
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messaging-history.set": {
+                "chats": [],
+                "messages": [
+                  {
+                    "key": {
+                      "id": "G",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10
+                  },
+                  {
+                    "key": {
+                      "id": "H",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10
+                  }
+                ],
+                "contacts": [],
+                "isLatest": false
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [],
+            "messages": [
+              {
+                "key": {
+                  "id": "G",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "contacts": []
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [
+              {
+                "id": "chat"
+              }
+            ],
+            "messages": [
+              {
+                "key": {
+                  "id": "S",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "contacts": [],
+            "syncType": 6,
+            "progress": null,
+            "chunkOrder": null,
+            "peerDataRequestSessionId": null,
+            "isLatest": false
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messaging-history.set": {
+                "chats": [
+                  {
+                    "id": "chat"
+                  }
+                ],
+                "messages": [
+                  {
+                    "key": {
+                      "id": "G",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10
+                  },
+                  {
+                    "key": {
+                      "id": "S",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10
+                  }
+                ],
+                "contacts": [],
+                "syncType": 6,
+                "progress": null,
+                "isLatest": false,
+                "chunkOrder": null,
+                "peerDataRequestSessionId": null
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [
+              {
+                "id": "chat"
+              }
+            ],
+            "messages": [
+              {
+                "key": {
+                  "id": "S",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "contacts": [],
+            "syncType": 3,
+            "progress": 40,
+            "chunkOrder": 3,
+            "peerDataRequestSessionId": "P",
+            "isLatest": true
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [],
+            "messages": [
+              {
+                "key": {
+                  "id": "G",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "contacts": [],
+            "syncType": null,
+            "progress": 7,
+            "chunkOrder": 8,
+            "peerDataRequestSessionId": "Q"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messaging-history.set": {
+                "chats": [
+                  {
+                    "id": "chat"
+                  }
+                ],
+                "messages": [
+                  {
+                    "key": {
+                      "id": "S",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10
+                  },
+                  {
+                    "key": {
+                      "id": "G",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10
+                  }
+                ],
+                "contacts": [],
+                "syncType": 3,
+                "progress": 40,
+                "isLatest": true,
+                "chunkOrder": 3,
+                "peerDataRequestSessionId": "P"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [
+              {
+                "id": "chat"
+              }
+            ],
+            "messages": [
+              {
+                "key": {
+                  "id": "S",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "contacts": [],
+            "syncType": 0,
+            "progress": 40,
+            "chunkOrder": 3,
+            "peerDataRequestSessionId": "P",
+            "isLatest": true
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [],
+            "messages": [
+              {
+                "key": {
+                  "id": "G",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "contacts": []
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messaging-history.set",
+          "data": {
+            "chats": [
+              {
+                "id": "chat"
+              }
+            ],
+            "messages": [
+              {
+                "key": {
+                  "id": "T",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "hello"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "contacts": [],
+            "syncType": 4,
+            "progress": 90,
+            "peerDataRequestSessionId": "P",
+            "isLatest": true
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messaging-history.set": {
+                "chats": [
+                  {
+                    "id": "chat"
+                  }
+                ],
+                "messages": [
+                  {
+                    "key": {
+                      "id": "S",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10
+                  },
+                  {
+                    "key": {
+                      "id": "G",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10
+                  },
+                  {
+                    "key": {
+                      "id": "T",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "hello"
+                    },
+                    "messageTimestamp": 10
+                  }
+                ],
+                "contacts": [],
+                "syncType": 4,
+                "progress": 90,
+                "isLatest": true,
+                "peerDataRequestSessionId": "P"
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "cacheCases": [

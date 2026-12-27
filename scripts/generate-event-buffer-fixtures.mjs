@@ -76,6 +76,15 @@ try {
   case 13:ops.push(emit('settings.update',{setting:'locale',value:'en'}));break;
   case 14:ops.push({op:'buffer'});break;
  }}streams.push(ops)}
+ // 7.2.0 (#3033): a set without a syncType (an imported group history bundle) leaves the sync state alone; appended so the earlier cases keep their places
+ const sync=(id,syncType,extra={})=>hist([{id:'chat'}],[msg(id)],[],{syncType,progress:40,chunkOrder:3,peerDataRequestSessionId:'P',isLatest:true,...extra})
+ streams.push(
+  [emit('messaging-history.set',sync('S',2)),emit('messaging-history.set',hist([],[msg('G')]))],
+  [emit('messaging-history.set',hist([],[msg('G')])),emit('messaging-history.set',hist([],[msg('H')]))],
+  [emit('messaging-history.set',hist([],[msg('G')])),emit('messaging-history.set',sync('S',6,{progress:null,chunkOrder:null,peerDataRequestSessionId:null,isLatest:false}))],
+  [emit('messaging-history.set',sync('S',3)),emit('messaging-history.set',hist([],[msg('G')],[],{syncType:null,progress:7,chunkOrder:8,peerDataRequestSessionId:'Q'}))],
+  [emit('messaging-history.set',sync('S',0)),emit('messaging-history.set',hist([],[msg('G')])),emit('messaging-history.set',sync('T',4,{progress:90,chunkOrder:undefined}))],
+ )
  const originalSet=globalThis.setTimeout,originalClear=globalThis.clearTimeout,cases=[];
  for(const stream of streams){let now=0,next=1;const timers=new Map();globalThis.setTimeout=(fn,delay)=>{const id=next++;timers.set(id,{fn,at:now+delay});return id};globalThis.clearTimeout=id=>timers.delete(id);const b=makeEventBuffer({debug(){},trace(){},warn(){}}),out=[],functions=new Map();b.process(map=>out.push(JSON.parse(JSON.stringify(map))));const operations=[{op:'buffer'},...stream,{op:'flush'}],steps=[];
   for(const operation of operations){let result,error;try{switch(operation.op){case'buffer':b.buffer();break;case'flush':result=b.flush();break;case'destroy':b.destroy();b.process(map=>out.push(JSON.parse(JSON.stringify(map))));break;case'emit':{const data=structuredClone(operation.data);if(operation.conditions)for(let i=0;i<operation.conditions.length;i++){const c=operation.conditions[i];if(c)data[i].conditional=d=>c.kind==='throw'?(()=>{throw Error('condition failed')})():c.kind==='false'?false:c.kind==='true'?true:c.kind==='missing'?undefined:(()=>{const chat=d.historySets.chats[data[i].id]||d.chatUpserts[data[i].id];return chat?c.last===null?true:c.last>=Number(chat.lastMessageRecvTimestamp||0):undefined})()};b.emit(operation.event,data);break;}case'begin':{let resolve,reject;const promise=b.createBufferedFunction(()=>new Promise((a,z)=>{resolve=a;reject=z}))();promise.catch(()=>{});functions.set(operation.id,{promise,resolve,reject});break;}case'end':{const f=functions.get(operation.id);operation.success?f.resolve():f.reject(Error('work failed'));try{await f.promise}catch{}break;}case'tick':{const end=operation.now;while(true){const first=[...timers].filter(([,t])=>t.at<=end).sort((a,z)=>a[1].at-z[1].at||a[0]-z[0])[0];if(!first)break;timers.delete(first[0]);now=first[1].at;first[1].fn()}now=end;break;}}}catch(e){error=e.message}steps.push({buffering:b.isBuffering(),result,error,emitted:out.splice(0)})}

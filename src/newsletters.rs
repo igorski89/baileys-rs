@@ -437,6 +437,14 @@ pub enum Effect {
     Timelock(ReachoutTimelock),
     /// message-capping.update with the server payload.
     MessageCapping(Value),
+    /// groups.update with `memberShareGroupHistoryMode` (upstream 7.2.0,
+    /// 8146c17d): `mode` is `all_member_share` or `admin_share`.
+    GroupShareHistoryMode {
+        id: String,
+        mode: String,
+        author: Option<String>,
+        author_pn: Option<String>,
+    },
     /// lid-mapping.update
     LidMapping { lid: String, pn: String },
     /// One storeLIDPNMappings call, made even without mappings.
@@ -628,6 +636,48 @@ pub fn mex_notification(node: &BinaryNode, now_ms: f64) -> Result<Vec<Effect>, E
                 time_enforcement_ends: Some(ends),
                 enforcement_type: kind.into(),
             })]
+        }
+        // WAWebMexGroupPropertyUpdateNotificationHandler
+        "NotificationGroupMemberShareGroupHistoryModePropertyUpdate" => {
+            let payload = get(data, "xwa2_notify_group_on_prop_change");
+            let mode = payload
+                .and_then(|p| get(p, "properties"))
+                .and_then(|p| get(p, "member_share_group_history_mode"))
+                .and_then(Value::as_str)
+                .filter(|mode| !mode.is_empty());
+            let id = payload
+                .and_then(|p| get(p, "id"))
+                .and_then(Value::as_str)
+                .map(crate::jid::normalized_user)
+                .filter(|id| id.ends_with("@g.us"));
+            let (Some(id), Some(mode)) = (id, mode) else {
+                tracing::warn!(
+                    id = ?payload.and_then(|p| get(p, "id")),
+                    "group share history mode notification missing or invalid payload"
+                );
+                return Ok(vec![]);
+            };
+            let by = |name: &str| {
+                payload
+                    .and_then(|p| get(p, "updated_by"))
+                    .and_then(|u| get(u, name))
+                    .and_then(Value::as_str)
+                    .filter(|v| !v.is_empty())
+                    .map(str::to_owned)
+            };
+            // WAWebGroupHistoryShareMode.getMemberShareGroupHistoryModeFromMexType:
+            // anything else is admin_share.
+            vec![Effect::GroupShareHistoryMode {
+                id,
+                mode: if mode == "ALL_MEMBER_SHARE" {
+                    "all_member_share"
+                } else {
+                    "admin_share"
+                }
+                .into(),
+                author: by("id"),
+                author_pn: by("pn"),
+            }]
         }
         "MessageCappingInfoNotification" => {
             let Some(payload) = get(data, "xwa2_notify_new_chat_messages_capping_info_update")

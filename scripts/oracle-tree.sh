@@ -48,6 +48,13 @@ git -C "$git_dir" show "v7.3.1:$new/Utils/process-message.ts" >"$out/src/Utils/p
 # of message-addon-731.ts, and cleanMessage from process-message-731.ts.
 git -C "$git_dir" show "v7.3.1:$new/Utils/message-secret-store.ts" >"$out/src/Utils/message-secret-store.ts"
 git -C "$git_dir" show "v7.3.1:$new/Utils/message-addon.ts" >"$out/src/Utils/message-addon-731.ts"
+# 7.3.1's group history receive helpers (track 3, a new file), with the
+# proto-wire helpers it imports, and the jid utilities and messages.ts it is
+# run against; generate-group-history-fixtures.mjs slices what it needs.
+git -C "$git_dir" show "v7.3.1:$new/Utils/group-history.ts" >"$out/src/Utils/group-history-731.ts"
+git -C "$git_dir" show "v7.3.1:$new/Utils/proto-wire.ts" >"$out/src/Utils/proto-wire.ts"
+git -C "$git_dir" show "v7.3.1:$new/WABinary/jid-utils.ts" >"$out/src/WABinary/jid-utils-731.ts"
+git -C "$git_dir" show "v7.3.1:$new/Utils/messages.ts" >"$out/src/Utils/messages-731.ts"
 for helper in audio mp4; do
   git -C "$git_dir" show "v7.3.0:$new/__tests__/TestUtils/$helper.ts" >"$out/src/__tests__/TestUtils/$helper.ts"
 done

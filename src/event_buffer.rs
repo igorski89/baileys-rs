@@ -587,12 +587,18 @@ impl Buffer {
                         Value::Array(groups.into_values().collect()),
                     );
                 }
+                // Upstream 7.2.0 (#3033): a set without a syncType (an
+                // imported group history bundle) leaves the sync state alone.
+                let sync_chunk = payload.get("syncType").is_some_and(|v| !v.is_null());
                 for field in [
                     "syncType",
                     "progress",
                     "chunkOrder",
                     "peerDataRequestSessionId",
                 ] {
+                    if !sync_chunk {
+                        break;
+                    }
                     if let Some(value) = payload.get(field) {
                         self.data
                             .history_metadata

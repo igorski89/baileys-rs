@@ -166,6 +166,7 @@ impl From<Metadata> for groups::Metadata {
             suspended: None,
             join_approval_mode: community.join_approval_mode,
             member_add_mode: community.member_add_mode,
+            member_share_group_history_mode: None,
             participants: community
                 .participants
                 .into_iter()

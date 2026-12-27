@@ -276,6 +276,27 @@ impl Socket {
                 }
                 Effect::Timelock(state) => Event::ReachoutTimelockUpdated(state),
                 Effect::MessageCapping(payload) => Event::MessageCappingUpdated(payload),
+                Effect::GroupShareHistoryMode {
+                    id,
+                    mode,
+                    author,
+                    author_pn,
+                } => {
+                    // Not emitted before group history receiving (Rust-only switch).
+                    if !self.inner.receive_group_history || self.inner.should_ignore_jid.test(&id) {
+                        continue;
+                    }
+                    use crate::messages::group_effects::{Author, Change, GroupEvent};
+                    Event::GroupEffects(vec![GroupEvent::Changed {
+                        id,
+                        author: Author {
+                            jid: author,
+                            pn: author_pn,
+                            username: None,
+                        },
+                        change: Change::MemberShareGroupHistoryMode(mode),
+                    }])
+                }
                 Effect::LidMapping { lid, pn } => Event::LidMappingUpdated { lid: Some(lid), pn },
                 Effect::Message(message) => {
                     let author = message

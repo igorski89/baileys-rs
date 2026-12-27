@@ -190,6 +190,8 @@ impl WhatsAppLoop {
         config.link_previews.enabled = true;
         config.link_previews.high_quality = true;
         config.decrypt_addons = self.settings.decrypt_addons;
+        config.receive_group_history = self.settings.group_history;
+        config.auto_import_group_history = self.settings.group_history;
         config
     }
 

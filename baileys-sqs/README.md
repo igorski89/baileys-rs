@@ -67,6 +67,11 @@ Copy `.env.example` to `.env` and adjust. The variables are those of the TypeScr
   - Secret-encrypted edits (of events, polls and newer messages): a `messages.update` with `message.editedMessage`.
   - Meta AI replies: a `messages.upsert` (`notify`, or `append` when offline) from the bot's `@bot` JID. Without the switch they are refused (NACK 495) and never published. They are not kept in the durable inbox: a crash between their receipt and their publish loses them.
   - The raw add-on's `messages.upsert` carries its target key from this account's side, as upstream sends it.
+- `GROUP_HISTORY=true` (Rust-only, default off; only the exact value `true` turns it on) receives the recent messages a member's phone shares when it adds this account to a group (upstream Baileys 7.3.1 with `autoImportGroupHistory`):
+  - The bundle itself arrives as a `messages.upsert` whose message is a `messageHistoryBundle` (without the switch the bundle message still arrives, but nothing is imported; if the phone also sends an empty sender-key part, it arrives as a `CIPHERTEXT` stub that still carries it and a retry receipt goes back).
+  - Its messages follow as one `messaging-history.set` with `chats: []`, `contacts: []` and the `messages`, newest first, each with `groupHistoryIndividualMessageInfo.bundleMessageKey` naming the bundle; no `syncType` or other sync fields. The same message may also come by other routes: deduplicate by `key.id` and `key.participant`. Media in them is not downloaded, as for history sync.
+  - A device advertises that it receives group history only when it is linked, but in the live check (2.27 phones) a device linked without it received and imported bundles too.
+  - Who may share a group's history: `memberShareGroupHistoryMode` (`admin_share` or `all_member_share`) in fetched group metadata, and a `groups.update` when it changes.
 - `LOG_LEVEL` (pino level names) and `SOCKET_URL`. As with pino, the level covers the connector and the WhatsApp library; other crates log warnings and errors only. `RUST_LOG`, when set, replaces the filter.
 
 The bucket is not created automatically.

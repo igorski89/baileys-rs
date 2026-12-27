@@ -414,7 +414,7 @@ mod tests {
         proto_json::JsonField,
         receipts,
     };
-    use serde_json::json;
+    use serde_json::{Value, json};
     use std::time::Duration;
     fn key(id: &str) -> proto::MessageKey {
         proto::MessageKey {
@@ -1005,6 +1005,7 @@ mod tests {
             chunk_order: Some(0),
             peer_data_request_session_id: Some("".into()),
             buffered: false,
+            group_history: false,
         };
         emitter.send(Event::MessagingHistorySet(set)).unwrap();
         emitter
@@ -1096,5 +1097,89 @@ mod tests {
             }
         }
         assert!(history_seen && group_seen && metadata_seen);
+    }
+    /// An imported group history bundle's set has upstream's shapes: alone,
+    /// `{chats, contacts, messages}`; buffered alone, no sync metadata; buffered
+    /// with a sync chunk, the chunk's metadata (upstream 7.2.0, #3033).
+    #[tokio::test]
+    async fn imported_group_history_sets_keep_upstreams_shapes() {
+        fn set(ids: &[&str], sync: Option<i32>) -> Event {
+            Event::MessagingHistorySet(history::Set {
+                data: history::Processed {
+                    chats: vec![],
+                    contacts: vec![],
+                    messages: ids.iter().map(|id| message(id)).collect(),
+                    message_metadata: vec![],
+                    message_runtime_fields: vec![],
+                    lid_pn_mappings: vec![],
+                    past_participants: vec![],
+                    sync_type: sync.unwrap_or(0),
+                    progress: sync.map(|_| 40),
+                },
+                is_latest: sync.map(|_| true),
+                chunk_order: sync.map(|_| 3),
+                peer_data_request_session_id: sync.map(|_| "P".into()),
+                buffered: false,
+                group_history: sync.is_none(),
+            })
+        }
+        fn fields(event: &Event) -> Value {
+            let entries = event.upstream().unwrap();
+            assert_eq!(entries.len(), 1);
+            assert_eq!(entries[0].0, "messaging-history.set");
+            let mut value = entries[0].1.clone();
+            let ids: Vec<_> = value["messages"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|m| m["key"]["id"].clone())
+                .collect();
+            let object = value.as_object_mut().unwrap();
+            object.insert("messages".into(), json!(ids));
+            json!(object)
+        }
+        let (emitter, mut receiver) = Emitter::new(16);
+        emitter.send(set(&["G"], None)).unwrap();
+        let event = receiver.try_recv().unwrap();
+        assert!(matches!(&event, Event::MessagingHistorySet(s) if s.group_history && !s.buffered));
+        let value = fields(&event);
+        assert_eq!(
+            value,
+            json!({"chats": [], "contacts": [], "messages": ["G"]})
+        );
+        assert_eq!(
+            value.as_object().unwrap().keys().collect::<Vec<_>>(),
+            ["chats", "contacts", "messages"]
+        );
+
+        emitter.buffer();
+        emitter.send(set(&["G"], None)).unwrap();
+        emitter.send(set(&["H"], None)).unwrap();
+        emitter.flush().unwrap();
+        let event = receiver.try_recv().unwrap();
+        assert!(matches!(&event, Event::MessagingHistorySet(s) if s.group_history && s.buffered));
+        assert_eq!(
+            fields(&event),
+            json!({"chats": [], "messages": ["G", "H"], "contacts": [], "isLatest": false})
+        );
+
+        emitter.buffer();
+        emitter.send(set(&["S"], Some(2))).unwrap();
+        emitter.send(set(&["T"], None)).unwrap();
+        emitter.flush().unwrap();
+        let event = receiver.try_recv().unwrap();
+        let Event::MessagingHistorySet(typed) = &event else {
+            panic!("{event:?}")
+        };
+        assert!(!typed.group_history && typed.buffered);
+        assert_eq!(
+            (typed.data.sync_type, typed.data.progress, typed.chunk_order),
+            (2, Some(40), Some(3))
+        );
+        assert_eq!(
+            fields(&event),
+            json!({"chats": [], "messages": ["S", "T"], "contacts": [], "syncType": 2,
+                "progress": 40, "isLatest": true, "chunkOrder": 3, "peerDataRequestSessionId": "P"})
+        );
     }
 }

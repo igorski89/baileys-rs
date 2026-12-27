@@ -117,6 +117,12 @@ pub struct Set {
     /// Consolidated by the event buffer, whose set has another shape than
     /// the one processMessage emits directly.
     pub buffered: bool,
+    /// Rust-only: an imported group history bundle
+    /// (`Socket::import_group_history_bundle`), which upstream emits as
+    /// `{chats: [], contacts: [], messages}` with no sync metadata; for a
+    /// buffered set, one without a `syncType`. `data.sync_type` is then 0 and
+    /// means nothing.
+    pub group_history: bool,
 }
 impl Set {
     /// Whether this is the on-demand (type 6) answer to the request with the

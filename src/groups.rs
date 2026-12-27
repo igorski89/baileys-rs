@@ -105,6 +105,11 @@ pub struct Metadata {
     pub suspended: Option<bool>,
     pub join_approval_mode: bool,
     pub member_add_mode: bool,
+    /// Who may share the group's recent messages with new members:
+    /// `admin_share` or `all_member_share` (`<member_share_group_history_mode>`,
+    /// upstream 7.2.0, 8146c17d); only when the group says.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub member_share_group_history_mode: Option<String>,
     pub participants: Vec<Participant>,
     #[serde(
         default,
@@ -230,6 +235,9 @@ pub fn extract_group(group: &BinaryNode) -> Result<Metadata, Error> {
         suspended: Some(group.child("suspended").is_some()),
         join_approval_mode: group.child("membership_approval_mode").is_some(),
         member_add_mode: group.child_string("member_add_mode").as_deref() == Some("all_member_add"),
+        member_share_group_history_mode: group
+            .child_string("member_share_group_history_mode")
+            .filter(|mode| !mode.is_empty()),
         participants,
         ephemeral_duration: group
             .child("ephemeral")

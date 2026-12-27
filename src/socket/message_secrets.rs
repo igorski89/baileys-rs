@@ -73,6 +73,13 @@ impl Socket {
     pub(super) fn remember_secret(&self, message: &proto::WebMessageInfo) -> Pending {
         self.with_secrets(Some(remember_work(message)))
     }
+    /// Keep the secrets of imported group history messages.
+    pub(super) fn remember_secrets(&self, messages: &[proto::WebMessageInfo]) -> Pending {
+        let messages = messages.to_vec();
+        self.with_secrets(Some(Box::new(move |store, me, _, _| {
+            store.remember_messages(&messages, me)
+        })))
+    }
     /// Keep the secret of a message we are about to send.
     pub(super) fn remember_sent_secret(
         &self,

@@ -169,6 +169,7 @@ impl Socket {
                         chunk_order,
                         peer_data_request_session_id,
                         buffered: false,
+                        group_history: false,
                     }));
             }
             Some(Type::AppStateSyncKeyShare) => {

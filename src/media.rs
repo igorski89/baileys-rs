@@ -112,7 +112,12 @@ macro_rules! media_types {
         impl MediaType {
             pub const ALL: &'static [Self]=&[$(Self::$variant,)*];
             pub fn as_str(self)->&'static str {match self {$(Self::$variant=>$name,)*}}
-            pub fn hkdf_info(self)->String {format!("WhatsApp {} Keys",match self {$(Self::$variant=>$label,)*})}
+            /// Upstream's `hkdfInfoKey`: `WhatsApp <label> Keys`, except the
+            /// types in its `MEDIA_HKDF_INFO_OVERRIDES`.
+            pub fn hkdf_info(self)->String {
+                if let Some(info)=self.hkdf_info_override() { return info.into(); }
+                format!("WhatsApp {} Keys",match self {$(Self::$variant=>$label,)*})
+            }
             pub fn upload_path(self)->Option<&'static str> {match self {$(Self::$variant=>$path,)*}}
         }
         impl std::str::FromStr for MediaType {
@@ -145,6 +150,18 @@ media_types! {
     // shares the pack's media key with its own HKDF info.
     StickerPack,"sticker-pack","Sticker Pack",Some("/mms/sticker-pack");
     StickerPackThumbnail,"thumbnail-sticker-pack","Sticker Pack Thumbnail",Some("/mms/thumbnail-sticker-pack");
+    // Upstream 7.2.0 (#3033, f533db7b): a group message history bundle.
+    GroupHistory,"group-history","Group History",Some("/mms/group-history");
+}
+impl MediaType {
+    /// Upstream's `MEDIA_HKDF_INFO_OVERRIDES` (WA Web's
+    /// WAWebCryptoMediaTypeInfo): the whole HKDF info, not `WhatsApp … Keys`.
+    fn hkdf_info_override(self) -> Option<&'static str> {
+        match self {
+            Self::GroupHistory => Some("Group History"),
+            _ => None,
+        }
+    }
 }
 #[derive(Clone)]
 pub struct Keys {
