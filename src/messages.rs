@@ -848,16 +848,30 @@ pub fn decrypt_node(
     me_lid: &str,
     repository: &impl Decryptor,
 ) -> Result<Decrypted, Error> {
-    decrypt_node_with(node, me, me_lid, repository, false)
+    decrypt_node_with(node, me, me_lid, repository, false, false)
+}
+/// Upstream 7.2.0 (#3033, 1374b071): a group direct send (a history bundle)
+/// carries an empty `<enc type="skmsg" mediatype="group_history">` next to
+/// the pairwise one, which is not decrypted.
+fn empty_group_history_enc(child: &BinaryNode) -> bool {
+    child.tag == "enc"
+        && child.attrs.get("type").is_some_and(|t| t == "skmsg")
+        && child
+            .attrs
+            .get("mediatype")
+            .is_some_and(|t| t == "group_history")
+        && matches!(&child.content, Some(NodeContent::Bytes(bytes)) if bytes.is_empty())
 }
 /// [`decrypt_node`]; with `bot_chat`, decoded as [`decode_node_bot_chat`]
-/// (`Config::decrypt_addons`).
+/// (`Config::decrypt_addons`); with `group_history`, an empty group history
+/// `<enc>` is skipped (`Config::receive_group_history`).
 pub(crate) fn decrypt_node_with(
     node: &BinaryNode,
     me: &str,
     me_lid: &str,
     repository: &impl Decryptor,
     bot_chat: bool,
+    group_history: bool,
 ) -> Result<Decrypted, Error> {
     let mut envelope = decode(node, me, me_lid, false, bot_chat)?;
     let mut decryptables = 0;
@@ -872,6 +886,7 @@ pub(crate) fn decrypt_node_with(
     for child in node.all_children() {
         if matches!(child.content, Some(NodeContent::Bytes(_)))
             && (child.tag == "enc" || child.tag == "plaintext")
+            && !(group_history && empty_group_history_enc(child))
         {
             mapping_errors.extend(repository.prepare_envelope(
                 node,
@@ -910,6 +925,9 @@ pub(crate) fn decrypt_node_with(
                         .verified_name;
             }
             if child.tag != "enc" && child.tag != "plaintext" {
+                continue;
+            }
+            if group_history && empty_group_history_enc(child) {
                 continue;
             }
             decryptables += 1;

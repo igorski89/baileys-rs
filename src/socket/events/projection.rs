@@ -210,6 +210,10 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
             let messages=set.data.messages.iter().enumerate().map(|(i,m)|message_value(m,set.data.message_metadata.get(i).and_then(Option::as_ref),set.data.message_runtime_fields.get(i))).collect::<Result<Vec<_>,_>>()?;
             let past=json!(set.data.past_participants.iter().map(JsonField::to_value).collect::<Vec<_>>());
             let mut value;
+            if set.group_history && !set.buffered {
+                // importGroupHistoryBundle's own set.
+                return Ok(vec![Action::Payload("messaging-history.set", json!({"chats":chats,"contacts":contacts,"messages":messages}))]);
+            }
             if set.buffered {
                 // consolidateEvents' order; past participants only once some arrived.
                 value=json!({"chats":chats,"messages":messages,"contacts":contacts});
@@ -221,12 +225,11 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
                 value["lidPnMappings"]=serialize(&set.data.lid_pn_mappings)?;
                 value["pastParticipants"]=past;
             }
-            // The notification's unset fields are protobufjs' null defaults.
-            value["syncType"]=json!(set.data.sync_type);
-            value["progress"]=json!(set.data.progress);
+            // The notification's unset fields are protobufjs' null defaults;
+            // a buffer of imported bundles only has none of them.
+            if !set.group_history { value["syncType"]=json!(set.data.sync_type); value["progress"]=json!(set.data.progress); }
             if let Some(v)=set.is_latest { value["isLatest"]=json!(v); }
-            value["chunkOrder"]=json!(set.chunk_order);
-            value["peerDataRequestSessionId"]=json!(set.peer_data_request_session_id);
+            if !set.group_history { value["chunkOrder"]=json!(set.chunk_order); value["peerDataRequestSessionId"]=json!(set.peer_data_request_session_id); }
             ("messaging-history.set",value)
         }
         event => return Ok(vec![Action::Native(event)]),
@@ -379,6 +382,8 @@ pub(super) fn decode(batch: event_buffer::Batch) -> Result<Vec<Event>, Error> {
                         .as_str()
                         .map(str::to_owned),
                     buffered: true,
+                    // A buffered set whose chunks were all imported bundles.
+                    group_history: value.get("syncType").is_none_or(Value::is_null),
                 }));
             }
             _ => {

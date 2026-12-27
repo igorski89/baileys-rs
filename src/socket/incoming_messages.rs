@@ -75,6 +75,7 @@ impl Socket {
         let message_node = node.clone();
         let auth = credentials.clone();
         let bot_chat = self.inner.decrypt_addons;
+        let group_history = self.inner.receive_group_history;
         let decrypted = tokio::task::spawn_blocking(move || {
             let me = auth.me_id()?;
             let lid = auth
@@ -136,7 +137,14 @@ impl Socket {
             }
             Ok::<_, Error>((
                 usernames,
-                messages::decrypt_node_with(&message_node, me, lid, decoder.as_ref(), bot_chat),
+                messages::decrypt_node_with(
+                    &message_node,
+                    me,
+                    lid,
+                    decoder.as_ref(),
+                    bot_chat,
+                    group_history,
+                ),
             ))
         })
         .await
@@ -406,6 +414,11 @@ impl Socket {
                 if let Some(seq) = inbox_seq {
                     self.published_from_inbox(seq).await;
                 }
+                self.maybe_auto_import_group_history(
+                    &envelope.message,
+                    credentials.me_id()?,
+                    credentials.me.as_ref().and_then(|m| m.lid.as_deref()),
+                );
             }
             Err(_) => {
                 drop(held);

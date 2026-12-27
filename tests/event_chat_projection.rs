@@ -38,7 +38,8 @@ fn typed_chat_projections_retain_all_original_buffer_outputs() {
             }
         }
     }
-    assert_eq!((histories, updates), (276, 95));
+    // 280: four from the group history streams (track 3).
+    assert_eq!((histories, updates), (280, 95));
 }
 
 #[test]

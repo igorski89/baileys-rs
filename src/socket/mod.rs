@@ -12,6 +12,7 @@ pub mod dispatch;
 mod event_responses;
 mod events;
 mod group_effects;
+mod group_history;
 mod groups;
 mod inbox;
 mod incoming_messages;
@@ -91,6 +92,9 @@ pub enum Error {
     EventProjection(String),
     #[error(transparent)]
     History(#[from] crate::history::Error),
+    /// A group history bundle that can't be imported, with upstream's status.
+    #[error(transparent)]
+    GroupHistory(#[from] crate::group_history::Error),
     #[error(transparent)]
     AppState(#[from] crate::app_state::Error),
     #[error(transparent)]
@@ -181,6 +185,7 @@ impl Error {
             Self::Timeout | Self::QueryTimeout { .. } | Self::PreKeyUploadTimeout => Some(408),
             Self::DuplicateQuery { .. } => Some(409),
             Self::History(crate::history::Error::Media(error)) => error.status_code(),
+            Self::GroupHistory(error) => error.status(),
             Self::AppState(crate::app_state::Error::Media(error)) => error.status_code(),
             Self::AppState(crate::app_state::Error::Transport { status_code, .. }) => *status_code,
             Self::AppState(crate::app_state::Error::Modification(_)) => Some(400),
@@ -324,6 +329,22 @@ pub struct Config {
     /// default (Rust-only switch): event responses then keep the 7.0.2 path
     /// and nothing else is decrypted.
     pub decrypt_addons: bool,
+    /// Receive group history bundles as upstream 7.3.1 does: a new link
+    /// advertises `supportGroupHistory` (unless `payload.history_sync_config`
+    /// is set), the empty `<enc type="skmsg" mediatype="group_history">` a
+    /// bundle carries beside its pairwise `<enc>` is skipped rather than
+    /// failing as undecryptable, so the bundle arrives as a `messages.upsert`
+    /// (where it was a CIPHERTEXT stub answered with a retry receipt). Off
+    /// by default (Rust-only switch; upstream always does it). Importing is
+    /// [`Socket::import_group_history_bundle`] or `auto_import_group_history`.
+    pub receive_group_history: bool,
+    /// Import each received group history bundle that lists us, after its
+    /// `messages.upsert`, and emit its messages as `messaging-history.set`
+    /// (upstream's `autoImportGroupHistory`, also off by default). Without
+    /// `receive_group_history`, a bundle is a CIPHERTEXT stub that still
+    /// carries the bundle (upstream keeps what did decrypt too), and is
+    /// imported all the same; set both, as the connector's `GROUP_HISTORY`.
+    pub auto_import_group_history: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -380,6 +401,8 @@ impl Default for Config {
             emit_history_payloads: false,
             emit_raw_messages: false,
             decrypt_addons: false,
+            receive_group_history: false,
+            auto_import_group_history: false,
         }
     }
 }
@@ -745,6 +768,9 @@ struct Inner {
     emit_history_payloads: bool,
     emit_raw_messages: bool,
     decrypt_addons: bool,
+    receive_group_history: bool,
+    auto_import_group_history: bool,
+    group_history_imports: std::sync::Mutex<group_history::Imports>,
     media_preparation_hooks: crate::media::PreparationHooks,
     own_messages: Option<queue::Sender<proto::WebMessageInfo>>,
     generation_hooks: crate::messages::generation::GenerationHooks,
@@ -886,9 +912,17 @@ impl Socket {
     /// Return after the authenticated Noise exchange. Account login/pairing proceeds
     /// through events; an encrypted connection is not yet an authenticated account.
     pub async fn connect(
-        config: Config,
+        mut config: Config,
         store: SqliteAuthStore,
     ) -> Result<(Self, broadcast::Receiver<Event>), Error> {
+        // Upstream 7.2.0 (c4c8c2cd) always advertises group history support
+        // when pairing; here only with `receive_group_history`.
+        if config.receive_group_history && config.payload.history_sync_config.is_none() {
+            config.payload.history_sync_config = Some(proto::device_props::HistorySyncConfig {
+                support_group_history: Some(true),
+                ..connection::upstream_history_sync_config()
+            });
+        }
         if config.payload.browser.1.to_lowercase().contains("android") {
             tracing::warn!(
                 "⚠️ Using the Android browser is experimental and may lead to unexpected behavior. Use at your own risk."
@@ -1080,6 +1114,9 @@ impl Socket {
             emit_history_payloads: config.emit_history_payloads,
             emit_raw_messages: config.emit_raw_messages,
             decrypt_addons: config.decrypt_addons,
+            receive_group_history: config.receive_group_history,
+            auto_import_group_history: config.auto_import_group_history,
+            group_history_imports: Default::default(),
             media_preparation_hooks: config.media_preparation_hooks.clone(),
             own_messages: config.emit_own_events.then_some(own_sender),
             generation_hooks: config.generation_hooks.clone(),
@@ -1715,6 +1752,7 @@ impl Socket {
         // has the result.
         let decryptor = self.inner.decryptor.as_ref().clone().with_inbox(false);
         let bot_chat = self.inner.decrypt_addons;
+        let group_history = self.inner.receive_group_history;
         tokio::task::spawn_blocking(move || {
             let credentials = store.load_credentials()?;
             let me = credentials.me_id()?;
@@ -1724,7 +1762,12 @@ impl Socket {
                 .and_then(|me| me.lid.as_deref())
                 .unwrap_or_default();
             Ok(crate::messages::decrypt_node_with(
-                &node, me, lid, &decryptor, bot_chat,
+                &node,
+                me,
+                lid,
+                &decryptor,
+                bot_chat,
+                group_history,
             )?)
         })
         .await

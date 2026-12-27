@@ -264,6 +264,7 @@ fn events() -> Vec<Event> {
             chunk_order: None,
             peer_data_request_session_id: None,
             buffered: true,
+            group_history: false,
         }),
         Event::MessagingHistoryStatus(history::StatusUpdate {
             sync_type: 3,
