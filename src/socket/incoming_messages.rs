@@ -74,6 +74,7 @@ impl Socket {
         let decoder = self.inner.decryptor.clone();
         let message_node = node.clone();
         let auth = credentials.clone();
+        let bot_chat = self.inner.decrypt_addons;
         let decrypted = tokio::task::spawn_blocking(move || {
             let me = auth.me_id()?;
             let lid = auth
@@ -81,7 +82,11 @@ impl Socket {
                 .as_ref()
                 .and_then(|m| m.lid.as_deref())
                 .unwrap_or("");
-            let envelope = messages::decode_node(&message_node, me, lid)?;
+            let envelope = if bot_chat {
+                messages::decode_node_bot_chat(&message_node, me, lid)?
+            } else {
+                messages::decode_node(&message_node, me, lid)?
+            };
             // Upstream 7.2.4: usernames are learned from the decoded key,
             // before mappings are stored and the content decrypted.
             let usernames = envelope

@@ -277,7 +277,19 @@ impl std::fmt::Debug for Envelope {
 }
 
 pub fn decode_node(node: &BinaryNode, me: &str, me_lid: &str) -> Result<Envelope, Error> {
-    decode(node, me, me_lid, false)
+    decode(node, me, me_lid, false, false)
+}
+/// [`decode_node`] where our own devices' copies of a message we sent a
+/// Meta AI `@bot` belong to the bot's chat, not to our own, as upstream
+/// master's `decodeMessageNode` does (ddf6a96b, 2026-10-14; not in 7.3.1).
+/// The bot's reply is looked up under that chat. Only used with
+/// `Config::decrypt_addons`, since it changes the chat callers see.
+pub(crate) fn decode_node_bot_chat(
+    node: &BinaryNode,
+    me: &str,
+    me_lid: &str,
+) -> Result<Envelope, Error> {
+    decode(node, me, me_lid, false, true)
 }
 /// [`decode_node`] that also takes a 1:1 stanza from a Meta AI `@bot` JID,
 /// as upstream 7.1.0's `decodeMessageNode` does (793d8847). Only the
@@ -288,9 +300,15 @@ pub(crate) fn decode_bot_node(
     me: &str,
     me_lid: &str,
 ) -> Result<Envelope, Error> {
-    decode(node, me, me_lid, true)
+    decode(node, me, me_lid, true, true)
 }
-fn decode(node: &BinaryNode, me: &str, me_lid: &str, meta_ai: bool) -> Result<Envelope, Error> {
+fn decode(
+    node: &BinaryNode,
+    me: &str,
+    me_lid: &str,
+    meta_ai: bool,
+    own_bot_chat: bool,
+) -> Result<Envelope, Error> {
     let id = truthy_attr(node, "id").ok_or(Error::Envelope("missing id"))?;
     let from = truthy_attr(node, "from").ok_or(Error::Envelope("missing from"))?;
     let jid = Jid::parse(&from).ok_or(Error::Envelope("unknown message type"))?;
@@ -303,9 +321,9 @@ fn decode(node: &BinaryNode, me: &str, me_lid: &str, meta_ai: bool) -> Result<En
         || jid.is_hosted_lid_user()
         || (meta_ai && jid.is_meta_ai())
     {
-        let chat = if let Some(recipient) =
-            recipient.filter(|s| !Jid::parse(s).is_some_and(|j| j.is_meta_ai()))
-        {
+        let chat = if let Some(recipient) = recipient.filter(|s| {
+            !Jid::parse(s).is_some_and(|j| j.is_meta_ai()) || (own_bot_chat && is_me(&from))
+        }) {
             if !is_me(&from) {
                 return Err(Error::Envelope(
                     "recipient present, but message not from me",
@@ -1038,3 +1056,53 @@ fn ciphertext_stub(envelope: &mut Envelope, error: String) {
 }
 
 include!("messages_merge.rs");
+
+#[cfg(test)]
+mod bot_chat_tests {
+    use super::*;
+
+    fn stanza(from: &str, recipient: &str) -> BinaryNode {
+        BinaryNode::new("message")
+            .attr("id", "PROMPT")
+            .attr("from", from)
+            .attr("recipient", recipient)
+            .attr("t", "1798329205")
+            .attr("type", "text")
+    }
+    fn chat(envelope: &Envelope) -> &str {
+        envelope
+            .message
+            .key
+            .as_ref()
+            .unwrap()
+            .remote_jid
+            .as_deref()
+            .unwrap()
+    }
+    const ME: &str = "41766862431:2@s.whatsapp.net";
+    const ME_LID: &str = "104596261339233:2@lid";
+    const BOT: &str = "867051314767696@bot";
+
+    /// Upstream master (ddf6a96b): our phone's copy of what we sent Meta AI
+    /// belongs to the bot's chat, so the reply finds its parent there.
+    #[test]
+    fn our_copy_of_a_message_to_a_bot_belongs_to_the_bots_chat() {
+        let node = stanza("104596261339233:0@lid", BOT);
+        let envelope = decode_node_bot_chat(&node, ME, ME_LID).unwrap();
+        assert_eq!(chat(&envelope), BOT);
+        assert!(envelope.message.key.as_ref().unwrap().from_me.unwrap());
+        // 7.3.1, and this crate with the flag off: our own chat.
+        let envelope = decode_node(&node, ME, ME_LID).unwrap();
+        assert_eq!(chat(&envelope), "104596261339233:0@lid");
+    }
+
+    /// Someone else naming a bot as recipient (a Meta AI trigger) still
+    /// stays in their chat, and is not refused.
+    #[test]
+    fn a_contacts_message_naming_a_bot_stays_in_their_chat() {
+        let node = stanza("800:3@lid", BOT);
+        let envelope = decode_node_bot_chat(&node, ME, ME_LID).unwrap();
+        assert_eq!(chat(&envelope), "800:3@lid");
+        assert!(!envelope.message.key.as_ref().unwrap().from_me.unwrap());
+    }
+}
