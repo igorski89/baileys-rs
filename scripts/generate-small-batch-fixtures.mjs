@@ -5,7 +5,7 @@
 //   groups:    extractGroupMetadata's allowAdminReports and
 //              extractGroupAdminReports over <reports> answers (9a48f2a4);
 //   location:  generateWAMessageFromContent of { requestLocation } (8f3acd03),
-//              plain and quoted with a disappearing timer;
+//              plain, quoted with a disappearing timer, and with mentions;
 //   sidecar:   encryptedStream with fixed media keys over deterministic inputs
 //              (1317da6d): the streaming sidecar and the encrypted file's hash;
 //   urls:      getUrlFromDirectPath, which the socket's getMediaUrl calls;
@@ -82,10 +82,10 @@ const reports=reportAnswers.map(n=>({node:n,reports:plain(extractGroupAdminRepor
 const userJid='100:1@s.whatsapp.net'
 const quoted={key:{remoteJid:'200@s.whatsapp.net',fromMe:false,id:'3EB0QUOTED'},message:{conversation:'where are you?'}}
 const location=[]
-for(const options of [{},{quoted,ephemeralExpiration:86400},{ephemeralExpiration:604800}]){
- const content=await generateWAMessageContent({requestLocation:true},{upload:async()=>{throw new Error('no upload')}})
+for(const [options,mentions] of [[{}],[{quoted,ephemeralExpiration:86400}],[{ephemeralExpiration:604800}],[{},['300@s.whatsapp.net','400@lid']]]){
+ const content=await generateWAMessageContent({requestLocation:true,...(mentions?{mentions}:{})},{upload:async()=>{throw new Error('no upload')}})
  const msg=generateWAMessageFromContent('200@s.whatsapp.net',content,{userJid,timestamp:new Date(1700000000000),messageId:'3EB0LOCATION',...options})
- location.push({options:{quoted:!!options.quoted,ephemeralExpiration:options.ephemeralExpiration??null},content:hex(proto.Message.encode(content).finish()),message:hex(proto.Message.encode(msg.message).finish())})
+ location.push({options:{quoted:!!options.quoted,ephemeralExpiration:options.ephemeralExpiration??null},mentions:mentions??null,content:hex(proto.Message.encode(content).finish()),message:hex(proto.Message.encode(msg.message).finish())})
 }
 
 // ---- streaming sidecar

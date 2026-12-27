@@ -43,7 +43,7 @@ Left out on policy: Bun support, buttons, lists, offer cards and interactive sen
 
 ## Optional (new features)
 
-- `requestLocation` (8f3acd03).
+- `requestLocation` (8f3acd03): **ported** (track 5, branch `small-batch`).
 - Poll add-option (28914faf).
 - Event answers, keep/unkeep, `reminderOffsetSec`, and a secret lookup for poll votes (34ec72ed). We already send poll votes ourselves.
 - Group admin reports (9a48f2a4, 2b2a63ca, fe954779): **ported** (track 5, branch `small-batch`; the notification behind `Config::group_admin_reports`).
