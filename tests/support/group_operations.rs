@@ -180,6 +180,17 @@ pub async fn execute(socket: &Socket, case: &Value) -> Result<Value, Error> {
                 .await?;
             Value::Null
         }
+        "groupAllowAdminReports" => {
+            socket
+                .group_allow_admin_reports(s(0), args[1].as_bool().unwrap())
+                .await?;
+            Value::Null
+        }
+        "groupFetchAdminReports" => json!(socket.group_fetch_admin_reports(s(0)).await?),
+        "groupReportMessageToAdmins" => {
+            socket.group_report_message_to_admins(s(0), s(1)).await?;
+            Value::Null
+        }
         method => panic!("unknown method {method}"),
     };
     Ok(result)

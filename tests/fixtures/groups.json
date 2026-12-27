@@ -26,6 +26,7 @@
         "linkedParent": "parent@g.us",
         "restrict": true,
         "announce": true,
+        "allowAdminReports": false,
         "isCommunity": true,
         "isCommunityAnnounce": true,
         "suspended": false,
@@ -64,6 +65,7 @@
         "creation": 16,
         "restrict": false,
         "announce": false,
+        "allowAdminReports": false,
         "isCommunity": false,
         "isCommunityAnnounce": false,
         "suspended": false,
@@ -91,6 +93,7 @@
         "descTime": null,
         "restrict": false,
         "announce": false,
+        "allowAdminReports": false,
         "isCommunity": false,
         "isCommunityAnnounce": false,
         "suspended": false,
@@ -124,9 +127,52 @@
         "creation": null,
         "restrict": false,
         "announce": false,
+        "allowAdminReports": false,
         "isCommunity": false,
         "isCommunityAnnounce": false,
         "suspended": true,
+        "joinApprovalMode": false,
+        "memberAddMode": false,
+        "participants": []
+      },
+      "error": null
+    },
+    {
+      "wire": "00f804190414f801f806ecaa08fc077265706f727473ec7ffc075265706f727473f801f801fc13616c6c6f775f61646d696e5f7265706f727473",
+      "expected": {
+        "id": "reports@g.us",
+        "addressingMode": "pn",
+        "subject": "Reports",
+        "subjectTime": null,
+        "size": 0,
+        "creation": null,
+        "restrict": false,
+        "announce": false,
+        "allowAdminReports": true,
+        "isCommunity": false,
+        "isCommunityAnnounce": false,
+        "suspended": false,
+        "joinApprovalMode": false,
+        "memberAddMode": false,
+        "participants": []
+      },
+      "error": null
+    },
+    {
+      "wire": "00f804190414f801f806ecaa08fc0a6e6f2d7265706f727473ec7ffc0a4e6f207265706f727473f801f801fc176e6f745f616c6c6f775f61646d696e5f7265706f727473",
+      "expected": {
+        "id": "no-reports@g.us",
+        "addressingMode": "pn",
+        "subject": "No reports",
+        "subjectTime": null,
+        "size": 0,
+        "creation": null,
+        "restrict": false,
+        "announce": false,
+        "allowAdminReports": false,
+        "isCommunity": false,
+        "isCommunityAnnounce": false,
+        "suspended": false,
         "joinApprovalMode": false,
         "memberAddMode": false,
         "participants": []
@@ -194,6 +240,7 @@
         "linkedParent": "parent@g.us",
         "restrict": true,
         "announce": true,
+        "allowAdminReports": false,
         "isCommunity": true,
         "isCommunityAnnounce": true,
         "suspended": false,
@@ -255,6 +302,7 @@
           "linkedParent": "parent@g.us",
           "restrict": true,
           "announce": true,
+          "allowAdminReports": false,
           "isCommunity": true,
           "isCommunityAnnounce": true,
           "suspended": false,
@@ -289,6 +337,7 @@
           "creation": 16,
           "restrict": false,
           "announce": false,
+          "allowAdminReports": false,
           "isCommunity": false,
           "isCommunityAnnounce": false,
           "suspended": false,
@@ -331,6 +380,7 @@
               "linkedParent": "parent@g.us",
               "restrict": true,
               "announce": true,
+              "allowAdminReports": false,
               "isCommunity": true,
               "isCommunityAnnounce": true,
               "suspended": false,
@@ -365,6 +415,7 @@
               "creation": 16,
               "restrict": false,
               "announce": false,
+              "allowAdminReports": false,
               "isCommunity": false,
               "isCommunityAnnounce": false,
               "suspended": false,
@@ -421,6 +472,7 @@
         "linkedParent": "parent@g.us",
         "restrict": true,
         "announce": true,
+        "allowAdminReports": false,
         "isCommunity": true,
         "isCommunityAnnounce": true,
         "suspended": false,
@@ -961,6 +1013,7 @@
         "linkedParent": "parent@g.us",
         "restrict": true,
         "announce": true,
+        "allowAdminReports": false,
         "isCommunity": true,
         "isCommunityAnnounce": true,
         "suspended": false,
@@ -1131,6 +1184,93 @@
       ],
       "requests": [
         "00f80819045a16ed3311faff8312345f1cf801f802fc186d656d626572736869705f617070726f76616c5f6d6f6465f801f803fc0a67726f75705f6a6f696ed0fc036f6666"
+      ],
+      "responses": [
+        "00f80419041400"
+      ],
+      "expected": null,
+      "events": []
+    },
+    {
+      "method": "groupAllowAdminReports",
+      "args": [
+        "12345@g.us",
+        true
+      ],
+      "requests": [
+        "00f80819045a16ed3311faff8312345f1cf801f801fc13616c6c6f775f61646d696e5f7265706f727473"
+      ],
+      "responses": [
+        "00f80419041400"
+      ],
+      "expected": null,
+      "events": []
+    },
+    {
+      "method": "groupAllowAdminReports",
+      "args": [
+        "12345@g.us",
+        false
+      ],
+      "requests": [
+        "00f80819045a16ed3311faff8312345f1cf801f801fc176e6f745f616c6c6f775f61646d696e5f7265706f727473"
+      ],
+      "responses": [
+        "00f80419041400"
+      ],
+      "expected": null,
+      "events": []
+    },
+    {
+      "method": "groupFetchAdminReports",
+      "args": [
+        "12345@g.us"
+      ],
+      "requests": [
+        "00f80819042916ed3311faff8312345f1cf801f801fc077265706f727473"
+      ],
+      "responses": [
+        "00f804190414f801f802fc077265706f727473f802f804fc067265706f7274fc0a6d6573736167655f6964fb843eb0aaaff802f805fc087265706f727465720cfaedf976ec9aff051700000001f803fc087265706f727465720cfabe03f802fc067265706f7274f801f803fc087265706f727465720cfaff82400f76"
+      ],
+      "expected": [
+        {
+          "messageId": "3EB0AAA",
+          "reporters": [
+            {
+              "jid": "200@lid",
+              "timestamp": 1700000001
+            },
+            {
+              "jid": "300@s.whatsapp.net",
+              "timestamp": 0
+            }
+          ]
+        }
+      ],
+      "events": []
+    },
+    {
+      "method": "groupFetchAdminReports",
+      "args": [
+        "12345@g.us"
+      ],
+      "requests": [
+        "00f80819042916ed3311faff8312345f1cf801f801fc077265706f727473"
+      ],
+      "responses": [
+        "00f80419041400"
+      ],
+      "expected": [],
+      "events": []
+    },
+    {
+      "method": "groupReportMessageToAdmins",
+      "args": [
+        "12345@g.us",
+        "3EB0AAA"
+      ],
+      "requests": [
+        "00f80819045a16ed3311faff8312345f1cf801f802fc077265706f727473f801f803fc067265706f7274fc0a6d6573736167655f6964fb843eb0aaaf"
       ],
       "responses": [
         "00f80419041400"

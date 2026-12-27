@@ -44,3 +44,44 @@ fn metadata_matches_original_parser_including_errors_and_missing_numbers() {
         }
     }
 }
+
+fn node(value: &Value) -> binary::BinaryNode {
+    let mut built = binary::BinaryNode::new(value["tag"].as_str().unwrap());
+    for (key, v) in value["attrs"].as_object().unwrap() {
+        built.attrs.insert(key.clone(), v.as_str().unwrap().into());
+    }
+    if let Some(children) = value.get("content").and_then(Value::as_array) {
+        built.content = Some(binary::NodeContent::Children(
+            children.iter().map(node).collect(),
+        ));
+    }
+    built
+}
+
+/// `extractGroupAdminReports` and `allowAdminReports` (upstream 7.3.0,
+/// 9a48f2a4) against 7.3.1's own functions
+/// (`scripts/generate-small-batch-fixtures.mjs`): reports without a
+/// `message_id` and reporters without a `jid` are skipped, a timestamp is
+/// JavaScript's `Number(t) || 0`, and whole numbers are written as integers.
+#[test]
+fn admin_reports_match_upstream_7_3_1() {
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/small_batch.json")).unwrap();
+    let cases = fixture["reports"].as_array().unwrap();
+    assert_eq!(cases.len(), 5);
+    for (i, case) in cases.iter().enumerate() {
+        let reports = groups::extract_admin_reports(&node(&case["node"]));
+        assert_eq!(
+            serde_json::to_value(&reports).unwrap(),
+            case["reports"],
+            "case {i}"
+        );
+    }
+    for (i, case) in fixture["metadata"].as_array().unwrap().iter().enumerate() {
+        let metadata = groups::extract_metadata(&node(&case["node"])).unwrap();
+        assert_eq!(
+            serde_json::json!(metadata.allow_admin_reports),
+            case["allowAdminReports"],
+            "case {i}"
+        );
+    }
+}

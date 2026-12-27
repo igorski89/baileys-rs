@@ -120,6 +120,18 @@ impl Socket {
                     response.await.map_err(|_| Error::Closed(428))??;
                 }
                 Effect::Group(event) => {
+                    use crate::messages::group_effects::{Change, GroupEvent};
+                    if !self.inner.group_admin_reports
+                        && matches!(
+                            &*event,
+                            GroupEvent::Changed {
+                                change: Change::AllowAdminReports(_),
+                                ..
+                            }
+                        )
+                    {
+                        continue;
+                    }
                     self.inner.events.send(Event::GroupEffects(vec![*event]))?;
                 }
                 Effect::Blocklist { jid, add } => {

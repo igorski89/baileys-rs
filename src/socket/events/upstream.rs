@@ -149,6 +149,17 @@ fn native(event: &Event) -> Result<Vec<(&'static str, Value)>, Error> {
             if let Some(id) = &label.predefined_id {
                 value["predefinedId"] = json!(id);
             }
+            // Upstream 7.3.0 (2c996f41): only the fields the action carries.
+            for (field, set) in [
+                ("type", label.list_type.map(|v| json!(v))),
+                ("isActive", label.is_active.map(|v| json!(v))),
+                ("isImmutable", label.is_immutable.map(|v| json!(v))),
+                ("orderIndex", label.order_index.map(|v| json!(v))),
+            ] {
+                if let Some(v) = set {
+                    value[field] = v;
+                }
+            }
             ("labels.edit", value)
         }
         Event::LabelAssociationUpdated(label) => {

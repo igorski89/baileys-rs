@@ -42,6 +42,15 @@ pub struct LabelEdit {
     pub color: Option<i32>,
     pub deleted: Option<bool>,
     pub predefined_id: Option<String>,
+    /// The kind of list (`LabelEditAction.ListType`: a custom label, favorites,
+    /// unread, ...), as the raw enum value (upstream 7.3.0, 2c996f41).
+    pub list_type: Option<i32>,
+    /// Whether the list is turned on.
+    pub is_active: Option<bool>,
+    /// Whether WhatsApp manages the label, so it can't be edited.
+    pub is_immutable: Option<bool>,
+    /// The label's position in the list order.
+    pub order_index: Option<i32>,
 }
 #[derive(Debug, Clone, PartialEq)]
 pub struct LabelAssociation {
@@ -296,6 +305,10 @@ pub fn process_action(
                 .predefined_id
                 .filter(|v| *v != 0)
                 .map(|v| v.to_string()),
+            list_type: label.r#type,
+            is_active: label.is_active,
+            is_immutable: label.is_immutable,
+            order_index: label.order_index,
         })]);
     }
     if let Some(label) = a.and_then(|a| a.label_association_action.as_ref()) {

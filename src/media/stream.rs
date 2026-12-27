@@ -12,17 +12,102 @@ pub struct Metadata {
     pub file_sha256: [u8; 32],
     pub file_enc_sha256: [u8; 32],
     pub file_length: u64,
+    /// The streaming sidecar, when it was asked for
+    /// ([`encrypt_stream_with_sidecar`]).
+    pub streaming_sidecar: Option<Vec<u8>>,
+}
+/// Upstream 7.3.0's streaming sidecar (1317da6d), which lets a receiver
+/// play video and audio before the whole file has arrived: over the stream
+/// `iv || ciphertext || mac`, the first 10 bytes of HMAC-SHA256 (the media
+/// MAC key) of each 64 KiB slice plus the 16 bytes that follow it, and of
+/// the rest when it is longer than those 16 bytes.
+pub struct Sidecar {
+    key: Zeroizing<[u8; 32]>,
+    current: Hmac<Sha256>,
+    /// Bytes in `current`'s slice so far.
+    length: usize,
+    /// The next slice, which starts 16 bytes before `current`'s ends.
+    next: Option<Hmac<Sha256>>,
+    hashes: Vec<u8>,
+}
+impl Sidecar {
+    const SLICE: usize = 64 * 1024;
+    const OVERLAP: usize = 16;
+    pub fn new(mac_key: &[u8; 32]) -> Self {
+        let key = Zeroizing::new(*mac_key);
+        Self {
+            current: Self::hmac(&key),
+            key,
+            length: 0,
+            next: None,
+            hashes: vec![],
+        }
+    }
+    fn hmac(key: &[u8; 32]) -> Hmac<Sha256> {
+        <Hmac<Sha256> as Mac>::new_from_slice(key).expect("HMAC key")
+    }
+    fn push(&mut self, slice: Hmac<Sha256>) {
+        self.hashes
+            .extend_from_slice(&slice.finalize().into_bytes()[..10]);
+    }
+    pub fn update(&mut self, mut data: &[u8]) {
+        while !data.is_empty() {
+            let take = if self.length < Self::SLICE {
+                let take = data.len().min(Self::SLICE - self.length);
+                self.current.update(&data[..take]);
+                take
+            } else {
+                let take = data.len().min(Self::SLICE + Self::OVERLAP - self.length);
+                self.current.update(&data[..take]);
+                self.next
+                    .get_or_insert_with(|| Self::hmac(&self.key))
+                    .update(&data[..take]);
+                take
+            };
+            self.length += take;
+            data = &data[take..];
+            if self.length == Self::SLICE + Self::OVERLAP {
+                let next = self.next.take().expect("the next slice has begun");
+                let done = std::mem::replace(&mut self.current, next);
+                self.push(done);
+                self.length = Self::OVERLAP;
+            }
+        }
+    }
+    pub fn finish(mut self) -> Vec<u8> {
+        if self.length > Self::OVERLAP {
+            let last = std::mem::replace(&mut self.current, Self::hmac(&self.key));
+            self.push(last);
+        }
+        std::mem::take(&mut self.hashes)
+    }
 }
 /// Stream to any writer without retaining the full input. Writers may contain partial data on error.
 pub fn encrypt_stream(
+    input: impl Read,
+    output: impl Write,
+    keys: &Keys,
+    original: Option<&mut dyn Write>,
+) -> Result<Metadata, Error> {
+    encrypt_stream_with_sidecar(input, output, keys, original, false)
+}
+/// [`encrypt_stream`], also computing the streaming sidecar when `sidecar`
+/// is set, whatever the media type (upstream computes it for video and
+/// audio only: see [`EncryptedFile::encrypt_with_sidecar`]).
+pub fn encrypt_stream_with_sidecar(
     mut input: impl Read,
     mut output: impl Write,
     keys: &Keys,
     mut original: Option<&mut dyn Write>,
+    sidecar: bool,
 ) -> Result<Metadata, Error> {
     let mut aes = cbc::Encryptor::<aes::Aes256>::new(keys.cipher_key().into(), (&keys.iv).into());
     let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(keys.mac_key()).expect("HMAC key");
     mac.update(&keys.iv);
+    let mut sidecar = sidecar.then(|| Sidecar::new(keys.mac_key()));
+    if let Some(sidecar) = sidecar.as_mut() {
+        sidecar.update(&keys.iv);
+    }
     let mut plain_hash = Sha256::new();
     let mut enc_hash = Sha256::new();
     let mut count = 0u64;
@@ -32,6 +117,9 @@ pub fn encrypt_stream(
     let mut write_block = |block: &mut [u8; 16]| -> Result<(), Error> {
         aes.encrypt_block_mut(block.into());
         mac.update(block);
+        if let Some(sidecar) = sidecar.as_mut() {
+            sidecar.update(block);
+        }
         enc_hash.update(*block);
         output.write_all(block)?;
         Ok(())
@@ -61,6 +149,10 @@ pub fn encrypt_stream(
     block[used..].fill((16 - used) as u8);
     write_block(&mut block)?;
     let tag: [u8; 10] = mac.finalize().into_bytes()[..10].try_into().unwrap();
+    let streaming_sidecar = sidecar.map(|mut sidecar| {
+        sidecar.update(&tag);
+        sidecar.finish()
+    });
     enc_hash.update(tag);
     output.write_all(&tag)?;
     output.flush()?;
@@ -72,6 +164,7 @@ pub fn encrypt_stream(
         file_sha256: plain_hash.finalize().into(),
         file_enc_sha256: enc_hash.finalize().into(),
         file_length: count,
+        streaming_sidecar,
     })
 }
 /// Owned temporary files are deleted on failure/drop; callers may persist them explicitly.
@@ -100,6 +193,27 @@ impl EncryptedFile {
         key: [u8; 32],
         save_original: bool,
     ) -> Result<Self, Error> {
+        Self::encrypt_with_options(input, kind, key, save_original, false)
+    }
+    /// [`Self::encrypt_with`], with the streaming sidecar of a video or
+    /// audio file in its metadata, as upstream 7.3.0's `encryptedStream`
+    /// computes it for `video` and `audio` (1317da6d).
+    pub fn encrypt_with_sidecar(
+        input: impl Read,
+        kind: MediaType,
+        key: [u8; 32],
+        save_original: bool,
+    ) -> Result<Self, Error> {
+        let sidecar = matches!(kind, MediaType::Video | MediaType::Audio);
+        Self::encrypt_with_options(input, kind, key, save_original, sidecar)
+    }
+    fn encrypt_with_options(
+        input: impl Read,
+        kind: MediaType,
+        key: [u8; 32],
+        save_original: bool,
+        sidecar: bool,
+    ) -> Result<Self, Error> {
         let key = Zeroizing::new(key);
         let keys = Keys::derive(key.as_ref(), kind)?;
         let mut encrypted = tempfile::Builder::new()
@@ -121,11 +235,12 @@ impl EncryptedFile {
             let mut original_writer = original
                 .as_mut()
                 .map(|f| std::io::BufWriter::with_capacity(64 * 1024, f));
-            encrypt_stream(
+            encrypt_stream_with_sidecar(
                 input,
                 &mut encrypted_writer,
                 &keys,
                 original_writer.as_mut().map(|f| f as &mut dyn Write),
+                sidecar,
             )?
         };
         Ok(Self {

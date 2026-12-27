@@ -2,6 +2,7 @@
 //! media handling can be exercised without a WhatsApp server.
 use baileys_rs::{
     auth::SqliteAuthStore,
+    groups::AdminReport,
     media::DownloadOptions,
     messages::generation::{Content, Modifiers},
     proto,
@@ -56,6 +57,25 @@ pub trait WhatsApp: Send + Sync {
     ) -> BoxFuture<'a, Result<Vec<u8>>>;
     /// `requestPairingCode(phone)`: the code to enter on the phone.
     fn request_pairing_code<'a>(&'a self, phone: &'a str) -> BoxFuture<'a, Result<String>>;
+    /// `groupAllowAdminReports(jid, allow)` (upstream 7.3.0).
+    fn group_allow_admin_reports<'a>(
+        &'a self,
+        jid: &'a str,
+        allow: bool,
+    ) -> BoxFuture<'a, Result<()>>;
+    /// `groupFetchAdminReports(jid)` (upstream 7.3.0).
+    fn group_fetch_admin_reports<'a>(
+        &'a self,
+        jid: &'a str,
+    ) -> BoxFuture<'a, Result<Vec<AdminReport>>>;
+    /// `groupReportMessageToAdmins(jid, messageId)` (upstream 7.3.0).
+    fn group_report_message_to_admins<'a>(
+        &'a self,
+        jid: &'a str,
+        message_id: &'a str,
+    ) -> BoxFuture<'a, Result<()>>;
+    /// `resetGroupSenderKeyMemory(jid)` (upstream 7.2.0).
+    fn reset_group_sender_key_memory<'a>(&'a self, jid: &'a str) -> BoxFuture<'a, Result<()>>;
 }
 
 /// A connected baileys-rs socket and its credential store.
@@ -68,6 +88,38 @@ pub struct Live {
 impl WhatsApp for Live {
     fn request_pairing_code<'a>(&'a self, phone: &'a str) -> BoxFuture<'a, Result<String>> {
         Box::pin(async move { Ok(self.socket.request_pairing_code(phone, None).await?) })
+    }
+
+    fn group_allow_admin_reports<'a>(
+        &'a self,
+        jid: &'a str,
+        allow: bool,
+    ) -> BoxFuture<'a, Result<()>> {
+        Box::pin(async move { Ok(self.socket.group_allow_admin_reports(jid, allow).await?) })
+    }
+
+    fn group_fetch_admin_reports<'a>(
+        &'a self,
+        jid: &'a str,
+    ) -> BoxFuture<'a, Result<Vec<AdminReport>>> {
+        Box::pin(async move { Ok(self.socket.group_fetch_admin_reports(jid).await?) })
+    }
+
+    fn group_report_message_to_admins<'a>(
+        &'a self,
+        jid: &'a str,
+        message_id: &'a str,
+    ) -> BoxFuture<'a, Result<()>> {
+        Box::pin(async move {
+            Ok(self
+                .socket
+                .group_report_message_to_admins(jid, message_id)
+                .await?)
+        })
+    }
+
+    fn reset_group_sender_key_memory<'a>(&'a self, jid: &'a str) -> BoxFuture<'a, Result<()>> {
+        Box::pin(async move { Ok(self.socket.reset_group_sender_key_memory(jid).await?) })
     }
 
     fn user(&self) -> Option<User> {

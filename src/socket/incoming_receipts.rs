@@ -164,6 +164,22 @@ impl Socket {
         .map_err(|_| Error::Task)??;
         Ok(())
     }
+    /// Forget which devices have this group's sender key, so the next send
+    /// to the group gives it to every device again (upstream 7.2.0's
+    /// `resetGroupSenderKeyMemory`). Waits for a send in progress, as
+    /// upstream's per-group relay lock does; here the relay lock covers every
+    /// chat.
+    pub async fn reset_group_sender_key_memory(&self, jid: &str) -> Result<(), Error> {
+        let _serial = self.inner.relay_lock.lock().await;
+        let store = self.inner.store.clone();
+        let jid = jid.to_owned();
+        tokio::task::spawn_blocking(move || {
+            relay::Repository::new(store).transaction(&[], |tx| tx.delete_sender_key_memory(&jid))
+        })
+        .await
+        .map_err(|_| Error::Task)??;
+        Ok(())
+    }
     /// The cached message a retry receipt asks for. A 1:1 receipt names the
     /// device that asked (`200:3@lid`), while the cache holds the message
     /// under the chat it was sent to (`200@lid` or the phone number), so the

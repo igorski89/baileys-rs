@@ -249,6 +249,41 @@ impl Socket {
             .await?;
         Ok(())
     }
+    /// Let members report messages to the group's admins, or stop them
+    /// (upstream 7.3.0's `groupAllowAdminReports`).
+    pub async fn group_allow_admin_reports(&self, jid: &str, allow: bool) -> Result<(), Error> {
+        self.query(groups::request::allow_admin_reports(jid, allow), None)
+            .await?;
+        Ok(())
+    }
+    /// The messages members reported to the group's admins
+    /// (upstream 7.3.0's `groupFetchAdminReports`).
+    pub async fn group_fetch_admin_reports(
+        &self,
+        jid: &str,
+    ) -> Result<Vec<groups::AdminReport>, Error> {
+        let result = self
+            .query(groups::request::fetch_admin_reports(jid), None)
+            .await?;
+        Ok(groups::extract_admin_reports(&result))
+    }
+    /// Report a group message to the group's admins (upstream 7.3.0's
+    /// `groupReportMessageToAdmins`); an empty id is refused with 400.
+    pub async fn group_report_message_to_admins(
+        &self,
+        jid: &str,
+        message_id: &str,
+    ) -> Result<(), Error> {
+        if message_id.is_empty() {
+            return Err(groups::Error::Invalid("messageId is required").into());
+        }
+        self.query(
+            groups::request::report_message_to_admins(jid, message_id),
+            None,
+        )
+        .await?;
+        Ok(())
+    }
     pub async fn group_member_add_mode(&self, jid: &str, mode: MemberAddMode) -> Result<(), Error> {
         self.query(groups::request::member_add_mode(jid, mode), None)
             .await?;

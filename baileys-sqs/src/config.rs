@@ -157,6 +157,19 @@ pub struct Settings {
     /// stanzas as upstream 7.3.1 does (`baileys_rs::socket::Config::
     /// status_stanzas`).
     pub status_stanzas: bool,
+    /// `GROUP_ADMIN_REPORTS=true` (Rust-only, default off): publish a
+    /// group's admin-reports setting change as `groups.update` with
+    /// `allowAdminReports`, as upstream 7.3.0 does
+    /// (`baileys_rs::socket::Config::group_admin_reports`).
+    pub group_admin_reports: bool,
+    /// `STREAMING_SIDECAR=true` (Rust-only, default off): compute the
+    /// streaming sidecar of sent video and audio, as upstream 7.3.0 does
+    /// (`baileys_rs::socket::Config::streaming_sidecar`).
+    pub streaming_sidecar: bool,
+    /// `RETRY_MISSING_PRE_KEY=true` (Rust-only, default off): ask for a
+    /// resend of a handshake whose one-time pre-key is gone, as upstream
+    /// does (`baileys_rs::socket::Config::retry_missing_pre_key`).
+    pub retry_missing_pre_key: bool,
     /// `RELINK_ON_LOGOUT=true` (Rust-only, default off): when the server logs
     /// the device out (401), forget the pairing (keeping a backup of the old
     /// database and the durable inbox) and link a new device, instead of
@@ -263,6 +276,9 @@ impl Settings {
             group_history: enabled(var("GROUP_HISTORY").as_deref()),
             status_sessions: status_session_mode(var("STATUS_SESSIONS").as_deref()),
             status_stanzas: enabled(var("STATUS_STANZAS").as_deref()),
+            group_admin_reports: enabled(var("GROUP_ADMIN_REPORTS").as_deref()),
+            streaming_sidecar: enabled(var("STREAMING_SIDECAR").as_deref()),
+            retry_missing_pre_key: enabled(var("RETRY_MISSING_PRE_KEY").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),
             relink_window: relink_window(var("RELINK_WINDOW").as_deref()),
             reconnect_policy: crate::lifecycle::ReconnectPolicy::from_env(

@@ -947,6 +947,10 @@ pub(crate) struct DecryptOptions {
     pub status_mode: status::StatusSessionMode,
     /// Broadcast keys as upstream 7.3.1 (`Config::status_stanzas`).
     pub status_stanzas: bool,
+    /// Stub a handshake whose one-time pre-key is gone with upstream's text,
+    /// which the plan retries (`Config::retry_missing_pre_key`); without it
+    /// the used-key text, which is NACKed 487.
+    pub retry_missing_pre_key: bool,
 }
 /// Upstream 7.2.0 (#3033, 1374b071): a group direct send (a history bundle)
 /// carries an empty `<enc type="skmsg" mediatype="group_history">` next to
@@ -976,6 +980,7 @@ pub(crate) fn decrypt_node_with(
         group_history,
         status_mode,
         status_stanzas,
+        retry_missing_pre_key,
     } = options;
     let mut envelope = decode(node, me, me_lid, false, bot_chat, status_stanzas)?;
     let scope = status::session_scope(node, status_mode);
@@ -1153,12 +1158,18 @@ pub(crate) fn decrypt_node_with(
                 if !matches!(error, Error::Signal(signal::Error::Replay)) {
                     first_failure.get_or_insert(retry_reason(&error));
                 }
-                let reason =
-                    if used_key || matches!(error, Error::Signal(signal::Error::MissingPreKey)) {
-                        incoming::MISSING_KEYS.into()
-                    } else {
-                        error.to_string()
-                    };
+                // A handshake whose one-time pre-key is gone: upstream 7.3.1's
+                // libsignal text, which is retried, only with
+                // `Config::retry_missing_pre_key`; otherwise the used-key
+                // text, which is NACKed 487, as before.
+                let missing_pre_key = matches!(error, Error::Signal(signal::Error::MissingPreKey));
+                let reason = if missing_pre_key && retry_missing_pre_key {
+                    incoming::MISSING_PRE_KEY.into()
+                } else if used_key || missing_pre_key {
+                    incoming::MISSING_KEYS.into()
+                } else {
+                    error.to_string()
+                };
                 // Upstream stops at a stanza its repository can't decrypt.
                 unsupported = matches!(error, Error::UnsupportedStatusSession);
                 ciphertext_stub(&mut envelope, reason);

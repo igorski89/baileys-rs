@@ -790,3 +790,123 @@ fn a_failed_part_of_a_stanza_undoes_only_its_own_writes() {
     let result = messages::decrypt_node(&node, "200@s.whatsapp.net", "800@lid", &bob).unwrap();
     assert_eq!(result.envelope.message.message, Some(next));
 }
+
+/// A handshake whose one-time pre-key is gone, against 7.3.1's
+/// decryptMessageNode with its own repository as the receiver
+/// (`scripts/generate-small-batch-fixtures.mjs`): a CIPHERTEXT stub, no
+/// retry reason, and the pre-key stays gone; with the pre-key there the
+/// same handshake decrypts. `decrypt_node` keeps the default
+/// (`Config::retry_missing_pre_key` off): the used-key text, NACKed 487, as
+/// before; upstream's own text (`MISSING_PRE_KEY`, which the socket test
+/// checks with the switch on) is the fixture's.
+#[test]
+fn missing_one_time_pre_key_matches_upstream_7_3_1() {
+    use baileys_rs::crypto::{KeyPair, SignedKeyPair};
+    let unhex = |s: &str| -> Vec<u8> {
+        (0..s.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
+            .collect()
+    };
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/small_batch.json")).unwrap();
+    let cases = fixture["prekey"].as_array().unwrap();
+    assert_eq!(cases.len(), 3);
+    for case in cases {
+        let keys = &case["receiver"];
+        let pair = |v: &serde_json::Value| {
+            KeyPair::from_private(unhex(v.as_str().unwrap()).try_into().unwrap())
+        };
+        let store = SqliteAuthStore::in_memory().unwrap();
+        let mut creds = store.load_credentials().unwrap();
+        creds.signed_identity_key = pair(&keys["identity"]);
+        creds.signed_pre_key = SignedKeyPair {
+            key_pair: pair(&keys["signed"]),
+            signature: unhex(keys["signature"].as_str().unwrap()),
+            key_id: keys["signedId"].as_u64().unwrap() as u32,
+            timestamp_s: None,
+        };
+        creds.registration_id = keys["registration"].as_u64().unwrap() as u16;
+        store.save_credentials(&creds).unwrap();
+        if let Some(private) = case["prekeyPrivate"].as_str() {
+            store
+                .set(&[KeyMutation::put(
+                    "1",
+                    KeyValue::PreKey(KeyPair::from_private(unhex(private).try_into().unwrap())),
+                )])
+                .unwrap();
+        }
+        let stanza = &case["stanza"];
+        let mut node = BinaryNode::new("message");
+        for (name, value) in stanza["attrs"].as_object().unwrap() {
+            node.attrs
+                .insert(name.clone(), value.as_str().unwrap().to_owned());
+        }
+        let mut children = vec![
+            BinaryNode::new("enc")
+                .attr("type", stanza["type"].as_str().unwrap())
+                .attr("v", "2")
+                .with_content(NodeContent::Bytes(unhex(
+                    stanza["ciphertext"].as_str().unwrap(),
+                ))),
+        ];
+        if let Some(scope) = stanza["scope"].as_str() {
+            children.push(BinaryNode::new("meta").attr("session_scope", scope));
+        }
+        node.content = Some(NodeContent::Children(children));
+        let decryptor = SignalDecryptor::new(store.clone());
+        let result = messages::decrypt_node(
+            &node,
+            fixture["me"].as_str().unwrap(),
+            fixture["meLid"].as_str().unwrap(),
+            &decryptor,
+        )
+        .unwrap();
+        let message = &result.envelope.message;
+        let name = case["name"].as_str().unwrap();
+        assert_eq!(
+            serde_json::json!(message.message_stub_type),
+            case["stubType"],
+            "{name}"
+        );
+        // Upstream's text stands in for ours, which the switch picks.
+        let ours = case["stubParameters"].as_array().map(|parameters| {
+            assert_eq!(parameters, &[messages::incoming::MISSING_PRE_KEY]);
+            vec![messages::incoming::MISSING_KEYS]
+        });
+        assert_eq!(
+            serde_json::json!(
+                (!message.message_stub_parameters.is_empty())
+                    .then_some(&message.message_stub_parameters)
+            ),
+            serde_json::json!(ours),
+            "{name}"
+        );
+        assert_eq!(
+            serde_json::json!(result.retry_reason.map(|r| r as i32)),
+            case["retryReason"],
+            "{name}"
+        );
+        let decoded = message.message.as_ref().map(|m| {
+            m.encode_to_vec()
+                .iter()
+                .map(|b| format!("{b:02x}"))
+                .collect::<String>()
+        });
+        assert_eq!(serde_json::json!(decoded), case["message"], "{name}");
+        assert_eq!(
+            store
+                .get(KeyCategory::PreKey, &["1".into()])
+                .unwrap()
+                .is_empty(),
+            !case["prekeyLeft"].as_bool().unwrap(),
+            "{name}"
+        );
+        if case["stubParameters"].is_array() {
+            assert!(matches!(
+                messages::incoming::plan(&result.envelope, &node, true, 1_700_000_000),
+                messages::incoming::Plan::Drop { nack: Some(487) }
+            ));
+        }
+    }
+}

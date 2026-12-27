@@ -192,6 +192,9 @@ pub enum Content {
     },
     SharePhoneNumber,
     RequestPhoneNumber,
+    /// Ask the recipient to share their location (upstream 7.3.0's
+    /// `requestLocation`, 8f3acd03).
+    RequestLocation,
     LimitSharing(bool),
     /// Media already prepared by an external uploader; built-in preparation remains separate.
     PreparedMedia(Box<proto::Message>),
@@ -627,6 +630,10 @@ pub async fn content(
         Content::RequestPhoneNumber => {
             m.request_phone_number_message = Some(Box::default());
             Field::RequestPhoneNumberMessage
+        }
+        Content::RequestLocation => {
+            m.request_location_message = Some(Box::default());
+            Field::RequestLocationMessage
         }
         Content::LimitSharing(limited) => {
             m.protocol_message = Some(Box::new(p::ProtocolMessage {

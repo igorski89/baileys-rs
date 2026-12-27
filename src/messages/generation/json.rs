@@ -297,6 +297,9 @@ fn content(object: &Map<String, Value>) -> Result<Content, Error> {
     if present(object, "requestPhoneNumber").is_some() {
         return Ok(Content::RequestPhoneNumber);
     }
+    if present(object, "requestLocation").is_some() {
+        return Ok(Content::RequestLocation);
+    }
     if let Some(value) = present(object, "limitSharing") {
         return Ok(Content::LimitSharing(value.as_bool() == Some(true)));
     }

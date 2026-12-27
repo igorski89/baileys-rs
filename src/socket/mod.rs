@@ -378,6 +378,31 @@ pub struct Config {
     /// `isGroupStatus` are on received messages either way. The connector's
     /// `STATUS_STANZAS`.
     pub status_stanzas: bool,
+    /// Emit a group's admin-reports setting change, an
+    /// `allow_admin_reports` or `not_allow_admin_reports` notification, as
+    /// `groups.update` with `allowAdminReports` and the acting admin, as
+    /// upstream 7.3.0 does (2b2a63ca). Without it the notification is acked
+    /// and nothing is emitted, as before. Off by default (Rust-only switch;
+    /// upstream always does it). Fetched metadata carries
+    /// `allow_admin_reports` either way. The connector's
+    /// `GROUP_ADMIN_REPORTS`.
+    pub group_admin_reports: bool,
+    /// Compute the streaming sidecar of the video and audio this socket
+    /// sends, as upstream 7.3.0 does (1317da6d), so receivers can play them
+    /// before the whole file has arrived, and drop one the caller set
+    /// (`media::PrepareOptions::streaming_sidecar`). Off by default
+    /// (Rust-only switch; upstream always does it): video and audio go out
+    /// without one, as before. The connector's `STREAMING_SIDECAR`.
+    pub streaming_sidecar: bool,
+    /// Answer a handshake (`pkmsg`) whose one-time pre-key is gone with a
+    /// retry receipt, and emit its CIPHERTEXT stub (with upstream's
+    /// "decryptPreKey failed: unknown prekey"), as upstream does (7.3.1, and
+    /// 7.0.2 with libsignal's "Invalid PreKey ID"), so the sender can resend
+    /// on a new session. Off by default (Rust-only switch): such a message is
+    /// NACKed 487 and dropped, without an event, as before. A message key
+    /// that was already used is NACKed 487 either way, as upstream does. The
+    /// connector's `RETRY_MISSING_PRE_KEY`.
+    pub retry_missing_pre_key: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -438,6 +463,9 @@ impl Default for Config {
             auto_import_group_history: false,
             status_session_mode: Default::default(),
             status_stanzas: false,
+            group_admin_reports: false,
+            streaming_sidecar: false,
+            retry_missing_pre_key: false,
         }
     }
 }
@@ -807,6 +835,9 @@ struct Inner {
     auto_import_group_history: bool,
     status_session_mode: crate::messages::status::StatusSessionMode,
     status_stanzas: bool,
+    group_admin_reports: bool,
+    streaming_sidecar: bool,
+    retry_missing_pre_key: bool,
     group_history_imports: std::sync::Mutex<group_history::Imports>,
     media_preparation_hooks: crate::media::PreparationHooks,
     own_messages: Option<queue::Sender<proto::WebMessageInfo>>,
@@ -841,6 +872,7 @@ impl Inner {
             group_history: self.receive_group_history,
             status_mode: self.status_session_mode,
             status_stanzas: self.status_stanzas,
+            retry_missing_pre_key: self.retry_missing_pre_key,
         }
     }
 }
@@ -1168,6 +1200,9 @@ impl Socket {
             auto_import_group_history: config.auto_import_group_history,
             status_session_mode: config.status_session_mode,
             status_stanzas: config.status_stanzas,
+            group_admin_reports: config.group_admin_reports,
+            streaming_sidecar: config.streaming_sidecar,
+            retry_missing_pre_key: config.retry_missing_pre_key,
             group_history_imports: Default::default(),
             media_preparation_hooks: config.media_preparation_hooks.clone(),
             own_messages: config.emit_own_events.then_some(own_sender),

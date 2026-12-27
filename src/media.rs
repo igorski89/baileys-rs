@@ -262,6 +262,12 @@ pub(crate) fn checked_direct_path_url(path: &str, host: Option<&str>) -> Result<
     }
     Ok(url)
 }
+/// Upstream's `getUrlFromDirectPath`: the URL of a direct path on `host`
+/// (`mmg.whatsapp.net` when `None`), refused with 400 when the path is not a
+/// path or would change the host.
+pub fn url_from_direct_path(path: &str, host: Option<&str>) -> Result<String, Error> {
+    checked_direct_path_url(path, host)
+}
 /// Upstream's parseTrustedMediaUrl (7.0.2): a message's URL counts only on an
 /// https URL without a port or credentials, on a WhatsApp media host or on
 /// the host the caller passed explicitly.

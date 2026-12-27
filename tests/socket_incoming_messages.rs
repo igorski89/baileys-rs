@@ -699,3 +699,153 @@ async fn our_copy_of_a_message_to_meta_ai_is_in_the_bots_chat_with_decrypt_addon
         .unwrap();
     }
 }
+
+/// The receiver of a fixture handshake (`scripts/generate-small-batch-fixtures.mjs`).
+fn prekey_case(name: &str) -> (serde_json::Value, SqliteAuthStore, BinaryNode) {
+    let fixture: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/small_batch.json")).unwrap();
+    let case = fixture["prekey"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["name"] == name)
+        .unwrap()
+        .clone();
+    let keys = &case["receiver"];
+    let pair =
+        |v: &serde_json::Value| KeyPair::from_private(hex(v.as_str().unwrap()).try_into().unwrap());
+    // A linked device (the retry receipt carries its identity) with the
+    // fixture's keys.
+    let temp = tempfile::tempdir().unwrap();
+    let mut creds = store(&temp).load_credentials().unwrap();
+    let store = SqliteAuthStore::in_memory().unwrap();
+    creds.signed_identity_key = pair(&keys["identity"]);
+    creds.signed_pre_key = baileys_rs::crypto::SignedKeyPair {
+        key_pair: pair(&keys["signed"]),
+        signature: hex(keys["signature"].as_str().unwrap()),
+        key_id: keys["signedId"].as_u64().unwrap() as u32,
+        timestamp_s: None,
+    };
+    creds.registration_id = keys["registration"].as_u64().unwrap() as u16;
+    creds.me = Some(Contact {
+        id: fixture["me"].as_str().unwrap().into(),
+        lid: Some(fixture["meLid"].as_str().unwrap().into()),
+        ..Default::default()
+    });
+    store.save_credentials(&creds).unwrap();
+    if let Some(private) = case["prekeyPrivate"].as_str() {
+        store
+            .set(&[KeyMutation::put(
+                "1",
+                KeyValue::PreKey(KeyPair::from_private(hex(private).try_into().unwrap())),
+            )])
+            .unwrap();
+    }
+    let stanza = &case["stanza"];
+    let mut node = BinaryNode::new("message");
+    for (name, value) in stanza["attrs"].as_object().unwrap() {
+        node.attrs
+            .insert(name.clone(), value.as_str().unwrap().to_owned());
+    }
+    let mut children = vec![
+        BinaryNode::new("enc")
+            .attr("type", stanza["type"].as_str().unwrap())
+            .attr("v", "2")
+            .with_content(NodeContent::Bytes(hex(stanza["ciphertext"]
+                .as_str()
+                .unwrap()))),
+    ];
+    if let Some(scope) = stanza["scope"].as_str() {
+        children.push(BinaryNode::new("meta").attr("session_scope", scope));
+    }
+    node.content = Some(NodeContent::Children(children));
+    (case, store, node)
+}
+
+/// Upstream answers a handshake whose one-time pre-key is gone with a retry
+/// receipt (7.3.1; 7.0.2 too), and emits its CIPHERTEXT stub; here only
+/// with `Config::retry_missing_pre_key`, in a chat and for a status on its
+/// status session. Off, it is NACKed 487 and dropped, as before. A message
+/// key used twice is NACKed 487 either way.
+#[tokio::test]
+async fn a_handshake_without_its_pre_key_is_retried_only_when_switched_on() {
+    use baileys_rs::messages::status::StatusSessionMode;
+    for (name, on, sends) in [
+        ("chat", true, 1),
+        ("chat", false, 1),
+        ("status", true, 1),
+        ("status", false, 1),
+        ("chat-with-prekey", true, 2),
+    ] {
+        timeout(Duration::from_secs(8), async {
+            let (case, store, mut node) = prekey_case(name);
+            // A status over a day old gets no retry, as upstream; this one is new.
+            let now = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .unwrap()
+                .as_secs();
+            node.attrs.insert("t".into(), now.to_string());
+            let (listener, mut config) = listener().await;
+            config.retry_missing_pre_key = on;
+            config.retry_request_delay = Duration::from_millis(10);
+            config.status_session_mode = StatusSessionMode::Receiver;
+            let (done, answered) = tokio::sync::oneshot::channel();
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success")).await;
+                assert_eq!(peer.read().await.tag, "ib");
+                let mut answers = vec![];
+                for _ in 0..sends {
+                    peer.send(node.clone()).await;
+                    loop {
+                        let n = peer.read().await;
+                        if n.tag == "iq" {
+                            peer.result(&n).await;
+                            continue;
+                        }
+                        answers.push(n);
+                        break;
+                    }
+                }
+                done.send(answers).unwrap();
+                peer.closed().await;
+            });
+            let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+            let answers = answered.await.unwrap();
+            let upserted = timeout(Duration::from_millis(300), upsert(&mut events))
+                .await
+                .ok();
+            socket.close().await.unwrap();
+            server.await.unwrap();
+            let last = answers.last().unwrap();
+            match (name, on) {
+                ("chat-with-prekey", _) => {
+                    // Delivered once; the redelivery's message key is used.
+                    assert_eq!(answers[0].tag, "receipt", "{answers:?}");
+                    assert_eq!(last.tag, "ack", "{answers:?}");
+                    assert_eq!(last.attrs["error"], "487");
+                }
+                (_, true) => {
+                    assert_eq!(last.tag, "receipt", "{name}: {last:?}");
+                    assert_eq!(last.attrs["type"], "retry");
+                    // No reason: WhatsApp Web reports none for this error.
+                    assert!(!last.child("retry").unwrap().attrs.contains_key("error"));
+                    // Upstream 7.3.1's own stub (the fixture's).
+                    let upsert = upserted.expect("the stub is emitted");
+                    assert_eq!(
+                        serde_json::json!(upsert.messages[0].message_stub_parameters),
+                        case["stubParameters"]
+                    );
+                }
+                (_, false) => {
+                    assert_eq!(last.tag, "ack", "{name}: {last:?}");
+                    assert_eq!(last.attrs["error"], "487");
+                    assert!(upserted.is_none(), "{name}");
+                }
+            }
+        })
+        .await
+        .unwrap();
+    }
+}

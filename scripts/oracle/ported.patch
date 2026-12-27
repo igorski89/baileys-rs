@@ -338,7 +338,15 @@ diff --color -ruN a/Socket/device-cache.ts b/Socket/device-cache.ts
 +	Array.isArray(devices) && devices.every(device => device && deviceCacheKey(device) === key)
 diff --color -ruN a/Socket/groups.ts b/Socket/groups.ts
 --- a/Socket/groups.ts	2026-12-04 17:51:36
-+++ b/Socket/groups.ts	2026-12-25 22:04:50
++++ b/Socket/groups.ts	2026-12-27 11:43:40
+@@ -1,6 +1,6 @@
+ import { Boom } from '@hapi/boom'
+ import { proto } from '../../WAProto/index.js'
+-import type { GroupMetadata, GroupParticipant, ParticipantAction, SocketConfig, WAMessageKey } from '../Types'
++import type { GroupAdminReport, GroupMetadata, GroupParticipant, ParticipantAction, SocketConfig, WAMessageKey } from '../Types'
+ import { WAMessageAddressingMode, WAMessageStubType } from '../Types'
+ import { generateMessageIDV2, unixTimestampSeconds } from '../Utils'
+ import {
 @@ -170,8 +170,15 @@
  			])
  			const node = getBinaryNodeChild(result, action)
@@ -356,17 +364,71 @@ diff --color -ruN a/Socket/groups.ts b/Socket/groups.ts
  			})
  		},
  		groupUpdateDescription: async (jid: string, description?: string) => {
-@@ -364,6 +371,7 @@
+@@ -292,6 +299,24 @@
+ 		groupMemberAddMode: async (jid: string, mode: 'admin_add' | 'all_member_add') => {
+ 			await groupQuery(jid, 'set', [{ tag: 'member_add_mode', attrs: {}, content: mode }])
+ 		},
++		groupAllowAdminReports: async (jid: string, allow: boolean) => {
++			await groupQuery(jid, 'set', [{ tag: allow ? 'allow_admin_reports' : 'not_allow_admin_reports', attrs: {} }])
++		},
++		/** Fetches the messages members reported to the group admins. */
++		groupFetchAdminReports: async (jid: string): Promise<GroupAdminReport[]> => {
++			const result = await groupQuery(jid, 'get', [{ tag: 'reports', attrs: {} }])
++			return extractGroupAdminReports(result)
++		},
++		/** Reports a group message to the group admins. */
++		groupReportMessageToAdmins: async (jid: string, messageId: string) => {
++			if (!messageId) {
++				throw new Boom('messageId is required', { statusCode: 400 })
++			}
++
++			await groupQuery(jid, 'set', [
++				{ tag: 'reports', attrs: {}, content: [{ tag: 'report', attrs: { message_id: messageId } }] }
++			])
++		},
+ 		groupJoinApprovalMode: async (jid: string, mode: 'on' | 'off') => {
+ 			await groupQuery(jid, 'set', [
+ 				{ tag: 'membership_approval_mode', attrs: {}, content: [{ tag: 'group_join', attrs: { state: mode } }] }
+@@ -362,8 +387,10 @@
+ 		linkedParent: getBinaryNodeChild(group, 'linked_parent')?.attrs.jid || undefined,
+ 		restrict: !!getBinaryNodeChild(group, 'locked'),
  		announce: !!getBinaryNodeChild(group, 'announcement'),
++		allowAdminReports: !!getBinaryNodeChild(group, 'allow_admin_reports'),
  		isCommunity: !!getBinaryNodeChild(group, 'parent'),
  		isCommunityAnnounce: !!getBinaryNodeChild(group, 'default_sub_group'),
 +		suspended: !!getBinaryNodeChild(group, 'suspended'),
  		joinApprovalMode: !!getBinaryNodeChild(group, 'membership_approval_mode'),
  		memberAddMode,
  		participants: getBinaryNodeChildren(group, 'participant').map(({ attrs }) => {
+@@ -379,6 +406,25 @@
+ 		ephemeralDuration: eph ? +eph : undefined
+ 	}
+ 	return metadata
++}
++
++export const extractGroupAdminReports = (result: BinaryNode): GroupAdminReport[] => {
++	const reportsNode = getBinaryNodeChild(result, 'reports')
++	if (!reportsNode) {
++		return []
++	}
++
++	return getBinaryNodeChildren(reportsNode, 'report')
++		.filter(node => node.attrs.message_id)
++		.map(node => ({
++			messageId: node.attrs.message_id!,
++			reporters: getBinaryNodeChildren(node, 'reporter')
++				.filter(child => child.attrs.jid)
++				.map(child => ({
++					jid: child.attrs.jid!,
++					timestamp: Number(child.attrs.timestamp) || 0
++				}))
++		}))
+ }
+ 
+ export type GroupsSocket = ReturnType<typeof makeGroupsSocket>
 diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
 --- a/Socket/messages-recv.ts	2026-12-04 17:51:36
-+++ b/Socket/messages-recv.ts	2026-12-25 22:24:30
++++ b/Socket/messages-recv.ts	2026-12-27 11:43:40
 @@ -69,6 +69,7 @@
  	areJidsSameUser,
  	type BinaryNode,
@@ -476,7 +538,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  				msg.messageStubType = WAMessageStubType.GROUP_PARTICIPANT_CHANGE_NUMBER
  				break
  			case 'promote':
-@@ -897,6 +938,20 @@
+@@ -897,6 +938,33 @@
  				msg.messageStubType = WAMessageStubType.GROUP_CHANGE_RESTRICT
  				msg.messageStubParameters = [child.tag === 'locked' ? 'on' : 'off']
  				break
@@ -494,10 +556,23 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
 +					}
 +				])
 +				break
++			case 'allow_admin_reports':
++			case 'not_allow_admin_reports':
++				// no stub type exists for this setting, so it only updates the metadata
++				ev.emit('groups.update', [
++					{
++						id: jidNormalizedUser(fullNode.attrs.from),
++						allowAdminReports: child.tag === 'allow_admin_reports',
++						...(actingParticipantLid ? { author: actingParticipantLid } : {}),
++						...(actingParticipantPn ? { authorPn: actingParticipantPn } : {}),
++						...(actingParticipantUsername ? { authorUsername: actingParticipantUsername } : {})
++					}
++				])
++				break
  			case 'invite':
  				msg.messageStubType = WAMessageStubType.GROUP_CHANGE_INVITE_LINK
  				msg.messageStubParameters = [child.attrs.code!]
-@@ -935,6 +990,14 @@
+@@ -935,6 +1003,14 @@
  				]
  				break
  		}
@@ -512,7 +587,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  	}
  
  	const handleDevicesNotification = async (node: BinaryNode) => {
-@@ -960,7 +1023,7 @@
+@@ -960,7 +1036,7 @@
  			return
  		}
  
@@ -521,7 +596,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  		const decoded: DecodedDevice[] = []
  		for (const d of devices) {
  			const jid = d.attrs.jid
-@@ -979,9 +1042,10 @@
+@@ -979,9 +1055,10 @@
  		await devicesMutex.mutex(async () => {
  			const byUser = new Map<string, DecodedDevice[]>()
  			for (const d of decoded) {
@@ -534,7 +609,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  			}
  
  			for (const [user, entries] of byUser) {
-@@ -995,8 +1059,8 @@
+@@ -995,8 +1072,8 @@
  					await signalRepository.deleteSession(entries.map(e => e.jid))
  				}
  
@@ -545,7 +620,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  					// No baseline yet; skip applying the delta so getUSyncDevices can
  					// later fetch the full device list. Caching just the notification
  					// entries would make a partial list look authoritative.
-@@ -1005,7 +1069,7 @@
+@@ -1005,7 +1082,7 @@
  				}
  
  				const affected = new Set(entries.map(e => e.device))
@@ -554,7 +629,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  				switch (tag) {
  					case 'add':
  						logger.info({ deviceHash, count: entries.length }, 'devices added')
-@@ -1076,14 +1140,24 @@
+@@ -1076,14 +1153,24 @@
  				const setPicture = getBinaryNodeChild(node, 'set')
  				const delPicture = getBinaryNodeChild(node, 'delete')
  
@@ -586,7 +661,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  				if (isJidGroup(from)) {
  					const node = setPicture || delPicture
  					result.messageStubType = WAMessageStubType.GROUP_CHANGE_ICON
-@@ -1509,13 +1583,33 @@
+@@ -1509,13 +1596,33 @@
  								)
  							}
  						} else {
@@ -621,7 +696,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  						}
  					}
  
-@@ -1632,16 +1726,44 @@
+@@ -1632,16 +1739,44 @@
  						return sendMessageAck(node, NACK_REASONS.ParsingError)
  					}
  
@@ -674,7 +749,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  							logger.debug(
  								{ msgId: msg.key.id, unavailableType },
  								'skipping placeholder resend for excluded unavailable type'
-@@ -1650,8 +1772,8 @@
+@@ -1650,8 +1785,8 @@
  							return sendMessageAck(node)
  						}
  
@@ -685,7 +760,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  							logger.debug({ msgId: msg.key.id, messageAge }, 'skipping placeholder resend for old message')
  							acked = true
  							return sendMessageAck(node)
-@@ -1747,9 +1869,16 @@
+@@ -1747,9 +1882,16 @@
  						} else if (msg.key.fromMe) {
  							// message was sent by us from a different device
  							type = 'sender'
@@ -705,7 +780,7 @@ diff --color -ruN a/Socket/messages-recv.ts b/Socket/messages-recv.ts
  							}
  						} else if (!sendActiveReceipts) {
  							type = 'inactive'
-@@ -1972,14 +2101,20 @@
+@@ -1972,14 +2114,20 @@
  		// Fast path: ack and drop ignored JIDs before entering the buffer/queue
  		const from = node.attrs.from
  		let ignoreJid = from
@@ -1394,8 +1469,14 @@ diff --color -ruN a/Types/Chat.ts b/Types/Chat.ts
  }
 diff --color -ruN a/Types/GroupMetadata.ts b/Types/GroupMetadata.ts
 --- a/Types/GroupMetadata.ts	2026-12-04 17:51:36
-+++ b/Types/GroupMetadata.ts	2026-12-25 22:04:50
-@@ -46,6 +46,8 @@
++++ b/Types/GroupMetadata.ts	2026-12-27 11:43:40
+@@ -42,10 +42,14 @@
+ 	restrict?: boolean
+ 	/** is set when the group only allows admins to write messages */
+ 	announce?: boolean
++	/** is set when members may report messages to group admins */
++	allowAdminReports?: boolean
+ 	/** is set when the group also allows members to add participants */
  	memberAddMode?: boolean
  	/** Request approval to join the group */
  	joinApprovalMode?: boolean
@@ -1404,6 +1485,17 @@ diff --color -ruN a/Types/GroupMetadata.ts b/Types/GroupMetadata.ts
  	/** is this a community */
  	isCommunity?: boolean
  	/** is this the announce of a community */
+@@ -71,4 +75,10 @@
+ export interface GroupModificationResponse {
+ 	status: number
+ 	participants?: { [key: string]: {} }
++}
++
++/** A message reported to group admins, with the members who reported it. */
++export interface GroupAdminReport {
++	messageId: string
++	reporters: { jid: string; timestamp: number }[]
+ }
 diff --color -ruN a/Types/Message.ts b/Types/Message.ts
 --- a/Types/Message.ts	2026-12-04 17:51:36
 +++ b/Types/Message.ts	2026-12-25 21:54:08

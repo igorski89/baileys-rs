@@ -136,3 +136,48 @@ fn contact_empty_ids_native_index_boundaries_and_initial_setting_sequences() {
         Some(false)
     );
 }
+
+/// Label edits with the list type, state, immutability and order (upstream
+/// 7.3.0, 2c996f41), against 7.3.1's processSyncAction over the same bytes
+/// (`scripts/generate-small-batch-fixtures.mjs`): a field is in `labels.edit`
+/// only when the action carries it, an explicit `false` or 0 included.
+#[test]
+fn label_edits_carry_list_fields_as_upstream_7_3_1() {
+    use baileys_rs::socket::Event;
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/small_batch.json")).unwrap();
+    let cases = fixture["labels"].as_array().unwrap();
+    assert_eq!(cases.len(), 7);
+    let me: Contact = serde_json::from_value(json!({"id": "100:1@s.whatsapp.net"})).unwrap();
+    for (i, case) in cases.iter().enumerate() {
+        let action =
+            proto::SyncActionValue::decode(unhex(case["action"].as_str().unwrap()).as_slice())
+                .unwrap();
+        let mutation = ChatMutation {
+            sync_action: proto::SyncActionData {
+                value: Some(action),
+                ..Default::default()
+            },
+            index: case["index"].clone(),
+            operation: proto::syncd_mutation::SyncdOperation::Set as i32,
+        };
+        let events = process_action(
+            &mutation,
+            &mut ActionContext {
+                me: Some(&me),
+                initial_sync: false,
+                account_settings: None,
+            },
+        )
+        .unwrap();
+        let mut emitted = vec![];
+        for event in events {
+            let ActionEvent::LabelEdit(label) = event else {
+                panic!("case {i}: {event:?}")
+            };
+            for (name, data) in Event::LabelEdited(label).upstream().unwrap() {
+                emitted.push(json!({"name": name, "data": data}));
+            }
+        }
+        assert_eq!(json!(emitted), case["events"], "case {i}");
+    }
+}

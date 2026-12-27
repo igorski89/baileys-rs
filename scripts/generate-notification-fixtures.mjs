@@ -58,6 +58,8 @@ try{
   node('announcement',{}),node('not_announcement',{}),node('locked',{}),node('unlocked',{}),
   // 7.3.0 (9cfb8c5b): a suspension only updates the group's metadata, without a stub
   node('suspended',{}),node('unsuspended',{}),
+  // 7.3.0 (2b2a63ca): the admin-reports setting only updates the group's metadata, without a stub
+  node('allow_admin_reports',{}),node('not_allow_admin_reports',{}),
   node('invite',{code:'CODE'}),node('invite',{}),
   node('member_add_mode',{},Buffer.from('all_member_add')),node('member_add_mode',{},'admin_add'),node('member_add_mode',{}),node('member_add_mode',{},Buffer.alloc(0)),
   node('membership_approval_mode',{},[node('group_join',{state:'on'})]),node('membership_approval_mode',{},[node('group_join',{})]),node('membership_approval_mode',{}),
@@ -73,6 +75,8 @@ try{
  for(const t of [undefined,'','bad','-5.25','Infinity','-Infinity','0x10','1.9','18446744073709551616','9007199254740993',' 12 '])await run(node('notification',{...roots[0],t},[node('subject',{subject:'T'})]))
  for(const attrs of [{id:undefined},{from:undefined},{from:'',participant:'300@lid'},{from:'300@s.whatsapp.net'},{from:'group@g.us',participant:'100@s.whatsapp.net'},{from:'100:9@s.whatsapp.net',participant:undefined},{from:'group@g.us',participant:'900:7@lid'}])await run(node('notification',{...roots[0],...attrs},[node('subject',{subject:'K'})]))
  await run(node('notification',{...roots[0],from:'100:9@s.whatsapp.net'},[node('unsuspended',{})]))
+ // its author fields are left out when empty (2b2a63ca), where a suspension keeps them
+ for(const attrs of [{participant:'',participant_pn:'',participant_username:''},{participant:'300@lid',participant_pn:'300@s.whatsapp.net',participant_username:'admin'},{participant:undefined}])for(const tag of ['allow_admin_reports','suspended'])await run(node('notification',{...roots[0],...attrs},[node(tag,{})]))
  // Picture changes: contacts.update for every chat, plus a stub message for groups.
  const pictures=[[node('set',{id:'PIC',author:'300@lid',hash:'HASH'})],[node('set',{id:'PIC'})],[node('set',{})],[node('delete',{author:'300@lid',hash:'DEL'})],[node('delete',{})],[node('set',{id:'PIC',author:'300@lid'}),node('delete',{author:'400@lid'})],[node('delete',{author:'400@lid'}),node('set',{author:'300@lid'})],[],[node('other',{})]]
  for(const from of ['group@g.us','200:3@s.whatsapp.net','200@lid','',undefined,'status@broadcast'])for(const participant of [undefined,'500@lid'])for(const content of pictures)await run(node('notification',{id:'P1',from,type:'picture',t:'1700000005',participant},content.map(copy)))

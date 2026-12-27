@@ -436,6 +436,33 @@ impl HttpClient {
         )
         .await
     }
+    /// Upstream's standalone `downloadContentFromMessage`: download and
+    /// decrypt media described by a [`super::Downloadable`] (for example one
+    /// taken from a quoted message), from `options.host`, a trusted URL's
+    /// host or the default host.
+    pub async fn download_content_to<W>(
+        &self,
+        media: &super::Downloadable,
+        options: &super::DownloadOptions,
+        output: W,
+    ) -> Result<u64, Error>
+    where
+        W: AsyncWrite + Unpin + Send + 'static,
+    {
+        let url = super::download_url(
+            media.direct_path.as_deref(),
+            media.url.as_deref(),
+            options.host.as_deref(),
+        )?;
+        self.download_to(
+            &url,
+            Keys::derive(&media.key, media.kind)?,
+            options.range,
+            options.headers.clone(),
+            output,
+        )
+        .await
+    }
     /// Download remote plaintext and encrypt directly to owned temporary files.
     pub async fn encrypt_remote(
         &self,

@@ -891,3 +891,243 @@ async fn a_documents_preview_fields_reach_the_sent_message() {
     assert_eq!(message.page_count, Some(2));
     assert_eq!(message.file_name.as_deref(), Some("report.pdf"));
 }
+
+fn small_batch() -> Value {
+    serde_json::from_str(include_str!("fixtures/small_batch.json")).unwrap()
+}
+/// The deterministic input of the sidecar fixture.
+fn sidecar_input(length: usize) -> Vec<u8> {
+    (0..length).map(|i| ((i * 31 + 7) & 255) as u8).collect()
+}
+
+/// The streaming sidecar (upstream 7.3.0, 1317da6d) against 7.3.1's
+/// encryptedStream with the same media keys
+/// (`scripts/generate-small-batch-fixtures.mjs`): one 10-byte entry per
+/// 64 KiB slice of `iv || ciphertext || mac` plus 16 bytes, and one for the
+/// rest; none for images, documents and stickers.
+#[test]
+fn streaming_sidecars_match_upstream_7_3_1() {
+    let cases = small_batch()["sidecar"].as_array().unwrap().clone();
+    assert_eq!(cases.len(), 15);
+    for case in cases {
+        let kind: MediaType = case["type"].as_str().unwrap().parse().unwrap();
+        let length = case["length"].as_u64().unwrap() as usize;
+        let key: [u8; 32] = hex(&case["mediaKey"]).try_into().unwrap();
+        let file = EncryptedFile::encrypt_with_sidecar(
+            std::io::Cursor::new(sidecar_input(length)),
+            kind,
+            key,
+            false,
+        )
+        .unwrap();
+        let to_hex = |b: &[u8]| b.iter().map(|b| format!("{b:02x}")).collect::<String>();
+        assert_eq!(
+            serde_json::json!(file.metadata.streaming_sidecar.as_deref().map(to_hex)),
+            case["streamingSidecar"],
+            "{case}"
+        );
+        assert_eq!(
+            to_hex(&file.metadata.file_enc_sha256),
+            case["fileEncSha256"].as_str().unwrap()
+        );
+        assert_eq!(
+            std::fs::metadata(file.encrypted.path()).unwrap().len(),
+            case["encryptedLength"].as_u64().unwrap()
+        );
+        // Without the sidecar the encryption is the same.
+        let plain = EncryptedFile::encrypt_with(
+            std::io::Cursor::new(sidecar_input(length)),
+            kind,
+            key,
+            false,
+        )
+        .unwrap();
+        assert_eq!(plain.metadata.streaming_sidecar, None);
+        assert_eq!(
+            plain.metadata.file_enc_sha256,
+            file.metadata.file_enc_sha256
+        );
+    }
+}
+
+/// Upstream 7.3.0 drops a sidecar the caller set (and its clear) and puts the
+/// computed one on video and audio; a cached upload keeps the sidecar it was
+/// stored with. Off (the default), the caller's sidecar goes out unchanged
+/// and none is computed.
+#[tokio::test]
+async fn streaming_sidecar_switch_replaces_the_callers_and_keeps_a_cached_one() {
+    let http = HttpClient::new().unwrap();
+    let input: Vec<u8> = (0..17u8).collect();
+    let computed = |kind| {
+        EncryptedFile::encrypt_with_sidecar(
+            std::io::Cursor::new(input.clone()),
+            kind,
+            std::array::from_fn(|i| i as u8),
+            false,
+        )
+        .unwrap()
+        .metadata
+        .streaming_sidecar
+    };
+    let sidecar_of = |message: &proto::Message| {
+        message
+            .video_message
+            .as_ref()
+            .map(|m| m.streaming_sidecar.clone())
+            .or_else(|| {
+                message
+                    .audio_message
+                    .as_ref()
+                    .map(|m| m.streaming_sidecar.clone())
+            })
+            .flatten()
+    };
+    for (kind, on, clear, expected) in [
+        ("video", false, false, Some(vec![7, 7, 7])),
+        ("video", false, true, None),
+        ("video", true, false, computed(MediaType::Video)),
+        ("video", true, true, computed(MediaType::Video)),
+        ("audio", true, false, computed(MediaType::Audio)),
+        ("audio", false, false, Some(vec![7, 7, 7])),
+    ] {
+        let mut p = payload(kind, proto::Message::default());
+        match &mut p {
+            Payload::Video(m) => m.streaming_sidecar = Some(vec![7, 7, 7]),
+            Payload::Audio(m) => {
+                m.streaming_sidecar = Some(vec![7, 7, 7]);
+                m.mimetype = Some("audio/ogg".into());
+            }
+            _ => unreachable!(),
+        }
+        let request = Request {
+            input: Input::Bytes(input.clone().into()),
+            payload: p,
+            video_note: false,
+        };
+        let options = PrepareOptions {
+            streaming_sidecar: on,
+            clear_fields: if clear {
+                vec![MediaField::StreamingSidecar]
+            } else {
+                vec![]
+            },
+            ..Default::default()
+        };
+        let message = prepare(
+            &request,
+            &options,
+            &http,
+            &Uploader::default(),
+            &Hooks::new("ok"),
+        )
+        .await
+        .unwrap();
+        assert_eq!(
+            sidecar_of(&message),
+            expected,
+            "{kind} on={on} clear={clear}"
+        );
+    }
+    // Documents carry none, with or without the switch.
+    let request = Request {
+        input: Input::Bytes(input.clone().into()),
+        payload: payload("document", proto::Message::default()),
+        video_note: false,
+    };
+    let options = PrepareOptions {
+        streaming_sidecar: true,
+        ..Default::default()
+    };
+    let uploader = Uploader::default();
+    prepare(&request, &options, &http, &uploader, &Hooks::new("ok"))
+        .await
+        .unwrap();
+    assert_eq!(uploader.calls.lock().unwrap().len(), 1);
+    // A cache hit keeps the cached sidecar, even with a clear of it.
+    for (on, clear, expected) in [
+        (true, true, Some(vec![1, 2, 3])),
+        (true, false, Some(vec![1, 2, 3])),
+        (false, false, Some(vec![9])),
+        (false, true, None),
+    ] {
+        let hooks = Hooks::new("ok");
+        let cached = proto::Message {
+            video_message: Some(Box::new(proto::message::VideoMessage {
+                streaming_sidecar: Some(vec![1, 2, 3]),
+                mimetype: Some("video/mp4".into()),
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        hooks.cache.lock().unwrap().insert(
+            "video:https://input.example/file".into(),
+            cached.encode_to_vec(),
+        );
+        let mut p = payload("video", proto::Message::default());
+        if let Payload::Video(m) = &mut p {
+            m.streaming_sidecar = Some(vec![9]);
+        }
+        let request = Request {
+            input: Input::Url("https://input.example/file".into()),
+            payload: p,
+            video_note: false,
+        };
+        let options = PrepareOptions {
+            cache: true,
+            streaming_sidecar: on,
+            clear_fields: if clear {
+                vec![MediaField::StreamingSidecar]
+            } else {
+                vec![]
+            },
+            ..Default::default()
+        };
+        let uploader = Uploader::default();
+        let message = prepare(&request, &options, &http, &uploader, &hooks)
+            .await
+            .unwrap();
+        assert!(uploader.calls.lock().unwrap().is_empty());
+        assert_eq!(
+            sidecar_of(&message),
+            expected,
+            "cached on={on} clear={clear}"
+        );
+    }
+}
+
+/// The sidecar's slicing on arbitrary input, which real ciphertext never
+/// gives (its length is 10 more than a multiple of 16): as upstream's
+/// `feedSidecar`, a rest of 16 bytes or fewer after the last full slice gets
+/// no entry of its own, and a longer one does; fed whole or in pieces.
+#[test]
+fn sidecar_rest_of_sixteen_bytes_gets_no_entry() {
+    use hmac::{Hmac, Mac};
+    let key = [3u8; 32];
+    let tag = |data: &[u8]| {
+        let mut mac = <Hmac<sha2::Sha256> as Mac>::new_from_slice(&key).unwrap();
+        mac.update(data);
+        mac.finalize().into_bytes()[..10].to_vec()
+    };
+    let data: Vec<u8> = (0..65536 * 2 + 40).map(|i| (i % 251) as u8).collect();
+    for (length, slices) in [
+        (16, vec![]),
+        (17, vec![(0, 17)]),
+        (65552, vec![(0, 65552)]),
+        (65553, vec![(0, 65552), (65536, 65553)]),
+        (131088, vec![(0, 65552), (65536, 131088)]),
+        (131089, vec![(0, 65552), (65536, 131088), (131072, 131089)]),
+    ] {
+        let expected: Vec<u8> = slices.iter().flat_map(|&(a, b)| tag(&data[a..b])).collect();
+        for piece in [length.max(1), 7, 65536] {
+            let mut sidecar = Sidecar::new(&key);
+            for chunk in data[..length].chunks(piece) {
+                sidecar.update(chunk);
+            }
+            assert_eq!(
+                sidecar.finish(),
+                expected,
+                "length {length}, pieces of {piece}"
+            );
+        }
+    }
+}

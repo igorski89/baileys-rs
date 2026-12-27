@@ -473,3 +473,69 @@ fn upstream_media_objects_become_media_requests_and_options_parse() {
     assert_eq!(options.content.font, Some(2));
     assert!(baileys_rs::socket::SendOptions::from_json(&json!({"messageId":5})).is_err());
 }
+
+/// `requestLocation` (upstream 7.3.0, 8f3acd03) against 7.3.1's
+/// generateWAMessageFromContent (`scripts/generate-small-batch-fixtures.mjs`):
+/// an empty `requestLocationMessage` with a message secret, which takes a
+/// quote, a disappearing timer and mentions like any message with context
+/// info.
+#[tokio::test]
+async fn request_location_matches_upstream_7_3_1() {
+    use baileys_rs::messages::generation::{self as g, ContentHooks};
+    struct Secret(Vec<u8>);
+    impl ContentHooks for Secret {
+        fn message_secret(&self) -> Result<Vec<u8>, g::Error> {
+            Ok(self.0.clone())
+        }
+    }
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/small_batch.json")).unwrap();
+    let cases = fixture["location"].as_array().unwrap();
+    assert_eq!(cases.len(), 4);
+    let quoted = proto::WebMessageInfo {
+        key: Some(proto::MessageKey {
+            remote_jid: Some("200@s.whatsapp.net".into()),
+            from_me: Some(false),
+            id: Some("3EB0QUOTED".into()),
+            ..Default::default()
+        }),
+        message: Some(proto::Message {
+            conversation: Some("where are you?".into()),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    for (i, case) in cases.iter().enumerate() {
+        let expected =
+            proto::Message::decode(hex(case["message"].as_str().unwrap()).as_slice()).unwrap();
+        let secret = expected
+            .message_context_info
+            .as_ref()
+            .and_then(|c| c.message_secret.clone())
+            .unwrap();
+        let mut input = json!({"requestLocation": true});
+        if !case["mentions"].is_null() {
+            input["mentions"] = case["mentions"].clone();
+        }
+        let (content, modifiers) = g::content_from_json(&input).unwrap();
+        assert!(matches!(content, g::Content::RequestLocation));
+        let message = g::content(&content, &modifiers, &Default::default(), &Secret(secret))
+            .await
+            .unwrap();
+        let options = g::Options {
+            user_jid: "100:1@s.whatsapp.net".into(),
+            message_id: Some("3EB0LOCATION".into()),
+            timestamp_seconds: Some(1700000000),
+            quoted: (case["options"]["quoted"] == true).then(|| quoted.clone()),
+            quoted_remote_jid_alt: None,
+            ephemeral_expiration: case["options"]["ephemeralExpiration"]
+                .as_u64()
+                .map(|v| v as u32),
+        };
+        let built = g::from_content("200@s.whatsapp.net", message, &options).unwrap();
+        assert_eq!(built.message.unwrap(), expected, "case {i}");
+    }
+    // A falsy value still asks, as upstream's hasNonNullishProperty; null doesn't.
+    let (content, _) = g::content_from_json(&json!({"requestLocation": false})).unwrap();
+    assert!(matches!(content, g::Content::RequestLocation));
+    assert!(g::content_from_json(&json!({"requestLocation": null})).is_err());
+}

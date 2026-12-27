@@ -6,6 +6,12 @@ pub const NO_MESSAGE: &str = "Message absent from node";
 /// parameter of its placeholder.
 pub const SENDER_DROP: &str = "sender_drop";
 pub const MISSING_KEYS: &str = "Key used already or never filled";
+/// The stub parameter of a handshake (`pkmsg`) whose one-time pre-key is
+/// gone, with `Config::retry_missing_pre_key`: upstream 7.3.1's libsignal
+/// text for `MISSING_PRE_KEY`, which gets a retry receipt as upstream's
+/// does. Without the switch such a handshake is stubbed with
+/// [`MISSING_KEYS`] and NACKed 487, as before.
+pub const MISSING_PRE_KEY: &str = "decryptPreKey failed: unknown prekey";
 /// The stub parameter of a stanza that needed status sessions the decryptor
 /// doesn't have (upstream 7.3.1's `UNSUPPORTED_STATUS_SESSION_ERROR_TEXT`).
 pub const UNSUPPORTED_STATUS_SESSION: &str = "Signal repository does not support status sessions";
