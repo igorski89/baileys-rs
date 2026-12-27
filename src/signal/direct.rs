@@ -319,6 +319,13 @@ impl Record {
     pub fn has_open_session(&self) -> bool {
         self.sessions.values().any(|s| s.index_info.closed == -1)
     }
+    /// The base key of the open session, if any.
+    fn open_base_key(&self) -> Option<&[u8]> {
+        self.sessions
+            .values()
+            .find(|s| s.index_info.closed == -1)
+            .map(|s| s.index_info.base_key.as_slice())
+    }
     pub fn session_info(&self) -> Option<(Vec<u8>, u32)> {
         self.sessions
             .values()
@@ -761,17 +768,73 @@ pub struct Repository {
     mappings: mapping::Store,
     migrations: std::sync::Arc<std::sync::Mutex<super::migration::Cache>>,
 }
-fn load_record(tx: &mut AuthTransaction<'_>, id: &str) -> Result<Record, Error> {
-    let mut keys = tx.get(KeyCategory::Session, &[id.into()])?;
-    match keys.remove(id) {
-        Some(KeyValue::Session(value)) => Record::from_json(value),
-        None => Ok(Record::default()),
-        _ => Err(Error::Invalid),
+/// Which pairwise ratchet with a peer an operation uses (upstream 7.3.1,
+/// #2904): the chat session, or the status session that status publications
+/// marked `session_scope="status"` are encrypted on. Both share the peer's
+/// identity key; the status rows live in their own table
+/// (`AuthTransaction::status_session`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
+pub enum Scope {
+    #[default]
+    Chat,
+    Status,
+}
+impl Scope {
+    fn sibling(self) -> Self {
+        match self {
+            Self::Chat => Self::Status,
+            Self::Status => Self::Chat,
+        }
     }
 }
+fn load_record(tx: &mut AuthTransaction<'_>, id: &str) -> Result<Record, Error> {
+    load_scoped(tx, id, Scope::Chat)
+}
 fn save_record(tx: &mut AuthTransaction<'_>, id: &str, record: &Record) -> Result<(), Error> {
-    tx.set(&[KeyMutation::put(id, KeyValue::Session(record.to_json()?))])?;
+    save_scoped(tx, id, record, Scope::Chat)
+}
+fn load_scoped(tx: &mut AuthTransaction<'_>, id: &str, scope: Scope) -> Result<Record, Error> {
+    let value = match scope {
+        Scope::Chat => match tx.get(KeyCategory::Session, &[id.into()])?.remove(id) {
+            Some(KeyValue::Session(value)) => Some(value),
+            None => None,
+            _ => return Err(Error::Invalid),
+        },
+        Scope::Status => tx.status_session(id)?,
+    };
+    value.map_or_else(|| Ok(Record::default()), Record::from_json)
+}
+fn save_scoped(
+    tx: &mut AuthTransaction<'_>,
+    id: &str,
+    record: &Record,
+    scope: Scope,
+) -> Result<(), Error> {
+    match scope {
+        Scope::Chat => tx.set(&[KeyMutation::put(id, KeyValue::Session(record.to_json()?))])?,
+        Scope::Status => tx.set_status_session(id, Some(&record.to_json()?))?,
+    }
     Ok(())
+}
+fn delete_scoped(tx: &mut AuthTransaction<'_>, id: &str, scope: Scope) -> Result<(), Error> {
+    match scope {
+        Scope::Chat => tx.set(&[KeyMutation::delete(KeyCategory::Session, id)])?,
+        Scope::Status => tx.set_status_session(id, None)?,
+    }
+    Ok(())
+}
+fn row_exists(tx: &mut AuthTransaction<'_>, id: &str, scope: Scope) -> Result<bool, Error> {
+    Ok(match scope {
+        Scope::Chat => tx.get(KeyCategory::Session, &[id.into()])?.contains_key(id),
+        Scope::Status => tx.status_session(id)?.is_some(),
+    })
+}
+/// The base key a `PreKeySignalMessage` was built on, as session entries are
+/// named; `None` when it can't be read.
+fn handshake_base_key(wire: &[u8]) -> Option<Vec<u8>> {
+    check_wire(wire).ok()?;
+    let message = proto::PreKeySignalMessage::decode(&wire[1..]).ok()?;
+    public(message.base_key.as_deref().filter(|b| !b.is_empty())?).ok()
 }
 impl Repository {
     pub fn new(store: SqliteAuthStore) -> Self {
@@ -856,6 +919,20 @@ impl Repository {
     pub fn decrypt(&self, jid: &str, kind: MessageType, wire: &[u8]) -> Result<Vec<u8>, Error> {
         self.decrypt_with_rng(jid, kind, wire, KeyPair::generate)
     }
+    /// [`Self::decrypt`] on the chat or the status session (upstream 7.3.1's
+    /// `decryptMessage({ sessionScope })`).
+    pub fn decrypt_scoped(
+        &self,
+        jid: &str,
+        kind: MessageType,
+        wire: &[u8],
+        scope: Scope,
+    ) -> Result<Vec<u8>, Error> {
+        let id = self.address(jid)?;
+        self.store.transaction_with_error(|tx| {
+            Self::decrypt_scoped_in_transaction(tx, jid, &id, kind, wire, KeyPair::generate, scope)
+        })
+    }
     pub fn decrypt_with_rng(
         &self,
         jid: &str,
@@ -878,9 +955,122 @@ impl Repository {
         wire: &[u8],
         generate: impl FnMut() -> Result<KeyPair, crypto::Error>,
     ) -> Result<Vec<u8>, Error> {
+        Self::decrypt_one(tx, jid, id, kind, wire, generate, Scope::Chat)
+    }
+    /// [`Self::decrypt_in_transaction`] on the chat or the status session.
+    /// A status handshake (`pkmsg`) that finds no pre-key and no status
+    /// session may have been built on the chat session the sender already
+    /// has with us (upstream 7.3.1's `decryptStatusHandshake`, #3080, #3126):
+    /// it is decrypted with the chat session whose base key it carries, the
+    /// open one as a chat message, an archived one without reopening it.
+    pub(crate) fn decrypt_scoped_in_transaction(
+        tx: &mut AuthTransaction<'_>,
+        jid: &str,
+        id: &str,
+        kind: MessageType,
+        wire: &[u8],
+        mut generate: impl FnMut() -> Result<KeyPair, crypto::Error>,
+        scope: Scope,
+    ) -> Result<Vec<u8>, Error> {
+        if scope == Scope::Chat || kind != MessageType::PreKey {
+            return Self::decrypt_one(tx, jid, id, kind, wire, generate, scope);
+        }
+        // The first attempt writes nothing unless it succeeds, as upstream's
+        // store commits only after a decrypt.
+        let first = tx.savepoint(|tx| {
+            Self::decrypt_one(tx, jid, id, kind, wire, &mut generate, Scope::Status)
+        });
+        match first {
+            Err(Error::MissingPreKey) => {}
+            other => return other,
+        }
+        if row_exists(tx, id, Scope::Status)? {
+            return Err(Error::MissingPreKey);
+        }
+        let Some(base) = handshake_base_key(wire) else {
+            return Err(Error::MissingPreKey);
+        };
+        // An unreadable chat row can't be matched; the first error stands.
+        let Ok(chat) = load_record(tx, id) else {
+            return Err(Error::MissingPreKey);
+        };
+        if chat.open_base_key() == Some(base.as_slice()) {
+            tracing::debug!(
+                address = id,
+                "decrypting status handshake with the matching chat session"
+            );
+            return Self::decrypt_one(tx, jid, id, kind, wire, generate, Scope::Chat);
+        }
+        let plaintext = Self::decrypt_archived_status(tx, id, wire, chat, &base, generate)?;
+        tracing::debug!(
+            address = id,
+            "decrypted status handshake with its archived chat session"
+        );
+        Ok(plaintext)
+    }
+    /// A delayed status built on a chat session that has been archived since
+    /// (upstream 7.3.1's `decryptArchivedStatus`): only that entry moves on,
+    /// and it stays closed; the open chat session, the identity and the
+    /// pre-keys are left alone. The handshake must come from the identity
+    /// trusted now. Anything else gives the first attempt's error.
+    fn decrypt_archived_status(
+        tx: &mut AuthTransaction<'_>,
+        id: &str,
+        wire: &[u8],
+        mut chat: Record,
+        base: &[u8],
+        generate: impl FnMut() -> Result<KeyPair, crypto::Error>,
+    ) -> Result<Vec<u8>, Error> {
+        let message = proto::PreKeySignalMessage::decode(&wire[1..])?;
+        let Some(identity) = message
+            .identity_key
+            .as_deref()
+            .and_then(|key| public(key).ok())
+        else {
+            return Err(Error::MissingPreKey);
+        };
+        let trusted = tx.get(KeyCategory::IdentityKey, &[id.into()])?;
+        if !matches!(trusted.get(id), Some(KeyValue::IdentityKey(key)) if *key == identity) {
+            return Err(Error::MissingPreKey);
+        }
+        let name = STANDARD.encode(base);
+        let closed = match chat.sessions.get(&name) {
+            Some(entry)
+                if entry.index_info.closed >= 0
+                    && entry.index_info.remote_identity_key == identity =>
+            {
+                entry.index_info.closed
+            }
+            _ => return Err(Error::MissingPreKey),
+        };
+        let creds = tx.load_credentials()?;
+        // The entry exists, so no pre-key is looked up and no session opened.
+        let plaintext = chat.decrypt_with_rng(
+            &creds.signed_identity_key,
+            &creds.signed_pre_key.key_pair,
+            None,
+            MessageType::PreKey,
+            wire,
+            generate,
+        )?;
+        if chat.sessions.get(&name).map(|s| s.index_info.closed) != Some(closed) {
+            return Err(Error::MissingPreKey);
+        }
+        save_record(tx, id, &chat)?;
+        Ok(plaintext)
+    }
+    fn decrypt_one(
+        tx: &mut AuthTransaction<'_>,
+        jid: &str,
+        id: &str,
+        kind: MessageType,
+        wire: &[u8],
+        generate: impl FnMut() -> Result<KeyPair, crypto::Error>,
+        scope: Scope,
+    ) -> Result<Vec<u8>, Error> {
         let id = id.to_owned();
         let creds = tx.load_credentials()?;
-        let mut record = load_record(tx, &id)?;
+        let mut record = load_scoped(tx, &id, scope)?;
         let mut consume = None;
         let mut pre_key = None;
         if kind == MessageType::PreKey {
@@ -892,6 +1082,9 @@ impl Repository {
                 && *old != identity
             {
                 record = Record::default();
+                // Upstream 7.3.1: the chat and status ratchets share the
+                // identity, so a replacement seen through one clears the other.
+                delete_scoped(tx, &id, scope.sibling())?;
             }
             if !matches!(existing.get(&id), Some(KeyValue::IdentityKey(old)) if *old == identity) {
                 tracing::info!(
@@ -923,34 +1116,57 @@ impl Repository {
             wire,
             generate,
         )?;
-        save_record(tx, &id, &record)?;
+        save_scoped(tx, &id, &record, scope)?;
         if let Some(pre_id) = consume {
             tx.set(&[KeyMutation::delete(KeyCategory::PreKey, pre_id.to_string())])?;
         }
         Ok(plaintext)
     }
     pub fn session_info(&self, jid: &str) -> Result<Option<(Vec<u8>, u32)>, Error> {
+        self.session_info_in(jid, Scope::Chat)
+    }
+    /// [`Self::session_info`] of the chat or the status session.
+    pub fn session_info_in(
+        &self,
+        jid: &str,
+        scope: Scope,
+    ) -> Result<Option<(Vec<u8>, u32)>, Error> {
         let id = self.address(jid)?;
         self.store
-            .transaction_with_error(|tx| Ok(load_record(tx, &id)?.session_info()))
+            .transaction_with_error(|tx| Ok(load_scoped(tx, &id, scope)?.session_info()))
     }
     pub fn validate_session(&self, jid: &str) -> Result<bool, Error> {
         Ok(self.session_info(jid)?.is_some())
     }
-    /// Deletes the sessions stored for `jids`. A PN resolves to its LID first
-    /// when a mapping exists, so the row the session operations use is the one
-    /// deleted (upstream 7.1.0's `deleteSession` through `wireAddress`).
+    /// [`Self::validate_session`] of the chat or the status session
+    /// (upstream 7.3.1's `validateSession(jid, sessionScope)`).
+    pub fn validate_session_in(&self, jid: &str, scope: Scope) -> Result<bool, Error> {
+        Ok(self.session_info_in(jid, scope)?.is_some())
+    }
+    /// Deletes the sessions stored for `jids`, chat and status sessions both
+    /// (upstream 7.3.1's `deleteSession` without a scope: callers reset a
+    /// device, not one ratchet). A PN resolves to its LID first when a mapping
+    /// exists, so the row the session operations use is the one deleted
+    /// (upstream 7.1.0's `deleteSession` through `wireAddress`).
     pub fn delete_sessions(&self, jids: &[String]) -> Result<(), Error> {
-        let mutations = jids
+        self.delete(jids, &[Scope::Chat, Scope::Status])
+    }
+    /// [`Self::delete_sessions`] of one scope only.
+    pub fn delete_sessions_in(&self, jids: &[String], scope: Scope) -> Result<(), Error> {
+        self.delete(jids, &[scope])
+    }
+    fn delete(&self, jids: &[String], scopes: &[Scope]) -> Result<(), Error> {
+        let ids = jids
             .iter()
-            .map(|jid| {
-                Ok(KeyMutation::delete(
-                    KeyCategory::Session,
-                    self.address(jid)?,
-                ))
-            })
+            .map(|jid| self.address(jid))
             .collect::<Result<Vec<_>, Error>>()?;
-        self.store.transaction(|tx| tx.set(&mutations))?;
-        Ok(())
+        self.store.transaction_with_error(|tx| {
+            for id in &ids {
+                for scope in scopes {
+                    delete_scoped(tx, id, *scope)?;
+                }
+            }
+            Ok::<_, Error>(())
+        })
     }
 }

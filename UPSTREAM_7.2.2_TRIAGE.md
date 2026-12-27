@@ -43,7 +43,7 @@ A forged `<call><offer>` could overwrite the LID to phone number mapping, becaus
 | 9 | #3130 | server | Product create, update and delete go to Facebook GraphQL; the old IQs time out | **Affected** (`src/business.rs:252-270`) **[code]** | medium | Only if a caller needs catalogs. Upstream has not tested it live |
 | 10 | #3119 | server | Album parent sent as media (`mediatype="collection"`) | `relay::media_type` has no album case **[code]**. Whether groups reject our 7.0.2-shaped stanza: **[open]** | small | Together with 7.2.1 row 8 |
 | 11 | #3106 | server | The default version becomes 2.3000.1058448691; 7.2.1 still connected as 1057620564 | Done in `d4cf91e` **[code]** | none | Done |
-| 12 | #3080 | server | Status handshakes built on the chat session decrypt | Not affected: baileys-rs has no status-scoped sessions (#2904 is not ported) | none | With #2904, if ever |
+| 12 | #3080 | server | Status handshakes built on the chat session decrypt | Not affected: baileys-rs has no status-scoped sessions (#2904 is not ported) | none | **Ported with #2904 in track 4** (branch `statuses-receive`, opt-in `Config::status_session_mode`) |
 | 13 | #3110, #3105 | feature | Business chat assignment; stickers with sound | Not present | medium | Later |
 | 14 | #3102 | feature | Legacy buttons and lists sent as a hosted business | Parked by the user | none | Parked |
 | - | #3058, #3060, #3061, #3098-#3100, #3112, #3120, #3122 and others | js-only | Mutex API, CI, tests, docs | - | none | Nothing to port |
