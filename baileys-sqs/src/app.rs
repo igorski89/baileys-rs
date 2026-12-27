@@ -196,6 +196,7 @@ impl WhatsAppLoop {
         config.status_stanzas = self.settings.status_stanzas;
         config.group_admin_reports = self.settings.group_admin_reports;
         config.streaming_sidecar = self.settings.streaming_sidecar;
+        config.retry_missing_pre_key = self.settings.retry_missing_pre_key;
         config
     }
 

@@ -2344,3 +2344,29 @@ async fn resetting_a_groups_sender_key_memory_reaches_the_socket() {
         "{calls:?}"
     );
 }
+
+#[tokio::test]
+async fn retry_missing_pre_key_switch_reaches_the_socket() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let app = |on: bool| {
+        let mut settings = Settings::from_env().unwrap();
+        settings.retry_missing_pre_key = on;
+        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+        WhatsAppLoop {
+            settings,
+            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+            version: [2, 3000, 1],
+            commands: commands(&queues, "output", None, &dir),
+            storage: None,
+            missing: Default::default(),
+            shutdown: tokio::sync::watch::channel(false).1,
+            pairing_code_sent: Default::default(),
+        }
+    };
+    assert!(app(true).config().retry_missing_pre_key);
+    assert!(!app(false).config().retry_missing_pre_key);
+    if std::env::var_os("RETRY_MISSING_PRE_KEY").is_none() {
+        assert!(!Settings::from_env().unwrap().retry_missing_pre_key);
+    }
+}

@@ -1153,12 +1153,16 @@ pub(crate) fn decrypt_node_with(
                 if !matches!(error, Error::Signal(signal::Error::Replay)) {
                     first_failure.get_or_insert(retry_reason(&error));
                 }
-                let reason =
-                    if used_key || matches!(error, Error::Signal(signal::Error::MissingPreKey)) {
-                        incoming::MISSING_KEYS.into()
-                    } else {
-                        error.to_string()
-                    };
+                // A handshake whose one-time pre-key is gone has upstream
+                // 7.3.1's libsignal text; whether it is retried is the
+                // plan's choice (`Config::retry_missing_pre_key`).
+                let reason = if used_key {
+                    incoming::MISSING_KEYS.into()
+                } else if matches!(error, Error::Signal(signal::Error::MissingPreKey)) {
+                    incoming::MISSING_PRE_KEY.into()
+                } else {
+                    error.to_string()
+                };
                 // Upstream stops at a stanza its repository can't decrypt.
                 unsupported = matches!(error, Error::UnsupportedStatusSession);
                 ciphertext_stub(&mut envelope, reason);

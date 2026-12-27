@@ -6,6 +6,12 @@ pub const NO_MESSAGE: &str = "Message absent from node";
 /// parameter of its placeholder.
 pub const SENDER_DROP: &str = "sender_drop";
 pub const MISSING_KEYS: &str = "Key used already or never filled";
+/// The stub parameter of a handshake (`pkmsg`) whose one-time pre-key is
+/// gone: upstream 7.3.1's libsignal text for `MISSING_PRE_KEY`. Upstream
+/// answers it with a retry receipt; here only with
+/// `Config::retry_missing_pre_key`, and otherwise it is NACKed 487 and
+/// dropped as before.
+pub const MISSING_PRE_KEY: &str = "decryptPreKey failed: unknown prekey";
 /// The stub parameter of a stanza that needed status sessions the decryptor
 /// doesn't have (upstream 7.3.1's `UNSUPPORTED_STATUS_SESSION_ERROR_TEXT`).
 pub const UNSUPPORTED_STATUS_SESSION: &str = "Signal repository does not support status sessions";
@@ -74,13 +80,17 @@ pub fn plan_with(
     now: u64,
     bot_decrypted: bool,
 ) -> Plan {
-    plan_statuses(envelope, node, active, now, bot_decrypted, false)
+    plan_statuses(envelope, node, active, now, bot_decrypted, false, false)
 }
 /// [`plan_with`]; with `status_stanzas` (`Config::status_stanzas`), an
 /// undecryptable group status (`statusKind` group or `isGroupStatus`) older
 /// than 24 hours is acked without a retry, as a personal status is
 /// (upstream 7.3.1). A stanza that needed status sessions the decryptor
 /// doesn't have is NACKed 488 and not delivered, as upstream does.
+///
+/// With `retry_missing_pre_key` (`Config::retry_missing_pre_key`), a
+/// handshake whose one-time pre-key is gone gets a retry receipt, as
+/// upstream does; without it, it is NACKed 487 and dropped.
 pub(crate) fn plan_statuses(
     envelope: &Envelope,
     node: &BinaryNode,
@@ -88,6 +98,7 @@ pub(crate) fn plan_statuses(
     now: u64,
     bot_decrypted: bool,
     status_stanzas: bool,
+    retry_missing_pre_key: bool,
 ) -> Plan {
     let ciphertext = envelope.message.message_stub_type
         == Some(proto::web_message_info::StubType::Ciphertext as i32);
@@ -119,7 +130,8 @@ pub(crate) fn plan_statuses(
     if msg.message_stub_type == Some(proto::web_message_info::StubType::Ciphertext as i32) && !peer
     {
         let reason = msg.message_stub_parameters.first().map(String::as_str);
-        if reason == Some(MISSING_KEYS) {
+        if reason == Some(MISSING_KEYS) || reason == Some(MISSING_PRE_KEY) && !retry_missing_pre_key
+        {
             return Plan::Drop { nack: Some(487) };
         }
         let age = now as i128 - i128::from(msg.message_timestamp.unwrap_or(0));

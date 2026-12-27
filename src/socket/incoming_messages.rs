@@ -213,6 +213,7 @@ impl Socket {
             now,
             false,
             self.inner.status_stanzas,
+            self.inner.retry_missing_pre_key,
         );
         match plan {
             Plan::Drop { nack } => {
