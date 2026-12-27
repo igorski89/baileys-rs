@@ -1055,6 +1055,48 @@
    ]
   },
   {
+   "name": "relay text matched \" \"",
+   "steps": [
+    {
+     "op": "relay",
+     "jid": "1234567890@newsletter",
+     "message": "321f0a1a7365652068747470733a2f2f6578616d706c652e746573742f78120120",
+     "options": {
+      "messageId": "relay-id"
+     },
+     "result": {
+      "ok": true
+     },
+     "stanzas": [
+      "00f8081311faff051234567890fc0a6e6577736c657474657208fc0872656c61792d69640438f801f802fc09706c61696e74657874fc21321f0a1a7365652068747470733a2f2f6578616d706c652e746573742f78120120"
+     ],
+     "uploads": [],
+     "events": []
+    }
+   ]
+  },
+  {
+   "name": "relay text matched \"https://example.test/x\"",
+   "steps": [
+    {
+     "op": "relay",
+     "jid": "1234567890@newsletter",
+     "message": "32340a1a7365652068747470733a2f2f6578616d706c652e746573742f78121668747470733a2f2f6578616d706c652e746573742f78",
+     "options": {
+      "messageId": "relay-id"
+     },
+     "result": {
+      "ok": true
+     },
+     "stanzas": [
+      "00f8081311faff051234567890fc0a6e6577736c657474657208fc0872656c61792d69640437f801f804fc09706c61696e7465787426d2fc3632340a1a7365652068747470733a2f2f6578616d706c652e746573742f78121668747470733a2f2f6578616d706c652e746573742f78"
+     ],
+     "uploads": [],
+     "events": []
+    }
+   ]
+  },
+  {
    "name": "relay media without handle",
    "steps": [
     {
@@ -1510,6 +1552,48 @@
        "body": "6e6577736c6574746572206d65646961"
       }
      ],
+     "events": []
+    }
+   ]
+  },
+  {
+   "name": "edit poll",
+   "steps": [
+    {
+     "op": "send",
+     "jid": "1234567890@newsletter",
+     "content": {
+      "poll": {
+       "name": "Edited poll",
+       "values": [
+        "A",
+        "B"
+       ]
+      },
+      "edit": {
+       "remoteJid": "1234567890@newsletter",
+       "id": "original-id",
+       "fromMe": true
+      }
+     },
+     "options": {
+      "timestamp": 1700000000000,
+      "messageId": "edit-id",
+      "newsletterSubscriberOnly": true
+     },
+     "replies": [
+      {}
+     ],
+     "result": {
+      "ok": true,
+      "message": "0a220a1531323334353637383930406e6577736c657474657210011a07656469742d6964129b0162740a260a1531323334353637383930406e6577736c657474657210011a0b6f726967696e616c2d6964100e72419a02221a2007070707070707070707070707070707070707070707070707070707070707078a0319120b45646974656420706f6c6c1a030a01411a030a014220007880d095ffbc319a02221a2007070707070707070707070707070707070707070707070707070707070707071880e2cfaa062001",
+      "status": 1,
+      "serverId": null
+     },
+     "stanzas": [
+      "00f80a1311faff051234567890fc0a6e6577736c657474657208fc0b6f726967696e616c2d6964043895a2f802f803ed7dfc0b69735f77616d6f5f7375629bf802fc09706c61696e74657874fc419a02221a2007070707070707070707070707070707070707070707070707070707070707078a0319120b45646974656420706f6c6c1a030a01411a030a01422000"
+     ],
+     "uploads": [],
      "events": []
     }
    ]

@@ -436,7 +436,7 @@ async fn replay(case: &Value) {
 async fn channel_sends_match_upstream() {
     let f = fixture();
     let cases = f["send"].as_array().unwrap();
-    assert_eq!(cases.len(), 62);
+    assert_eq!(cases.len(), 65);
     let only = std::env::var("CHANNEL_CASE").ok();
     for case in cases {
         if only

@@ -106,6 +106,7 @@ for(const sub of [false,true])await add(`relay poll result subscriber-only=${sub
 const assoc=(type,m)=>({...m,messageContextInfo:{messageAssociation:{associationType:type,parentMessageKey:{remoteJid:CH,fromMe:true,id:'parent'}}}})
 for(const type of [7,10,5,19,1])await add(`relay associated image ${type}`,[relay(assoc(type,{imageMessage:{directPath:'/media/example'}}),{messageId:'relay-id'})])
 await add('relay associated text',[relay(assoc(7,{extendedTextMessage:{text:'x'}}),{messageId:'relay-id'})])
+for(const matched of [' ','https://example.test/x'])await add(`relay text matched ${JSON.stringify(matched)}`,[relay({extendedTextMessage:{text:'see https://example.test/x',matchedText:matched}},{messageId:'relay-id'})])
 await add('relay media without handle',[relay({imageMessage:{directPath:'/media/example'}},{messageId:'relay-id'})])
 await add('relay with extra attributes',[relay({imageMessage:{directPath:'/media/example'}},{messageId:'relay-id',additionalAttributes:{media_id:'relay-override',custom:'value'}})])
 // the publish ACK
@@ -122,6 +123,7 @@ await add('error ack on a post',[send({text:'Channel update'},{messageId:'post-i
 // edits and deletes
 await add('edit text without server id',[send({text:'Edited channel update',edit:{remoteJid:CH,id:'original-id',fromMe:true}},{messageId:'edit-id'},[{}])])
 await add('edit image',[send({image:media,caption:'Edited caption',edit:{remoteJid:CH,id:'original-id',server_id:'123',fromMe:true}},{messageId:'edit-id'},[{}])])
+await add('edit poll',[send({poll:{name:'Edited poll',values:['A','B']},edit:{remoteJid:CH,id:'original-id',fromMe:true}},{messageId:'edit-id',newsletterSubscriberOnly:true},[{}])])
 await add('edit link preview subscriber-only',[send({text:'https://example.test/update',linkPreview:{'canonical-url':'https://example.test/update','matched-text':'https://example.test/update',title:'Edited update'},edit:{remoteJid:CH,id:'original-id',fromMe:true}},{messageId:'edit-id',newsletterSubscriberOnly:true},[{}])])
 for(const [type,content] of [['text',{text:'Channel update'}],['media',{image:media}]])
  await add(`delete a ${type} post`,[send(content,{messageId:'original-id'},[{server_id:'123'}]),send({delete:{remoteJid:CH,id:'original-id',fromMe:true}},{messageId:'delete-id'},[{}])])
