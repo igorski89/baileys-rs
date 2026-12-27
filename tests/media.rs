@@ -432,7 +432,6 @@ fn media_types_match_upstream_7_2_4() {
         assert_eq!(kind.hkdf_info(), case["info"].as_str().unwrap(), "{name}");
         assert_eq!(kind.upload_path(), case["path"].as_str(), "{name}");
     }
-    // Group history bundles (7.1.x) are not ported.
-    assert_eq!(missing, ["group-history"]);
-    assert_eq!(MediaType::ALL.len(), upstream.len() - missing.len());
+    assert!(missing.is_empty(), "{missing:?}");
+    assert_eq!(MediaType::ALL.len(), upstream.len());
 }
