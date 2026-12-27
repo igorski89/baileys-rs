@@ -141,6 +141,12 @@ pub struct Settings {
     /// that use a message's secret, and Meta AI replies, as upstream 7.3.1
     /// always does (`baileys_rs::socket::Config::decrypt_addons`).
     pub decrypt_addons: bool,
+    /// `GROUP_HISTORY=true` (Rust-only, default off): receive the recent
+    /// messages a member's phone shares when it adds this account to a group,
+    /// and publish them as `messaging-history.set`, as upstream 7.3.1 with
+    /// `autoImportGroupHistory` does (`baileys_rs::socket::Config::
+    /// receive_group_history` and `auto_import_group_history`).
+    pub group_history: bool,
     /// `RELINK_ON_LOGOUT=true` (Rust-only, default off): when the server logs
     /// the device out (401), forget the pairing (keeping a backup of the old
     /// database and the durable inbox) and link a new device, instead of
@@ -233,6 +239,7 @@ impl Settings {
             auth_token: auth_token(std::env::var_os("AUTH_TOKEN"))?,
             log_level: var("LOG_LEVEL").unwrap_or_else(|| "debug".into()),
             decrypt_addons: enabled(var("DECRYPT_ADDONS").as_deref()),
+            group_history: enabled(var("GROUP_HISTORY").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),
             relink_window: relink_window(var("RELINK_WINDOW").as_deref()),
             reconnect_policy: crate::lifecycle::ReconnectPolicy::from_env(

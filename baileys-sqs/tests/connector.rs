@@ -1387,6 +1387,42 @@ async fn decrypt_addons_sets_the_library_switch() {
     assert!(!app(Some(false)).config().decrypt_addons);
 }
 
+/// `GROUP_HISTORY` sets both of the library's group history switches; off
+/// unless set.
+#[tokio::test]
+async fn group_history_sets_both_library_switches() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let app = |group_history: Option<bool>| {
+        let mut settings = Settings::from_env().unwrap();
+        if let Some(on) = group_history {
+            settings.group_history = on;
+        }
+        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+        WhatsAppLoop {
+            settings,
+            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+            version: [2, 3000, 1],
+            commands: commands(&queues, "output", None, &dir),
+            storage: None,
+            missing: Default::default(),
+            shutdown: tokio::sync::watch::channel(false).1,
+            pairing_code_sent: Default::default(),
+        }
+    };
+    let switches = |config: baileys_rs::socket::Config| {
+        (
+            config.receive_group_history,
+            config.auto_import_group_history,
+        )
+    };
+    if std::env::var_os("GROUP_HISTORY").is_none() {
+        assert_eq!(switches(app(None).config()), (false, false));
+    }
+    assert_eq!(switches(app(Some(true)).config()), (true, true));
+    assert_eq!(switches(app(Some(false)).config()), (false, false));
+}
+
 /// What the library emits for a decrypted vote and comment
 /// (`Config::decrypt_addons`), built through its own add-on code.
 mod addon_events {
