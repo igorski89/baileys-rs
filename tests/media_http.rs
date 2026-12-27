@@ -73,6 +73,7 @@ async fn upload_host_retry_and_auth_refresh_match_original_upstream() {
             .map(|(k, v)| (k.parse().unwrap(), v.parse().unwrap()))
             .collect(),
             timeout: Some(Duration::from_millis(500)),
+            newsletter: false,
         };
         let refreshes = Arc::new(Mutex::new(Vec::new()));
         let initial = info(&case["initial"]);

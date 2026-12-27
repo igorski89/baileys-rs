@@ -535,7 +535,14 @@ pub async fn prepare(
         p.background_argb = color_argb(color);
     }
     let kind = payload.kind();
-    let cache_key = if options.cache || options.media_cache.is_some() {
+    let raw = options
+        .destination
+        .as_deref()
+        .is_some_and(|jid| jid.ends_with("@newsletter"));
+    // Upstream 7.1.1: the cache holds encrypted chat media, and cannot carry
+    // a channel upload's handle.
+    let channel = raw && options.upload.newsletter;
+    let cache_key = if (options.cache || options.media_cache.is_some()) && !channel {
         match &request.input {
             // Kept apart, as an entry of the other kind can hold a type the caller set.
             Input::Url(url) if !url.is_empty() => Some(format!(
@@ -571,10 +578,6 @@ pub async fn prepare(
         super::overlay::apply(&mut message, &payload, &clears)?;
         return Ok(message);
     }
-    let raw = options
-        .destination
-        .as_deref()
-        .is_some_and(|jid| jid.ends_with("@newsletter"));
     let wanted = Wanted {
         mimetype: detect_mimetype,
         ..Wanted::new(&payload, &options.clear_fields)
@@ -609,9 +612,16 @@ pub async fn prepare(
         .await
         .map_err(|_| Error::Task)??
     };
+    // Channel video notes, GIFs and voice notes have upload paths of their own.
+    let upload_kind = match &payload {
+        Payload::Video(_) if channel && request.video_note => MediaType::VideoNote,
+        Payload::Video(p) if channel && p.gif_playback == Some(true) => MediaType::Gif,
+        Payload::Audio(p) if channel && p.ptt == Some(true) => MediaType::Ptt,
+        _ => kind,
+    };
     let upload = uploader.upload_media(
         file.path(),
-        kind,
+        upload_kind,
         STANDARD.encode(file.upload_hash()),
         options.upload.clone(),
     );
@@ -667,6 +677,29 @@ pub async fn prepare(
             Payload::Video(p) => p.streaming_sidecar = Some(sidecar.clone()),
             Payload::Audio(p) => p.streaming_sidecar = Some(sidecar.clone()),
             _ => {}
+        }
+    }
+    // The thumbnail the server made for a channel image or video (upstream
+    // 7.2.1, #3069), which channel previews load.
+    if channel
+        && let Some(info) = &response.thumbnail_info
+        && let (Some(path), Some(sha256)) = (
+            info.thumbnail_direct_path
+                .as_ref()
+                .filter(|s| !s.is_empty()),
+            info.thumbnail_sha256.as_ref(),
+        )
+    {
+        let sha256 = STANDARD.decode(sha256).unwrap_or_default();
+        let fields = match &mut payload {
+            Payload::Image(p) => Some((&mut p.thumbnail_direct_path, &mut p.thumbnail_sha256)),
+            Payload::Video(p) => Some((&mut p.thumbnail_direct_path, &mut p.thumbnail_sha256)),
+            Payload::Document(p) => Some((&mut p.thumbnail_direct_path, &mut p.thumbnail_sha256)),
+            _ => None,
+        };
+        if let Some((thumb_path, thumb_sha)) = fields {
+            thumb_path.get_or_insert_with(|| path.clone());
+            thumb_sha.get_or_insert(sha256);
         }
     }
     if raw && let Payload::Sticker(p) = &mut payload {
