@@ -1,13 +1,17 @@
-//! Group message history bundles, receiving side (upstream 7.3.1's
+//! Group message history bundles (upstream 7.3.1's
 //! `Utils/group-history.ts`, #3033 with 5c3310b1). When someone adds us to a
 //! group, a member's phone may send a `messageHistoryBundle`: an encrypted
 //! `group-history` download holding the group's recent messages. This module
 //! checks a bundle, decodes its zlib-compressed `GroupHistory` plaintext and
 //! turns it into messages of the group as WA Web's
 //! WAWebGroupHistoryBundleProcessor does. Downloading and emitting are in
-//! `socket/group_history.rs`. Sending bundles (track 12) is not ported.
+//! `socket/group_history.rs`. The sending half (track 12: selecting,
+//! encoding and reporting tokens) is in `send`, re-exported here.
 use crate::proto;
 use prost::Message as _;
+
+mod send;
+pub use send::*;
 
 /// Mimetype of the encrypted bundle (WAWebMessageHistoryValidation).
 pub const MIMETYPE: &str = "application/protobuf";
@@ -42,6 +46,21 @@ pub enum Error {
     /// Upstream's 413.
     #[error("{0}")]
     TooLarge(&'static str),
+    /// Upstream's 409 when sending: a bundled message expired while the
+    /// bundle was built.
+    #[error("{0}")]
+    Conflict(&'static str),
+    /// Upstream's 409 when sending: these receivers left the group before
+    /// the bundle went out (Boom's `data.receivers`).
+    #[error("some receivers are no longer participants of the group")]
+    Departed(Vec<String>),
+    /// Upstream's 500 when sending: none of these receivers' devices could
+    /// be encrypted for (Boom's `data.receivers`).
+    #[error("could not encrypt the message for every receiver")]
+    Undelivered(Vec<String>),
+    /// Upstream's 502 when sending.
+    #[error("group history upload returned no direct path")]
+    NoDirectPath,
     /// A bundled message that does not decode (protobufjs' own error upstream).
     #[error(transparent)]
     Protobuf(#[from] prost::DecodeError),
@@ -57,6 +76,9 @@ impl Error {
             Self::Forbidden(_) => Some(403),
             Self::Expired(_) => Some(410),
             Self::TooLarge(_) => Some(413),
+            Self::Conflict(_) | Self::Departed(_) => Some(409),
+            Self::Undelivered(_) => Some(500),
+            Self::NoDirectPath => Some(502),
             Self::Protobuf(_) | Self::Inflate(_) => None,
         }
     }
