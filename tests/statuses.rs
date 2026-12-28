@@ -213,12 +213,6 @@ fn replay_flows(stanza: bool) {
                             step["to"].as_str().unwrap(),
                         )
                         .unwrap();
-                    if name == "status-migrates-without-device-list" {
-                        // Deviation (track 1): this port's migration still needs
-                        // the PN's device list, which 7.3.1 no longer does.
-                        assert_eq!(result.total, 0, "{at}");
-                        continue;
-                    }
                     assert_eq!(
                         serde_json::to_value(&result).unwrap(),
                         step["result"],
@@ -723,8 +717,8 @@ fn deleting_sessions_covers_both_scopes_unless_one_is_named() {
     }
 }
 
-/// A device with only a status session moves with a migration too (with a
-/// device list: see the deviation in the flow test).
+/// A device with only a status session moves with a migration too, also
+/// with a device list (the flow test has none).
 #[test]
 fn a_status_only_device_migrates() {
     let f = fixture();

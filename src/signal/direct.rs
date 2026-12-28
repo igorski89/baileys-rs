@@ -766,7 +766,7 @@ use crate::auth::{AuthTransaction, KeyCategory, KeyMutation, KeyValue, SqliteAut
 pub struct Repository {
     store: SqliteAuthStore,
     mappings: mapping::Store,
-    migrations: std::sync::Arc<std::sync::Mutex<super::migration::Cache>>,
+    legacy_devices: super::migration::LegacyDevices,
 }
 /// Which pairwise ratchet with a peer an operation uses (upstream 7.3.1,
 /// #2904): the chat session, or the status session that status publications
@@ -841,19 +841,20 @@ impl Repository {
         Self {
             mappings: mapping::Store::new(store.clone()),
             store,
-            migrations: super::migration::Cache::new(Default::default()),
+            legacy_devices: Default::default(),
         }
     }
     pub fn with_mappings(store: SqliteAuthStore, mappings: mapping::Store) -> Self {
         Self {
             store,
             mappings,
-            migrations: super::migration::Cache::new(Default::default()),
+            legacy_devices: Default::default(),
         }
     }
-    /// Replace this handle's migration cache; subsequent clones share the new cache.
-    pub fn with_migration_config(mut self, config: super::migration::Config) -> Self {
-        self.migrations = super::migration::Cache::new(config);
+    /// Has no effect: upstream 7.1.0 dropped the migrated-session cache this
+    /// configured (158ea16), and so has this port.
+    #[deprecated(note = "the migration cache is gone, as in upstream 7.3.1; this does nothing")]
+    pub fn with_migration_config(self, _config: super::migration::Config) -> Self {
         self
     }
     pub(crate) fn store(&self) -> &SqliteAuthStore {
@@ -862,14 +863,17 @@ impl Repository {
     pub fn lid_mapping(&self) -> &mapping::Store {
         &self.mappings
     }
-    /// Migrate device-list-backed open PN sessions to LID addresses atomically.
-    /// Does not create a mapping; store it separately before resolving PN aliases.
+    /// Move a phone number's open sessions (chat and status, every device) to
+    /// its LID atomically, as upstream 7.3.1's `migrateSession`: a live LID
+    /// session is kept, and no device list is needed (see
+    /// `migration::migrate`). Does not create a mapping; store it separately
+    /// before resolving PN aliases.
     pub fn migrate_session(&self, from: &str, to: &str) -> Result<super::migration::Result, Error> {
-        super::migration::migrate(&self.store, &self.migrations, from, to)
+        super::migration::migrate(&self.store, &self.legacy_devices, from, to)
     }
     /// Clear ephemeral caches; persistent sessions and mappings are retained.
+    /// As upstream's `close`, the session-id index of migrations is kept.
     pub fn close(&self) -> Result<(), Error> {
-        self.migrations.lock().map_err(|_| Error::Invalid)?.clear();
         self.mappings.close()
     }
     pub(crate) fn address(&self, jid: &str) -> Result<String, Error> {

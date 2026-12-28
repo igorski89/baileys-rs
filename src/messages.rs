@@ -704,7 +704,7 @@ fn distribution_target<'a>(
     Ok((signal::SenderKeyName::new(group, author)?, bytes))
 }
 
-/// Learns PN/LID envelope mappings and migrates device-list-backed open sessions.
+/// Learns PN/LID envelope mappings and migrates the PN's open sessions to its LID.
 #[derive(Clone)]
 pub struct SignalDecryptor {
     pub direct: signal::direct::Repository,
