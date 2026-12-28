@@ -713,7 +713,7 @@ fn association_of(message: &proto::Message) -> (i32, String) {
 async fn an_hd_child_waits_for_its_parents_ack() {
     timeout(Duration::from_secs(20), async {
         let f = fixture();
-        for (chat, ack_from) in [(G, G), (C, C), (C, "800:0@lid")] {
+        for (chat, ack_from) in [(G, G), (C, C), (C, "800:1@lid")] {
             let mut s = Box::pin(session(&f, false, Duration::from_secs(5))).await;
             let parent = s
                 .send(
@@ -1083,6 +1083,83 @@ async fn prepared_media_counts_by_its_message() {
                 Err(text) => assert_eq!(sent.unwrap_err().to_string(), text, "{index}"),
             }
         }
+        s.close().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// A parent in another chat is waited for under its own chat, and a second
+/// send that reuses a waiting parent's ID leaves the first entry in place,
+/// so the one ACK still releases the child (upstream's `sendWithAckTracking`
+/// only sends again then).
+#[tokio::test]
+async fn a_parent_is_found_by_its_own_chat_and_first_send() {
+    timeout(Duration::from_secs(30), async {
+        let f = fixture();
+        let child = |chat: &str| {
+            json!({"text": "reply", "association": {"type": "BOT_PLUGIN", "parent": own_key(chat, "parent")}})
+        };
+        // The parent in the group, the child in the 1:1 chat.
+        let mut s = Box::pin(session(&f, false, Duration::from_secs(5))).await;
+        s.send(G, json!({"text": "p"}), json!({"messageId": "parent"})).await.unwrap();
+        s.next(Duration::from_secs(3)).await.unwrap();
+        let waiting = tokio::spawn(s.send(C, child(G), json!({})));
+        assert!(s.next(Duration::from_millis(1500)).await.is_none());
+        s.ack(G, "parent", &[]);
+        waiting.await.unwrap().unwrap();
+        assert!(s.next(Duration::from_secs(3)).await.is_some());
+        s.close().await;
+        // The ID sent again while the first waits for its ACK.
+        let mut s = Box::pin(session(&f, false, Duration::from_secs(5))).await;
+        s.send(G, json!({"text": "p"}), json!({"messageId": "parent"})).await.unwrap();
+        s.next(Duration::from_secs(3)).await.unwrap();
+        let waiting = tokio::spawn(s.send(G, child(G), json!({"messageId": "child"})));
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        s.send(G, json!({"text": "again"}), json!({"messageId": "parent"})).await.unwrap();
+        assert_eq!(s.next(Duration::from_secs(3)).await.unwrap().attrs["id"], "parent");
+        s.ack(G, "parent", &[]);
+        waiting.await.unwrap().unwrap();
+        assert_eq!(s.next(Duration::from_secs(3)).await.unwrap().attrs["id"], "child");
+        s.close().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// With `Config::channel_posts`, a channel edit (published under the post's
+/// ID with the edited content) carries the association on the edited
+/// message, as 7.3.1's `associateMessage` does for `newsletterTargetId`.
+#[tokio::test]
+async fn a_channel_edit_carries_the_association() {
+    timeout(Duration::from_secs(20), async {
+        let f = fixture();
+        let mut s = Box::pin(session(&f, true, Duration::from_secs(5))).await;
+        let edit = tokio::spawn(s.send(
+            CH,
+            json!({"text": "edited", "edit": own_key(CH, "POST"),
+                "association": {"type": "BOT_PLUGIN", "parent": own_key(CH, "PARENT")}}),
+            json!({}),
+        ));
+        let node = s.next(Duration::from_secs(3)).await.unwrap();
+        assert_eq!(node.attrs["id"], "POST");
+        assert_eq!(node.attrs["edit"], "3");
+        s.ack(CH, "POST", &[("edit", "3")]);
+        edit.await.unwrap().unwrap();
+        let Some(NodeContent::Bytes(plaintext)) = &node.child("plaintext").unwrap().content else {
+            panic!("no plaintext")
+        };
+        let published = proto::Message::decode(plaintext.as_slice()).unwrap();
+        assert_eq!(
+            published
+                .extended_text_message
+                .as_ref()
+                .unwrap()
+                .text
+                .as_deref(),
+            Some("edited")
+        );
+        assert_eq!(association_of(&published), (2, "PARENT".into()));
         s.close().await;
     })
     .await
