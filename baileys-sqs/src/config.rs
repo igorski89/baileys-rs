@@ -177,6 +177,10 @@ pub struct Settings {
     /// reactions to statuses pairwise to the poster, as upstream 7.3.1 does
     /// (`baileys_rs::socket::Config::pairwise_status_reactions`).
     pub status_reactions_pairwise: bool,
+    /// `SOUND_STICKER_FORWARDS=true` (Rust-only, default off): forward and
+    /// quote stickers with sound as upstream 7.3.1 does
+    /// (`baileys_rs::socket::Config::sound_sticker_forwards`).
+    pub sound_sticker_forwards: bool,
     /// `RELINK_ON_LOGOUT=true` (Rust-only, default off): when the server logs
     /// the device out (401), forget the pairing (keeping a backup of the old
     /// database and the durable inbox) and link a new device, instead of
@@ -293,6 +297,7 @@ impl Settings {
             retry_missing_pre_key: enabled_unless_false(var("RETRY_MISSING_PRE_KEY").as_deref()),
             channel_posts: enabled(var("CHANNEL_POSTS").as_deref()),
             status_reactions_pairwise: enabled(var("STATUS_REACTIONS_PAIRWISE").as_deref()),
+            sound_sticker_forwards: enabled(var("SOUND_STICKER_FORWARDS").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),
             relink_window: relink_window(var("RELINK_WINDOW").as_deref()),
             reconnect_policy: crate::lifecycle::ReconnectPolicy::from_env(
