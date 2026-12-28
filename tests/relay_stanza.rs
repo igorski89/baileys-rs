@@ -486,6 +486,19 @@ fn the_encrypted_media_type_looks_inside_wrappers() {
             "livelocation",
             "text",
         ),
+        // Upstream master 799ed30304 (ported early): group status posts are unwrapped too.
+        (
+            "group status image",
+            of(&|x| x.group_status_message_v2 = wrap(&image)),
+            "image",
+            "media",
+        ),
+        (
+            "group status v1 document",
+            of(&|x| x.group_status_message = wrap(&document)),
+            "document",
+            "media",
+        ),
         ("plain image", image, "image", "media"),
         (
             "album",

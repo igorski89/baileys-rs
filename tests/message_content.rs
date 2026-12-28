@@ -180,6 +180,7 @@ fn input(case: &Value) -> Content {
                 is_schedule_call: e["isScheduleCall"].as_bool(),
                 extra_guests_allowed: e["extraGuestsAllowed"].as_bool(),
                 message_secret: bytes(&e["messageSecret"]),
+                reminder_offset_sec: None,
             }))
         }
         "poll" => {
@@ -531,6 +532,7 @@ async fn request_location_matches_upstream_7_3_1() {
                 .as_u64()
                 .map(|v| v as u32),
             channel_quotes: false,
+            group_status: false,
         };
         let built = g::from_content("200@s.whatsapp.net", message, &options).unwrap();
         assert_eq!(built.message.unwrap(), expected, "case {i}");

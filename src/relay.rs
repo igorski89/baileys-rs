@@ -283,7 +283,12 @@ pub fn enc_media_type(message: &proto::Message) -> &'static str {
             .or(m.spoiler_message.as_deref())
             .or(m.bot_invoke_message.as_deref())
             .or(m.associated_child_message.as_deref())
-            .or(m.poll_creation_option_image_message.as_deref());
+            .or(m.poll_creation_option_image_message.as_deref())
+            // Group status posts (upstream master 799ed30304, ported early): without this,
+            // a media group status goes out with no `mediatype` and the server fans it out to
+            // nobody (seen live on 2026-12-28).
+            .or(m.group_status_message_v2.as_deref())
+            .or(m.group_status_message.as_deref());
         if let Some(wrapper) = wrapper {
             return pick(wrapper.message.as_deref(), depth + 1);
         }
@@ -370,9 +375,13 @@ pub fn message_type(message: Option<&proto::Message>) -> &'static str {
         || message.poll_creation_message_v5.is_some()
         || message.poll_creation_message_v6.is_some()
         || message.poll_update_message.is_some()
+        // Upstream 7.3.1 (28914faf): a poll option addition is a poll; a
+        // receiver that doesn't know it takes it as text.
+        || crate::messages::addon_send::is_add_option(Some(message))
     {
         "poll"
-    } else if message.event_message.is_some() {
+    } else if message.event_message.is_some() || message.enc_event_response_message.is_some() {
+        // Upstream 7.3.1 (34ec72ed): an event answer is an event.
         "event"
     } else if !media_type(message).is_empty() {
         "media"

@@ -1,8 +1,9 @@
 //! Upstream's `AnyMessageContent` object, as JSON, converted to typed content.
 use super::{
-    CallKind, Content, ContextField, ContextPatch, Disappearing, Error, Event, LinkPreview,
-    Modifiers, Poll, Preview, Text,
+    AddPollOption, AddonKey, AnswerEvent, AnswerPoll, CallKind, Content, ContextField,
+    ContextPatch, Disappearing, Error, Event, LinkPreview, Modifiers, Poll, Preview, Text,
 };
+use crate::messages::addon_send::VoteOption;
 use crate::{
     media::{Input, Payload, Request},
     proto,
@@ -153,6 +154,93 @@ fn event(value: &Value) -> Result<Content, Error> {
         message_secret: present(event, "messageSecret")
             .map(|v| bytes(v, "messageSecret"))
             .transpose()?,
+        reminder_offset_sec: match event.get("reminderOffsetSec") {
+            // Upstream checks `!== undefined`, so a null is refused too.
+            None => None,
+            Some(value) => Some(
+                value
+                    .as_f64()
+                    .filter(|n| n.fract() == 0.0 && *n >= 0.0 && *n < 9.007_199_254_740_992e15)
+                    .ok_or_else(|| Error::Rejected(super::REMINDER_OFFSET.into()))?
+                    as i64,
+            ),
+        },
+    })))
+}
+
+/// A key as upstream's add-on options take it: the protobuf fields and the
+/// JID alternates. A missing key reads as an empty one, which the socket
+/// refuses with upstream's text.
+fn addon_key(value: Option<&Value>, field: &str) -> Result<AddonKey, Error> {
+    let Some(key) = value.filter(|v| !v.is_null()) else {
+        return Ok(AddonKey::default());
+    };
+    let key = object(key, field)?;
+    let mut wire = Map::new();
+    for name in ["remoteJid", "fromMe", "id", "participant"] {
+        if let Some(value) = present(key, name) {
+            wire.insert(name.into(), value.clone());
+        }
+    }
+    Ok(AddonKey {
+        key: parse(&Value::Object(wire), field)?,
+        remote_jid_alt: optional_string(key, "remoteJidAlt"),
+        participant_alt: optional_string(key, "participantAlt"),
+    })
+}
+
+fn optional_secret(object: &Map<String, Value>, field: &str) -> Result<Option<Vec<u8>>, Error> {
+    present(object, "messageSecret")
+        .map(|v| bytes(v, field))
+        .transpose()
+}
+
+fn poll_vote(value: &Value) -> Result<Content, Error> {
+    let vote = object(value, "pollVote")?;
+    Ok(Content::AnswerPoll(Box::new(AnswerPoll {
+        key: addon_key(vote.get("key"), "pollVote.key")?,
+        selected_options: vote
+            .get("selectedOptions")
+            .and_then(Value::as_array)
+            .map(|options| {
+                options
+                    .iter()
+                    .map(|option| match option {
+                        Value::String(name) => VoteOption::Name(name.clone()),
+                        // Upstream checks `option?.length !== 32`.
+                        other => VoteOption::Hash(
+                            crate::proto_json::bytes_from_value(other).unwrap_or_default(),
+                        ),
+                    })
+                    .collect()
+            }),
+        message_secret: optional_secret(vote, "pollVote.messageSecret")?,
+    })))
+}
+
+fn event_response(value: &Value) -> Result<Content, Error> {
+    let answer = object(value, "eventResponse")?;
+    Ok(Content::AnswerEvent(Box::new(AnswerEvent {
+        key: addon_key(answer.get("key"), "eventResponse.key")?,
+        response: answer
+            .get("response")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned(),
+        // Upstream checks `!== undefined` and `Number.isInteger`.
+        extra_guest_count: answer
+            .get("extraGuestCount")
+            .map(|v| v.as_f64().unwrap_or(f64::NAN)),
+        message_secret: optional_secret(answer, "eventResponse.messageSecret")?,
+    })))
+}
+
+fn add_poll_option(value: &Value) -> Result<Content, Error> {
+    let option = object(value, "addPollOption")?;
+    Ok(Content::AddPollOption(Box::new(AddPollOption {
+        key: addon_key(option.get("key"), "addPollOption.key")?,
+        option_name: optional_string(option, "optionName").unwrap_or_default(),
+        message_secret: optional_secret(option, "addPollOption.messageSecret")?,
     })))
 }
 
@@ -181,6 +269,16 @@ fn poll(value: &Value) -> Result<Content, Error> {
 }
 
 fn content(object: &Map<String, Value>) -> Result<Content, Error> {
+    // Upstream's sendMessage builds these first, before any other content.
+    if let Some(value) = object.get("addPollOption").filter(|v| truthy(v)) {
+        return add_poll_option(value);
+    }
+    if let Some(value) = object.get("pollVote").filter(|v| truthy(v)) {
+        return poll_vote(value);
+    }
+    if let Some(value) = object.get("eventResponse").filter(|v| truthy(v)) {
+        return event_response(value);
+    }
     if let Some(value) = present(object, "text") {
         return text(object, value);
     }
@@ -235,6 +333,12 @@ fn content(object: &Map<String, Value>) -> Result<Content, Error> {
                 .map(|v| number(v, "time").map(|n| n as u32))
                 .transpose()?,
         });
+    }
+    if present(object, "keep").is_some() || present(object, "unkeep").is_some() {
+        let undo = present(object, "keep").is_none();
+        let value = present(object, if undo { "unkeep" } else { "keep" }).unwrap();
+        let key = addon_key(Some(value), if undo { "unkeep" } else { "keep" })?;
+        return Ok(Content::Keep { key, undo });
     }
     if let Some(value) = present(object, "buttonReply") {
         let reply = self::object(value, "buttonReply")?;
