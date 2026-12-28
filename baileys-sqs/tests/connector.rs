@@ -2303,6 +2303,105 @@ async fn group_admin_report_commands_reach_the_socket() {
     );
 }
 
+/// Upstream 7.3.1's sendGroupHistory as a command: receivers as JIDs or
+/// phone numbers, upstream-shaped messages and options, and an ack with the
+/// bundle's ID, the notice's, the shared IDs and a failed notice's error.
+#[tokio::test]
+async fn send_group_history_reaches_the_socket() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let commands = commands(&queues, "output", Some(fake.clone()), &dir);
+    let g = "120363000000000000@g.us";
+    let messages = json!([
+        {"key": {"remoteJid": g, "fromMe": false, "id": "OLD1", "participant": "93333@lid"}, "message": {"conversation": "first"}, "messageTimestamp": 1_800_000_000u64},
+        {"key": {"remoteJid": g, "fromMe": true, "id": "OLD2"}, "message": {"conversation": "second"}, "messageTimestamp": "1800000100", "statusKind": "group", "isGroupStatus": true},
+        {"key": {"remoteJid": g, "id": "OPT"}, "pollAddOption": {"addOption": {"optionName": "Friday"}}},
+    ]);
+    for cmd in [
+        json!({"type":"send_group_history","to":g,"receivers":["92222@lid","+1 555 0100"],"messages":messages,"correlation_id":"h"}),
+        json!({"type":"send_group_history","to":g,"receivers":["92222@lid"],"messages":[],"options":{"sendNotice":false,"limit":5,"timeLimitSeconds":3600,"mediaUploadTimeoutMs":2000,"pinnedMessages":[{"key":{"remoteJid":g,"id":"P"}}],"themeMessage":{"key":{"remoteJid":g,"id":"T"}}},"correlation_id":"n"}),
+    ] {
+        commands.dispatch(&cmd).await.unwrap();
+    }
+    for (cmd, error) in [
+        (
+            json!({"type":"send_group_history","to":g,"messages":[]}),
+            "send_group_history requires \"receivers\" (a list of JIDs or phone numbers)",
+        ),
+        (
+            json!({"type":"send_group_history","to":g,"receivers":["1@lid", 5],"messages":[]}),
+            "send_group_history requires \"receivers\" (a list of JIDs or phone numbers)",
+        ),
+        (
+            json!({"type":"send_group_history","to":g,"receivers":["1@lid"]}),
+            "send_group_history requires \"messages\" (a list of messages)",
+        ),
+        (
+            json!({"type":"send_group_history","to":g,"receivers":["1@lid"],"messages":[],"options":{"limit":"5"}}),
+            "invalid option limit",
+        ),
+    ] {
+        assert!(
+            commands.dispatch(&cmd).await.unwrap_err().0.contains(error),
+            "{cmd}"
+        );
+    }
+    let acks = queues.drain("output", 2).await;
+    let base = |id: &str| json!({"correlation_id":id,"command_type":"send_group_history","to":g,"from":"100:7@s.whatsapp.net","me_lid":"900@lid","ok":true,"message_id":"BUNDLE"});
+    let mut sent = base("h");
+    sent["notice_id"] = json!("NOTICE");
+    sent["shared_message_ids"] = json!(["OLD1", "OLD2", "OPT"]);
+    assert_eq!(acks[0]["payload"], sent);
+    let mut quiet = base("n");
+    quiet["notice_id"] = Value::Null;
+    quiet["shared_message_ids"] = json!([]);
+    quiet["notice_error"] = json!(acks[1]["payload"]["notice_error"].as_str().unwrap());
+    assert_eq!(acks[1]["payload"], quiet);
+    let calls = fake.calls.lock().unwrap();
+    let [
+        Call::GroupHistory {
+            jid,
+            receivers,
+            messages,
+            options,
+        },
+        Call::GroupHistory {
+            receivers: second,
+            options: given,
+            ..
+        },
+    ] = &calls[..]
+    else {
+        panic!("{calls:?}")
+    };
+    assert_eq!(jid, g);
+    assert_eq!(receivers, &["92222@lid", "15550100@s.whatsapp.net"]);
+    assert_eq!(messages.len(), 3);
+    assert_eq!(messages[1].info.message_timestamp, Some(1_800_000_100));
+    assert!(messages[1].status.is_group_status);
+    assert!(
+        messages[2]
+            .info
+            .message
+            .as_ref()
+            .unwrap()
+            .poll_add_option_message
+            .is_some()
+    );
+    assert!(options.send_notice);
+    assert_eq!(second, &["92222@lid"]);
+    assert!(!given.send_notice);
+    assert_eq!(given.limit, Some(5));
+    assert_eq!(given.time_limit_seconds, Some(3600.0));
+    assert_eq!(
+        given.media_upload_timeout,
+        Some(std::time::Duration::from_millis(2000))
+    );
+    assert_eq!(given.pinned_messages.len(), 1);
+    assert!(given.theme_message.is_some());
+}
+
 #[tokio::test]
 async fn group_admin_reports_switch_reaches_the_socket() {
     let queues = Queues::start(&[("output", false)]).await;

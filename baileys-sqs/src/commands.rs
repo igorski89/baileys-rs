@@ -712,6 +712,72 @@ impl Commands {
                     ..Default::default()
                 }))
             }
+            // Upstream 7.3.1's sendGroupHistory (Rust-only command): the
+            // messages come with the command, upstream-shaped.
+            "send_group_history" => {
+                let receivers = match js::get(cmd, "receivers") {
+                    Some(Value::Array(items)) => items
+                        .iter()
+                        .map(|r| r.as_str().map(normalize_jid))
+                        .collect::<Option<Vec<_>>>(),
+                    _ => None,
+                }
+                .ok_or_else(|| {
+                    fail("send_group_history requires \"receivers\" (a list of JIDs or phone numbers)")
+                })?;
+                let messages = match cmd.get("messages") {
+                    Some(Value::Array(items)) => items
+                        .iter()
+                        .map(baileys_rs::group_history::StoredMessage::from_value)
+                        .collect::<std::result::Result<Vec<_>, _>>()
+                        .map_err(|e| fail(format!("send_group_history: messages: {e}")))?,
+                    _ => {
+                        return Err(fail(
+                            "send_group_history requires \"messages\" (a list of messages)",
+                        ));
+                    }
+                };
+                let options = baileys_rs::socket::SendGroupHistoryOptions::from_json(
+                    cmd.get("options").unwrap_or(&Value::Null),
+                )
+                .map_err(from_error)?;
+                let count = messages.len();
+                let result = whatsapp
+                    .send_group_history(&jid, receivers, messages, options)
+                    .await
+                    .map_err(from_error)?;
+                let id = |m: &proto::WebMessageInfo| m.key.as_ref().and_then(|k| k.id.clone());
+                let mut extra = Map::new();
+                extra.insert(
+                    "notice_id".into(),
+                    json!(result.notice.as_ref().and_then(id)),
+                );
+                extra.insert(
+                    "shared_message_ids".into(),
+                    json!(
+                        result
+                            .shared_message_keys
+                            .iter()
+                            .map(|k| k.id.clone())
+                            .collect::<Vec<_>>()
+                    ),
+                );
+                if let Some(error) = &result.notice_error {
+                    extra.insert("notice_error".into(), json!(error.to_string()));
+                }
+                tracing::debug!(
+                    jid,
+                    given = count,
+                    shared = result.shared_message_keys.len(),
+                    notice = result.notice.is_some(),
+                    "sent group history"
+                );
+                Ok(Some(Outcome {
+                    to: Some(jid),
+                    message_id: id(&result.bundle),
+                    extra,
+                }))
+            }
             // Upstream 7.2.0's resetGroupSenderKeyMemory (Rust-only command).
             "reset_group_sender_key_memory" => {
                 whatsapp

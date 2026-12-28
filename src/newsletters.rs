@@ -98,7 +98,7 @@ impl Error {
     }
 }
 
-fn truthy(value: &Value) -> bool {
+pub(crate) fn truthy(value: &Value) -> bool {
     match value {
         Value::Null => false,
         Value::Bool(flag) => *flag,
@@ -108,7 +108,7 @@ fn truthy(value: &Value) -> bool {
     }
 }
 // String() of the values these payloads carry; containers use their JSON text.
-fn js_string(value: &Value) -> String {
+pub(crate) fn js_string(value: &Value) -> String {
     match value {
         Value::String(text) => text.clone(),
         other => other.to_string(),

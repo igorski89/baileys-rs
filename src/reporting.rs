@@ -126,6 +126,29 @@ pub enum Error {
     #[error(transparent)]
     Crypto(#[from] crypto::Error),
 }
+/// Upstream's `getReportingTokenKey` (WAWebReportingTokenUtils
+/// .genReportingTokenKeyFromMessageSecret): HKDF of the message secret over
+/// the stanza ID, sender, chat and `Report Token`.
+pub fn token_key(
+    secret: &[u8],
+    stanza_id: &str,
+    sender: &str,
+    chat: &str,
+) -> Result<Zeroizing<Vec<u8>>, Error> {
+    let text = format!("{stanza_id}{sender}{chat}Report Token");
+    // Source converts concatenated UTF-8 bytes to latin1, then HKDF encodes that string as UTF-8.
+    let info = text
+        .as_bytes()
+        .iter()
+        .map(|b| char::from(*b))
+        .collect::<String>();
+    Ok(Zeroizing::new(crypto::hkdf(
+        secret,
+        32,
+        None,
+        info.as_bytes(),
+    )?))
+}
 pub fn message_token(
     bytes: &[u8],
     message: &proto::Message,
@@ -152,18 +175,12 @@ pub fn message_token(
     } else {
         (participant, remote)
     };
-    let text = format!(
-        "{id}{}{}Report Token",
+    let key = token_key(
+        secret,
+        id,
         from.ok_or(Error::Address)?,
-        to.ok_or(Error::Address)?
-    );
-    // Source converts concatenated UTF-8 bytes to latin1, then HKDF encodes that string as UTF-8.
-    let info = text
-        .as_bytes()
-        .iter()
-        .map(|b| char::from(*b))
-        .collect::<String>();
-    let key = Zeroizing::new(crypto::hkdf(secret, 32, None, info.as_bytes())?);
+        to.ok_or(Error::Address)?,
+    )?;
     let Some(content) = extract_content(bytes).filter(|b| !b.is_empty()) else {
         return Ok(None);
     };

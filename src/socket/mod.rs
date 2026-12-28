@@ -16,6 +16,7 @@ mod event_responses;
 mod events;
 mod group_effects;
 mod group_history;
+mod group_history_send;
 mod groups;
 mod inbox;
 mod incoming_messages;
@@ -48,6 +49,7 @@ use crate::{
 };
 use base64::{Engine, engine::general_purpose::URL_SAFE_NO_PAD};
 use futures_util::{FutureExt as _, SinkExt, StreamExt};
+pub use group_history_send::{SendGroupHistoryOptions, SendGroupHistoryResult};
 pub use notifications::IdentityChange;
 use prost::Message;
 pub use relay::{RelayOptions, ServerProps};

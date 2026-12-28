@@ -176,6 +176,10 @@ struct State {
     /// `groupStatusIds`, b98d672e), kept apart from `recent` so a resend
     /// after the cached message is gone is still marked.
     group_status: Cache<()>,
+    /// Chat and message IDs of group history bundles sent to their
+    /// receivers only (`Socket::send_group_history`), so their resends go
+    /// as media, as the first send did.
+    group_direct: Cache<()>,
     pending: HashMap<String, Pending>,
     generation: u64,
     statistics: Statistics,
@@ -195,6 +199,7 @@ impl State {
         self.counts.purge(now);
         self.base.purge(now);
         self.group_status.purge(now);
+        self.group_direct.purge(now);
     }
     /// upstream's deleteRecentMessage; the cache's dispose drops the id's index
     /// entry even when it pointed to another chat's copy.
@@ -255,6 +260,7 @@ impl Manager {
                 counts: Cache::new(RETRY_TTL, Some(MAX_TRACKED), true),
                 base: Cache::new(RETRY_TTL, Some(1024), false),
                 group_status: Cache::new(RETRY_TTL, Some(1024), false),
+                group_direct: Cache::new(RETRY_TTL, Some(1024), false),
                 pending: HashMap::new(),
                 generation: 0,
                 statistics: Default::default(),
@@ -300,6 +306,17 @@ impl Manager {
     /// after its cached copy is gone.
     pub fn is_group_status_message(&self, to: &str, id: &str) -> Result<bool, Error> {
         self.work(|s, _| s.group_status.entries.contains_key(&format!("{to}\0{id}")))
+    }
+    /// Record that a message went to `to` as a group direct send (a group
+    /// history bundle), for 15 minutes, at most 1024 of them.
+    pub fn mark_group_direct(&self, to: &str, id: &str) -> Result<(), Error> {
+        self.work(|s, now| {
+            s.group_direct.set(format!("{to}\0{id}"), (), now);
+        })
+    }
+    /// Whether the message went to `to` as a group direct send.
+    pub fn is_group_direct_message(&self, to: &str, id: &str) -> Result<bool, Error> {
+        self.work(|s, _| s.group_direct.entries.contains_key(&format!("{to}\0{id}")))
     }
     // Mirror mutation of the upstream cache's shared payload reference, keeping
     // the original timestamp, TTL, insertion order and ID index unchanged.
@@ -456,6 +473,7 @@ impl Manager {
             s.counts.entries.clear();
             s.base.entries.clear();
             s.group_status.entries.clear();
+            s.group_direct.entries.clear();
             s.pending.clear();
             s.statistics = Default::default();
         })

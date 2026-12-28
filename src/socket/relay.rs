@@ -160,7 +160,22 @@ impl Socket {
         &self,
         destination: &str,
         message: proto::Message,
+        options: RelayOptions,
+    ) -> Result<String, Error> {
+        // Boxed: the send's state is large for a caller's stack.
+        Box::pin(self.relay_message_with(destination, message, options, None)).await
+    }
+    /// [`Self::relay_message`], or with `group_direct` a group send to
+    /// these receivers (participant IDs) and our other devices only, with
+    /// pairwise sessions, as WA Web sends history bundles (upstream 7.3.1's
+    /// internal `groupDirectReceivers`: WAWebSendGroupDirectJob,
+    /// FanoutType.GROUP_DIRECT). Only `send_group_history` uses it.
+    pub(super) async fn relay_message_with(
+        &self,
+        destination: &str,
+        message: proto::Message,
         mut options: RelayOptions,
+        group_direct: Option<&[String]>,
     ) -> Result<String, Error> {
         // A phone's vote carries this node; without it the server acks a vote but does not deliver it.
         // Added here, not in send_message, so retry resends carry it too (upstream sends no votes).
@@ -233,6 +248,7 @@ impl Socket {
         }
         let group = target.is_group() || destination == jid::STORIES_JID;
         let retry = options.stanza.retry.is_some();
+        let group_direct = group_direct.filter(|_| target.is_group() && !retry);
         // Upstream 7.3.1 (64e06c65), with `Config::pairwise_status_reactions`:
         // a status reaction goes pairwise to the poster and our own devices.
         let status_reaction_key = (destination == jid::STORIES_JID
@@ -242,7 +258,7 @@ impl Socket {
         let status_reaction = status_reaction_key.is_some();
         // Sent with the sender key: groups and statuses, but not a status
         // reaction sent pairwise.
-        let sender_key = group && !status_reaction;
+        let sender_key = group && !status_reaction && group_direct.is_none();
         // Upstream 7.3.1 (#3032): a group status, by the caller's word or the
         // post's wrapper; resends carry the mark again.
         let group_status_send = target.is_group()
@@ -269,6 +285,8 @@ impl Socket {
         // a retry receipt from anyone else is refused.
         let mut retry_users: Option<RecipientSet> = None;
         let mut from_caller = false;
+        // The members a group direct send went to.
+        let mut direct_receivers: Option<Vec<String>> = None;
         // Upstream 7.2.1 (#3082, 9e02804b): a retry is encrypted once, in the
         // retry block below (WAWebSendMsgCreateDeviceStanza builds one <enc>).
         // Putting the requester into the fan-out as well encrypted it twice;
@@ -290,7 +308,11 @@ impl Socket {
             retry_users = Some(users);
             devices
         } else if group {
-            let metadata = if target.is_group() {
+            let metadata = if group_direct.is_some() {
+                // A group direct send checks its receivers against the
+                // live member list, not a list that can lag.
+                Some(self.group_metadata(destination).await?)
+            } else if target.is_group() {
                 match options
                     .cached_group_metadata
                     .take()
@@ -305,6 +327,9 @@ impl Socket {
             } else {
                 None
             };
+            let metadata_participants = group_direct
+                .and(metadata.as_ref())
+                .map(|m| m.participants.clone());
             let mut users = metadata
                 .as_ref()
                 .map(|m| {
@@ -352,34 +377,102 @@ impl Socket {
             if destination == jid::STORIES_JID {
                 users.extend(options.status_jid_list.clone());
             }
-            if options
-                .stanza
-                .additional_attributes
-                .get("addressing_mode")
-                .is_none_or(|s| s.is_empty() || s == "lid")
-            {
-                sender = me_lid.clone().unwrap_or_else(|| me.clone());
-            }
-            // Upstream 7.3.0 (3e43614f): a cached device list can include this
-            // socket even when a fresh lookup excludes it.
-            let sender_device = Jid::parse(&me).and_then(|j| j.device).unwrap_or(0);
-            let mut devices = vec![];
-            for device in self
-                .get_usync_devices(&users, options.use_user_devices_cache, false)
-                .await?
-            {
-                let own = Jid::parse(&device.jid)
-                    .map(|jid| relay::is_own_device(&jid, &me, me_lid.as_deref()))
-                    .transpose()?
-                    .unwrap_or(false);
-                if device.device.unwrap_or(0) != sender_device || !own {
-                    if let Some(set) = retry_users.as_mut() {
-                        set.add(Some(&device.jid));
-                    }
-                    devices.push(device);
+            if let Some(receivers) = group_direct {
+                let participants = metadata_participants.as_deref().unwrap_or_default();
+                let lid_group = options
+                    .stanza
+                    .additional_attributes
+                    .get("addressing_mode")
+                    .is_none_or(|s| s == "lid");
+                let me_for_group = jid::normalized_user(match &me_lid {
+                    Some(lid) if lid_group => lid,
+                    _ => &me,
+                });
+                // WAWebGroupHistorySendGroupMsgJobUtils: only receivers that
+                // are members, plus us. The bundle and its notice already
+                // name every receiver, so one that left fails the send.
+                let departed: Vec<String> = receivers
+                    .iter()
+                    .filter(|r| {
+                        super::group_history_send::resolve_receivers(
+                            std::slice::from_ref(*r),
+                            participants,
+                        )
+                        .is_empty()
+                    })
+                    .cloned()
+                    .collect();
+                if !departed.is_empty() {
+                    return Err(crate::group_history::Error::Departed(departed).into());
                 }
+                let recipients =
+                    super::group_history_send::resolve_receivers(receivers, participants);
+                if recipients.is_empty() {
+                    return Err(crate::group_history::Error::Invalid(
+                        "no receivers given for a group direct send".into(),
+                    )
+                    .into());
+                }
+                let mut set = RecipientSet::default();
+                for receiver in &recipients {
+                    set.add(Some(receiver));
+                }
+                for p in participants {
+                    let named = [&p.id, &p.lid, &p.phone_number]
+                        .into_iter()
+                        .flatten()
+                        .any(|jid| recipients.iter().any(|r| jid::are_same_user(r, jid)));
+                    if named {
+                        set.add(p.id.as_deref());
+                        set.add(p.lid.as_deref());
+                        set.add(p.phone_number.as_deref());
+                    }
+                }
+                retry_users = Some(set);
+                let mut users = recipients.clone();
+                users.push(me_for_group);
+                let devices = self
+                    .get_usync_devices(&users, options.use_user_devices_cache, false)
+                    .await?
+                    .into_iter()
+                    .filter(|d| {
+                        d.jid != me
+                            && me_lid.as_deref() != Some(d.jid.as_str())
+                            && !is_legacy_bot(&d.jid)
+                    })
+                    .collect();
+                direct_receivers = Some(recipients);
+                devices
+            } else {
+                if options
+                    .stanza
+                    .additional_attributes
+                    .get("addressing_mode")
+                    .is_none_or(|s| s.is_empty() || s == "lid")
+                {
+                    sender = me_lid.clone().unwrap_or_else(|| me.clone());
+                }
+                // Upstream 7.3.0 (3e43614f): a cached device list can include this
+                // socket even when a fresh lookup excludes it.
+                let sender_device = Jid::parse(&me).and_then(|j| j.device).unwrap_or(0);
+                let mut devices = vec![];
+                for device in self
+                    .get_usync_devices(&users, options.use_user_devices_cache, false)
+                    .await?
+                {
+                    let own = Jid::parse(&device.jid)
+                        .map(|jid| relay::is_own_device(&jid, &me, me_lid.as_deref()))
+                        .transpose()?
+                        .unwrap_or(false);
+                    if device.device.unwrap_or(0) != sender_device || !own {
+                        if let Some(set) = retry_users.as_mut() {
+                            set.add(Some(&device.jid));
+                        }
+                        devices.push(device);
+                    }
+                }
+                devices
             }
-            devices
         } else {
             let own = if target.is_lid_user() {
                 me_lid.as_deref().unwrap_or(&me)
@@ -516,6 +609,17 @@ impl Socket {
                 .filter(|k| k.id.as_deref().is_some_and(|id| !id.is_empty()))
         };
         let revoked_id = revoked_key.as_ref().and_then(|k| k.id.clone());
+        let direct_send = direct_receivers.is_some();
+        // Upstream 7.3.1 sends a bundle as media (`getMediaType`:
+        // `group_history`). Only group direct sends and their resends are
+        // marked here, so a bundle relayed by hand goes as before.
+        if direct_send && relay::message_type(Some(&message)) == "text" {
+            options
+                .stanza
+                .additional_attributes
+                .insert("type".into(), "media".into());
+        }
+        let (me_owned, me_lid_owned) = (me.clone(), me_lid.clone());
         let (node, sender_timestamp) = tokio::task::spawn_blocking(move || {
             repository.transaction(&scope, |tx| {
                 let mut attrs = relay::encrypted_attributes(&message);
@@ -607,6 +711,13 @@ impl Socket {
                     // a pairwise status reaction carries an empty skmsg <enc>.
                     if status_reaction && !retry {
                         content.push(BinaryNode::new("enc").attr("v", "2").attr("type", "skmsg"));
+                    }
+                    // WAWebSendMsgCreateFanoutStanza adds an empty skmsg <enc>,
+                    // with the message's attributes, to a group direct send.
+                    if direct_send {
+                        let mut enc = BinaryNode::new("enc").attr("v", "2").attr("type", "skmsg");
+                        enc.attrs.extend(attrs.clone());
+                        content.push(enc);
                     }
                 }
                 if let Some(participant) = &options.stanza.retry {
@@ -719,6 +830,33 @@ impl Socket {
             (relay::Error::AllEncryptionsFailed { .. }, Some(fetch)) => fetch,
             (error, _) => error.into(),
         })?;
+        // Every receiver needs a device node, or the bundle would name a
+        // receiver it never reached; our own devices may all fail.
+        if let Some(receivers) = &direct_receivers {
+            let user = |jid: &str| Jid::parse(jid).map(|j| j.user);
+            let delivered: HashSet<_> = node
+                .child("participants")
+                .map(|p| {
+                    p.all_children()
+                        .iter()
+                        .filter_map(|to| to.attrs.get("jid").and_then(|jid| user(jid)))
+                        .collect()
+                })
+                .unwrap_or_default();
+            let mine = [Some(me_owned.as_str()), me_lid_owned.as_deref()]
+                .into_iter()
+                .flatten()
+                .filter_map(user)
+                .collect::<Vec<_>>();
+            let undelivered: Vec<String> = receivers
+                .iter()
+                .filter(|r| user(r).is_none_or(|u| !mine.contains(&u) && !delivered.contains(&u)))
+                .cloned()
+                .collect();
+            if !undelivered.is_empty() {
+                return Err(crate::group_history::Error::Undelivered(undelivered).into());
+            }
+        }
         // Upstream 7.3.1 tracks every first send that is no edit, so that a
         // message associated with it can wait for its ACK.
         let tracked = if retry || node.attrs.contains_key("edit") {
@@ -810,6 +948,10 @@ impl Socket {
             if group_status_send {
                 manager.mark_group_status(destination, &id)?;
             }
+            // So its resends go as media too.
+            if direct_send {
+                manager.mark_group_direct(destination, &id)?;
+            }
         }
         {
             let mut state = self.inner.relay_state.lock().map_err(|_| Error::Task)?;
@@ -835,6 +977,20 @@ impl Socket {
     }
 }
 
+/// Upstream 7.3.1's `isJidBot`, which the group direct send skips: a legacy
+/// bot number on `c.us`, the whole text before `@` (narrower than
+/// [`jid::is_bot_jid`], upstream master's test).
+fn is_legacy_bot(jid: &str) -> bool {
+    let Some(user) = jid.strip_suffix("@c.us") else {
+        return false;
+    };
+    let digits = |rest: &str, n: usize| rest.len() == n && rest.bytes().all(|c| c.is_ascii_digit());
+    user.strip_prefix("1313555")
+        .is_some_and(|rest| digits(rest, 4))
+        || user
+            .strip_prefix("131655500")
+            .is_some_and(|rest| digits(rest, 2))
+}
 /// The `<meta>` of an event answer; a vote's is added before the send, as
 /// before (see `relay_message`).
 fn event_response_meta(message: &proto::Message) -> Option<Vec<(&'static str, &'static str)>> {
@@ -865,5 +1021,25 @@ fn log_encrypt_failures(succeeded: usize, failures: &[relay::RecipientFailure]) 
             ?failed,
             "createParticipantNodes: partial encryption failure"
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn legacy_bots_are_upstreams_is_jid_bot() {
+        for (jid, bot) in [
+            ("13135550002@c.us", true),
+            ("13165550012@c.us", true),
+            ("13135550002:1@c.us", false),
+            ("13135550002@s.whatsapp.net", false),
+            ("1313555000@c.us", false),
+            ("131355500022@c.us", false),
+            ("1316555001@c.us", false),
+            ("867051314767696@bot", false),
+            ("92222@lid", false),
+        ] {
+            assert_eq!(super::is_legacy_bot(jid), bot, "{jid}");
+        }
     }
 }

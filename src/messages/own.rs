@@ -222,6 +222,9 @@ pub struct ChatUpdate {
     pub ephemeral_expiration: Option<Option<u32>>,
     /// A 1:1 chat's disappearing mode (upstream 7.2.3, #3153).
     pub disappearing_mode: Option<Box<proto::DisappearingMode>>,
+    /// A group's `group_history_toggle` preference: share recent messages
+    /// by default when adding members (upstream 7.3.1, d61f02f1).
+    pub group_history_toggle: Option<bool>,
     /// Extension fields and runtime values outside the native field ranges.
     pub runtime_fields: Option<Box<serde_json::Map<String, serde_json::Value>>>,
 }
@@ -264,6 +267,7 @@ impl crate::proto_json::JsonField for ChatUpdate {
         field!(read_only, "readOnly");
         field!(ephemeral_setting_timestamp, "ephemeralSettingTimestamp");
         field!(ephemeral_expiration, "ephemeralExpiration");
+        field!(group_history_toggle, "groupHistoryToggle");
         if let Some(mode) = &self.disappearing_mode {
             fields.insert(
                 "disappearingMode".into(),
@@ -338,6 +342,11 @@ impl crate::proto_json::JsonField for ChatUpdate {
         );
         field!(archived, "archived", serde_json::Value::as_bool);
         field!(read_only, "readOnly", serde_json::Value::as_bool);
+        field!(
+            group_history_toggle,
+            "groupHistoryToggle",
+            serde_json::Value::as_bool
+        );
         field!(mute_end_time, "muteEndTime", number);
         field!(pinned, "pinned", number);
         field!(

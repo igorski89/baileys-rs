@@ -433,6 +433,17 @@ impl Socket {
                     jid: participant.into(),
                     count: count as u32,
                 });
+                // A group history bundle we sent is resent as media, as it
+                // was sent (upstream 7.3.1 sends every bundle as media).
+                if let Some(manager) = &self.inner.retry_manager
+                    && manager.is_group_direct_message(remote, id)?
+                    && relay::message_type(Some(&message)) == "text"
+                {
+                    options
+                        .stanza
+                        .additional_attributes
+                        .insert("type".into(), "media".into());
+                }
                 self.relay_message(remote, message, options).await?;
             }
         }

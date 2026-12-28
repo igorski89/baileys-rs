@@ -88,6 +88,10 @@ pub enum ChatModification {
     ChatAssignment {
         agent_id: String,
     },
+    /// A group only: whether to share recent messages by default when
+    /// adding members (upstream 7.3.1's `groupHistoryToggle`, d61f02f1;
+    /// WAWebGroupHistoryToggleSync).
+    GroupHistoryToggle(bool),
 }
 fn range(last: Option<LastMessages>) -> Result<Option<SyncActionMessageRange>, Error> {
     let list = match last {
@@ -252,6 +256,18 @@ pub fn chat_modification_patch(
         M::PushNameSetting(name) => {
             value.push_name_setting = Some(action::PushNameSetting { name: Some(name) });
             (vec!["setting_pushName".into()], "critical_block", 1)
+        }
+        M::GroupHistoryToggle(on) => {
+            use action::group_history_toggle_action::GroupHistoryToggleMode as Mode;
+            // WAWebGroupHistoryToggleSync.getGroupHistoryToggleMutation.
+            value.group_history_toggle_action = Some(Box::new(action::GroupHistoryToggleAction {
+                group_history_toggle_mode: Some(if on { Mode::On } else { Mode::Off } as i32),
+            }));
+            (
+                vec![super::GROUP_HISTORY_TOGGLE_ACTION.into(), jid],
+                "regular_low",
+                1,
+            )
         }
         M::ChatAssignment { agent_id } => {
             // WAWebChatAssignmentSync clears with SET and an explicitly

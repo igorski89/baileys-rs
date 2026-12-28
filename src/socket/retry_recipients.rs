@@ -183,8 +183,48 @@ impl Socket {
         if self.is_own_retry_account(&me, me_lid.as_deref(), requester) {
             return Ok(true);
         }
-        // Group history bundles are never sent here (group history is not ported).
         let content = relay::normalize(Some(message));
+        // Upstream 7.3.1: a history bundle goes again only to one of its
+        // receivers (or us). They are named in the group's addressing; the
+        // retry may come in the other one.
+        if let Some(bundle) = content.and_then(|c| c.message_history_bundle.as_deref()) {
+            let metadata = bundle.message_history_metadata.as_ref();
+            let user = jid::normalized_user(requester);
+            if crate::group_history::is_receiver(metadata, &[Some(&user)]) {
+                return Ok(true);
+            }
+            let mapping = self.inner.decryptor.direct.lid_mapping().clone();
+            let lookup = user.clone();
+            let alternate = tokio::task::spawn_blocking(move || {
+                if is_lid(&lookup) {
+                    mapping.get_pn_for_lid(&lookup)
+                } else {
+                    mapping.get_lid_for_pn(&lookup)
+                }
+            })
+            .await;
+            return Ok(match alternate {
+                Ok(Ok(alternate)) => {
+                    crate::group_history::is_receiver(metadata, &[alternate.as_deref()])
+                }
+                Ok(Err(error)) => {
+                    tracing::warn!(
+                        ?error,
+                        requester,
+                        "failed to map history bundle retry requester"
+                    );
+                    false
+                }
+                Err(error) => {
+                    tracing::warn!(
+                        ?error,
+                        requester,
+                        "failed to map history bundle retry requester"
+                    );
+                    false
+                }
+            });
+        }
         let target = Jid::parse(chat);
         // Status reactions only ever go to the status poster and our own devices.
         if target.as_ref().is_some_and(Jid::is_status_broadcast) {

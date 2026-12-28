@@ -42,11 +42,43 @@ impl Socket {
         subject: &str,
         participants: &[String],
     ) -> Result<Metadata, Error> {
+        self.group_create_with(subject, participants, Default::default())
+            .await
+    }
+    /// [`Self::group_create`] with upstream 7.3.1's `GroupCreateOptions`:
+    /// who may share the group's history with new members (8146c17d).
+    pub async fn group_create_with(
+        &self,
+        subject: &str,
+        participants: &[String],
+        options: groups::CreateOptions,
+    ) -> Result<Metadata, Error> {
         let id = crate::messages::generate_id_v2(None)?;
         let result = self
-            .query(groups::request::create(subject, participants, &id), None)
+            .query(
+                groups::request::create_with(subject, participants, &id, &options),
+                None,
+            )
             .await?;
         Ok(groups::extract_metadata(&result)?)
+    }
+    /// Set who may send the group's recent messages to new members
+    /// (upstream 7.3.1's `groupMemberShareHistoryMode`, 8146c17d), with the
+    /// MEX mutation WA Web uses (WAWebMexUpdateGroupPropertyJobMutation). A
+    /// state other than `ACTIVE` in the answer is a 405.
+    pub async fn group_member_share_history_mode(
+        &self,
+        jid: &str,
+        mode: groups::MemberShareHistoryMode,
+    ) -> Result<(), Error> {
+        let result = self
+            .execute_mex_query(
+                groups::member_share_history_mode_variables(jid, mode),
+                groups::GROUP_UPDATE_PROPERTY_QUERY_ID,
+                groups::GROUP_UPDATE_PROPERTY_PATH,
+            )
+            .await?;
+        Ok(groups::check_property_update(&result)?)
     }
     pub async fn group_leave(&self, id: &str) -> Result<(), Error> {
         self.query(groups::request::leave(id, "group"), None)

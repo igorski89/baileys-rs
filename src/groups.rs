@@ -17,13 +17,89 @@ pub enum Error {
     /// A request the caller got wrong, refused before anything is sent (400).
     #[error("{0}")]
     Invalid(&'static str),
+    /// A group property update the server answered with a state other than
+    /// `ACTIVE` (upstream's 405, with the answer as its `data`).
+    #[error("group property update failed, group is in {state} state")]
+    NotActive {
+        state: String,
+        data: serde_json::Value,
+    },
 }
 impl Error {
     pub fn status_code(&self) -> u16 {
         match self {
             Self::Response { code, .. } => *code,
             Self::Invalid(_) => 400,
+            Self::NotActive { .. } => 405,
         }
+    }
+}
+/// Who may send the group's recent messages to new members (upstream
+/// 7.3.1's `GroupMemberShareHistoryMode` as `groupCreate` and
+/// `groupMemberShareHistoryMode` take it, 8146c17d).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum MemberShareHistoryMode {
+    AdminShare,
+    AllMemberShare,
+}
+impl MemberShareHistoryMode {
+    /// As `<member_share_group_history_mode>` names it.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::AdminShare => "admin_share",
+            Self::AllMemberShare => "all_member_share",
+        }
+    }
+    /// As the MEX mutation names it.
+    pub fn mutation_value(self) -> &'static str {
+        match self {
+            Self::AdminShare => "ADMIN_SHARE",
+            Self::AllMemberShare => "ALL_MEMBER_SHARE",
+        }
+    }
+    /// Upstream's `mode === 'all_member_share' ? ... : 'ADMIN_SHARE'`:
+    /// anything else is admin share.
+    pub fn from_upstream(mode: &str) -> Self {
+        if mode == "all_member_share" {
+            Self::AllMemberShare
+        } else {
+            Self::AdminShare
+        }
+    }
+}
+/// Upstream's `GroupCreateOptions`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct CreateOptions {
+    /// Sent as `<member_share_group_history_mode>` inside `<create>`, only
+    /// when set (WAWebGroupCreateJob).
+    pub member_share_group_history_mode: Option<MemberShareHistoryMode>,
+}
+/// WAWebMexUpdateGroupPropertyJobMutation, the persisted query WA Web
+/// changes a group property with.
+pub const GROUP_UPDATE_PROPERTY_QUERY_ID: &str = "9418211574894172";
+pub const GROUP_UPDATE_PROPERTY_PATH: &str = "xwa2_group_update_property";
+/// The variables of `groupMemberShareHistoryMode`'s mutation.
+pub fn member_share_history_mode_variables(
+    jid: &str,
+    mode: MemberShareHistoryMode,
+) -> serde_json::Value {
+    serde_json::json!({
+        "group_id": jid,
+        "update": {"member_share_group_history_mode": mode.mutation_value()},
+    })
+}
+/// WAWebMexUpdateGroupPropertyJob: any state other than `ACTIVE` is a failure.
+pub fn check_property_update(result: &serde_json::Value) -> Result<(), Error> {
+    let state = result.as_object().and_then(|r| r.get("state"));
+    match state {
+        Some(state) if crate::newsletters::truthy(state) && state != "ACTIVE" => {
+            Err(Error::NotActive {
+                state: crate::newsletters::js_string(state),
+                data: result.clone(),
+            })
+        }
+        _ => Ok(()),
     }
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -499,6 +575,23 @@ pub mod request {
 
     /// `groupCreate`, with the message ID upstream generates as `key`.
     pub fn create(subject: &str, participants: &[String], key: &str) -> BinaryNode {
+        create_with(subject, participants, key, &Default::default())
+    }
+    /// `groupCreate` with its options (upstream 7.3.1, 8146c17d): who may
+    /// share the group's history, only when set.
+    pub fn create_with(
+        subject: &str,
+        participants: &[String],
+        key: &str,
+        options: &super::CreateOptions,
+    ) -> BinaryNode {
+        let mut content = participant_nodes(participants);
+        if let Some(mode) = options.member_share_group_history_mode {
+            content.push(
+                BinaryNode::new("member_share_group_history_mode")
+                    .with_content(NodeContent::Text(mode.as_str().into())),
+            );
+        }
         query(
             "@g.us",
             QueryType::Set,
@@ -506,7 +599,7 @@ pub mod request {
                 BinaryNode::new("create")
                     .attr("subject", subject)
                     .attr("key", key)
-                    .with_content(NodeContent::Children(participant_nodes(participants))),
+                    .with_content(NodeContent::Children(content)),
             ],
         )
     }
