@@ -456,9 +456,8 @@ impl generation::ContentHooks for SocketContentHooks<'_> {
             options.destination = Some(self.destination.into());
             let response = Arc::new(std::sync::Mutex::new(None));
             if self.channel_upload.is_some() {
-                // Upstream 7.1.1: channel media goes to the channel upload
-                // paths, and the answer's handle is kept for the stanza.
-                options.upload.newsletter = true;
+                // Upstream 7.1.1: the answer's handle is kept for the stanza
+                // (`send_message` already set `upload.newsletter`).
                 options.uploader = Some(crate::media::UploadFunction::new(RecordingUploader {
                     inner: options.uploader.take(),
                     socket: self.socket.clone(),
