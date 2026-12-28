@@ -208,3 +208,28 @@ fn a_failed_status_write_undoes_the_chat_moves() {
     );
     assert_eq!(snapshot(&store), data);
 }
+
+/// The listing behind the session-id index is sorted, also where the stored
+/// ids are HMACs (the order decides between two names of one device).
+#[test]
+fn key_ids_are_sorted_in_an_encrypted_store() {
+    let folder = tempfile::tempdir().unwrap();
+    let store =
+        SqliteAuthStore::open_file_with_key(folder.path().join("auth.db"), &[7; 32]).unwrap();
+    let ids = (0..40)
+        .map(|n| format!("{}.{}", 100 + n * 7 % 13, n))
+        .collect::<Vec<_>>();
+    for id in &ids {
+        store
+            .set(&[KeyMutation::put(id, KeyValue::Session(source_record()))])
+            .unwrap();
+    }
+    let mut sorted = ids.clone();
+    sorted.sort();
+    assert_eq!(
+        store
+            .transaction(|tx| tx.key_ids(KeyCategory::Session))
+            .unwrap(),
+        sorted
+    );
+}
