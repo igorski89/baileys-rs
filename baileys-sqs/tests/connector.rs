@@ -2348,6 +2348,32 @@ async fn channel_posts_switch_reaches_the_socket() {
     }
 }
 
+#[tokio::test]
+async fn pairwise_status_reactions_switch_reaches_the_socket() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let app = |on: bool| {
+        let mut settings = Settings::from_env().unwrap();
+        settings.status_reactions_pairwise = on;
+        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+        WhatsAppLoop {
+            settings,
+            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+            version: [2, 3000, 1],
+            commands: commands(&queues, "output", None, &dir),
+            storage: None,
+            missing: Default::default(),
+            shutdown: tokio::sync::watch::channel(false).1,
+            pairing_code_sent: Default::default(),
+        }
+    };
+    assert!(app(true).config().pairwise_status_reactions);
+    assert!(!app(false).config().pairwise_status_reactions);
+    if std::env::var_os("STATUS_REACTIONS_PAIRWISE").is_none() {
+        assert!(!Settings::from_env().unwrap().status_reactions_pairwise);
+    }
+}
+
 /// A channel post's `server_id` in `message_key` reaches the send as
 /// `target_server_id` (upstream reads it from the key), and
 /// `options.newsletterSubscriberOnly` as the subscriber-only mark.
@@ -2384,6 +2410,53 @@ async fn channel_server_ids_and_subscriber_only_reach_the_send() {
     assert!(sends[2].1.newsletter_subscriber_only);
     assert!(!sends[0].1.newsletter_subscriber_only);
     assert_eq!(sends[3].1.target_server_id, None);
+}
+
+/// Upstream 7.3.1's add-on content (34ec72ed, 28914faf) through `raw`, and
+/// its status options (#3032) on `send_text`, reach the send.
+#[tokio::test]
+async fn addon_content_and_status_options_reach_the_send() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let commands = commands(&queues, "output", Some(fake.clone()), &dir);
+    let group = "120363000000000001@g.us";
+    let key = json!({"remoteJid":group,"id":"P1","participant":"800@lid","participantAlt":"555@s.whatsapp.net"});
+    for cmd in [
+        json!({"type":"raw","to":group,"body":{"pollVote":{"key":key,"selectedOptions":["A"]}}}),
+        json!({"type":"raw","to":group,"body":{"eventResponse":{"key":key,"response":"going","extraGuestCount":1}}}),
+        json!({"type":"raw","to":group,"body":{"keep":key}}),
+        json!({"type":"raw","to":group,"body":{"unkeep":key}}),
+        json!({"type":"raw","to":group,"body":{"addPollOption":{"key":key,"optionName":"C"}}}),
+        json!({"type":"send_text","to":group,"text":"group status","options":{"groupStatus":true}}),
+        json!({"type":"send_text","to":"status@broadcast","text":"status","options":{"statusJidList":["800@lid"],"statusMentions":["800@lid",group]}}),
+    ] {
+        commands.dispatch(&cmd).await.unwrap();
+    }
+    let calls = fake.calls.lock().unwrap();
+    let sends: Vec<_> = calls
+        .iter()
+        .filter_map(|call| match call {
+            Call::Send {
+                content, options, ..
+            } => Some((content, options)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(sends.len(), 7);
+    assert!(matches!(sends[0].0, Content::AnswerPoll(vote)
+        if vote.key.key.id.as_deref() == Some("P1")
+            && vote.key.participant_alt.as_deref() == Some("555@s.whatsapp.net")
+            && vote.selected_options.as_ref().is_some_and(|o| o.len() == 1)));
+    assert!(matches!(sends[1].0, Content::AnswerEvent(answer)
+        if answer.response == "going" && answer.extra_guest_count == Some(1.0)));
+    assert!(matches!(sends[2].0, Content::Keep { undo: false, .. }));
+    assert!(matches!(sends[3].0, Content::Keep { undo: true, .. }));
+    assert!(matches!(sends[4].0, Content::AddPollOption(option) if option.option_name == "C"));
+    assert!(sends[5].1.group_status);
+    assert!(!sends[6].1.group_status);
+    assert_eq!(sends[6].1.status_mentions, ["800@lid", group]);
+    assert_eq!(sends[6].1.status_jid_list, ["800@lid"]);
 }
 
 /// Upstream 7.2.0's `resetGroupSenderKeyMemory` as a command.
