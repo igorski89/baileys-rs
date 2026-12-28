@@ -414,15 +414,24 @@ fn failed_distribution_is_reported_without_discarding_decoded_content() {
 
 #[test]
 fn failed_envelope_migration_reports_warning_and_preserves_source_mapping_order() {
-    let (store, _) = credentials(30, 31, 32);
+    // Upstream 7.3.1 leaves an unusable row where it is, so the failure here
+    // is the store's: the write of the moved row is refused.
+    let (_, creds) = credentials(30, 31, 32);
+    let folder = tempfile::tempdir().unwrap();
+    let store = SqliteAuthStore::open(folder.path()).unwrap();
+    store.save_credentials(&creds).unwrap();
+    let fixtures: serde_json::Value =
+        serde_json::from_str(include_str!("fixtures/migration.json")).unwrap();
+    let open = fixtures["cases"][0]["data"]["session"]["100.0"].clone();
     store
         .set(&[
             KeyMutation::put("100", KeyValue::DeviceList(vec!["1".into()])),
-            KeyMutation::put(
-                "100.1",
-                KeyValue::Session(serde_json::json!({"version":"invalid"})),
-            ),
+            KeyMutation::put("100.1", KeyValue::Session(open)),
         ])
+        .unwrap();
+    rusqlite::Connection::open(store.path().unwrap())
+        .unwrap()
+        .execute_batch("CREATE TRIGGER reject_move BEFORE INSERT ON signal_keys WHEN NEW.id='900_1.1' BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END;")
         .unwrap();
     let repo = SignalDecryptor::new(store.clone());
     let plaintext = proto::Message {
