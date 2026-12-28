@@ -141,6 +141,8 @@ struct World {
     receivers: BTreeMap<String, Receiver>,
     devices: HashMap<String, Vec<baileys_rs::devices::Device>>,
     group: Value,
+    /// Our own messages the socket upserted (`Opts::own_events`).
+    own: Vec<proto::WebMessageInfo>,
 }
 fn world(store: &SqliteAuthStore, fixture: &Value, case: &Value) -> World {
     let w = &fixture["sends"]["world"];
@@ -256,6 +258,7 @@ fn world(store: &SqliteAuthStore, fixture: &Value, case: &Value) -> World {
         receivers,
         devices,
         group,
+        own: vec![],
     }
 }
 
@@ -293,6 +296,8 @@ struct Opts<'a> {
     patch: Option<baileys_rs::relay::MessagePatch>,
     /// `relay_message` with this message instead of `send_message`.
     relay: Option<proto::Message>,
+    /// `Config::emit_own_events`, as the connector runs.
+    own_events: bool,
 }
 fn opts(pairwise_status_reactions: bool, retry_from: Option<&str>) -> Opts<'_> {
     Opts {
@@ -313,10 +318,11 @@ async fn run(
         retry_from,
         patch,
         relay,
+        own_events,
     } = opts;
     let temp = tempfile::tempdir().unwrap();
     let store = store(&temp);
-    let world = world(&store, fixture, case);
+    let mut world = world(&store, fixture, case);
     let expected = case["stanzas"].as_array().unwrap().len();
     let id = format!("SEND_{}", case["name"].as_str().unwrap());
     let chat = case["jid"].as_str().unwrap().to_owned();
@@ -347,7 +353,7 @@ async fn run(
         connect_timeout: Duration::from_secs(2),
         query_timeout: Duration::from_secs(2),
         initialize_session: false,
-        emit_own_events: false,
+        emit_own_events: own_events,
         pairwise_status_reactions,
         ..Default::default()
     };
@@ -388,20 +394,32 @@ async fn run(
             }
         }
     });
-    let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+    let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
     socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
     let jid = case["jid"].as_str().unwrap();
     let mut options = case["options"].clone();
     let options_json = options.clone();
     options["messageId"] = json!(format!("SEND_{}", case["name"].as_str().unwrap()));
     let result = async {
-        let (content, modifiers) = content_from_json(&case["content"])?;
+        let (content, modifiers) = content_from_json(&case["content"]).or_else(|e| {
+            if case["relay"].is_string() {
+                content_from_json(&json!({"text": ""}))
+            } else {
+                Err(e)
+            }
+        })?;
         let mut options = SendOptions::from_json(&options)?;
         // Not read from JSON (the connector schedules nothing).
         options.scheduled_timestamp = options_json["scheduledTimestamp"].as_u64();
         Ok::<_, baileys_rs::socket::Error>((content, modifiers, options))
     }
     .await;
+    // A case upstream ran through relayMessage, with a prebuilt message.
+    let relay = relay.or_else(|| {
+        case["relay"]
+            .as_str()
+            .map(|m| proto::Message::decode(hex(m).as_slice()).unwrap())
+    });
     let result = match (result, relay) {
         (_, Some(message)) => socket
             .relay_message(
@@ -409,6 +427,15 @@ async fn run(
                 message,
                 baileys_rs::socket::RelayOptions {
                     message_id: Some(format!("SEND_{}", case["name"].as_str().unwrap())),
+                    status_jid_list: options_json["statusJidList"]
+                        .as_array()
+                        .map(|list| {
+                            list.iter()
+                                .map(|v| v.as_str().unwrap().to_owned())
+                                .collect()
+                        })
+                        .unwrap_or_default(),
+                    group_status: options_json["groupStatus"] == true,
                     ..Default::default()
                 },
             )
@@ -432,6 +459,13 @@ async fn run(
     // Nothing more comes.
     if let Ok(Some(node)) = timeout(Duration::from_millis(100), sent_rx.recv()).await {
         sent.push(node);
+    }
+    if own_events {
+        while let Ok(Ok(event)) = timeout(Duration::from_millis(500), events.recv()).await {
+            if let baileys_rs::socket::Event::MessagesUpserted(upsert) = event {
+                world.own.extend(upsert.messages);
+            }
+        }
     }
     drop(sent_rx);
     socket.close().await.unwrap();
@@ -590,6 +624,16 @@ async fn check(names: &[&str], pairwise_status_reactions: bool) {
         let want = case["stanzas"].as_array().unwrap();
         assert_eq!(sent.len(), want.len(), "{name}: {sent:?}");
         for (got, want) in sent.iter().zip(want) {
+            // Whether a reporting token comes out is random, but never
+            // where upstream's stanza has none.
+            let reporting = want["content"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|c| c["tag"] == "reporting");
+            if !reporting {
+                assert!(got.child("reporting").is_none(), "{name}: {got:?}");
+            }
             let mut got = record(&world, got);
             let mut want = upstream(want);
             // Mention notices get new random IDs, here and upstream.
@@ -641,7 +685,7 @@ async fn group_statuses_are_sent_as_upstream_sends_them() {
 async fn statuses_and_mentions_are_sent_as_upstream_sends_them() {
     timeout(
         Duration::from_secs(60),
-        check(&["status_text", "status_mentions"], false),
+        check(&["status_text", "status_mentions", "status_relay"], false),
     )
     .await
     .unwrap();
@@ -723,8 +767,12 @@ async fn a_pairwise_status_reaction_is_resent_pairwise() {
 async fn without_the_switch_a_status_reaction_goes_by_sender_key() {
     timeout(Duration::from_secs(20), async {
         let f = fixture();
-        let sent = case("status_reaction_list");
-        let (result, nodes, world) = run(&f, &sent, opts(false, Some("802@lid"))).await;
+        let mut sent = case("status_reaction_list");
+        // A key without a chat and with the poster's device stays as given.
+        sent["content"]["react"]["key"] =
+            json!({"fromMe": false, "id": "ST3", "participant": "801:3@lid"});
+        // A status reaction goes again only to its poster (60f09cf7).
+        let (result, nodes, world) = run(&f, &sent, opts(false, Some("801:3@lid"))).await;
         result.unwrap();
         let first = &nodes[0];
         let skmsg = first.child("enc").unwrap();
@@ -743,7 +791,9 @@ async fn without_the_switch_a_status_reaction_goes_by_sender_key() {
         assert!(meta(resend).is_empty(), "{resend:?}");
         let payload = resend_payload(&world, resend);
         assert!(payload.sender_key_distribution_message.is_some());
-        assert!(payload.reaction_message.is_some());
+        let key = payload.reaction_message.unwrap().key.unwrap();
+        assert_eq!(key.remote_jid, None);
+        assert_eq!(key.participant.as_deref(), Some("801:3@lid"));
     })
     .await
     .unwrap();
@@ -786,7 +836,8 @@ async fn resends_keep_their_markers() {
 async fn a_wrapped_post_relayed_by_hand_is_marked() {
     timeout(Duration::from_secs(20), async {
         let f = fixture();
-        let post = case("group_status_text");
+        // A group case without `groupStatus` in its options.
+        let post = case("keep_group");
         let message = proto::Message {
             group_status_message_v2: Some(Box::new(proto::message::FutureProofMessage {
                 message: Some(Box::new(proto::Message {
@@ -868,6 +919,45 @@ async fn a_pairwise_status_reaction_resend_is_patched_as_pairwise() {
             &(true, Some(vec!["987654:2@lid".to_owned()])),
             "{seen:?}"
         );
+    })
+    .await
+    .unwrap();
+}
+
+/// With own events on, as the connector runs, our own add-ons and group
+/// statuses are upserted after they are sent.
+#[tokio::test]
+async fn own_addons_and_statuses_are_upserted() {
+    timeout(Duration::from_secs(30), async {
+        let f = fixture();
+        for name in [
+            "vote_1on1",
+            "keep_group",
+            "group_status_text",
+            "event_group",
+            "status_mentions",
+        ] {
+            let (result, nodes, world) = run(
+                &f,
+                &case(name),
+                Opts {
+                    own_events: true,
+                    ..Default::default()
+                },
+            )
+            .await;
+            result.unwrap();
+            assert!(!nodes.is_empty(), "{name}");
+            let id = format!("SEND_{name}");
+            let own: Vec<_> = world
+                .own
+                .iter()
+                .filter(|m| m.key.as_ref().and_then(|k| k.id.as_deref()) == Some(id.as_str()))
+                .collect();
+            assert_eq!(own.len(), 1, "{name}: {:?}", world.own);
+            assert_eq!(own[0].key.as_ref().unwrap().from_me, Some(true), "{name}");
+            assert!(own[0].message.is_some(), "{name}");
+        }
     })
     .await
     .unwrap();

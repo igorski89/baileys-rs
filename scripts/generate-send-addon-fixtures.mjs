@@ -202,15 +202,19 @@ const record=n=>({tag:n.tag,attrs:n.attrs,content:(n.content??[]).filter(c=>c.ta
  if(c.tag==='enc'){const {type,...attrs}=c.attrs;return {tag:'enc',attrs:type==='skmsg'?c.attrs:attrs,plaintext:c.content?plain(c.content):null}}
  if(c.tag==='participants')return {tag:'participants',to:c.content.map(t=>{const e=t.content.find(x=>x.tag==='enc');const {type,...attrs}=e.attrs;return {jid:t.attrs.jid,attrs,plaintext:plain(e.content)}})}
  return shape(c)})})
-async function send(name,jid,content,options={}){
+// `relay` is a prebuilt message for relayMessage (media needs no upload then).
+async function send(name,jid,content,options={},relay){
  const h=globalThis.__send={ends:[],sent:[],groups:world.groups,lids:world.lids,secrets:Object.fromEntries(Object.entries(world.secrets).map(([k,v])=>[k,Buffer.from(v,'hex')]))}
  const sock=makeMessagesRecvSocket({...DEFAULT_CONNECTION_CONFIG,emitOwnEvents:false,logger:silent})
  for(const [user,ids] of Object.entries(world.devices)){const [u,server]=user.split('@');await sock.userDevicesCache.set(user,[...ids.map(device=>({user:u,device,server})),...(world.hosted[user]??[]).map(device=>({user:u,device,server:'hosted.lid'}))])}
  let result
- try{const out=await sock.sendMessage(jid,reviveSend(content),upstreamOptions({messageId:'SEND_'+name,...options}));result={ok:true,message:out?.message?E(out.message):null,isGroupStatus:out?.isGroupStatus===true}}catch(e){result=err(e)}
+ try{
+  if(relay){await sock.relayMessage(jid,proto.Message.fromObject(relay),{messageId:'SEND_'+name,...revive(options)});result={ok:true}}
+  else{const out=await sock.sendMessage(jid,reviveSend(content),upstreamOptions({messageId:'SEND_'+name,...options}));result={ok:true,message:out?.message?E(out.message):null,isGroupStatus:out?.isGroupStatus===true}}
+ }catch(e){result=err(e)}
  await new Promise(r=>setTimeout(r,20));await tick()
  for(const f of h.ends)f()
- return {name,jid,content,options,result,stanzas:h.sent.filter(n=>n.tag==='message').map(record)}
+ return {name,jid,content,options,...(relay?{relay:M(relay)}:{}),result,stanzas:h.sent.filter(n=>n.tag==='message').map(record)}
 }
 const key=(remoteJid,id,extra={})=>({remoteJid,id,...extra})
 const B=b=>({type:'Buffer',data:b.toString('base64')})
@@ -246,12 +250,16 @@ sends=[
  await send('group_status_1on1',C,{text:'no'},{groupStatus:true}),
  await send('status_text','status@broadcast',{text:'my status'},{statusJidList:[C,'987654@lid'],backgroundColor:'#ff2200',font:2}),
  await send('status_mentions','status@broadcast',{text:'look'},{statusJidList:[C,'987654@lid'],statusMentions:[C,G,C]}),
+ await send('status_relay_image','status@broadcast',null,{statusJidList:[C,'987654@lid']},{imageMessage:{url:'https://mmg.whatsapp.net/m',mimetype:'image/jpeg',caption:'pic',fileSha256:Buffer.alloc(32,1),fileEncSha256:Buffer.alloc(32,2),mediaKey:Buffer.alloc(32,3),fileLength:1234,directPath:'/m',mediaKeyTimestamp:1700000000},messageContextInfo:{messageSecret:Buffer.alloc(32,7)}}),
+ await send('group_status_relay_image',G,null,{},{groupStatusMessageV2:{message:{imageMessage:{...{url:'https://mmg.whatsapp.net/m',mimetype:'image/jpeg',caption:'pic',fileSha256:Buffer.alloc(32,1),fileEncSha256:Buffer.alloc(32,2),mediaKey:Buffer.alloc(32,3),fileLength:1234,directPath:'/m',mediaKeyTimestamp:1700000000},contextInfo:{isGroupStatus:true}}}},messageContextInfo:{messageSecret:Buffer.alloc(32,7)}}),
+ await send('group_status_relay_video_option',G,null,{groupStatus:true},{videoMessage:{url:'https://mmg.whatsapp.net/v',mimetype:'video/mp4',fileSha256:Buffer.alloc(32,1),fileEncSha256:Buffer.alloc(32,2),mediaKey:Buffer.alloc(32,3),fileLength:99,directPath:'/v'}}),
  await send('status_mentions_many','status@broadcast',{text:'x'},{statusJidList:[C],statusMentions:['1@lid','2@lid','3@lid','4@lid','5@lid','6@lid']}),
  await send('status_mentions_not_status',C,{text:'x'},{statusMentions:[C]}),
  await send('status_mentions_bad_jid','status@broadcast',{text:'x'},{statusJidList:[C],statusMentions:['1@newsletter']}),
  await send('status_reaction_pn','status@broadcast',{react:{text:'🔥',key:key('status@broadcast','ST1',{fromMe:false,participant:C2_PN})}}),
  await send('status_reaction_own','status@broadcast',{react:{text:'👍',key:key('status@broadcast','ST2',{fromMe:true})}}),
  await send('status_reaction_list','status@broadcast',{react:{text:'👍',key:key('status@broadcast','ST3',{fromMe:false})}},{statusJidList:['802@lid']}),
+ await send('status_reaction_device','status@broadcast',{react:{text:'😮',key:{id:'ST5',fromMe:false,participant:'801:3@lid'}}}),
  await send('status_reaction_nobody','status@broadcast',{react:{text:'👍',key:key('status@broadcast','ST4',{fromMe:false})}}),
 ]
 sends={world,cases:sends}

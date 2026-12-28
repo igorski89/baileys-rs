@@ -242,6 +242,29 @@ impl Socket {
                 options.group_status || !mentions.is_empty(),
             )?;
         }
+        // Upstream 7.3.1 (64e06c65), with `Config::pairwise_status_reactions`:
+        // a status reaction's key names status@broadcast when it names no
+        // chat, and its poster without a device.
+        let status_reaction;
+        let content = match content {
+            generation::Content::Reaction(reaction)
+                if self.inner.pairwise_status_reactions
+                    && destination == crate::jid::STORIES_JID
+                    && reaction.key.is_some() =>
+            {
+                let mut reaction = reaction.clone();
+                let key = reaction.key.as_mut().unwrap();
+                if key.remote_jid.as_deref().is_none_or(str::is_empty) {
+                    key.remote_jid = Some(destination.to_owned());
+                }
+                if let Some(participant) = key.participant.as_mut().filter(|p| !p.is_empty()) {
+                    *participant = crate::jid::normalized_user(participant);
+                }
+                status_reaction = generation::Content::Reaction(reaction);
+                &status_reaction
+            }
+            _ => content,
+        };
         let channel = self.inner.channel_posts
             && crate::jid::Jid::parse(destination).is_some_and(|j| j.is_newsletter());
         let channel_plan = if channel {
