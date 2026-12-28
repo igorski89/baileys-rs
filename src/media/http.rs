@@ -112,6 +112,28 @@ pub struct UploadResponse {
     pub meta_hmac: Option<String>,
     pub ts: Option<f64>,
     pub fbid: Option<f64>,
+    /// A channel upload's handle, which the publish stanza names as
+    /// `media_id` (upstream 7.1.1).
+    #[serde(default, deserialize_with = "nonempty_string")]
+    pub handle: Option<String>,
+    /// The thumbnail the server made for a channel image or video
+    /// (upstream 7.2.1, #3069).
+    #[serde(default)]
+    pub thumbnail_info: Option<ThumbnailInfo>,
+}
+/// `thumbnail_info` of a channel upload's answer.
+#[derive(Debug, Clone, Default, PartialEq, serde::Deserialize)]
+pub struct ThumbnailInfo {
+    pub thumbnail_direct_path: Option<String>,
+    /// Base64.
+    pub thumbnail_sha256: Option<String>,
+}
+/// Upstream keeps a handle only when it is a non-empty string.
+fn nonempty_string<'de, D: serde::Deserializer<'de>>(
+    deserializer: D,
+) -> Result<Option<String>, D::Error> {
+    let value = <serde_json::Value as serde::Deserialize>::deserialize(deserializer)?;
+    Ok(value.as_str().filter(|s| !s.is_empty()).map(str::to_owned))
 }
 #[derive(Debug, Clone, Default)]
 pub struct UploadOptions {
@@ -120,6 +142,12 @@ pub struct UploadOptions {
     /// How long an upload may go without network activity before the next host
     /// is tried: 60 seconds by default, zero turns it off.
     pub timeout: Option<Duration>,
+    /// Upload to a channel (upstream 7.1.1, with 7.2.1's server thumbnails):
+    /// the `/newsletter/newsletter-<type>` paths (documents keep
+    /// `/mms/document`), `server_thumb_gen=1` for images and videos, and the
+    /// raw file rather than an encrypted one. Set by the socket for channel
+    /// sends with `Config::channel_posts`.
+    pub newsletter: bool,
 }
 #[derive(Debug, Clone)]
 pub struct UploadRequest {
@@ -164,7 +192,16 @@ where
     for host in &hosts {
         let result = transport
             .upload(UploadRequest {
-                url: upload_url(&host.hostname, kind, hash, &connection.auth),
+                url: if options.newsletter {
+                    super::retry::newsletter_upload_url(
+                        &host.hostname,
+                        kind,
+                        hash,
+                        &connection.auth,
+                    )
+                } else {
+                    upload_url(&host.hostname, kind, hash, &connection.auth)
+                },
                 path: path.to_owned(),
                 headers: headers.clone(),
                 timeout: options.timeout,

@@ -73,6 +73,7 @@ async fn upload_host_retry_and_auth_refresh_match_original_upstream() {
             .map(|(k, v)| (k.parse().unwrap(), v.parse().unwrap()))
             .collect(),
             timeout: Some(Duration::from_millis(500)),
+            newsletter: false,
         };
         let refreshes = Arc::new(Mutex::new(Vec::new()));
         let initial = info(&case["initial"]);
@@ -596,4 +597,88 @@ async fn a_stalled_host_is_given_up_but_a_slow_one_is_not() {
     })
     .await
     .unwrap();
+}
+
+/// Channel uploads (`UploadOptions::newsletter`) go to the URLs upstream
+/// 7.3.1's uploader used in tests/fixtures/channels.json; without the flag
+/// the same upload keeps the chat path. The answer's handle (when a
+/// non-empty string) and server thumbnail are kept.
+#[tokio::test]
+async fn channel_uploads_use_upstreams_urls_and_keep_the_handle() {
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/channels.json")).unwrap();
+    let connection = MediaConnection {
+        hosts: vec![UploadHost {
+            hostname: "upload.example.test".into(),
+            max_content_length_bytes: 1024.0,
+        }],
+        auth: "test-auth".into(),
+        ttl_seconds: 60.0,
+        fetched_at: SystemTime::UNIX_EPOCH,
+    };
+    for (name, kind) in [
+        ("media image", MediaType::Image),
+        ("media ptt", MediaType::Ptt),
+        ("media audio", MediaType::Audio),
+        ("media video", MediaType::Video),
+        ("media gif", MediaType::Gif),
+        ("media ptv", MediaType::VideoNote),
+        ("media document", MediaType::Document),
+        ("media sticker", MediaType::Sticker),
+    ] {
+        let case = fixture["send"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["name"] == name)
+            .unwrap();
+        let upload = &case["steps"][0]["uploads"][0];
+        let body: Vec<u8> = (0..upload["body"].as_str().unwrap().len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&upload["body"].as_str().unwrap()[i..i + 2], 16).unwrap())
+            .collect();
+        let hash = base64::Engine::encode(
+            &base64::engine::general_purpose::STANDARD,
+            baileys_rs::crypto::sha256(&body),
+        );
+        for newsletter in [true, false] {
+            let transport = Scripted {
+                actions: Mutex::new(vec![serde_json::json!({"result": {
+                    "direct_path": "/media/example",
+                    "handle": "upload-handle",
+                    "thumbnail_info": {"thumbnail_direct_path": "/thumb", "thumbnail_sha256": "dA=="}
+                }})]),
+                requests: Mutex::new(Vec::new()),
+            };
+            let options = UploadOptions {
+                newsletter,
+                ..Default::default()
+            };
+            let response = upload_with(&transport, Path::new("/f"), kind, &hash, &options, |_| {
+                let connection = connection.clone();
+                async move { Ok(connection) }
+            })
+            .await
+            .unwrap();
+            let url = transport.requests.lock().unwrap()[0].url.clone();
+            if newsletter {
+                assert_eq!(url, upload["url"].as_str().unwrap(), "{name}");
+            } else {
+                assert_eq!(
+                    url,
+                    upload_url("upload.example.test", kind, &hash, "test-auth"),
+                    "{name}"
+                );
+            }
+            assert_eq!(response.handle.as_deref(), Some("upload-handle"));
+            let thumb = response.thumbnail_info.unwrap();
+            assert_eq!(thumb.thumbnail_direct_path.as_deref(), Some("/thumb"));
+            assert_eq!(thumb.thumbnail_sha256.as_deref(), Some("dA=="));
+        }
+    }
+    for handle in [serde_json::json!(""), serde_json::json!(5), Value::Null] {
+        let response: UploadResponse =
+            serde_json::from_value(serde_json::json!({"direct_path": "/p", "handle": handle}))
+                .unwrap();
+        assert_eq!(response.handle, None);
+    }
 }

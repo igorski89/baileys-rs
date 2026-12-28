@@ -122,14 +122,29 @@ impl Socket {
         self.newsletter_update(jid, &updates).await
     }
     /// React to a newsletter message; no reaction removes the existing one.
+    /// With `Config::channel_posts` the stanza carries a message ID and an
+    /// error acknowledgement fails it (upstream 7.2.3).
     pub async fn newsletter_react_message(
         &self,
         jid: &str,
         server_id: &str,
         reaction: Option<&str>,
     ) -> Result<(), Error> {
-        self.query(newsletters::react_message(jid, server_id, reaction), None)
-            .await?;
+        let mut node = newsletters::react_message(jid, server_id, reaction);
+        if !self.inner.channel_posts {
+            self.query(node, None).await?;
+            return Ok(());
+        }
+        // Upstream 7.2.3 (#3141, `Config::channel_posts`): WhatsApp expects a
+        // message ID, not a query tag, and reports a refusal on the ACK.
+        let credentials = super::load_credentials(self.inner.store.clone()).await?;
+        let id = crate::messages::generate_id_v2(Some(credentials.me_id()?))?;
+        node.attrs.insert("id".into(), id);
+        let result = self.query(node, None).await?;
+        if let Some(error) = result.attrs.get("error") {
+            let status = error.parse::<u16>().ok().filter(|s| *s != 0).unwrap_or(502);
+            return Err(crate::channels::Error::ReactionRejected { status }.into());
+        }
         Ok(())
     }
     pub async fn newsletter_fetch_messages(

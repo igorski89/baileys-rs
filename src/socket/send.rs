@@ -25,6 +25,15 @@ pub struct SendOptions {
     /// in individual chats and groups. It is sent now, encrypted, and shown at
     /// that time; [`Socket::unschedule_message`] cancels it.
     pub scheduled_timestamp: Option<u64>,
+    /// Mark a channel post, or an edit or delete of one, as for subscribers
+    /// only (upstream 7.3.1's `newsletterSubscriberOnly`). Only with
+    /// `Config::channel_posts`.
+    pub newsletter_subscriber_only: bool,
+    /// The target post's server ID, for a channel reaction or delete: what
+    /// upstream reads from the key's `server_id`, which `MessageKey` cannot
+    /// carry here. Without it the server ID from the post's publish ACK is
+    /// used, if this socket saw it. Only with `Config::channel_posts`.
+    pub target_server_id: Option<String>,
 }
 impl Default for SendOptions {
     fn default() -> Self {
@@ -41,15 +50,17 @@ impl Default for SendOptions {
             cached_group_metadata: None,
             status_jid_list: vec![],
             scheduled_timestamp: None,
+            newsletter_subscriber_only: false,
+            target_server_id: None,
         }
     }
 }
 impl SendOptions {
     /// Read upstream's `MiscMessageGenerationOptions` object as JSON: `quoted`
     /// (a full message), `ephemeralExpiration`, `messageId`, `timestamp`
-    /// (milliseconds), `statusJidList`, `backgroundColor`, `font` and
-    /// `useCachedGroupMetadata`. Other fields are ignored, as upstream ignores
-    /// options it does not use.
+    /// (milliseconds), `statusJidList`, `backgroundColor`, `font`,
+    /// `useCachedGroupMetadata` and `newsletterSubscriberOnly`. Other fields
+    /// are ignored, as upstream ignores options it does not use.
     pub fn from_json(value: &serde_json::Value) -> Result<Self, generation::Error> {
         use crate::proto_json::JsonField;
         use serde_json::Value;
@@ -106,6 +117,9 @@ impl SendOptions {
         if let Some(cached) = options.get("useCachedGroupMetadata") {
             result.use_cached_group_metadata = cached.as_bool().unwrap_or(false);
         }
+        // Upstream checks `newsletterSubscriberOnly === true`.
+        result.newsletter_subscriber_only =
+            options.get("newsletterSubscriberOnly") == Some(&Value::Bool(true));
         Ok(result)
     }
 }
@@ -176,7 +190,14 @@ impl Socket {
         if let Some(timestamp) = options.scheduled_timestamp {
             check_schedule(destination, content, modifiers, timestamp)?;
         }
-        let id = match options.message_id {
+        let channel = self.inner.channel_posts
+            && crate::jid::Jid::parse(destination).is_some_and(|j| j.is_newsletter());
+        let channel_plan = if channel {
+            Some(self.channel_plan(destination, content, modifiers, &options)?)
+        } else {
+            None
+        };
+        let id = match options.message_id.clone() {
             Some(id) => id,
             None => messages::generate_id_v2(Some(&user_jid))?,
         };
@@ -188,29 +209,53 @@ impl Socket {
             .media_hooks
             .as_ref()
             .unwrap_or(&self.inner.media_preparation_hooks);
+        let mut content_options = options.content.clone();
+        // Channel media is uploaded to the channel paths (upstream 7.1.1).
+        content_options.media.upload.newsletter |= channel;
         let socket_hooks = SocketContentHooks {
             socket: self,
             base: hooks.get(),
             media: media_hooks.get(),
             destination,
+            channel_upload: channel.then(Default::default),
         };
         // Keep protobuf-heavy generation and relay futures out of the caller's stack frame.
         let full = Box::pin(generation::generate(
             destination,
             content,
             modifiers,
-            &options.content,
+            &content_options,
             &generation::Options {
                 user_jid,
                 message_id: Some(id),
                 timestamp_seconds: options.timestamp_seconds,
-                quoted: options.quoted,
-                quoted_remote_jid_alt: options.quoted_remote_jid_alt,
+                quoted: options.quoted.clone(),
+                quoted_remote_jid_alt: options.quoted_remote_jid_alt.clone(),
                 ephemeral_expiration: options.ephemeral_expiration,
+                channel_quotes: self.inner.channel_posts,
             },
             &socket_hooks,
         ))
         .await?;
+        if let Some(plan) = channel_plan {
+            let upload = socket_hooks
+                .channel_upload
+                .as_ref()
+                .and_then(|slot| slot.lock().ok()?.take());
+            let full = Box::pin(self.send_channel_message(
+                destination,
+                full,
+                plan,
+                &options,
+                upload,
+                send_metadata(content, modifiers).additional_attributes,
+            ))
+            .await?;
+            if let Some(sender) = &self.inner.own_messages {
+                let _ = sender.send(full.clone());
+            }
+            return Ok(Some(full));
+        }
         let mut full = full;
         let mut stanza = send_metadata(content, modifiers);
         let mut enc_media_type = None;
@@ -328,6 +373,39 @@ struct SocketContentHooks<'a> {
     base: &'a dyn generation::ContentHooks,
     media: &'a dyn crate::media::PrepareHooks,
     destination: &'a str,
+    /// With `Config::channel_posts`, for a channel: the handle of the media
+    /// uploaded for this send, which its publish stanza names.
+    channel_upload: Option<std::sync::Mutex<Option<crate::channels::Upload>>>,
+}
+/// Passes a channel upload on and keeps the server's answer (its handle).
+struct RecordingUploader {
+    inner: Option<crate::media::UploadFunction>,
+    socket: Socket,
+    response: Arc<std::sync::Mutex<Option<crate::media::UploadResponse>>>,
+}
+impl crate::media::MediaUploader for RecordingUploader {
+    fn upload_media<'a>(
+        &'a self,
+        path: std::path::PathBuf,
+        kind: crate::media::MediaType,
+        hash: String,
+        options: crate::media::UploadOptions,
+    ) -> futures_util::future::BoxFuture<
+        'a,
+        Result<crate::media::UploadResponse, crate::media::Error>,
+    > {
+        Box::pin(async move {
+            let uploader: &dyn crate::media::MediaUploader = match &self.inner {
+                Some(inner) => inner.get(),
+                None => &self.socket,
+            };
+            let response = uploader.upload_media(path, kind, hash, options).await?;
+            if let Ok(mut slot) = self.response.lock() {
+                *slot = Some(response.clone());
+            }
+            Ok(response)
+        })
+    }
 }
 impl generation::ContentHooks for SocketContentHooks<'_> {
     fn link_preview(
@@ -382,7 +460,18 @@ impl generation::ContentHooks for SocketContentHooks<'_> {
         Box::pin(async move {
             let mut options = options.clone();
             options.destination = Some(self.destination.into());
-            self.socket
+            let response = Arc::new(std::sync::Mutex::new(None));
+            if self.channel_upload.is_some() {
+                // Upstream 7.1.1: the answer's handle is kept for the stanza
+                // (`send_message` already set `upload.newsletter`).
+                options.uploader = Some(crate::media::UploadFunction::new(RecordingUploader {
+                    inner: options.uploader.take(),
+                    socket: self.socket.clone(),
+                    response: response.clone(),
+                }));
+            }
+            let message = self
+                .socket
                 .prepare_media_message(request, &options, self.media)
                 .await
                 .map_err(|e| {
@@ -390,7 +479,27 @@ impl generation::ContentHooks for SocketContentHooks<'_> {
                         status: e.status_code(),
                         message: e.to_string(),
                     })
-                })
+                })?;
+            if let Some(slot) = &self.channel_upload {
+                let handle = response
+                    .lock()
+                    .ok()
+                    .and_then(|r| r.as_ref()?.handle.clone())
+                    .filter(|h| !h.is_empty());
+                let upload = handle.map(|handle| {
+                    let (url, direct_path) =
+                        crate::channels::upload_paths(&message).unwrap_or_default();
+                    crate::channels::Upload {
+                        handle,
+                        url: url.map(str::to_owned),
+                        direct_path: direct_path.map(str::to_owned),
+                    }
+                });
+                if let Ok(mut slot) = slot.lock() {
+                    *slot = upload;
+                }
+            }
+            Ok(message)
         })
     }
 }

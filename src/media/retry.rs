@@ -147,6 +147,38 @@ pub fn decrypt_retry(
     Ok(proto::MediaRetryNotification::decode(plaintext.as_slice())?)
 }
 /// Construct upload URLs independently of the HTTP client.
+/// The upload URL of channel media (upstream 7.1.1's `NEWSLETTER_MEDIA_PATHS`,
+/// as WhatsApp Web's `WAWebMmsMediaTypes`), asking for a server thumbnail of
+/// images and videos only (7.2.1, #3069).
+pub fn newsletter_upload_url(
+    host: &str,
+    kind: super::MediaType,
+    base64_hash: &str,
+    auth: &str,
+) -> String {
+    use super::MediaType as T;
+    let path = match kind {
+        T::Audio => Some("/newsletter/newsletter-audio"),
+        T::Gif => Some("/newsletter/newsletter-gif"),
+        T::Image => Some("/newsletter/newsletter-image"),
+        T::Ptt => Some("/newsletter/newsletter-ptt"),
+        T::VideoNote => Some("/newsletter/newsletter-ptv"),
+        T::Sticker => Some("/newsletter/newsletter-sticker"),
+        T::Video => Some("/newsletter/newsletter-video"),
+        _ => kind.upload_path(),
+    };
+    let token = super::upload_token(base64_hash);
+    let thumb = if matches!(kind, T::Image | T::Video) {
+        "&server_thumb_gen=1"
+    } else {
+        ""
+    };
+    format!(
+        "https://{host}{}/{token}?auth={}&token={token}{thumb}",
+        path.unwrap_or("undefined"),
+        encode_component(auth)
+    )
+}
 pub fn upload_url(host: &str, kind: super::MediaType, base64_hash: &str, auth: &str) -> String {
     let token = super::upload_token(base64_hash);
     format!(

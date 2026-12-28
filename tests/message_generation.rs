@@ -72,6 +72,7 @@ fn outgoing_envelopes_quote_context_and_expiration_match_upstream() {
                 .then(|| envelope(case.get("quote").unwrap_or(&fixture["quote"]))),
             quoted_remote_jid_alt: case["quoteAlt"].as_str().map(Into::into),
             ephemeral_expiration: matches!(mode, "ephemeral" | "both").then_some(3600),
+            channel_quotes: false,
         };
         let actual = generation::from_content(
             case["jid"].as_str().unwrap(),

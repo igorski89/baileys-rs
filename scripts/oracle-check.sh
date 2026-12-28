@@ -25,6 +25,7 @@ known() {
   case "$1" in
     direct.json | media_processors.json | migration.json) echo "random keys on every run" ;;
     small_batch.json) echo "random keys and message secrets on every run; needs a built 7.3.1 checkout (scripts/generate-small-batch-fixtures.mjs)" ;;
+    channels.json) echo "needs a built 7.3.1 checkout (scripts/generate-channel-fixtures.mjs); the send cases run its socket with the newsletter socket stubbed" ;;
     calls.json) echo "generated from 7.1.1 (rows 5 and 6, ported early); differs against older releases" ;;
     utilities.json) echo "WA version and poll versions of 7.2.1 (rows 1 and 19, ported early); differs against older releases" ;;
     retry.json) echo "generated from 7.2.3 (7.2.2 row 2 and 7.2.3 row 8, ported early); the generator needs restoreRetryCount and markRetrySuccess's chat" ;;

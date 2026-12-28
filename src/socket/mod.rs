@@ -8,6 +8,7 @@ mod calls;
 mod chats;
 mod communities;
 pub use business::{ProductCreate, ProductUpdate};
+mod channels;
 pub mod dispatch;
 mod event_responses;
 mod events;
@@ -82,6 +83,9 @@ pub enum Error {
     Username(#[from] crate::username::Error),
     #[error(transparent)]
     Scheduled(#[from] crate::scheduled::SendError),
+    /// A channel operation refused before it was sent, or by the server.
+    #[error(transparent)]
+    Channel(#[from] crate::channels::Error),
     #[error(transparent)]
     Wam(#[from] crate::wam::Error),
     #[error(transparent)]
@@ -197,6 +201,7 @@ impl Error {
             Self::Mex(error) => Some(error.status_code()),
             Self::Username(_) => Some(400),
             Self::Scheduled(e) => Some(e.status_code()),
+            Self::Channel(e) => Some(e.status_code()),
             Self::Closed(code) => Some(*code),
             Self::Auth(e) => e.status_code(),
             Self::Signal(e) => e.status_code(),
@@ -404,6 +409,18 @@ pub struct Config {
     /// that was already used is NACKed 487 either way, as upstream does. The
     /// connector's `RETRY_MISSING_PRE_KEY`.
     pub retry_missing_pre_key: bool,
+    /// Post to channels as upstream 7.3.1 does (track 6): media uploaded to
+    /// the channel paths and published as `type="media"` with the upload's
+    /// handle, one `<meta>` for polls and subscriber-only posts, edits and
+    /// deletes under the post's ID (`edit="3"`, `edit="8"`), reactions as
+    /// their own stanza, quotes of the same channel, and the server's
+    /// acknowledgements tracked: a post's `server_id` comes as a
+    /// `messages.update`, edits, deletes and reactions wait for theirs.
+    /// `newsletter_react_message` sends a message ID and fails on an error
+    /// acknowledgement. Off by default (Rust-only switch; upstream always
+    /// does it): channel sends go out in 7.0.2's format, as before. The
+    /// connector's `CHANNEL_POSTS`.
+    pub channel_posts: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -467,6 +484,7 @@ impl Default for Config {
             group_admin_reports: true,
             streaming_sidecar: false,
             retry_missing_pre_key: true,
+            channel_posts: false,
         }
     }
 }
@@ -839,6 +857,9 @@ struct Inner {
     group_admin_reports: bool,
     streaming_sidecar: bool,
     retry_missing_pre_key: bool,
+    channel_posts: bool,
+    /// Channel acknowledgements waited for, and the server IDs of posts.
+    channel_acks: std::sync::Mutex<channels::Acks>,
     group_history_imports: std::sync::Mutex<group_history::Imports>,
     media_preparation_hooks: crate::media::PreparationHooks,
     own_messages: Option<queue::Sender<proto::WebMessageInfo>>,
@@ -1204,6 +1225,8 @@ impl Socket {
             group_admin_reports: config.group_admin_reports,
             streaming_sidecar: config.streaming_sidecar,
             retry_missing_pre_key: config.retry_missing_pre_key,
+            channel_posts: config.channel_posts,
+            channel_acks: Default::default(),
             group_history_imports: Default::default(),
             media_preparation_hooks: config.media_preparation_hooks.clone(),
             own_messages: config.emit_own_events.then_some(own_sender),

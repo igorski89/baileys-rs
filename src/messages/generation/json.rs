@@ -383,3 +383,21 @@ pub fn content_from_json(value: &Value) -> Result<(Content, Modifiers), Error> {
     let object = object(value, "message content")?;
     Ok((content(object)?, modifiers(object)?))
 }
+
+/// The `server_id` upstream reads from the key of a channel reaction
+/// (`react.key`), delete (`delete`) or edit (`edit`) in this content, which
+/// `MessageKey` cannot carry; pass it as `SendOptions::target_server_id`.
+pub fn content_server_id(value: &Value) -> Option<String> {
+    let object = value.as_object()?;
+    let key = if let Some(react) = present(object, "react") {
+        react.get("key")?
+    } else if let Some(delete) = present(object, "delete") {
+        delete
+    } else {
+        present(object, "edit")?
+    };
+    key.get("server_id")
+        .and_then(Value::as_str)
+        .filter(|id| !id.is_empty())
+        .map(str::to_owned)
+}

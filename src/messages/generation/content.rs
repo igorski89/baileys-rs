@@ -649,13 +649,20 @@ pub async fn content(
             Field::ProtocolMessage
         }
         Content::VideoNote(input) => {
+            // Upstream 7.1.1: a channel video note is uploaded as one (to its
+            // own channel path); elsewhere it is uploaded as a video.
+            let channel = options.media.upload.newsletter;
             let request = crate::media::Request {
                 input: input.clone(),
                 payload: crate::media::Payload::Video(Box::default()),
-                video_note: false,
+                video_note: channel,
             };
             let prepared = hooks.prepare_media(&request, &options.media).await?;
-            m.ptv_message = prepared.video_message;
+            m.ptv_message = if channel {
+                prepared.ptv_message
+            } else {
+                prepared.video_message
+            };
             Field::PtvMessage
         }
         Content::Product { image, template } => {

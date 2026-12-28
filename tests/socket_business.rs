@@ -61,6 +61,7 @@ impl media::MediaUploader for Upload {
                 meta_hmac: response["meta_hmac"].as_str().map(str::to_owned),
                 ts: response["ts"].as_f64(),
                 fbid: response["fbid"].as_f64(),
+                ..Default::default()
             })
         })
     }
