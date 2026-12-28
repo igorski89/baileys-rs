@@ -85,6 +85,7 @@ fn outgoing_envelopes_quote_context_and_expiration_match_upstream() {
             ephemeral_expiration: matches!(mode, "ephemeral" | "both").then_some(3600),
             channel_quotes: false,
             group_status: false,
+            sound_sticker_quotes: false,
         };
         let actual = generation::from_content(
             case["jid"].as_str().unwrap(),

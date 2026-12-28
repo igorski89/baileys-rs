@@ -18,6 +18,26 @@ pub trait ContentHooks: Send + Sync {
     ) -> HookFuture<'a, proto::Message> {
         Box::pin(async { Err(crate::media::Error::UploadUnavailable.into()) })
     }
+    /// Read and check a sticker's sound (upstream 7.3.1's `readStickerSound`).
+    fn read_sticker_sound<'a>(
+        &'a self,
+        input: &'a crate::media::Input,
+        options: &'a crate::media::PrepareOptions,
+    ) -> HookFuture<'a, crate::media::StickerSound> {
+        Box::pin(async move {
+            let http = crate::media::HttpClient::new()?;
+            Ok(crate::media::read_sticker_sound(input, &http, options).await?)
+        })
+    }
+    /// Zip, encrypt and upload a sticker pack (upstream 7.3.1's
+    /// `prepareStickerPackMessage`); the socket does it with its uploader.
+    fn prepare_sticker_pack<'a>(
+        &'a self,
+        _pack: &'a crate::media::StickerPack,
+        _options: &'a crate::media::PrepareOptions,
+    ) -> HookFuture<'a, proto::message::StickerPackMessage> {
+        Box::pin(async { Err(crate::media::Error::UploadUnavailable.into()) })
+    }
     fn link_preview(&self, _url: String) -> HookFuture<'_, Option<LinkPreview>> {
         Box::pin(async { Ok(None) })
     }
@@ -105,6 +125,22 @@ pub struct ContentOptions {
     pub media: crate::media::PrepareOptions,
     pub background_color: Option<Color>,
     pub font: Option<i32>,
+    /// Send a sticker that carries a sound (a forward, prepared media) as
+    /// upstream 7.3.1 does (#3105): wrapped in `audioStickerMessage`, and
+    /// without its sound to a channel, status or bot (`media.destination`).
+    /// Without it such a sticker goes as it is, as before. A
+    /// [`Content::SoundSticker`] is wrapped either way. Set by the socket
+    /// with `socket::Config::sound_sticker_forwards`.
+    pub sound_sticker_forwards: bool,
+}
+/// A sticker with a sound (upstream 7.3.1's `sticker` with `sound`, #3105).
+#[derive(Debug, Clone)]
+pub struct SoundSticker {
+    pub input: crate::media::Input,
+    /// The sticker's other fields, as for [`crate::media::Payload::Sticker`].
+    pub sticker: Box<proto::message::StickerMessage>,
+    /// Ogg Opus or MP4/M4A, at most 1 MB and 30 seconds.
+    pub sound: crate::media::Input,
 }
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CallKind {
@@ -291,6 +327,13 @@ pub enum Content {
     /// Media already prepared by an external uploader; built-in preparation remains separate.
     PreparedMedia(Box<proto::Message>),
     Media(Box<crate::media::Request>),
+    /// A sticker that plays a sound (upstream 7.3.1, #3105): both files are
+    /// uploaded and the sticker goes wrapped in `audioStickerMessage`.
+    /// Refused (400) for channels, statuses and bots, and for a sound that
+    /// isn't Ogg Opus or MP4/M4A, over 1 MB or over 30 seconds.
+    SoundSticker(Box<SoundSticker>),
+    /// A sticker pack (upstream 7.3.1, #3180); see [`crate::media::StickerPack`].
+    StickerPack(Box<crate::media::StickerPack>),
     VideoNote(crate::media::Input),
     Product {
         image: crate::media::Input,
@@ -839,6 +882,50 @@ pub async fn content(
             m = *message.clone();
             Field::first(&m, false).ok_or(Error::InvalidContent)?
         }
+        Content::SoundSticker(sound_sticker) => {
+            if !crate::media::can_carry_sticker_sound(options.media.destination.as_deref()) {
+                return Err(Error::Rejected(
+                    "Stickers with sound cannot be sent to channels, statuses or bots".into(),
+                ));
+            }
+            let sound = hooks
+                .read_sticker_sound(&sound_sticker.sound, &options.media)
+                .await?;
+            let sticker = crate::media::Request {
+                input: sound_sticker.input.clone(),
+                payload: crate::media::Payload::Sticker(sound_sticker.sticker.clone()),
+                video_note: false,
+            };
+            let audio = crate::media::Request {
+                input: crate::media::Input::bytes(sound.audio),
+                payload: crate::media::Payload::Audio(Box::new(p::AudioMessage {
+                    mimetype: Some(sound.mimetype.into()),
+                    seconds: Some(sound.seconds),
+                    ..Default::default()
+                })),
+                video_note: false,
+            };
+            let mut media_options = options.media.clone();
+            media_options.background_color = options.background_color.clone();
+            let (prepared, audio) = futures_util::try_join!(
+                hooks.prepare_media(&sticker, &media_options),
+                hooks.prepare_media(&audio, &media_options)
+            )?;
+            m = prepared;
+            m.sticker_message
+                .as_mut()
+                .ok_or(Error::InvalidContent)?
+                .audio = audio
+                .audio_message
+                .map(p::sticker_message::Audio::AudioMessage);
+            Field::StickerMessage
+        }
+        Content::StickerPack(pack) => {
+            m.sticker_pack_message = Some(Box::new(
+                hooks.prepare_sticker_pack(pack, &options.media).await?,
+            ));
+            Field::StickerPackMessage
+        }
     };
     let context_member = matches!(
         input,
@@ -846,6 +933,7 @@ pub async fn content(
             | Content::Location(_)
             | Content::PreparedMedia(_)
             | Content::Media(_)
+            | Content::SoundSticker(_)
             | Content::VideoNote(_)
             | Content::Product { .. }
     ) || first.context(&m).is_some();
@@ -888,6 +976,17 @@ pub async fn content(
         let mut context = first.context(&m).cloned().unwrap_or_default();
         patch.apply(&mut context);
         first.set_context(&mut m, Some(context));
+    }
+    // Upstream 7.3.1 (#3105): only a forward gets here with a sound it may not
+    // carry; WhatsApp Web forwards the sticker without it.
+    let sound_sticker = matches!(input, Content::SoundSticker(_));
+    if options.sound_sticker_forwards || sound_sticker {
+        if !crate::media::can_carry_sticker_sound(options.media.destination.as_deref())
+            && let Some(sticker) = m.sticker_message.as_mut()
+        {
+            sticker.audio = None;
+        }
+        crate::media::wrap_sound_sticker(&mut m);
     }
     if let Some(parent) = &modifiers.album_parent_key {
         m.message_context_info

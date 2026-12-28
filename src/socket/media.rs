@@ -133,6 +133,15 @@ impl crate::media::MediaUploader for Socket {
     }
 }
 impl Socket {
+    /// The HTTP client media goes through, made on first use.
+    pub(super) async fn media_http(
+        &self,
+    ) -> Result<&crate::media::HttpClient, crate::media::Error> {
+        self.inner
+            .media_http
+            .get_or_try_init(|| async { crate::media::HttpClient::new() })
+            .await
+    }
     pub async fn prepare_media_message(
         &self,
         request: &crate::media::Request,
@@ -150,11 +159,7 @@ impl Socket {
         hooks: &dyn crate::media::PrepareHooks,
         cached: bool,
     ) -> Result<crate::proto::Message, Error> {
-        let http = self
-            .inner
-            .media_http
-            .get_or_try_init(|| async { crate::media::HttpClient::new() })
-            .await?;
+        let http = self.media_http().await?;
         let uploader: &dyn crate::media::MediaUploader =
             options.uploader.as_ref().map(|u| u.get()).unwrap_or(self);
         // A configured media cache applies to every preparation, as upstream's mediaCache.

@@ -7,6 +7,7 @@ mod overlay;
 mod prepare;
 mod process;
 mod retry;
+mod sticker;
 mod stream;
 use crate::crypto;
 pub use duration::{VideoMetadata, audio_duration, audio_mimetype, video_metadata};
@@ -16,6 +17,7 @@ pub use message::*;
 pub use prepare::*;
 pub use process::*;
 pub use retry::*;
+pub use sticker::*;
 pub use stream::*;
 use zeroize::Zeroizing;
 
@@ -85,6 +87,14 @@ pub enum Error {
     /// "Media file is truncated or malformed", "Media file is empty").
     #[error("{0}")]
     Integrity(&'static str),
+    /// Content upstream refuses with a 400, with upstream's text: a sticker
+    /// sound or sticker pack WhatsApp would not take (upstream 7.3.1).
+    #[error("{0}")]
+    Rejected(String),
+    /// A sticker pack upload answered without a direct path (upstream
+    /// 7.3.1: 500).
+    #[error("the sticker pack upload returned no directPath")]
+    StickerPackNoDirectPath,
 }
 impl Error {
     pub fn status_code(&self) -> Option<u16> {
@@ -93,8 +103,11 @@ impl Error {
             | Self::InvalidUrl(_)
             | Self::Integrity(_)
             | Self::NotMedia
-            | Self::MissingMessage => Some(400),
-            Self::DownloadNotMedia | Self::MissingMediaKey => Some(500),
+            | Self::MissingMessage
+            | Self::Rejected(_) => Some(400),
+            Self::DownloadNotMedia | Self::MissingMediaKey | Self::StickerPackNoDirectPath => {
+                Some(500)
+            }
             Self::RetryFailure(e) => Some(e.status),
             Self::RetryResult { status, .. } => Some(*status),
             Self::HttpStatus(code) => Some(*code),

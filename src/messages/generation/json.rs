@@ -424,7 +424,69 @@ fn content(object: &Map<String, Value>) -> Result<Content, Error> {
     if let Some(value) = present(object, "limitSharing") {
         return Ok(Content::LimitSharing(value.as_bool() == Some(true)));
     }
+    if let Some(value) = present(object, "stickerPack") {
+        return sticker_pack(value);
+    }
+    if let Some(sticker) = present(object, "sticker")
+        && object.get("sound").is_some_and(truthy)
+    {
+        let mut template = without(object, "sticker");
+        if let Some(template) = template.as_object_mut() {
+            template.remove("sound");
+        }
+        return Ok(Content::SoundSticker(Box::new(super::SoundSticker {
+            input: media_input(sticker, "sticker")?,
+            sticker: Box::new(parse(&template, "sticker")?),
+            sound: media_input(&object["sound"], "sound")?,
+        })));
+    }
     media(object)
+}
+
+/// Upstream 7.3.1's `StickerPackOptions`. What upstream checks itself (a
+/// name, a publisher, a cover, the stickers) is left to its checks, so a
+/// missing one fails with its text.
+fn sticker_pack(value: &Value) -> Result<Content, Error> {
+    let pack = object(value, "stickerPack")?;
+    let text = |name| {
+        present(pack, name)
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_owned()
+    };
+    let stickers = match present(pack, "stickers") {
+        Some(Value::Array(stickers)) => stickers
+            .iter()
+            .map(|sticker| {
+                let sticker = object(sticker, "stickerPack.stickers")?;
+                Ok(crate::media::StickerPackSticker {
+                    data: media_input(
+                        sticker.get("data").unwrap_or(&Value::Null),
+                        "stickerPack.stickers.data",
+                    )?,
+                    emojis: present(sticker, "emojis")
+                        .map(|v| parse(v, "stickerPack.stickers.emojis"))
+                        .transpose()?,
+                    accessibility_label: optional_string(sticker, "accessibilityLabel"),
+                })
+            })
+            .collect::<Result<_, Error>>()?,
+        _ => vec![],
+    };
+    Ok(Content::StickerPack(Box::new(crate::media::StickerPack {
+        name: text("name"),
+        publisher: text("publisher"),
+        cover: pack
+            .get("cover")
+            .filter(|v| truthy(v))
+            .map(|v| media_input(v, "stickerPack.cover"))
+            .transpose()?,
+        stickers,
+        description: optional_string(pack, "description"),
+        pack_id: present(pack, "packId")
+            .map(|v| string(v, "stickerPack.packId"))
+            .transpose()?,
+    })))
 }
 
 fn context(value: &Value) -> Result<ContextPatch, Error> {
