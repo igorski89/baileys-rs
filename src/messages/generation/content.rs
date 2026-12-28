@@ -40,6 +40,13 @@ pub trait ContentHooks: Send + Sync {
         getrandom::fill(&mut secret).map_err(|_| messages::Error::Crypto(crypto::Error::Random))?;
         Ok(secret)
     }
+    /// The IV of an add-on this account encrypts with a parent message's
+    /// secret (a vote, an event answer, a poll option): 12 random bytes.
+    fn addon_iv(&self) -> Result<[u8; 12], Error> {
+        let mut iv = [0; 12];
+        getrandom::fill(&mut iv).map_err(|_| messages::Error::Crypto(crypto::Error::Random))?;
+        Ok(iv)
+    }
 }
 #[derive(Debug, Default)]
 pub struct DefaultContentHooks;
@@ -116,7 +123,69 @@ pub struct Event {
     pub is_schedule_call: Option<bool>,
     pub extra_guests_allowed: Option<bool>,
     pub message_secret: Option<Vec<u8>>,
+    /// Remind guests this many seconds before the event starts (upstream
+    /// 7.3.1's `reminderOffsetSec`, 34ec72ed); 0 or more.
+    pub reminder_offset_sec: Option<i64>,
 }
+/// The key of the message an add-on answers, with the JID alternates
+/// upstream's keys carry (`remoteJidAlt`, `participantAlt`), which
+/// `MessageKey` cannot.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct AddonKey {
+    pub key: proto::MessageKey,
+    pub remote_jid_alt: Option<String>,
+    pub participant_alt: Option<String>,
+}
+impl From<proto::MessageKey> for AddonKey {
+    fn from(key: proto::MessageKey) -> Self {
+        Self {
+            key,
+            ..Default::default()
+        }
+    }
+}
+/// A vote in a poll, as upstream 7.3.1's `pollVote` (34ec72ed): the socket
+/// finds the poll's secret (when not given) and the JIDs the vote is bound
+/// to. Only through `Socket::send_message`.
+#[derive(Debug, Default, Clone)]
+pub struct AnswerPoll {
+    /// Key of the poll creation message.
+    pub key: AddonKey,
+    /// The chosen options, which replace an earlier vote; an empty list
+    /// removes it. `None` is upstream's "not an array".
+    pub selected_options: Option<Vec<messages::addon_send::VoteOption>>,
+    /// The poll's 32-byte secret; looked up when `None`.
+    pub message_secret: Option<Vec<u8>>,
+}
+/// An answer to an event, as upstream 7.3.1's `eventResponse` (34ec72ed).
+/// Only through `Socket::send_message`.
+#[derive(Debug, Default, Clone)]
+pub struct AnswerEvent {
+    /// Key of the event message.
+    pub key: AddonKey,
+    /// `going`, `notGoing` or `maybe`, checked after the secret is found, as
+    /// upstream does.
+    pub response: String,
+    /// People brought along, for events that allow it: a whole number, 0 or
+    /// more.
+    pub extra_guest_count: Option<f64>,
+    /// The event's 32-byte secret; looked up when `None`.
+    pub message_secret: Option<Vec<u8>>,
+}
+/// A new option for a group poll, as upstream 7.3.1's `addPollOption`
+/// (28914faf). Only through `Socket::send_message`.
+#[derive(Debug, Default, Clone)]
+pub struct AddPollOption {
+    /// Key of the poll creation message.
+    pub key: AddonKey,
+    /// At most 255 characters.
+    pub option_name: String,
+    /// The poll's 32-byte secret; looked up when `None`.
+    pub message_secret: Option<Vec<u8>>,
+}
+/// Upstream's refusal of a negative or fractional `reminderOffsetSec`.
+pub(crate) const REMINDER_OFFSET: &str =
+    "event.reminderOffsetSec must be a whole number of seconds, 0 or more";
 #[derive(Debug, Default, Clone)]
 pub struct Poll {
     pub name: String,
@@ -186,6 +255,18 @@ pub enum Content {
     Event(Box<Event>),
     Poll(Box<Poll>),
     PollVote(Box<PollVote>),
+    /// Keep a message in a chat with disappearing messages, or (`undo`) let
+    /// it disappear again: upstream 7.3.1's `keep` and `unkeep` (34ec72ed).
+    Keep {
+        key: AddonKey,
+        undo: bool,
+    },
+    /// Upstream 7.3.1's `pollVote`; see [`AnswerPoll`].
+    AnswerPoll(Box<AnswerPoll>),
+    /// Upstream 7.3.1's `eventResponse`; see [`AnswerEvent`].
+    AnswerEvent(Box<AnswerEvent>),
+    /// Upstream 7.3.1's `addPollOption`; see [`AddPollOption`].
+    AddPollOption(Box<AddPollOption>),
     Album {
         expected_image_count: Option<u32>,
         expected_video_count: Option<u32>,
@@ -458,6 +539,37 @@ pub async fn content(
             });
             Field::PinInChatMessage
         }
+        Content::Keep { key, undo } => {
+            let key = &key.key;
+            if key.id.as_deref().is_none_or(str::is_empty)
+                || key.remote_jid.as_deref().is_none_or(str::is_empty)
+            {
+                return Err(Error::Rejected(
+                    "keep and unkeep require the key of the message".into(),
+                ));
+            }
+            m.keep_in_chat_message = Some(p::KeepInChatMessage {
+                key: Some(messages::addon_send::wire_key(key)),
+                keep_type: Some(if *undo {
+                    proto::KeepType::UndoKeepForAll
+                } else {
+                    proto::KeepType::KeepForAll
+                } as i32),
+                timestamp_ms: Some(hooks.now_ms()?),
+            });
+            Field::KeepInChatMessage
+        }
+        // They need the secret of an earlier message, which only the socket finds.
+        Content::AnswerPoll(_) | Content::AnswerEvent(_) => {
+            return Err(Error::Rejected(
+                "pollVote and eventResponse can only be sent through sendMessage".into(),
+            ));
+        }
+        Content::AddPollOption(_) => {
+            return Err(Error::Rejected(
+                "addPollOption can only be sent through sendMessage".into(),
+            ));
+        }
         Content::TemplateButtonReply {
             id,
             display_text,
@@ -487,6 +599,9 @@ pub async fn content(
             Field::ListResponseMessage
         }
         Content::Event(event) => {
+            if event.reminder_offset_sec.is_some_and(|n| n < 0) {
+                return Err(Error::Rejected(REMINDER_OFFSET.into()));
+            }
             let join_link = if let Some(kind) = event.call {
                 hooks.call_link(kind, event.start_time).await?.map(|token| {
                     format!(
@@ -518,6 +633,8 @@ pub async fn content(
                 is_canceled: Some(event.is_canceled.unwrap_or(false)),
                 extra_guests_allowed: event.extra_guests_allowed,
                 is_schedule_call: Some(event.is_schedule_call.unwrap_or(false)),
+                has_reminder: event.reminder_offset_sec.map(|_| true),
+                reminder_offset_sec: event.reminder_offset_sec,
                 ..Default::default()
             }));
             Field::EventMessage

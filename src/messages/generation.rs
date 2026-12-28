@@ -34,6 +34,11 @@ pub enum Error {
     InvalidMediaType,
     #[error("invalid message content: {0}")]
     Json(String),
+    /// Content upstream refuses with a 400, with upstream's text.
+    #[error("{0}")]
+    Rejected(String),
+    #[error(transparent)]
+    Addon(#[from] messages::addon_send::Error),
 }
 impl Error {
     pub fn status_code(&self) -> Option<u16> {
@@ -47,7 +52,9 @@ impl Error {
             | Self::PollVoteServer { .. }
             | Self::PollVoteMixed { .. }
             | Self::InvalidMediaType
-            | Self::Json(_) => Some(400),
+            | Self::Json(_)
+            | Self::Rejected(_) => Some(400),
+            Self::Addon(error) => error.status_code(),
             Self::Hook(_) => None,
             Self::Message(_) => None,
         }
@@ -216,6 +223,10 @@ pub struct Options {
     /// and plain text with a quote is an error, as in 7.0.2. Set by the
     /// socket with `socket::Config::channel_posts`.
     pub channel_quotes: bool,
+    /// Send to a group as a group status (upstream 7.3.1's `groupStatus`,
+    /// #3032): a post is wrapped in `groupStatusMessageV2`; an add-on
+    /// (reaction, delete, ...) stays as it is. Only for a group.
+    pub group_status: bool,
 }
 
 pub(crate) fn normalize_mut(mut message: &mut proto::Message) -> Option<&mut proto::Message> {
@@ -347,6 +358,14 @@ pub fn from_content(
             field.set_context(inner, Some(context));
         }
     }
+    if options.group_status {
+        if !recipient.ends_with("@g.us") {
+            return Err(Error::Rejected(
+                "Group statuses can only be sent to a group".into(),
+            ));
+        }
+        message = messages::status::wrap_group_status_message(message);
+    }
     let id = match options.message_id.as_ref().filter(|id| !id.is_empty()) {
         Some(id) => id.clone(),
         None => messages::generate_id_v2(None)?,
@@ -460,6 +479,41 @@ pub fn extract(message: Option<&proto::Message>) -> Option<proto::Message> {
         _ => {}
     }
     Some(content.clone())
+}
+
+/// Whether upstream marks a message generated with `groupStatus` as a group
+/// status post (`WAMessage.isGroupStatus`): a post, or one already wrapped,
+/// and not an add-on.
+pub fn is_group_status_post(message: &proto::WebMessageInfo, group_status: bool) -> bool {
+    group_status && messages::status::has_group_status_wrapper(message.message.as_ref())
+}
+
+/// Upstream's `markGroupStatusContent`: `contextInfo.isGroupStatus` on the
+/// message's first content, looking through future-proof wrappers. Content
+/// without a `contextInfo` is left as it is, as protobuf encoding drops the
+/// field upstream. Fields are taken in schema order, where upstream takes
+/// the object's key order; they differ only for a message with several
+/// contents.
+pub(crate) fn mark_group_status(message: &mut proto::Message) {
+    let Some(field) = Field::first(message, false) else {
+        return;
+    };
+    let wrapper = match field {
+        Field::EphemeralMessage => message.ephemeral_message.as_deref_mut(),
+        Field::ViewOnceMessage => message.view_once_message.as_deref_mut(),
+        Field::ViewOnceMessageV2 => message.view_once_message_v2.as_deref_mut(),
+        Field::ViewOnceMessageV2Extension => message.view_once_message_v2_extension.as_deref_mut(),
+        Field::DocumentWithCaptionMessage => message.document_with_caption_message.as_deref_mut(),
+        _ => {
+            let mut context = field.context(message).cloned().unwrap_or_default();
+            context.is_group_status = Some(true);
+            field.set_context(message, Some(context));
+            return;
+        }
+    };
+    if let Some(inner) = wrapper.and_then(|w| w.message.as_deref_mut()) {
+        mark_group_status(inner);
+    }
 }
 
 /// The names of the fields set on a message, in schema order (upstream's

@@ -1,6 +1,7 @@
 //! Async WhatsApp WebSocket connection with exclusive Noise ownership and IQ routing.
 pub mod acks;
 mod actor;
+mod addon_send;
 mod addons;
 mod app_state;
 mod business;
@@ -421,6 +422,16 @@ pub struct Config {
     /// does it): channel sends go out in 7.0.2's format, as before. The
     /// connector's `CHANNEL_POSTS`.
     pub channel_posts: bool,
+    /// Send reactions to statuses as upstream 7.3.1 does (64e06c65,
+    /// WAWebSendStatusReactionAction): pairwise to the status's poster (its
+    /// LID when known) and this account's other devices, with an empty
+    /// `skmsg` `<enc>` and `<meta content_type="add_on">`, never by sender
+    /// key to `status_jid_list`; their resends are pairwise too. A reaction
+    /// whose key names no poster, isn't ours and has no `status_jid_list`
+    /// fails with 400. Off by default (Rust-only switch; upstream always does
+    /// it): status reactions go by sender key to `status_jid_list`, as
+    /// before. The connector's `STATUS_REACTIONS_PAIRWISE`.
+    pub pairwise_status_reactions: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -485,6 +496,7 @@ impl Default for Config {
             streaming_sidecar: false,
             retry_missing_pre_key: true,
             channel_posts: false,
+            pairwise_status_reactions: false,
         }
     }
 }
@@ -858,6 +870,7 @@ struct Inner {
     streaming_sidecar: bool,
     retry_missing_pre_key: bool,
     channel_posts: bool,
+    pairwise_status_reactions: bool,
     /// Channel acknowledgements waited for, and the server IDs of posts.
     channel_acks: std::sync::Mutex<channels::Acks>,
     group_history_imports: std::sync::Mutex<group_history::Imports>,
@@ -1226,6 +1239,7 @@ impl Socket {
             streaming_sidecar: config.streaming_sidecar,
             retry_missing_pre_key: config.retry_missing_pre_key,
             channel_posts: config.channel_posts,
+            pairwise_status_reactions: config.pairwise_status_reactions,
             channel_acks: Default::default(),
             group_history_imports: Default::default(),
             media_preparation_hooks: config.media_preparation_hooks.clone(),

@@ -44,8 +44,8 @@ Left out on policy: Bun support, buttons, lists, offer cards and interactive sen
 ## Optional (new features)
 
 - `requestLocation` (8f3acd03): **ported** (track 5, branch `small-batch`).
-- Poll add-option (28914faf).
-- Event answers, keep/unkeep, `reminderOffsetSec`, and a secret lookup for poll votes (34ec72ed). We already send poll votes ourselves.
+- Poll add-option (28914faf): **ported** (track 8, branch `send-addons-status`; `Content::AddPollOption`, JSON `addPollOption`).
+- Event answers, keep/unkeep, `reminderOffsetSec`, and a secret lookup for poll votes (34ec72ed): **ported** (track 8, branch `send-addons-status`; `Content::AnswerEvent`, `Content::Keep`, `Event::reminder_offset_sec`, `Content::AnswerPoll`). The older Rust-only `Content::PollVote` stays.
 - Group admin reports (9a48f2a4, 2b2a63ca, fe954779): **ported** (track 5, branch `small-batch`; the notification behind `Config::group_admin_reports`).
 - `labels.edit` with type, active, immutable and order (2c996f41): **ported** (track 5, branch `small-batch`).
 - Streaming sidecar for video and audio (1317da6d): **ported** (track 5, branch `small-batch`; behind `Config::streaming_sidecar`).
@@ -53,7 +53,7 @@ Left out on policy: Bun support, buttons, lists, offer cards and interactive sen
 ## Already the fixed way, or not applicable
 
 - **Already fixed:** readInt (3c8f6c1f), TOKEN_MAP prototype (0e265f63), BufferJSON reviver (561b9edb), migrateAuthState (1d2421dc), GCM tag length (fc040727), QR timer (2a15cfad), LID device query refresh (b5fd1cd4), poll options lookup (3f89ea74), maxContentLength (ddfe98a9), HeadersInit (c88fbdc8), temp files (aed5b5fc, b9ad6345, 04b2738d).
-- **Not applicable:** large-group send batching for Node's event loop (c34496db, 416127d9); delayed statuses with archived sessions (1ba69208, d2379816, 677539f9: we had no status sessions; **ported with track 4**, branch `statuses-receive`, opt-in); proto-wire (6b4ad3e9: group history was not ported; since track 3 its `readFields` is `group_history::read_fields`, private, receive side only); mapYielding (98c7a923); the addon chat check (619d1b9c); audio-decode buffer (a5c99440).
+- **Not applicable:** large-group send batching for Node's event loop (c34496db, 416127d9); delayed statuses with archived sessions (1ba69208, d2379816, 677539f9: we had no status sessions; **ported with track 4**, branch `statuses-receive`, opt-in); proto-wire (6b4ad3e9: group history was not ported; since track 3 its `readFields` is `group_history::read_fields`, private, receive side only); mapYielding (98c7a923); the addon chat check (619d1b9c: **ported with track 8**, where add-ons are sent); audio-decode buffer (a5c99440).
 
 ## WA Web version
 

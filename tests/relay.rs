@@ -135,7 +135,16 @@ fn normalization_types_hashes_identity_and_newsletters_match_upstream() {
     let fixture = fixtures();
     for case in fixture["classifications"].as_array().unwrap() {
         let content = case["wire"].as_str().map(|_| message(&case["wire"]));
-        assert_eq!(relay::message_type(content.as_ref()), case["messageType"]);
+        // Upstream 7.3.1 (34ec72ed) types an event answer as an event; these
+        // fixtures come from 7.0.2, which typed it as text.
+        let answer = relay::normalize(content.as_ref())
+            .is_some_and(|m| m.enc_event_response_message.is_some());
+        if answer {
+            assert_eq!(case["messageType"], "text");
+            assert_eq!(relay::message_type(content.as_ref()), "event");
+        } else {
+            assert_eq!(relay::message_type(content.as_ref()), case["messageType"]);
+        }
         assert_eq!(
             content.as_ref().map(relay::media_type).unwrap_or_default(),
             case["mediaType"]

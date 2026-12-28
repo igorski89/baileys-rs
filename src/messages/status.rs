@@ -1,6 +1,7 @@
 //! Statuses on receive: what upstream 7.3.1 reads from a status stanza
 //! (#2904: status-scoped sessions and `statusKind`; #3032: group statuses and
-//! status mentions, `Utils/group-status.ts`). Sending is not ported.
+//! status mentions, `Utils/group-status.ts`), and the send half of
+//! `group-status.ts` (wrapping a group status post, mention notices).
 use crate::{binary::BinaryNode, proto, signal::direct::Scope};
 use serde::{Deserialize, Serialize};
 
@@ -172,6 +173,124 @@ pub fn status_mention(message: Option<&proto::Message>) -> Option<StatusMention>
         status_key: protocol.key,
         is_group_mention,
     })
+}
+
+/// Most targets one status may mention (upstream's `MAX_STATUS_MENTIONS`,
+/// WASmaxStatusPublishPostBroadcastStatusRPC's `<mentioned_users>`).
+pub const MAX_STATUS_MENTIONS: usize = 5;
+
+fn future_proof_inner(
+    wrapper: &Option<Box<proto::message::FutureProofMessage>>,
+) -> Option<&proto::Message> {
+    wrapper.as_ref()?.message.as_deref()
+}
+
+/// Upstream's `isGroupStatusAddon`: content that refers to another message
+/// (a reaction, a protocol message, a vote, a keep, a pin, ...) rather than
+/// being a post, looking inside future-proof wrappers. WA Web sends these to
+/// a group status unwrapped, with `<meta is_group_status="true">`.
+pub fn is_group_status_addon(message: &proto::Message) -> bool {
+    let m = message;
+    m.reaction_message.is_some()
+        || m.enc_reaction_message.is_some()
+        || m.protocol_message.is_some()
+        || m.poll_update_message.is_some()
+        || m.enc_comment_message.is_some()
+        || m.comment_message.is_some()
+        || m.enc_event_response_message.is_some()
+        || m.secret_encrypted_message.is_some()
+        || m.keep_in_chat_message.is_some()
+        || m.pin_in_chat_message.is_some()
+        || m.sender_key_distribution_message.is_some()
+        || m.group_status_message_v2.is_some()
+        || m.group_status_message.is_some()
+        || [
+            &m.ephemeral_message,
+            &m.view_once_message,
+            &m.view_once_message_v2,
+            &m.view_once_message_v2_extension,
+            &m.document_with_caption_message,
+        ]
+        .into_iter()
+        .filter_map(future_proof_inner)
+        .any(is_group_status_addon)
+}
+
+/// Upstream's `wrapGroupStatusMessage`: content as a group status post,
+/// `groupStatusMessageV2 { message }`, with `messageContextInfo` kept on the
+/// outer message, plain text turned into extended text and the content's
+/// `contextInfo.isGroupStatus` set. An add-on comes back unchanged.
+pub fn wrap_group_status_message(mut message: proto::Message) -> proto::Message {
+    if is_group_status_addon(&message) {
+        return message;
+    }
+    let context = message.message_context_info.take();
+    if let Some(text) = message.conversation.take() {
+        message.extended_text_message = Some(Box::new(proto::message::ExtendedTextMessage {
+            text: Some(text),
+            ..Default::default()
+        }));
+    }
+    crate::messages::generation::mark_group_status(&mut message);
+    proto::Message {
+        group_status_message_v2: Some(Box::new(proto::message::FutureProofMessage {
+            message: Some(Box::new(message)),
+        })),
+        message_context_info: context,
+        ..Default::default()
+    }
+}
+
+/// Upstream's `generateStatusMentionMessage`: the notice telling `target`
+/// that a status mentions it, `groupStatusMentionMessage` for a group and
+/// `statusMentionMessage` for a user, each holding a `protocolMessage` of
+/// type `STATUS_MENTION_MESSAGE` with the status's key (without its
+/// participant).
+pub fn status_mention_message(
+    status_key: &proto::MessageKey,
+    target: &str,
+) -> Result<proto::Message, crate::messages::addon_send::Invalid> {
+    if status_key.id.as_deref().is_none_or(str::is_empty) {
+        return Err(crate::messages::addon_send::Invalid(
+            "Status mention needs the status message ID".into(),
+        ));
+    }
+    let inner = Some(Box::new(proto::message::FutureProofMessage {
+        message: Some(Box::new(proto::Message {
+            protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                key: Some(proto::MessageKey {
+                    remote_jid: status_key.remote_jid.clone(),
+                    from_me: status_key.from_me,
+                    id: status_key.id.clone(),
+                    participant: None,
+                }),
+                r#type: Some(proto::message::protocol_message::Type::StatusMentionMessage as i32),
+                ..Default::default()
+            })),
+            ..Default::default()
+        })),
+    }));
+    Ok(if is_group(target) {
+        proto::Message {
+            group_status_mention_message: inner,
+            ..Default::default()
+        }
+    } else {
+        proto::Message {
+            status_mention_message: inner,
+            ..Default::default()
+        }
+    })
+}
+
+/// Upstream's `getStatusMentionMetaAttrs`: the `<meta>` attribute of a
+/// mention notice.
+pub fn status_mention_meta_attrs(target: &str) -> (&'static str, &'static str) {
+    if is_group(target) {
+        ("is_group_status_mention", "true")
+    } else {
+        ("is_status_mention", "true")
+    }
 }
 
 /// The kind upstream's `decodeMessageNode` gives a stanza, before decryption.

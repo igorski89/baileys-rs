@@ -421,6 +421,12 @@ impl Socket {
             if let (Some(id), Some(message)) = (id.as_deref().filter(|s| !s.is_empty()), message) {
                 let mut options = RelayOptions {
                     message_id: Some(id.into()),
+                    // Upstream 7.3.1 (b98d672e): a group status add-on is
+                    // resent marked, as it was sent.
+                    group_status: match &self.inner.retry_manager {
+                        Some(manager) => manager.is_group_status_message(remote, id)?,
+                        None => false,
+                    },
                     ..Default::default()
                 };
                 options.stanza.retry = Some(relay::Retry {

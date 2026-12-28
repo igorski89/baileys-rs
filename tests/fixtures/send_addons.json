@@ -1,0 +1,3443 @@
+{
+ "secret": "0505050505050505050505050505050505050505050505050505050505050505",
+ "now": 1700000000000,
+ "jids": {
+  "originalSender": "801:3@lid",
+  "addonSender": "987654:7@lid"
+ },
+ "builders": {
+  "vote": [
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "selectedOptions": [
+      "A",
+      "B"
+     ]
+    },
+    "result": {
+     "ok": true,
+     "message": "92039a010a2b0a1731323033363330303030303030303030303140672e757310001a05504f4c4c312207383031406c696412640a5437e53618e2c88341e6a77dbca651430239387a50dbdc886e2587369b6c1e1ad099738f67ccd58309905dfb9c95fa8aaecffe6b8e1a4998e3d59d2ae89730e62b67e1de1a79ec4cbf289ffbc6e00c38232b57327e120c0707070707070707070707072080d095ffbc31"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "selectedOptions": [
+      "A",
+      "A",
+      "B"
+     ]
+    },
+    "result": {
+     "ok": true,
+     "message": "92039a010a2b0a1731323033363330303030303030303030303140672e757310001a05504f4c4c312207383031406c696412640a5437e53618e2c88341e6a77dbca651430239387a50dbdc886e2587369b6c1e1ad099738f67ccd58309905dfb9c95fa8aaecffe6b8e1a4998e3d59d2ae89730e62b67e1de1a79ec4cbf289ffbc6e00c38232b57327e120c0707070707070707070707072080d095ffbc31"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "selectedOptions": []
+    },
+    "result": {
+     "ok": true,
+     "message": "9203560a2b0a1731323033363330303030303030303030303140672e757310001a05504f4c4c312207383031406c696412200a10bf78e8e9d18c59b313d6d626b35dcd09120c0707070707070707070707072080d095ffbc31"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "800@lid",
+      "id": "POLL2"
+     },
+     "selectedOptions": [
+      {
+       "hash": "0101010101010101010101010101010101010101010101010101010101010101"
+      },
+      "C",
+      {
+       "hash": "0101010101010101010101010101010101010101010101010101010101010101"
+      }
+     ]
+    },
+    "result": {
+     "ok": true,
+     "message": "920381010a120a07383030406c696410001a05504f4c4c3212640a540a3a682ee697e49da01fc66d4d8a178b4afaaffb65d9e5a7d15be2d6dd343e31c09350772708701ae952a29b2b47c900c39c4326e65d019c47c9c96d58862ac46951a88cb7723769bb5baf313b9b140ff09567ec120c0707070707070707070707072080d095ffbc31"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "800@lid",
+      "id": "POLL3",
+      "fromMe": true,
+      "participant": ""
+     },
+     "selectedOptions": [
+      "x"
+     ]
+    },
+    "result": {
+     "ok": true,
+     "message": "92035f0a120a07383030406c696410011a05504f4c4c3312420a32b860b900fdb10af5d8e04e5726562e92002e8fffd9f165b3072ce2d622b0c02fa336bd60680e2b012ea3f47f6ba8106c4c77120c0707070707070707070707072080d095ffbc31"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "selectedOptions": [
+      ""
+     ]
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Each poll vote option must be an option name or its 32 byte hash"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "selectedOptions": [
+      {
+       "hash": "01010101010101010101010101010101010101010101010101010101010101"
+      }
+     ]
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Each poll vote option must be an option name or its 32 byte hash"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "800@lid"
+     },
+     "selectedOptions": [
+      "A"
+     ]
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Poll Vote requires the ID of the message it answers"
+    }
+   }
+  ],
+  "event": [
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "response": "going"
+    },
+    "result": {
+     "ok": true,
+     "message": "e204560a2b0a1731323033363330303030303030303030303140672e757310001a05504f4c4c312207383031406c6964121958877942bccbd9c82f1ec092eb20dd3721942368fb7a2a370a1a0c070707070707070707070707"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "response": "notGoing",
+     "extraGuestCount": 0
+    },
+    "result": {
+     "ok": true,
+     "message": "e204580a2b0a1731323033363330303030303030303030303140672e757310001a05504f4c4c312207383031406c6964121b58847942bccbd9c82f8cdb3bd13ab275d8a440a25bfe9453254af21a0c070707070707070707070707"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "800@lid",
+      "id": "EV1",
+      "fromMe": true
+     },
+     "response": "maybe",
+     "extraGuestCount": 3
+    },
+    "result": {
+     "ok": true,
+     "message": "e2043d0a100a07383030406c696410011a03455631121b268854a6e00f88f71d97220e8a9cf2cf6035becfa8b306e4f0bc481a0c070707070707070707070707"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "response": "yes"
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "eventResponse.response must be going, notGoing or maybe"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "response": "going",
+     "extraGuestCount": -1
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "eventResponse.extraGuestCount must be a whole number, 0 or more"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "response": "going",
+     "extraGuestCount": 1.5
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "eventResponse.extraGuestCount must be a whole number, 0 or more"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "800@lid"
+     },
+     "response": "going"
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Event Response requires the ID of the message it answers"
+    }
+   }
+  ],
+  "addOption": [
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "name": "C"
+    },
+    "result": {
+     "ok": true,
+     "message": "9a02531a200707070707070707070707070707070707070707070707070707070707070707522f0814122b0a1731323033363330303030303030303030303140672e757310001a05504f4c4c312207383031406c6964920584010a2b0a1731323033363330303030303030303030303140672e757310001a05504f4c4c312207383031406c6964124522753d297ac9a727a939e45deb1bbfaaaacfff96a1aef954a3fdc7c4ca9e3689535cf192e36ce0ed46acd8a19c576b231820889bc9d367777d5fb72831062c54716ccd437f1a0c0707070707070707070707072005"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "id": "POLL4"
+     },
+     "name": "Option with ünicode"
+    },
+    "result": {
+     "ok": true,
+     "message": "9a02481a2007070707070707070707070707070707070707070707070707070707070707075224081412200a1731323033363330303030303030303030303140672e75731a05504f4c4c34920581010a200a1731323033363330303030303030303030303140672e75731a05504f4c4c34124d8c368769ac17535a04dbf8167f45a6ad219d3f313c2538982007c9c99c4f74e5831aae151bcf920d8b5347cb07702f115c333e5115f7a213807a3a34efd20dcb81f4f4ad5bf81b10d47363e7b61a0c0707070707070707070707072005"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "id": "POLL5",
+      "fromMe": true,
+      "participant": "123456789:7@s.whatsapp.net"
+     },
+     "name": "D"
+    },
+    "result": {
+     "ok": true,
+     "message": "9a02661a20070707070707070707070707070707070707070707070707070707070707070752420814123e0a1731323033363330303030303030303030303140672e757310011a05504f4c4c35221a3132333435363738393a3740732e77686174736170702e6e65749205aa010a3e0a1731323033363330303030303030303030303140672e757310011a05504f4c4c35221a3132333435363738393a3740732e77686174736170702e6e6574125847c29c25b026f57c3976b1da10be81986df713f36ce3dec4a6059180adbff10696ee3baaa6a78de5dccc66d443e2b470663030de231163807624985cf90a08ddb8da92787b62d6392efd539aeb059da3c80e28731913cf1f1a0c0707070707070707070707072005"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us"
+     },
+     "name": "C"
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Poll add-option requires the poll message ID"
+    }
+   },
+   {
+    "input": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "name": ""
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Poll add-option requires an option name"
+    }
+   }
+  ],
+  "meta": [
+   {
+    "message": "92030812060a0101120102",
+    "addon": {
+     "polltype": "vote",
+     "content_type": "add_on"
+    },
+    "addOption": null
+   },
+   {
+    "message": "920300",
+    "addon": null,
+    "addOption": null
+   },
+   {
+    "message": "e20403120101",
+    "addon": {
+     "event_type": "response"
+    },
+    "addOption": null
+   },
+   {
+    "message": "c202050a03e20400",
+    "addon": {
+     "event_type": "response"
+    },
+    "addOption": null
+   },
+   {
+    "message": "9205022005",
+    "addon": null,
+    "addOption": {
+     "message_association_type": "poll_add_option",
+     "polltype": "add_option"
+    }
+   },
+   {
+    "message": "9205022002",
+    "addon": null,
+    "addOption": null
+   },
+   {
+    "message": "c202070a059205022005",
+    "addon": null,
+    "addOption": {
+     "message_association_type": "poll_add_option",
+     "polltype": "add_option"
+    }
+   },
+   {
+    "message": "0a0178",
+    "addon": null,
+    "addOption": null
+   }
+  ]
+ },
+ "status": [
+  {
+   "message": "0a026869",
+   "addon": false,
+   "wrapped": "ba060e0a0c320a0a0268698a0103900401"
+  },
+  {
+   "message": "0a0268699a02221a200505050505050505050505050505050505050505050505050505050505050505",
+   "addon": false,
+   "wrapped": "9a02221a200505050505050505050505050505050505050505050505050505050505050505ba060e0a0c320a0a0268698a0103900401"
+  },
+  {
+   "message": "32090a01748a01030a0151",
+   "addon": false,
+   "wrapped": "ba06100a0e320c0a01748a01060a0151900401"
+  },
+  {
+   "message": "1a0f120a696d6167652f6a7065671a0163",
+   "addon": false,
+   "wrapped": "ba06190a171a15120a696d6167652f6a7065671a01638a0103900401"
+  },
+  {
+   "message": "aa02070a051a031a0176",
+   "addon": false,
+   "wrapped": "ba06120a10aa020d0a0b1a091a01768a0103900401"
+  },
+  {
+   "message": "c202070a0532030a0165",
+   "addon": false,
+   "wrapped": "ba06120a10c2020d0a0b32090a01658a0103900401"
+  },
+  {
+   "message": "c202060a0462021000",
+   "addon": true,
+   "wrapped": "c202060a0462021000"
+  },
+  {
+   "message": "aa02080a06f20203120176",
+   "addon": true,
+   "wrapped": "aa02080a06f20203120176"
+  },
+  {
+   "message": "ba03060a0462021000",
+   "addon": true,
+   "wrapped": "ba03060a0462021000"
+  },
+  {
+   "message": "da03050a03920300",
+   "addon": true,
+   "wrapped": "da03050a03920300"
+  },
+  {
+   "message": "aa03050a039a0300",
+   "addon": true,
+   "wrapped": "aa03050a039a0300"
+  },
+  {
+   "message": "ba03080a061a041a027632",
+   "addon": false,
+   "wrapped": "ba06130a11ba030e0a0c1a0a1a0276328a0103900401"
+  },
+  {
+   "message": "aa03080a063a04a2010164",
+   "addon": false,
+   "wrapped": "ba06130a11aa030e0a0c3a0a8a0103900401a2010164"
+  },
+  {
+   "message": "f20203120178",
+   "addon": true,
+   "wrapped": "f20203120178"
+  },
+  {
+   "message": "c20300",
+   "addon": true,
+   "wrapped": "c20300"
+  },
+  {
+   "message": "62021000",
+   "addon": true,
+   "wrapped": "62021000"
+  },
+  {
+   "message": "920300",
+   "addon": true,
+   "wrapped": "920300"
+  },
+  {
+   "message": "9a0300",
+   "addon": true,
+   "wrapped": "9a0300"
+  },
+  {
+   "message": "fa0300",
+   "addon": true,
+   "wrapped": "fa0300"
+  },
+  {
+   "message": "e20400",
+   "addon": true,
+   "wrapped": "e20400"
+  },
+  {
+   "message": "920500",
+   "addon": true,
+   "wrapped": "920500"
+  },
+  {
+   "message": "ba060b0a090a07616c7265616479",
+   "addon": true,
+   "wrapped": "ba060b0a090a07616c7265616479"
+  },
+  {
+   "message": "0a097769746820736b646d12190a1731323033363330303030303030303030303140672e7573",
+   "addon": true,
+   "wrapped": "0a097769746820736b646d12190a1731323033363330303030303030303030303140672e7573"
+  },
+  {
+   "message": "9a02221a200505050505050505050505050505050505050505050505050505050505050505820403120170",
+   "addon": false,
+   "wrapped": "9a02221a200505050505050505050505050505050505050505050505050505050505050505ba060d0a0b8204081201702a03900401"
+  },
+  {
+   "message": "2a0909000000000000f03f",
+   "addon": false,
+   "wrapped": "ba06130a112a0f09000000000000f03f8a0103900401"
+  },
+  {
+   "message": "d20100",
+   "addon": false,
+   "wrapped": "ba060b0a09d201068a0103900401"
+  },
+  {
+   "message": "42023001",
+   "addon": false,
+   "wrapped": "ba060c0a0a420830018a0103900401"
+  }
+ ],
+ "mentions": [
+  {
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": true,
+    "id": "S1"
+   },
+   "target": "800@lid",
+   "result": {
+    "ok": true,
+    "message": "ba05200a1e621c0a180a107374617475734062726f61646361737410011a0253311019",
+    "meta": {
+     "is_status_mention": "true"
+    }
+   }
+  },
+  {
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": true,
+    "id": "S1"
+   },
+   "target": "120363000000000001@g.us",
+   "result": {
+    "ok": true,
+    "message": "e205200a1e621c0a180a107374617475734062726f61646361737410011a0253311019",
+    "meta": {
+     "is_group_status_mention": "true"
+    }
+   }
+  },
+  {
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": true,
+    "id": "S1"
+   },
+   "target": "5511999000001@s.whatsapp.net",
+   "result": {
+    "ok": true,
+    "message": "ba05200a1e621c0a180a107374617475734062726f61646361737410011a0253311019",
+    "meta": {
+     "is_status_mention": "true"
+    }
+   }
+  },
+  {
+   "key": {
+    "remoteJid": "status@broadcast",
+    "id": "S2"
+   },
+   "target": "800@lid",
+   "result": {
+    "ok": true,
+    "message": "ba051e0a1c621a0a160a107374617475734062726f6164636173741a0253321019",
+    "meta": {
+     "is_status_mention": "true"
+    }
+   }
+  },
+  {
+   "key": {
+    "remoteJid": "status@broadcast",
+    "id": "S2"
+   },
+   "target": "120363000000000001@g.us",
+   "result": {
+    "ok": true,
+    "message": "e2051e0a1c621a0a160a107374617475734062726f6164636173741a0253321019",
+    "meta": {
+     "is_group_status_mention": "true"
+    }
+   }
+  },
+  {
+   "key": {
+    "remoteJid": "status@broadcast",
+    "id": "S2"
+   },
+   "target": "5511999000001@s.whatsapp.net",
+   "result": {
+    "ok": true,
+    "message": "ba051e0a1c621a0a160a107374617475734062726f6164636173741a0253321019",
+    "meta": {
+     "is_status_mention": "true"
+    }
+   }
+  },
+  {
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": false,
+    "id": "S3",
+    "participant": "801@lid"
+   },
+   "target": "800@lid",
+   "result": {
+    "ok": true,
+    "message": "ba05200a1e621c0a180a107374617475734062726f61646361737410001a0253331019",
+    "meta": {
+     "is_status_mention": "true"
+    }
+   }
+  },
+  {
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": false,
+    "id": "S3",
+    "participant": "801@lid"
+   },
+   "target": "120363000000000001@g.us",
+   "result": {
+    "ok": true,
+    "message": "e205200a1e621c0a180a107374617475734062726f61646361737410001a0253331019",
+    "meta": {
+     "is_group_status_mention": "true"
+    }
+   }
+  },
+  {
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": false,
+    "id": "S3",
+    "participant": "801@lid"
+   },
+   "target": "5511999000001@s.whatsapp.net",
+   "result": {
+    "ok": true,
+    "message": "ba05200a1e621c0a180a107374617475734062726f61646361737410001a0253331019",
+    "meta": {
+     "is_status_mention": "true"
+    }
+   }
+  },
+  {
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": true
+   },
+   "target": "800@lid",
+   "result": {
+    "ok": false,
+    "status": 400,
+    "error": "Status mention needs the status message ID"
+   }
+  },
+  {
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": true
+   },
+   "target": "120363000000000001@g.us",
+   "result": {
+    "ok": false,
+    "status": 400,
+    "error": "Status mention needs the status message ID"
+   }
+  },
+  {
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": true
+   },
+   "target": "5511999000001@s.whatsapp.net",
+   "result": {
+    "ok": false,
+    "status": 400,
+    "error": "Status mention needs the status message ID"
+   }
+  }
+ ],
+ "content": [
+  {
+   "content": {
+    "keep": {
+     "remoteJid": "120363000000000001@g.us",
+     "fromMe": false,
+     "id": "K1",
+     "participant": "801@lid"
+    }
+   },
+   "result": {
+    "ok": true,
+    "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a03330a280a1731323033363330303030303030303030303140672e757310001a024b312207383031406c696410011880d095ffbc31"
+   }
+  },
+  {
+   "content": {
+    "keep": {
+     "remoteJid": "800@lid",
+     "id": "K2"
+    }
+   },
+   "result": {
+    "ok": true,
+    "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410001a024b3210011880d095ffbc31"
+   }
+  },
+  {
+   "content": {
+    "unkeep": {
+     "remoteJid": "800@lid",
+     "fromMe": true,
+     "id": "K3",
+     "participant": ""
+    }
+   },
+   "result": {
+    "ok": true,
+    "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410011a024b3310021880d095ffbc31"
+   }
+  },
+  {
+   "content": {
+    "keep": {
+     "remoteJid": "800@lid",
+     "id": "K4"
+    },
+    "unkeep": {
+     "remoteJid": "800@lid",
+     "id": "K5"
+    }
+   },
+   "result": {
+    "ok": true,
+    "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410001a024b3410011880d095ffbc31"
+   }
+  },
+  {
+   "content": {
+    "keep": null,
+    "unkeep": {
+     "remoteJid": "800@lid",
+     "id": "K6"
+    }
+   },
+   "result": {
+    "ok": true,
+    "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410001a024b3610021880d095ffbc31"
+   }
+  },
+  {
+   "content": {
+    "keep": {
+     "remoteJid": "800@lid"
+    }
+   },
+   "result": {
+    "ok": false,
+    "status": 400,
+    "error": "keep and unkeep require the key of the message"
+   }
+  },
+  {
+   "content": {
+    "unkeep": {
+     "id": "K7"
+    }
+   },
+   "result": {
+    "ok": false,
+    "status": 400,
+    "error": "keep and unkeep require the key of the message"
+   }
+  },
+  {
+   "content": {
+    "event": {
+     "name": "E",
+     "startDate": 1700003600000,
+     "reminderOffsetSec": 900,
+     "messageSecret": {
+      "type": "Buffer",
+      "data": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU="
+     }
+    }
+   },
+   "result": {
+    "ok": true,
+    "message": "9a02221a200505050505050505050505050505050505050505050505050505050505050505da041210001a01453890fecfaa0650005801608407"
+   }
+  },
+  {
+   "content": {
+    "event": {
+     "name": "E",
+     "startDate": 1700003600000,
+     "reminderOffsetSec": 0,
+     "messageSecret": {
+      "type": "Buffer",
+      "data": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU="
+     }
+    }
+   },
+   "result": {
+    "ok": true,
+    "message": "9a02221a200505050505050505050505050505050505050505050505050505050505050505da041110001a01453890fecfaa06500058016000"
+   }
+  },
+  {
+   "content": {
+    "event": {
+     "name": "E",
+     "startDate": 1700003600000,
+     "reminderOffsetSec": -1,
+     "messageSecret": {
+      "type": "Buffer",
+      "data": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU="
+     }
+    }
+   },
+   "result": {
+    "ok": false,
+    "status": 400,
+    "error": "event.reminderOffsetSec must be a whole number of seconds, 0 or more"
+   }
+  },
+  {
+   "content": {
+    "event": {
+     "name": "E",
+     "startDate": 1700003600000,
+     "reminderOffsetSec": 1.5,
+     "messageSecret": {
+      "type": "Buffer",
+      "data": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU="
+     }
+    }
+   },
+   "result": {
+    "ok": false,
+    "status": 400,
+    "error": "event.reminderOffsetSec must be a whole number of seconds, 0 or more"
+   }
+  },
+  {
+   "content": {
+    "pollVote": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "selectedOptions": [
+      "A"
+     ]
+    }
+   },
+   "result": {
+    "ok": false,
+    "status": 400,
+    "error": "pollVote and eventResponse can only be sent through sendMessage"
+   }
+  },
+  {
+   "content": {
+    "eventResponse": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "response": "going"
+    }
+   },
+   "result": {
+    "ok": false,
+    "status": 400,
+    "error": "pollVote and eventResponse can only be sent through sendMessage"
+   }
+  },
+  {
+   "content": {
+    "addPollOption": {
+     "key": {
+      "remoteJid": "120363000000000001@g.us",
+      "fromMe": false,
+      "id": "POLL1",
+      "participant": "801@lid",
+      "remoteJidAlt": "x@s.whatsapp.net"
+     },
+     "optionName": "C"
+    }
+   },
+   "result": {
+    "ok": false,
+    "status": 400,
+    "error": "addPollOption can only be sent through sendMessage"
+   }
+  }
+ ],
+ "fromContent": [
+  {
+   "input": {
+    "jid": "120363000000000001@g.us",
+    "message": "0a0568656c6c6f",
+    "quoted": false,
+    "ephemeralExpiration": null,
+    "groupStatus": true
+   },
+   "result": {
+    "ok": true,
+    "message": "ba06110a0f320d0a0568656c6c6f8a0103900401",
+    "isGroupStatus": true
+   }
+  },
+  {
+   "input": {
+    "jid": "120363000000000001@g.us",
+    "message": "0a0568656c6c6f9a02221a200505050505050505050505050505050505050505050505050505050505050505",
+    "quoted": false,
+    "ephemeralExpiration": null,
+    "groupStatus": true
+   },
+   "result": {
+    "ok": true,
+    "message": "9a02221a200505050505050505050505050505050505050505050505050505050505050505ba06110a0f320d0a0568656c6c6f8a0103900401",
+    "isGroupStatus": true
+   }
+  },
+  {
+   "input": {
+    "jid": "120363000000000001@g.us",
+    "message": "1a091a01638a01030a0158",
+    "quoted": false,
+    "ephemeralExpiration": null,
+    "groupStatus": true
+   },
+   "result": {
+    "ok": true,
+    "message": "ba06100a0e1a0c1a01638a01060a0158900401",
+    "isGroupStatus": true
+   }
+  },
+  {
+   "input": {
+    "jid": "120363000000000001@g.us",
+    "message": "aa02070a054a033a0176",
+    "quoted": false,
+    "ephemeralExpiration": null,
+    "groupStatus": true
+   },
+   "result": {
+    "ok": true,
+    "message": "ba06120a10aa020d0a0b4a093a01768a0103900401",
+    "isGroupStatus": true
+   }
+  },
+  {
+   "input": {
+    "jid": "120363000000000001@g.us",
+    "message": "f202230a1e0a1731323033363330303030303030303030303140672e75731a03475331120178",
+    "quoted": false,
+    "ephemeralExpiration": null,
+    "groupStatus": true
+   },
+   "result": {
+    "ok": true,
+    "message": "f202230a1e0a1731323033363330303030303030303030303140672e75731a03475331120178",
+    "isGroupStatus": false
+   }
+  },
+  {
+   "input": {
+    "jid": "120363000000000001@g.us",
+    "message": "62220a1e0a1731323033363330303030303030303030303140672e75731a034753311000",
+    "quoted": false,
+    "ephemeralExpiration": null,
+    "groupStatus": true
+   },
+   "result": {
+    "ok": true,
+    "message": "62220a1e0a1731323033363330303030303030303030303140672e75731a034753311000",
+    "isGroupStatus": false
+   }
+  },
+  {
+   "input": {
+    "jid": "120363000000000001@g.us",
+    "message": "ba06070a0532030a0177",
+    "quoted": false,
+    "ephemeralExpiration": null,
+    "groupStatus": true
+   },
+   "result": {
+    "ok": true,
+    "message": "ba06070a0532030a0177",
+    "isGroupStatus": true
+   }
+  },
+  {
+   "input": {
+    "jid": "120363000000000001@g.us",
+    "message": "32070a0571756f7465",
+    "quoted": true,
+    "ephemeralExpiration": null,
+    "groupStatus": true
+   },
+   "result": {
+    "ok": true,
+    "message": "ba062d0a2b32290a0571756f74658a011f0a0251311207383031406c69641a0d0a0b71756f7465642074657874900401",
+    "isGroupStatus": true
+   }
+  },
+  {
+   "input": {
+    "jid": "120363000000000001@g.us",
+    "message": "32050a03657068",
+    "quoted": false,
+    "ephemeralExpiration": 86400,
+    "groupStatus": true
+   },
+   "result": {
+    "ok": true,
+    "message": "ba06140a1232100a036570688a0108c80180a305900401",
+    "isGroupStatus": true
+   }
+  },
+  {
+   "input": {
+    "jid": "800@lid",
+    "message": "0a026e6f",
+    "quoted": false,
+    "ephemeralExpiration": null,
+    "groupStatus": true
+   },
+   "result": {
+    "ok": false,
+    "status": 400,
+    "error": "Group statuses can only be sent to a group"
+   }
+  },
+  {
+   "input": {
+    "jid": "120363000000000001@g.us",
+    "message": "0a05706c61696e",
+    "quoted": false,
+    "ephemeralExpiration": null,
+    "groupStatus": false
+   },
+   "result": {
+    "ok": true,
+    "message": "0a05706c61696e",
+    "isGroupStatus": false
+   }
+  }
+ ],
+ "quoted": {
+  "key": {
+   "remoteJid": "120363000000000001@g.us",
+   "fromMe": false,
+   "id": "Q1",
+   "participant": "801@lid"
+  },
+  "message": {
+   "conversation": "quoted text"
+  }
+ },
+ "sends": {
+  "world": {
+   "devices": {
+    "987654@lid": [
+     0,
+     7,
+     2
+    ],
+    "800@lid": [
+     0,
+     1
+    ],
+    "801@lid": [
+     0,
+     3
+    ],
+    "802@lid": [
+     0
+    ],
+    "5511999000001@s.whatsapp.net": [
+     0
+    ]
+   },
+   "hosted": {
+    "801@lid": [
+     99
+    ]
+   },
+   "lids": {
+    "5511999000001@s.whatsapp.net": "801@lid"
+   },
+   "groups": {
+    "120363000000000001@g.us": {
+     "id": "120363000000000001@g.us",
+     "addressingMode": "lid",
+     "participants": [
+      {
+       "id": "801@lid"
+      },
+      {
+       "id": "802@lid"
+      },
+      {
+       "id": "987654@lid"
+      }
+     ]
+    }
+   },
+   "secrets": {
+    "800@lid|POLL1": "0101010101010101010101010101010101010101010101010101010101010101",
+    "120363000000000001@g.us|POLL2": "0202020202020202020202020202020202020202020202020202020202020202",
+    "800@lid|EV2": "0303030303030303030303030303030303030303030303030303030303030303",
+    "120363000000000001@g.us|POLL5": "0404040404040404040404040404040404040404040404040404040404040404",
+    "5511999000001@s.whatsapp.net|POLLPN": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+   }
+  },
+  "cases": [
+   {
+    "name": "vote_1on1",
+    "jid": "800@lid",
+    "content": {
+     "pollVote": {
+      "key": {
+       "remoteJid": "800@lid",
+       "id": "POLL1",
+       "fromMe": false
+      },
+      "selectedOptions": [
+       "A",
+       "B",
+       "A"
+      ]
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "920381010a120a07383030406c696410001a05504f4c4c3112640a5461bde76cdf90e1b89af76dcd37d416c476f89ad2a3304abb66c2f3f23fa054a677307e34ab2ae6866ed61eb52f1345f0e0bf8f58136e5595ffe12702cf5b4abcac8b0ebda876abe19eca5fbb267ceaadae5af7a6120c0707070707070707070707072080d095ffbc31",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_vote_1on1",
+       "to": "800@lid",
+       "type": "poll"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa0191010a07383030406c6964128501920381010a120a07383030406c696410001a05504f4c4c3112640a5461bde76cdf90e1b89af76dcd37d416c476f89ad2a3304abb66c2f3f23fa054a677307e34ab2ae6866ed61eb52f1345f0e0bf8f58136e5595ffe12702cf5b4abcac8b0ebda876abe19eca5fbb267ceaadae5af7a6120c0707070707070707070707072080d095ffbc31"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa0191010a07383030406c6964128501920381010a120a07383030406c696410001a05504f4c4c3112640a5461bde76cdf90e1b89af76dcd37d416c476f89ad2a3304abb66c2f3f23fa054a677307e34ab2ae6866ed61eb52f1345f0e0bf8f58136e5595ffe12702cf5b4abcac8b0ebda876abe19eca5fbb267ceaadae5af7a6120c0707070707070707070707072080d095ffbc31"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "920381010a120a07383030406c696410001a05504f4c4c3112640a5461bde76cdf90e1b89af76dcd37d416c476f89ad2a3304abb66c2f3f23fa054a677307e34ab2ae6866ed61eb52f1345f0e0bf8f58136e5595ffe12702cf5b4abcac8b0ebda876abe19eca5fbb267ceaadae5af7a6120c0707070707070707070707072080d095ffbc31"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "920381010a120a07383030406c696410001a05504f4c4c3112640a5461bde76cdf90e1b89af76dcd37d416c476f89ad2a3304abb66c2f3f23fa054a677307e34ab2ae6866ed61eb52f1345f0e0bf8f58136e5595ffe12702cf5b4abcac8b0ebda876abe19eca5fbb267ceaadae5af7a6120c0707070707070707070707072080d095ffbc31"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "polltype": "vote",
+         "content_type": "add_on"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "vote_group_pn",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "pollVote": {
+      "key": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "POLL2",
+       "fromMe": false,
+       "participant": "5511999000001@s.whatsapp.net"
+      },
+      "selectedOptions": [
+       {
+        "type": "Buffer",
+        "data": "CQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQk="
+       }
+      ]
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "92038d010a400a1731323033363330303030303030303030303140672e757310001a05504f4c4c32221c3535313139393930303030303140732e77686174736170702e6e657412420a32216b6aec19161a5a1ad1d0567f866b8598b702b55cea3046e4b66c444b3b7362fcf784f7fdb82a799a4e8c8011735cea4838120c0707070707070707070707072080d095ffbc31",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_vote_group_pn",
+       "to": "120363000000000001@g.us",
+       "type": "poll",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "decrypt-fail": "hide"
+        },
+        "plaintext": "92038d010a400a1731323033363330303030303030303030303140672e757310001a05504f4c4c32221c3535313139393930303030303140732e77686174736170702e6e657412420a32216b6aec19161a5a1ad1d0567f866b8598b702b55cea3046e4b66c444b3b7362fcf784f7fdb82a799a4e8c8011735cea4838120c0707070707070707070707072080d095ffbc31"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "polltype": "vote",
+         "content_type": "add_on"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "vote_own_alt_chat",
+    "jid": "800@lid",
+    "content": {
+     "pollVote": {
+      "key": {
+       "remoteJid": "800@lid",
+       "id": "POLLX",
+       "fromMe": true
+      },
+      "selectedOptions": [
+       "A"
+      ],
+      "messageSecret": {
+       "type": "Buffer",
+       "data": "BgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgYGBgY="
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "92035f0a120a07383030406c696410011a05504f4c4c5812420a32eadf82655cecbfad79e8b8ae3dcb882cc20865d3c75c2f381088bb7e9c42d8602e28a46deac9884cb54b6583af0399f0a813120c0707070707070707070707072080d095ffbc31",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_vote_own_alt_chat",
+       "to": "800@lid",
+       "type": "poll"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa016d0a07383030406c6964126292035f0a120a07383030406c696410011a05504f4c4c5812420a32eadf82655cecbfad79e8b8ae3dcb882cc20865d3c75c2f381088bb7e9c42d8602e28a46deac9884cb54b6583af0399f0a813120c0707070707070707070707072080d095ffbc31"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa016d0a07383030406c6964126292035f0a120a07383030406c696410011a05504f4c4c5812420a32eadf82655cecbfad79e8b8ae3dcb882cc20865d3c75c2f381088bb7e9c42d8602e28a46deac9884cb54b6583af0399f0a813120c0707070707070707070707072080d095ffbc31"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "92035f0a120a07383030406c696410011a05504f4c4c5812420a32eadf82655cecbfad79e8b8ae3dcb882cc20865d3c75c2f381088bb7e9c42d8602e28a46deac9884cb54b6583af0399f0a813120c0707070707070707070707072080d095ffbc31"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "92035f0a120a07383030406c696410011a05504f4c4c5812420a32eadf82655cecbfad79e8b8ae3dcb882cc20865d3c75c2f381088bb7e9c42d8602e28a46deac9884cb54b6583af0399f0a813120c0707070707070707070707072080d095ffbc31"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "polltype": "vote",
+         "content_type": "add_on"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "vote_alt_chat_secret",
+    "jid": "801@lid",
+    "content": {
+     "pollVote": {
+      "key": {
+       "remoteJid": "801@lid",
+       "id": "POLLPN",
+       "fromMe": false
+      },
+      "selectedOptions": [
+       "B"
+      ]
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9203600a130a07383031406c696410001a06504f4c4c504e12420a32800f69375a6e177f6796333dafdca9cc9dfef7ea33374cd7fa28e3472bdfe80d2e4d545eb68545b654de302aa0431046488e120c0707070707070707070707072080d095ffbc31",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_vote_alt_chat_secret",
+       "to": "801@lid",
+       "type": "poll"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa016e0a07383031406c696412639203600a130a07383031406c696410001a06504f4c4c504e12420a32800f69375a6e177f6796333dafdca9cc9dfef7ea33374cd7fa28e3472bdfe80d2e4d545eb68545b654de302aa0431046488e120c0707070707070707070707072080d095ffbc31"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa016e0a07383031406c696412639203600a130a07383031406c696410001a06504f4c4c504e12420a32800f69375a6e177f6796333dafdca9cc9dfef7ea33374cd7fa28e3472bdfe80d2e4d545eb68545b654de302aa0431046488e120c0707070707070707070707072080d095ffbc31"
+         },
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "9203600a130a07383031406c696410001a06504f4c4c504e12420a32800f69375a6e177f6796333dafdca9cc9dfef7ea33374cd7fa28e3472bdfe80d2e4d545eb68545b654de302aa0431046488e120c0707070707070707070707072080d095ffbc31"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "9203600a130a07383031406c696410001a06504f4c4c504e12420a32800f69375a6e177f6796333dafdca9cc9dfef7ea33374cd7fa28e3472bdfe80d2e4d545eb68545b654de302aa0431046488e120c0707070707070707070707072080d095ffbc31"
+         },
+         {
+          "jid": "801:99@hosted.lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "9203600a130a07383031406c696410001a06504f4c4c504e12420a32800f69375a6e177f6796333dafdca9cc9dfef7ea33374cd7fa28e3472bdfe80d2e4d545eb68545b654de302aa0431046488e120c0707070707070707070707072080d095ffbc31"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "polltype": "vote",
+         "content_type": "add_on"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "vote_missing_secret",
+    "jid": "800@lid",
+    "content": {
+     "pollVote": {
+      "key": {
+       "remoteJid": "800@lid",
+       "id": "NOSECRET",
+       "fromMe": false
+      },
+      "selectedOptions": [
+       "A"
+      ]
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Message secret not found; pass pollVote.messageSecret"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "vote_wrong_chat",
+    "jid": "800@lid",
+    "content": {
+     "pollVote": {
+      "key": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "POLL2",
+       "participant": "801@lid"
+      },
+      "selectedOptions": [
+       "A"
+      ]
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "pollVote must be sent to the chat the message is in"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "vote_short_secret",
+    "jid": "800@lid",
+    "content": {
+     "pollVote": {
+      "key": {
+       "remoteJid": "800@lid",
+       "id": "POLL1"
+      },
+      "selectedOptions": [
+       "A"
+      ],
+      "messageSecret": {
+       "type": "Buffer",
+       "data": "AQEBAQEBAQEBAQEBAQEBAQ=="
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "pollVote.messageSecret must be 32 bytes"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "vote_channel",
+    "jid": "1@newsletter",
+    "content": {
+     "pollVote": {
+      "key": {
+       "remoteJid": "1@newsletter",
+       "id": "P"
+      },
+      "selectedOptions": [
+       "A"
+      ]
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "pollVote is only supported in individual chats and groups"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "event_group",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "eventResponse": {
+      "key": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "EV1",
+       "fromMe": false,
+       "participant": "801@lid"
+      },
+      "response": "going",
+      "extraGuestCount": 2,
+      "messageSecret": {
+       "type": "Buffer",
+       "data": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU="
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "e204560a290a1731323033363330303030303030303030303140672e757310001a034556312207383031406c6964121b268a54a6e00f88f71d97233a426ecf9d0d6e92b339a958be93eee81a0c070707070707070707070707",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_event_group",
+       "to": "120363000000000001@g.us",
+       "type": "event",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "decrypt-fail": "hide"
+        },
+        "plaintext": "e204560a290a1731323033363330303030303030303030303140672e757310001a034556312207383031406c6964121b268a54a6e00f88f71d97233a426ecf9d0d6e92b339a958be93eee81a0c070707070707070707070707"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "event_type": "response"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "event_own",
+    "jid": "800@lid",
+    "content": {
+     "eventResponse": {
+      "key": {
+       "remoteJid": "800@lid",
+       "id": "EV2",
+       "fromMe": true
+      },
+      "response": "maybe"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "e2043b0a100a07383030406c696410011a03455632121985e6bf35df58a669e3817864574928311139ff11fd56bed3211a0c070707070707070707070707",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_event_own",
+       "to": "800@lid",
+       "type": "event"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa01490a07383030406c6964123ee2043b0a100a07383030406c696410011a03455632121985e6bf35df58a669e3817864574928311139ff11fd56bed3211a0c070707070707070707070707"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa01490a07383030406c6964123ee2043b0a100a07383030406c696410011a03455632121985e6bf35df58a669e3817864574928311139ff11fd56bed3211a0c070707070707070707070707"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "e2043b0a100a07383030406c696410011a03455632121985e6bf35df58a669e3817864574928311139ff11fd56bed3211a0c070707070707070707070707"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "e2043b0a100a07383030406c696410011a03455632121985e6bf35df58a669e3817864574928311139ff11fd56bed3211a0c070707070707070707070707"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "event_type": "response"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "event_bad",
+    "jid": "800@lid",
+    "content": {
+     "eventResponse": {
+      "key": {
+       "remoteJid": "800@lid",
+       "id": "EV2",
+       "fromMe": true
+      },
+      "response": "yes"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "eventResponse.response must be going, notGoing or maybe"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "event_no_participant",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "eventResponse": {
+      "key": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "EV1"
+      },
+      "response": "going",
+      "messageSecret": {
+       "type": "Buffer",
+       "data": "BQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQU="
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "eventResponse.key requires the participant who sent the message"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "keep_group",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "keep": {
+      "remoteJid": "120363000000000001@g.us",
+      "id": "K1",
+      "fromMe": false,
+      "participant": "801@lid"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a03330a280a1731323033363330303030303030303030303140672e757310001a024b312207383031406c696410011880d095ffbc31",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_keep_group",
+       "to": "120363000000000001@g.us",
+       "type": "text",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "decrypt-fail": "hide"
+        },
+        "plaintext": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a03330a280a1731323033363330303030303030303030303140672e757310001a024b312207383031406c696410011880d095ffbc31"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "b0db2747cc0c0c5cf115b0bc3ff83594"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "unkeep_own",
+    "jid": "800@lid",
+    "content": {
+     "unkeep": {
+      "remoteJid": "800@lid",
+      "id": "K2",
+      "fromMe": true
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410011a024b3210021880d095ffbc31",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_unkeep_own",
+       "to": "800@lid",
+       "type": "text",
+       "edit": "7"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa014d0a07383030406c696412429a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410011a024b3210021880d095ffbc319a02221a200707070707070707070707070707070707070707070707070707070707070707"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa014d0a07383030406c696412429a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410011a024b3210021880d095ffbc319a02221a200707070707070707070707070707070707070707070707070707070707070707"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410011a024b3210021880d095ffbc31"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410011a024b3210021880d095ffbc31"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "f4661896aae594d2e20b5f7634614766"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "unkeep_other",
+    "jid": "800@lid",
+    "content": {
+     "unkeep": {
+      "remoteJid": "800@lid",
+      "id": "K3",
+      "fromMe": false
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410001a024b3310021880d095ffbc31",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_unkeep_other",
+       "to": "800@lid",
+       "type": "text"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa014d0a07383030406c696412429a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410001a024b3310021880d095ffbc319a02221a200707070707070707070707070707070707070707070707070707070707070707"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa014d0a07383030406c696412429a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410001a024b3310021880d095ffbc319a02221a200707070707070707070707070707070707070707070707070707070707070707"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410001a024b3310021880d095ffbc31"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a031a0a0f0a07383030406c696410001a024b3310021880d095ffbc31"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "1c656739e30ae754f1234e31ef849ca4"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "keep_no_id",
+    "jid": "800@lid",
+    "content": {
+     "keep": {
+      "remoteJid": "800@lid"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "keep requires the key of the message"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "keep_wrong_chat",
+    "jid": "800@lid",
+    "content": {
+     "keep": {
+      "remoteJid": "802@lid",
+      "id": "K4"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "keep must be sent to the chat the message is in"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "add_option",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "addPollOption": {
+      "key": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "POLL2",
+       "fromMe": false,
+       "participant": "801@lid"
+      },
+      "optionName": "C"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02531a200707070707070707070707070707070707070707070707070707070707070707522f0814122b0a1731323033363330303030303030303030303140672e757310001a05504f4c4c322207383031406c6964920584010a2b0a1731323033363330303030303030303030303140672e757310001a05504f4c4c322207383031406c696412456480b29608b3833955a62273ada66abcc76dee0636508639babbe03db3b1ae62fd41743064b6b894175c2a1a08d68a7ee8c65a43081af950eabb5be030901a69ebe1abbddc1a0c0707070707070707070707072005",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_add_option",
+       "to": "120363000000000001@g.us",
+       "type": "poll",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": "9a02531a200707070707070707070707070707070707070707070707070707070707070707522f0814122b0a1731323033363330303030303030303030303140672e757310001a05504f4c4c322207383031406c6964920584010a2b0a1731323033363330303030303030303030303140672e757310001a05504f4c4c322207383031406c696412456480b29608b3833955a62273ada66abcc76dee0636508639babbe03db3b1ae62fd41743064b6b894175c2a1a08d68a7ee8c65a43081af950eabb5be030901a69ebe1abbddc1a0c0707070707070707070707072005"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "abb45d1db42e37380b663206d50ce668"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "message_association_type": "poll_add_option",
+         "polltype": "add_option"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "add_option_own",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "addPollOption": {
+      "key": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "POLL5",
+       "fromMe": true
+      },
+      "optionName": "D"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a024a1a2007070707070707070707070707070707070707070707070707070707070707075226081412220a1731323033363330303030303030303030303140672e757310011a05504f4c4c359205720a220a1731323033363330303030303030303030303140672e757310011a05504f4c4c35123c216918d18fbb41c19fedf9a59aef36ea8a127796279ea19f3f45f1e3c625ea7bf25bd4e2e1fad1ab2fdab9f739d2198bafcfd2b5848eb999c018f1631a0c0707070707070707070707072005",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_add_option_own",
+       "to": "120363000000000001@g.us",
+       "type": "poll",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": "9a024a1a2007070707070707070707070707070707070707070707070707070707070707075226081412220a1731323033363330303030303030303030303140672e757310011a05504f4c4c359205720a220a1731323033363330303030303030303030303140672e757310011a05504f4c4c35123c216918d18fbb41c19fedf9a59aef36ea8a127796279ea19f3f45f1e3c625ea7bf25bd4e2e1fad1ab2fdab9f739d2198bafcfd2b5848eb999c018f1631a0c0707070707070707070707072005"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "12492be74ed0c034bbf81764b25cd35e"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "message_association_type": "poll_add_option",
+         "polltype": "add_option"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "add_option_no_chat",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "addPollOption": {
+      "key": {
+       "id": "POLL2",
+       "participant": "801@lid"
+      },
+      "optionName": "E"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02381a2007070707070707070707070707070707070707070707070707070707070707075214081412101a05504f4c4c322207383031406c696492054e0a101a05504f4c4c322207383031406c6964122a6480979633a3915828da5d77bc9162bcc61db25f6272b5038abe18075d65836ac3f4bec1acd5676b7d2d1a0c0707070707070707070707072005",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_add_option_no_chat",
+       "to": "120363000000000001@g.us",
+       "type": "poll",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": "9a02381a2007070707070707070707070707070707070707070707070707070707070707075214081412101a05504f4c4c322207383031406c696492054e0a101a05504f4c4c322207383031406c6964122a6480979633a3915828da5d77bc9162bcc61db25f6272b5038abe18075d65836ac3f4bec1acd5676b7d2d1a0c0707070707070707070707072005"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "21e1e5ad6fe56fccbde4dcedd78ab69d"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "message_association_type": "poll_add_option",
+         "polltype": "add_option"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "add_option_1on1",
+    "jid": "800@lid",
+    "content": {
+     "addPollOption": {
+      "key": {
+       "remoteJid": "800@lid",
+       "id": "POLL1"
+      },
+      "optionName": "C"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Poll add-option is only supported in groups"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "add_option_long",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "addPollOption": {
+      "key": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "POLL2",
+       "participant": "801@lid"
+      },
+      "optionName": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Poll add-option requires the poll message key and an option name up to 255 characters"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "add_option_other_group",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "addPollOption": {
+      "key": {
+       "remoteJid": "120363000000000009@g.us",
+       "id": "POLL2",
+       "participant": "801@lid"
+      },
+      "optionName": "C"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Poll add-option key must belong to the destination group"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "event_reminder",
+    "jid": "800@lid",
+    "content": {
+     "event": {
+      "name": "Party",
+      "startDate": 1700086400000,
+      "reminderOffsetSec": 3600,
+      "messageSecret": {
+       "type": "Buffer",
+       "data": "CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg="
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a200808080808080808080808080808080808080808080808080808080808080808da041610001a055061727479388085d5aa065000580160901c",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_event_reminder",
+       "to": "800@lid",
+       "type": "event"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "fa01490a07383030406c6964123e9a02221a200808080808080808080808080808080808080808080808080808080808080808da041610001a055061727479388085d5aa065000580160901c9a02221a200808080808080808080808080808080808080808080808080808080808080808"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "fa01490a07383030406c6964123e9a02221a200808080808080808080808080808080808080808080808080808080808080808da041610001a055061727479388085d5aa065000580160901c9a02221a200808080808080808080808080808080808080808080808080808080808080808"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "9a02221a200808080808080808080808080808080808080808080808080808080808080808da041610001a055061727479388085d5aa065000580160901c"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "9a02221a200808080808080808080808080808080808080808080808080808080808080808da041610001a055061727479388085d5aa065000580160901c"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "ffd4453d6fef4675807d367a4f39358a"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "event_type": "creation"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "event_reminder_bad",
+    "jid": "800@lid",
+    "content": {
+     "event": {
+      "name": "Party",
+      "startDate": 1700086400000,
+      "reminderOffsetSec": -5,
+      "messageSecret": {
+       "type": "Buffer",
+       "data": "CAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg="
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "event.reminderOffsetSec must be a whole number of seconds, 0 or more"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "group_status_text",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "text": "hello group"
+    },
+    "options": {
+     "groupStatus": true
+    },
+    "result": {
+     "ok": true,
+     "message": "9a02221a200707070707070707070707070707070707070707070707070707070707070707ba06170a1532130a0b68656c6c6f2067726f75708a0103900401",
+     "isGroupStatus": true
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_group_status_text",
+       "to": "120363000000000001@g.us",
+       "type": "text",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": "9a02221a200707070707070707070707070707070707070707070707070707070707070707ba06170a1532130a0b68656c6c6f2067726f75708a0103900401"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "47854207bdd595253a1bde0fcb8529ae"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "is_group_status": "true"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "group_status_reaction",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "react": {
+      "text": "❤",
+      "key": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "GS1",
+       "fromMe": false,
+       "participant": "801@lid"
+      }
+     }
+    },
+    "options": {
+     "groupStatus": true
+    },
+    "result": {
+     "ok": true,
+     "message": "f202370a290a1731323033363330303030303030303030303140672e757310001a034753312207383031406c69641203e29da42080d095ffbc31",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_group_status_reaction",
+       "to": "120363000000000001@g.us",
+       "type": "reaction",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "decrypt-fail": "hide"
+        },
+        "plaintext": "f202370a290a1731323033363330303030303030303030303140672e757310001a034753312207383031406c69641203e29da42080d095ffbc31"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "is_group_status": "true"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "group_status_scheduled",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "text": "later"
+    },
+    "options": {
+     "groupStatus": true,
+     "scheduledTimestamp": 4102444800
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Edits, deletes, associations and statuses cannot be scheduled"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "group_status_1on1",
+    "jid": "800@lid",
+    "content": {
+     "text": "no"
+    },
+    "options": {
+     "groupStatus": true
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Group statuses can only be sent to a group"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "status_text",
+    "jid": "status@broadcast",
+    "content": {
+     "text": "my status"
+    },
+    "options": {
+     "statusJidList": [
+      "800@lid",
+      "987654@lid"
+     ],
+     "backgroundColor": "#ff2200",
+     "font": 2
+    },
+    "result": {
+     "ok": true,
+     "message": "32120a096d7920737461747573450022ffff48029a02221a200707070707070707070707070707070707070707070707070707070707070707",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_status_text",
+       "to": "status@broadcast",
+       "type": "text"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": "32120a096d7920737461747573450022ffff48029a02221a200707070707070707070707070707070707070707070707070707070707070707"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "12140a107374617475734062726f6164636173741200"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "12140a107374617475734062726f6164636173741200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "12140a107374617475734062726f6164636173741200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "12140a107374617475734062726f6164636173741200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "8ec7073b31043eef4e213d130699da18"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "status_mentions",
+    "jid": "status@broadcast",
+    "content": {
+     "text": "look"
+    },
+    "options": {
+     "statusJidList": [
+      "800@lid",
+      "987654@lid"
+     ],
+     "statusMentions": [
+      "800@lid",
+      "120363000000000001@g.us",
+      "800@lid"
+     ]
+    },
+    "result": {
+     "ok": true,
+     "message": "32060a046c6f6f6b9a02221a200707070707070707070707070707070707070707070707070707070707070707",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_status_mentions",
+       "to": "status@broadcast",
+       "type": "text"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": "32060a046c6f6f6b9a02221a200707070707070707070707070707070707070707070707070707070707070707"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "12140a107374617475734062726f6164636173741200"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "12140a107374617475734062726f6164636173741200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "12140a107374617475734062726f6164636173741200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "12140a107374617475734062726f6164636173741200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "5f23187fc4c2a59bc1ce31898a365a39"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "mentioned_users",
+          "attrs": {},
+          "content": [
+           {
+            "tag": "to",
+            "attrs": {
+             "jid": "800@lid"
+            }
+           },
+           {
+            "tag": "to",
+            "attrs": {
+             "jid": "120363000000000001@g.us"
+            }
+           }
+          ]
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "3EB0AF1CB96FD17BE687FA",
+       "to": "800@lid",
+       "type": "text"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "fa01400a07383030406c69641235ba05320a30622e0a2a0a107374617475734062726f61646361737410011a1453454e445f7374617475735f6d656e74696f6e731019"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "fa01400a07383030406c69641235ba05320a30622e0a2a0a107374617475734062726f61646361737410011a1453454e445f7374617475735f6d656e74696f6e731019"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "ba05320a30622e0a2a0a107374617475734062726f61646361737410011a1453454e445f7374617475735f6d656e74696f6e731019"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "ba05320a30622e0a2a0a107374617475734062726f61646361737410011a1453454e445f7374617475735f6d656e74696f6e731019"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "is_status_mention": "true"
+        }
+       }
+      ]
+     },
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "3EB0AF1CB96FD17BE687FA",
+       "to": "120363000000000001@g.us",
+       "type": "text",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": "e205320a30622e0a2a0a107374617475734062726f61646361737410011a1453454e445f7374617475735f6d656e74696f6e731019"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "is_group_status_mention": "true"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "status_mentions_many",
+    "jid": "status@broadcast",
+    "content": {
+     "text": "x"
+    },
+    "options": {
+     "statusJidList": [
+      "800@lid"
+     ],
+     "statusMentions": [
+      "1@lid",
+      "2@lid",
+      "3@lid",
+      "4@lid",
+      "5@lid",
+      "6@lid"
+     ]
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "A status can mention at most 5 users or groups"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "status_mentions_not_status",
+    "jid": "800@lid",
+    "content": {
+     "text": "x"
+    },
+    "options": {
+     "statusMentions": [
+      "800@lid"
+     ]
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Status mentions can only be sent with a status@broadcast status"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "status_mentions_bad_jid",
+    "jid": "status@broadcast",
+    "content": {
+     "text": "x"
+    },
+    "options": {
+     "statusJidList": [
+      "800@lid"
+     ],
+     "statusMentions": [
+      "1@newsletter"
+     ]
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Status mentions must be user or group JIDs: 1@newsletter"
+    },
+    "stanzas": []
+   },
+   {
+    "name": "status_reaction_pn",
+    "jid": "status@broadcast",
+    "content": {
+     "react": {
+      "text": "🔥",
+      "key": {
+       "remoteJid": "status@broadcast",
+       "id": "ST1",
+       "fromMe": false,
+       "participant": "5511999000001@s.whatsapp.net"
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "f202460a370a107374617475734062726f61646361737410001a03535431221c3535313139393930303030303140732e77686174736170702e6e65741204f09f94a52080d095ffbc31",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_status_reaction_pn",
+       "to": "status@broadcast",
+       "type": "reaction"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": null
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa015d0a107374617475734062726f6164636173741249f202460a370a107374617475734062726f61646361737410001a03535431221c3535313139393930303030303140732e77686174736170702e6e65741204f09f94a52080d095ffbc31"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa015d0a107374617475734062726f6164636173741249f202460a370a107374617475734062726f61646361737410001a03535431221c3535313139393930303030303140732e77686174736170702e6e65741204f09f94a52080d095ffbc31"
+         },
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "f202460a370a107374617475734062726f61646361737410001a03535431221c3535313139393930303030303140732e77686174736170702e6e65741204f09f94a52080d095ffbc31"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "f202460a370a107374617475734062726f61646361737410001a03535431221c3535313139393930303030303140732e77686174736170702e6e65741204f09f94a52080d095ffbc31"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "content_type": "add_on"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "status_reaction_own",
+    "jid": "status@broadcast",
+    "content": {
+     "react": {
+      "text": "👍",
+      "key": {
+       "remoteJid": "status@broadcast",
+       "id": "ST2",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "f202280a190a107374617475734062726f61646361737410011a035354321204f09f918d2080d095ffbc31",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_status_reaction_own",
+       "to": "status@broadcast",
+       "type": "reaction"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": null
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa013f0a107374617475734062726f616463617374122bf202280a190a107374617475734062726f61646361737410011a035354321204f09f918d2080d095ffbc31"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa013f0a107374617475734062726f616463617374122bf202280a190a107374617475734062726f61646361737410011a035354321204f09f918d2080d095ffbc31"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "content_type": "add_on"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "status_reaction_list",
+    "jid": "status@broadcast",
+    "content": {
+     "react": {
+      "text": "👍",
+      "key": {
+       "remoteJid": "status@broadcast",
+       "id": "ST3",
+       "fromMe": false
+      }
+     }
+    },
+    "options": {
+     "statusJidList": [
+      "802@lid"
+     ]
+    },
+    "result": {
+     "ok": true,
+     "message": "f202280a190a107374617475734062726f61646361737410001a035354331204f09f918d2080d095ffbc31",
+     "isGroupStatus": false
+    },
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_status_reaction_list",
+       "to": "status@broadcast",
+       "type": "reaction"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": null
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa013f0a107374617475734062726f616463617374122bf202280a190a107374617475734062726f61646361737410001a035354331204f09f918d2080d095ffbc31"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "fa013f0a107374617475734062726f616463617374122bf202280a190a107374617475734062726f61646361737410001a035354331204f09f918d2080d095ffbc31"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "f202280a190a107374617475734062726f61646361737410001a035354331204f09f918d2080d095ffbc31"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "content_type": "add_on"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "status_reaction_nobody",
+    "jid": "status@broadcast",
+    "content": {
+     "react": {
+      "text": "👍",
+      "key": {
+       "remoteJid": "status@broadcast",
+       "id": "ST4",
+       "fromMe": false
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Status reaction requires the status participant in key.participant or statusJidList"
+    },
+    "stanzas": []
+   }
+  ]
+ }
+}

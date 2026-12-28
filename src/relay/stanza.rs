@@ -258,7 +258,9 @@ pub fn is_one_to_one(destination: &str, options: &StanzaOptions) -> Result<bool,
 /// Whether the first send went pairwise (a `<participants>` fan-out) rather
 /// than with the group sender key: always outside groups and status, and for
 /// group history bundles. Upstream 7.3.0 also counts status reactions, which
-/// baileys-rs sends with the sender key like other status messages.
+/// baileys-rs sends with the sender key like other status messages unless
+/// `socket::Config::pairwise_status_reactions` is on (the socket then passes
+/// that to [`retry_payload_with`]).
 pub fn retry_is_pairwise(destination: &str, message: &proto::Message) -> Result<bool, Error> {
     let destination_jid = Jid::parse(destination).ok_or(Error::Recipient)?;
     let group = destination_jid.is_group() || destination == jid::STORIES_JID;
@@ -280,9 +282,33 @@ pub fn retry_payload(
     distribution: Option<&[u8]>,
     patch: &crate::relay::MessagePatch,
 ) -> Result<proto::Message, Error> {
+    let pairwise = retry_is_pairwise(destination, message)?;
+    retry_payload_with(
+        destination,
+        message,
+        recipient,
+        me,
+        me_lid,
+        distribution,
+        patch,
+        pairwise,
+    )
+}
+/// [`retry_payload`] with the caller saying whether the first send went
+/// pairwise (a status reaction sent pairwise did, upstream 7.3.1's 64e06c65).
+#[allow(clippy::too_many_arguments)]
+pub fn retry_payload_with(
+    destination: &str,
+    message: &proto::Message,
+    recipient: &str,
+    me: &str,
+    me_lid: Option<&str>,
+    distribution: Option<&[u8]>,
+    patch: &crate::relay::MessagePatch,
+    pairwise: bool,
+) -> Result<proto::Message, Error> {
     let target = Jid::parse(recipient).ok_or(Error::Recipient)?;
     let is_me = is_own_device(&target, me, me_lid)?;
-    let pairwise = retry_is_pairwise(destination, message)?;
     let wrap_before = is_me && pairwise;
     let input = if wrap_before {
         device_sent_message(destination, message)

@@ -370,9 +370,13 @@ pub fn message_type(message: Option<&proto::Message>) -> &'static str {
         || message.poll_creation_message_v5.is_some()
         || message.poll_creation_message_v6.is_some()
         || message.poll_update_message.is_some()
+        // Upstream 7.3.1 (28914faf): a poll option addition is a poll; a
+        // receiver that doesn't know it takes it as text.
+        || crate::messages::addon_send::is_add_option(Some(message))
     {
         "poll"
-    } else if message.event_message.is_some() {
+    } else if message.event_message.is_some() || message.enc_event_response_message.is_some() {
+        // Upstream 7.3.1 (34ec72ed): an event answer is an event.
         "event"
     } else if !media_type(message).is_empty() {
         "media"

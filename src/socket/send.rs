@@ -34,6 +34,16 @@ pub struct SendOptions {
     /// carry here. Without it the server ID from the post's publish ACK is
     /// used, if this socket saw it. Only with `Config::channel_posts`.
     pub target_server_id: Option<String>,
+    /// Send to a group as a group status (upstream 7.3.1's `groupStatus`,
+    /// #3032): a post is wrapped in `groupStatusMessageV2`; reactions and
+    /// deletes of a group status go unwrapped. Every stanza is marked
+    /// `<meta is_group_status="true">`. Only to a group.
+    pub group_status: bool,
+    /// Users or groups a status to `status@broadcast` mentions (upstream
+    /// 7.3.1's `statusMentions`, at most 5): the status carries
+    /// `<meta><mentioned_users>` and each gets a mention notice after it.
+    /// The status still goes only to `status_jid_list`.
+    pub status_mentions: Vec<String>,
 }
 impl Default for SendOptions {
     fn default() -> Self {
@@ -52,6 +62,8 @@ impl Default for SendOptions {
             scheduled_timestamp: None,
             newsletter_subscriber_only: false,
             target_server_id: None,
+            group_status: false,
+            status_mentions: vec![],
         }
     }
 }
@@ -59,7 +71,8 @@ impl SendOptions {
     /// Read upstream's `MiscMessageGenerationOptions` object as JSON: `quoted`
     /// (a full message), `ephemeralExpiration`, `messageId`, `timestamp`
     /// (milliseconds), `statusJidList`, `backgroundColor`, `font`,
-    /// `useCachedGroupMetadata` and `newsletterSubscriberOnly`. Other fields
+    /// `useCachedGroupMetadata`, `newsletterSubscriberOnly`, `groupStatus` and
+    /// `statusMentions`. Other fields
     /// are ignored, as upstream ignores options it does not use.
     pub fn from_json(value: &serde_json::Value) -> Result<Self, generation::Error> {
         use crate::proto_json::JsonField;
@@ -117,6 +130,25 @@ impl SendOptions {
         if let Some(cached) = options.get("useCachedGroupMetadata") {
             result.use_cached_group_metadata = cached.as_bool().unwrap_or(false);
         }
+        result.group_status = options.get("groupStatus").is_some_and(|v| match v {
+            Value::Bool(b) => *b,
+            Value::Null => false,
+            Value::Number(n) => n.as_f64().is_some_and(|n| n != 0.0),
+            Value::String(s) => !s.is_empty(),
+            _ => true,
+        });
+        if let Some(list) = get("statusMentions") {
+            result.status_mentions = list
+                .as_array()
+                .ok_or_else(|| invalid("statusMentions"))?
+                .iter()
+                .map(|v| {
+                    v.as_str()
+                        .map(str::to_owned)
+                        .ok_or_else(|| invalid("statusMentions"))
+                })
+                .collect::<Result<_, _>>()?;
+        }
         // Upstream checks `newsletterSubscriberOnly === true`.
         result.newsletter_subscriber_only =
             options.get("newsletterSubscriberOnly") == Some(&Value::Bool(true));
@@ -153,6 +185,14 @@ pub fn send_metadata(
         options
             .additional_attributes
             .insert("edit".into(), "2".into());
+    } else if let Content::Keep { key, undo: true } = content
+        && key.key.from_me == Some(true)
+    {
+        // WAWebSendMsgCommonApi.getEditAttrValue: undoing a keep on your own
+        // message counts as a sender revoke (upstream 7.3.1, 34ec72ed).
+        options
+            .additional_attributes
+            .insert("edit".into(), "7".into());
     } else if matches!(content, Content::Poll(_)) {
         options
             .additional_nodes
@@ -187,8 +227,20 @@ impl Socket {
                 .await?;
             return Ok(None);
         }
+        // Upstream 7.3.1 (#3032): checked before anything else is.
+        let mentions = super::addon_send::check_status_options(
+            destination,
+            options.group_status,
+            &options.status_mentions,
+        )?;
         if let Some(timestamp) = options.scheduled_timestamp {
-            check_schedule(destination, content, modifiers, timestamp)?;
+            check_schedule(
+                destination,
+                content,
+                modifiers,
+                timestamp,
+                options.group_status || !mentions.is_empty(),
+            )?;
         }
         let channel = self.inner.channel_posts
             && crate::jid::Jid::parse(destination).is_some_and(|j| j.is_newsletter());
@@ -219,24 +271,39 @@ impl Socket {
             destination,
             channel_upload: channel.then(Default::default),
         };
+        let generation_options = generation::Options {
+            user_jid,
+            message_id: Some(id),
+            timestamp_seconds: options.timestamp_seconds,
+            quoted: options.quoted.clone(),
+            quoted_remote_jid_alt: options.quoted_remote_jid_alt.clone(),
+            ephemeral_expiration: options.ephemeral_expiration,
+            channel_quotes: self.inner.channel_posts,
+            group_status: options.group_status,
+        };
+        // Upstream 7.3.1 (34ec72ed): keeps only go to the chat of the message.
+        if let generation::Content::Keep { key, undo } = content {
+            self.assert_addon_chat(if *undo { "unkeep" } else { "keep" }, destination, key)
+                .await?;
+        }
+        // Votes, event answers and poll options need the parent's secret,
+        // which only the socket finds; they skip content generation.
+        let addon = Box::pin(self.build_addon_content(destination, content, hooks.get())).await?;
         // Keep protobuf-heavy generation and relay futures out of the caller's stack frame.
-        let full = Box::pin(generation::generate(
-            destination,
-            content,
-            modifiers,
-            &content_options,
-            &generation::Options {
-                user_jid,
-                message_id: Some(id),
-                timestamp_seconds: options.timestamp_seconds,
-                quoted: options.quoted.clone(),
-                quoted_remote_jid_alt: options.quoted_remote_jid_alt.clone(),
-                ephemeral_expiration: options.ephemeral_expiration,
-                channel_quotes: self.inner.channel_posts,
-            },
-            &socket_hooks,
-        ))
-        .await?;
+        let full = match addon {
+            Some(message) => generation::from_content(destination, message, &generation_options)?,
+            None => {
+                Box::pin(generation::generate(
+                    destination,
+                    content,
+                    modifiers,
+                    &content_options,
+                    &generation_options,
+                    &socket_hooks,
+                ))
+                .await?
+            }
+        };
         if let Some(plan) = channel_plan {
             let upload = socket_hooks
                 .channel_upload
@@ -258,6 +325,11 @@ impl Socket {
         }
         let mut full = full;
         let mut stanza = send_metadata(content, modifiers);
+        if !mentions.is_empty() {
+            stanza
+                .additional_nodes
+                .push(super::addon_send::mentioned_users_meta(&mentions));
+        }
         let mut enc_media_type = None;
         let scheduled = match options.scheduled_timestamp {
             Some(timestamp) => {
@@ -303,6 +375,7 @@ impl Socket {
                     use_cached_group_metadata: options.use_cached_group_metadata,
                     cached_group_metadata: options.cached_group_metadata,
                     status_jid_list: options.status_jid_list,
+                    group_status: options.group_status,
                     enc_media_type,
                     // A scheduled message is accepted only once the server acks it.
                     await_server_ack: scheduled.is_some(),
@@ -342,6 +415,10 @@ impl Socket {
         }
         if let Some(sender) = &self.inner.own_messages {
             let _ = sender.send(full.clone());
+        }
+        if !mentions.is_empty() {
+            let key = full.key.clone().unwrap_or_default();
+            Box::pin(self.send_status_mention_notices(&key, &mentions)).await;
         }
         Ok(Some(full))
     }
@@ -642,6 +719,7 @@ fn check_schedule(
     content: &generation::Content,
     modifiers: &generation::Modifiers,
     timestamp: u64,
+    status: bool,
 ) -> Result<(), Error> {
     if timestamp == 0 || timestamp > (1 << 53) - 1 {
         return Err(invalid_schedule(
@@ -670,6 +748,7 @@ fn check_schedule(
     if matches!(content, generation::Content::Delete(_))
         || modifiers.edit.is_some()
         || modifiers.album_parent_key.is_some()
+        || status
     {
         return Err(invalid_schedule(
             "Edits, deletes, associations and statuses cannot be scheduled",

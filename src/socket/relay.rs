@@ -3,11 +3,12 @@ use super::{
     retry_recipients::{RecipientSet, Recipients},
 };
 use crate::{
-    binary,
+    binary::{self, BinaryNode, NodeContent},
     devices::Device,
     groups::AddressingMode,
     jid::{self, Jid},
-    messages, privacy, proto, relay,
+    messages::{self, addon_send},
+    privacy, proto, relay,
 };
 use indexmap::IndexMap;
 use std::{
@@ -78,6 +79,10 @@ pub struct RelayOptions {
     /// Mark a channel post as for subscribers only (upstream 7.3.1's
     /// `newsletterSubscriberOnly`); only with `Config::channel_posts`.
     pub newsletter_subscriber_only: bool,
+    /// Mark a group send as a group status, `<meta is_group_status="true">`
+    /// (upstream 7.3.1's `groupStatus`, #3032). A wrapped post is marked
+    /// without it; a reaction or delete of a group status needs it.
+    pub group_status: bool,
 }
 impl Default for RelayOptions {
     fn default() -> Self {
@@ -91,6 +96,7 @@ impl Default for RelayOptions {
             enc_media_type: None,
             await_server_ack: false,
             newsletter_subscriber_only: false,
+            group_status: false,
         }
     }
 }
@@ -227,6 +233,20 @@ impl Socket {
         }
         let group = target.is_group() || destination == jid::STORIES_JID;
         let retry = options.stanza.retry.is_some();
+        // Upstream 7.3.1 (64e06c65), with `Config::pairwise_status_reactions`:
+        // a status reaction goes pairwise to the poster and our own devices.
+        let status_reaction_key = (destination == jid::STORIES_JID
+            && self.inner.pairwise_status_reactions)
+            .then(|| super::addon_send::status_reaction_key(&message))
+            .flatten();
+        let status_reaction = status_reaction_key.is_some();
+        // Sent with the sender key: groups and statuses, but not a status
+        // reaction sent pairwise.
+        let sender_key = group && !status_reaction;
+        // Upstream 7.3.1 (#3032): a group status, by the caller's word or the
+        // post's wrapper; resends carry the mark again.
+        let group_status_send = target.is_group()
+            && (options.group_status || messages::status::has_group_status_wrapper(Some(&message)));
         let peer_category = options
             .stanza
             .additional_attributes
@@ -257,6 +277,18 @@ impl Socket {
         let devices = if let Some(participant) = &options.stanza.retry {
             Jid::parse(&participant.jid).ok_or(relay::Error::Recipient)?;
             vec![]
+        } else if let Some(key) = &status_reaction_key {
+            let (devices, users) = self
+                .status_reaction_devices(
+                    key.as_ref(),
+                    &options.status_jid_list,
+                    &me,
+                    me_lid.as_deref(),
+                    options.use_user_devices_cache,
+                )
+                .await?;
+            retry_users = Some(users);
+            devices
         } else if group {
             let metadata = if target.is_group() {
                 match options
@@ -393,7 +425,7 @@ impl Socket {
             }
         };
         let recipients = relay::direct_recipients(&devices, &me, me_lid.as_deref())?;
-        let required = if group && !retry {
+        let required = if sender_key && !retry {
             let store = self.inner.store.clone();
             let destination = destination.to_owned();
             let devices = devices.clone();
@@ -498,7 +530,7 @@ impl Socket {
                 // every resend; the server acks a `msg` resend with it but never
                 // delivers it (lab check of 2026-12-26).
                 let mut include_identity = false;
-                if group && !retry {
+                if sender_key && !retry {
                     let patched = match patch.apply(&message, None)? {
                         relay::Patch::Shared(message) => *message,
                         relay::Patch::PerRecipient(_) => {
@@ -571,11 +603,18 @@ impl Socket {
                         log_encrypt_failures(nodes.nodes.len(), &nodes.failures);
                         participants.extend(nodes.nodes);
                     }
+                    // WAWebSendMsgCreateFanoutStanza / WAWebStatusPublishRequestArgs:
+                    // a pairwise status reaction carries an empty skmsg <enc>.
+                    if status_reaction && !retry {
+                        content.push(BinaryNode::new("enc").attr("v", "2").attr("type", "skmsg"));
+                    }
                 }
                 if let Some(participant) = &options.stanza.retry {
                     // Pairwise sends never carried the sender key, so their
                     // resends don't either (upstream 7.3.0, 535baf0d).
-                    let distribution = if relay::retry_is_pairwise(&destination_owned, &message)? {
+                    let pairwise =
+                        status_reaction || relay::retry_is_pairwise(&destination_owned, &message)?;
+                    let distribution = if pairwise {
                         relay::RetryDistribution {
                             bytes: None,
                             warning: None,
@@ -590,7 +629,7 @@ impl Socket {
                             "failed to build SKDM for retry, sending without it"
                         );
                     }
-                    let payload = relay::retry_payload(
+                    let payload = relay::retry_payload_with(
                         &destination_owned,
                         &message,
                         &participant.jid,
@@ -598,6 +637,7 @@ impl Socket {
                         me_lid.as_deref(),
                         distribution.bytes.as_deref(),
                         &patch,
+                        pairwise,
                     )?;
                     let enc = relay::encrypt_retry(participant, &payload, &attrs, tx)?;
                     include_identity |= enc.attrs.get("type").is_some_and(|t| t == "pkmsg");
@@ -630,7 +670,7 @@ impl Socket {
                 } else {
                     None
                 };
-                let assembled = relay::assemble(relay::Stanza {
+                let mut assembled = relay::assemble(relay::Stanza {
                     destination: &destination_owned,
                     id: &id_owned,
                     message: &message,
@@ -647,6 +687,21 @@ impl Socket {
                     privacy_token: token.as_deref(),
                     privacy_token_on_1_to_1: props.privacy_token_on_1_to_1,
                 })?;
+                // Upstream 7.3.1 marks these on the stanza, read from the
+                // message, so a resend is marked as the first send was.
+                if let Some(NodeContent::Children(children)) = &mut assembled.node.content {
+                    if let Some(attrs) = addon_send::poll_add_option_meta_attrs(Some(&message))
+                        .or_else(|| event_response_meta(&message))
+                    {
+                        addon_send::merge_meta(children, &attrs);
+                    }
+                    if group_status_send {
+                        addon_send::merge_meta(children, &[("is_group_status", "true")]);
+                    }
+                    if status_reaction {
+                        addon_send::merge_meta(children, &[("content_type", "add_on")]);
+                    }
+                }
                 if let Some(error) = assembled.reporting_error {
                     tracing::warn!(
                         ?error,
@@ -729,6 +784,11 @@ impl Socket {
         }
         if let (Some(manager), Some(message)) = (&self.inner.retry_manager, recent_message) {
             manager.add_recent_message(destination, &id, message)?;
+            // Upstream 7.3.1 (b98d672e): kept apart from the cached message,
+            // so every resend of a group status add-on is marked again.
+            if group_status_send {
+                manager.mark_group_status(destination, &id)?;
+            }
         }
         {
             let mut state = self.inner.relay_state.lock().map_err(|_| Error::Task)?;
@@ -752,6 +812,15 @@ impl Socket {
         }
         Ok(id)
     }
+}
+
+/// The `<meta>` of an event answer; a vote's is added before the send, as
+/// before (see `relay_message`).
+fn event_response_meta(message: &proto::Message) -> Option<Vec<(&'static str, &'static str)>> {
+    relay::normalize(Some(message))?
+        .enc_event_response_message
+        .is_some()
+        .then(|| vec![("event_type", "response")])
 }
 
 /// Logs each recipient the message couldn't be encrypted for, then, as
