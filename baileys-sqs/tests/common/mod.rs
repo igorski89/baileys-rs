@@ -136,6 +136,12 @@ pub enum Call {
     FetchAdminReports(String),
     ReportToAdmins(String, String),
     ResetSenderKeyMemory(String),
+    GroupHistory {
+        jid: String,
+        receivers: Vec<String>,
+        messages: Vec<baileys_rs::group_history::StoredMessage>,
+        options: baileys_rs::socket::SendGroupHistoryOptions,
+    },
 }
 
 #[derive(Default)]
@@ -192,6 +198,40 @@ impl WhatsApp for Fake {
             .unwrap()
             .push(Call::ResetSenderKeyMemory(jid.into()));
         Box::pin(async { Ok(()) })
+    }
+    fn send_group_history<'a>(
+        &'a self,
+        jid: &'a str,
+        receivers: Vec<String>,
+        messages: Vec<baileys_rs::group_history::StoredMessage>,
+        options: baileys_rs::socket::SendGroupHistoryOptions,
+    ) -> BoxFuture<'a, Result<baileys_rs::socket::SendGroupHistoryResult>> {
+        let notice = options.send_notice;
+        let shared: Vec<_> = messages.iter().filter_map(|m| m.info.key.clone()).collect();
+        self.calls.lock().unwrap().push(Call::GroupHistory {
+            jid: jid.into(),
+            receivers,
+            messages,
+            options,
+        });
+        let key = |id: &str| proto::MessageKey {
+            id: Some(id.into()),
+            ..Default::default()
+        };
+        Box::pin(async move {
+            Ok(baileys_rs::socket::SendGroupHistoryResult {
+                bundle: proto::WebMessageInfo {
+                    key: Some(key("BUNDLE")),
+                    ..Default::default()
+                },
+                notice: notice.then(|| proto::WebMessageInfo {
+                    key: Some(key("NOTICE")),
+                    ..Default::default()
+                }),
+                notice_error: (!notice).then(|| baileys_rs::socket::Error::Closed(428)),
+                shared_message_keys: shared,
+            })
+        })
     }
     fn request_pairing_code<'a>(&'a self, phone: &'a str) -> BoxFuture<'a, Result<String>> {
         self.calls

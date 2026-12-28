@@ -2,11 +2,14 @@
 //! media handling can be exercised without a WhatsApp server.
 use baileys_rs::{
     auth::SqliteAuthStore,
+    group_history::StoredMessage,
     groups::AdminReport,
     media::DownloadOptions,
     messages::generation::{Content, Modifiers},
     proto,
-    socket::{SendOptions, Socket, presence::Presence},
+    socket::{
+        SendGroupHistoryOptions, SendGroupHistoryResult, SendOptions, Socket, presence::Presence,
+    },
 };
 use std::future::Future;
 use std::pin::Pin;
@@ -76,6 +79,14 @@ pub trait WhatsApp: Send + Sync {
     ) -> BoxFuture<'a, Result<()>>;
     /// `resetGroupSenderKeyMemory(jid)` (upstream 7.2.0).
     fn reset_group_sender_key_memory<'a>(&'a self, jid: &'a str) -> BoxFuture<'a, Result<()>>;
+    /// `sendGroupHistory(jid, receivers, messages, options)` (upstream 7.3.1).
+    fn send_group_history<'a>(
+        &'a self,
+        jid: &'a str,
+        receivers: Vec<String>,
+        messages: Vec<StoredMessage>,
+        options: SendGroupHistoryOptions,
+    ) -> BoxFuture<'a, Result<SendGroupHistoryResult>>;
 }
 
 /// A connected baileys-rs socket and its credential store.
@@ -120,6 +131,21 @@ impl WhatsApp for Live {
 
     fn reset_group_sender_key_memory<'a>(&'a self, jid: &'a str) -> BoxFuture<'a, Result<()>> {
         Box::pin(async move { Ok(self.socket.reset_group_sender_key_memory(jid).await?) })
+    }
+
+    fn send_group_history<'a>(
+        &'a self,
+        jid: &'a str,
+        receivers: Vec<String>,
+        messages: Vec<StoredMessage>,
+        options: SendGroupHistoryOptions,
+    ) -> BoxFuture<'a, Result<SendGroupHistoryResult>> {
+        Box::pin(async move {
+            Ok(self
+                .socket
+                .send_group_history(jid, &receivers, &messages, options)
+                .await?)
+        })
     }
 
     fn user(&self) -> Option<User> {
