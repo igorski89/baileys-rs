@@ -60,6 +60,9 @@ impl Socket {
         {
             return Ok(true);
         }
+        // Upstream 7.3.1: the ACK ends a tracked chat send, which an
+        // associated message may be waiting for (7.1.1 row 12).
+        self.handle_chat_ack(node)?;
         let Some(update) = bad_ack_update(node) else {
             return Ok(true);
         };

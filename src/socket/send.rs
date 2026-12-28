@@ -233,6 +233,19 @@ impl Socket {
             options.group_status,
             &options.status_mentions,
         )?;
+        // Upstream 7.3.1 (7.1.1 row 12): the association is checked before
+        // anything is generated or uploaded.
+        let association = match &modifiers.association {
+            Some(association) => Some((
+                messages::association::check(
+                    association,
+                    modifiers.album_parent_key.is_some(),
+                    sent_kind(destination, content, modifiers),
+                )?,
+                &association.parent,
+            )),
+            None => None,
+        };
         if let Some(timestamp) = options.scheduled_timestamp {
             check_schedule(
                 destination,
@@ -304,6 +317,13 @@ impl Socket {
             channel_quotes: self.inner.channel_posts,
             group_status: options.group_status,
         };
+        // Upstream 7.3.1: an associated message waits for the ACK of a parent
+        // this socket sent, before its own upload (an album's images never did).
+        if let Some((kind, parent)) = association
+            && messages::association::waits_for_parent(kind, parent)
+        {
+            self.wait_for_parent_ack(destination, parent).await?;
+        }
         // Upstream 7.3.1 (34ec72ed): keeps only go to the chat of the message.
         if let generation::Content::Keep { key, undo } = content {
             self.assert_addon_chat(if *undo { "unkeep" } else { "keep" }, destination, key)
@@ -327,6 +347,11 @@ impl Socket {
                 .await?
             }
         };
+        let mut full = full;
+        if let (Some((kind, parent)), Some(message)) = (association, full.message.as_mut()) {
+            let mutation = channel_plan.as_ref().is_some_and(|plan| plan.is_mutation());
+            messages::association::associate(message, kind, parent, mutation, destination);
+        }
         if let Some(plan) = channel_plan {
             let upload = socket_hooks
                 .channel_upload
@@ -346,7 +371,6 @@ impl Socket {
             }
             return Ok(Some(full));
         }
-        let mut full = full;
         let mut stanza = send_metadata(content, modifiers);
         if !mentions.is_empty() {
             stanza
@@ -731,6 +755,50 @@ impl Socket {
     }
 }
 
+/// What upstream's association check reads from the content: `'image' in
+/// content`, `'video' in content`, `ptv`, `gifPlayback`, `viewOnce`, an edit
+/// and a broadcast destination. Prepared media (no upstream counterpart)
+/// counts by its message.
+fn sent_kind(
+    destination: &str,
+    content: &generation::Content,
+    modifiers: &generation::Modifiers,
+) -> messages::association::Sent {
+    use crate::media::Payload;
+    use generation::Content;
+    let mut sent = messages::association::Sent {
+        view_once: modifiers.view_once,
+        edit: modifiers.edit.is_some(),
+        broadcast: destination.ends_with("@broadcast"),
+        ..Default::default()
+    };
+    match content {
+        Content::Media(request) => match &request.payload {
+            Payload::Image(_) => sent.image = true,
+            Payload::Video(video) => {
+                sent.video = true;
+                sent.video_note_or_gif = request.video_note || video.gif_playback == Some(true);
+            }
+            _ => {}
+        },
+        Content::VideoNote(_) => {
+            sent.video = true;
+            sent.video_note_or_gif = true;
+        }
+        Content::PreparedMedia(message) => {
+            sent.image = message.image_message.is_some();
+            sent.video = message.video_message.is_some() || message.ptv_message.is_some();
+            sent.video_note_or_gif = message.ptv_message.is_some()
+                || message
+                    .video_message
+                    .as_ref()
+                    .is_some_and(|v| v.gif_playback == Some(true));
+        }
+        _ => {}
+    }
+    sent
+}
+
 fn invalid_schedule(reason: &str) -> Error {
     scheduled::SendError::Invalid(reason.to_owned()).into()
 }
@@ -771,6 +839,7 @@ fn check_schedule(
     if matches!(content, generation::Content::Delete(_))
         || modifiers.edit.is_some()
         || modifiers.album_parent_key.is_some()
+        || modifiers.association.is_some()
         || status
     {
         return Err(invalid_schedule(

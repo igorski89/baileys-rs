@@ -265,6 +265,23 @@ fn poll(value: &Value) -> Result<Content, Error> {
         message_secret: present(poll, "messageSecret")
             .map(|v| bytes(v, "messageSecret"))
             .transpose()?,
+        // Upstream indexes `proto.Message.PollContentType` with the name, so
+        // other names write nothing.
+        content_type: present(poll, "contentType")
+            .and_then(Value::as_str)
+            .and_then(proto::message::PollContentType::from_str_name),
+        // Anything but a list of 32-byte buffers fails generation with
+        // upstream's 400, as the digest check there does.
+        option_image_hashes: present(poll, "optionImageHashes").map(|hashes| {
+            hashes
+                .as_array()
+                .map(|list| {
+                    list.iter()
+                        .map(|v| bytes(v, "optionImageHashes").unwrap_or_default())
+                        .collect()
+                })
+                .unwrap_or_default()
+        }),
     })))
 }
 
@@ -463,6 +480,30 @@ fn modifiers(object: &Map<String, Value>) -> Result<Modifiers, Error> {
             .filter(|v| truthy(v))
             .map(|v| parse(v, "albumParentKey"))
             .transpose()?,
+        association: object
+            .get("association")
+            .filter(|v| truthy(v))
+            .map(association)
+            .transpose()?,
+    })
+}
+
+/// `{ type, parent }`, where the parent is a key or a whole message.
+fn association(value: &Value) -> Result<crate::messages::association::Association, Error> {
+    let association = object(value, "association")?;
+    let kind = string(
+        association.get("type").unwrap_or(&Value::Null),
+        "association.type",
+    )?;
+    let parent = present(association, "parent")
+        .ok_or_else(|| invalid("association.parent must be a key or a message"))?;
+    let key = match object(parent, "association.parent")?.get("key") {
+        Some(key) => key,
+        None => parent,
+    };
+    Ok(crate::messages::association::Association {
+        kind,
+        parent: parse(key, "association.parent")?,
     })
 }
 

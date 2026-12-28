@@ -170,6 +170,15 @@ pub fn direct_recipients(
 }
 /// Whether the content is view once media; a view once wrapper around anything
 /// else does not count.
+/// The message's own association (outside any wrapper) is an HD image copy.
+fn is_hd_image_child(message: &proto::Message) -> bool {
+    message
+        .message_context_info
+        .as_ref()
+        .and_then(|c| c.message_association.as_ref())
+        .and_then(|a| a.association_type)
+        == Some(proto::message_association::AssociationType::HdImageDualUpload as i32)
+}
 fn is_view_once_media(message: &proto::Message) -> bool {
     let inner = message
         .ephemeral_message
@@ -394,6 +403,15 @@ pub fn assemble(mut input: Stanza<'_>) -> Result<Assembled, Error> {
         input
             .content
             .insert(0, BinaryNode::new("meta").attr("view_once", "true"));
+    }
+    // Upstream 7.3.1 (7.1.1 row 12): an HD image copy is marked on the
+    // stanza, ahead of the view once mark; read from the message, so a
+    // resend is marked too.
+    if is_hd_image_child(input.message) {
+        input.content.insert(
+            0,
+            BinaryNode::new("meta").attr("message_association_type", "hd_image_dual_upload"),
+        );
     }
     let mut node = BinaryNode::new("message")
         .attr("id", input.id)

@@ -507,6 +507,12 @@ impl Commands {
                 if let Some(count) = poll.get("selectableCount").filter(|v| !v.is_null()) {
                     fields["selectableCount"] = count.clone();
                 }
+                // Image polls (upstream 7.3.1): passed on as given.
+                for name in ["contentType", "optionImageHashes"] {
+                    if let Some(value) = poll.get(name).filter(|v| !v.is_null()) {
+                        fields[name] = value.clone();
+                    }
+                }
                 let message = self
                     .send(whatsapp, &jid, &json!({ "poll": fields }), &options)
                     .await?;

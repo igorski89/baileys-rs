@@ -20,16 +20,26 @@ use std::{
 };
 use tokio::{sync::watch, time::Instant};
 
-type Key = (String, String);
+pub(super) type Key = (String, String);
+/// Upstream's `messageAckKey`: a chat without its device, a channel as it is.
+fn ack_key(jid: &str, id: &str) -> Key {
+    let chat = if Jid::parse(jid).is_some_and(|j| j.is_newsletter()) {
+        jid.to_owned()
+    } else {
+        crate::jid::normalized_user(jid)
+    };
+    (chat, id.to_owned())
+}
 
-/// Channel acknowledgements waited for (upstream's `pendingMessageAcks`, for
-/// channels only), and the server IDs of recent posts.
+/// Acknowledgements waited for (upstream's `pendingMessageAcks`): channel
+/// sends with `Config::channel_posts`, and chat sends, which only an
+/// associated message waits for; and the server IDs of recent posts.
 #[derive(Default)]
 pub(super) struct Acks {
     pending: HashMap<Key, Arc<Pending>>,
     server_ids: channels::ServerIds,
 }
-struct Pending {
+pub(super) struct Pending {
     /// An edit, delete or reaction: its sender waits for the ACK.
     mutation: bool,
     outcome: watch::Sender<Option<Outcome>>,
@@ -105,6 +115,12 @@ pub(super) struct Plan {
     mutation: Option<(Mutation, String)>,
     /// A reaction's server ID, and the ID of the post it belongs to.
     reaction: Option<(String, Option<String>)>,
+}
+impl Plan {
+    /// An edit or delete of a post (upstream's `newsletterTargetId`).
+    pub(super) fn is_mutation(&self) -> bool {
+        self.mutation.is_some()
+    }
 }
 /// How one channel stanza is published.
 #[derive(Default)]
@@ -409,6 +425,22 @@ impl Socket {
     /// Upstream's `waitForAck`: the query timeout (408), a closed connection
     /// (428), or the ACK, which fails on an error.
     async fn wait_for_channel_ack(&self, key: &Key, pending: Arc<Pending>) -> Result<(), Error> {
+        match self.wait_pending(key, pending).await? {
+            Outcome::Ack(ack) => {
+                ack.assert_error_free().map_err(relay::Error::from)?;
+                if let Some(error) = ack.attrs.get("error") {
+                    let status = error.parse::<u16>().ok().filter(|s| *s != 0).unwrap_or(502);
+                    return Err(channels::Error::Rejected { status }.into());
+                }
+                Ok(())
+            }
+            Outcome::Expired => Err(channels::Error::Timeout.into()),
+        }
+    }
+    /// The outcome of a tracked send, waited for with the query timeout
+    /// (`Outcome::Expired` when it runs out) or until the connection closes
+    /// (428). A waiter keeps the entry past its retention.
+    async fn wait_pending(&self, key: &Key, pending: Arc<Pending>) -> Result<Outcome, Error> {
         pending.waiters.fetch_add(1, Ordering::SeqCst);
         let mut outcome = pending.outcome.subscribe();
         let mut state = self.inner.state.clone();
@@ -417,7 +449,7 @@ impl Socket {
                 self.inner.query_timeout,
                 outcome.wait_for(Option::is_some),
             ) => match result {
-                Err(_) => Err(channels::Error::Timeout.into()),
+                Err(_) => Ok(Outcome::Expired),
                 Ok(Ok(value)) => Ok(value.clone().unwrap_or(Outcome::Expired)),
                 Ok(Err(_)) => Err(Error::Closed(428)),
             },
@@ -430,16 +462,87 @@ impl Socket {
             pending.finish(Outcome::Expired);
             self.channel_acks()?.remove(key, &pending);
         }
-        match result? {
+        result
+    }
+    /// Upstream 7.3.1's tracking of a chat send (`sendWithAckTracking` with
+    /// `trackParentAck`), so that a message associated with it can wait for
+    /// its ACK (7.1.1 row 12). Nothing on the wire changes. None when a send
+    /// with this ID still waits for its own ACK: that entry stays.
+    pub(super) fn track_chat_send(
+        &self,
+        to: &str,
+        id: &str,
+    ) -> Result<Option<(Key, Arc<Pending>)>, Error> {
+        let key = ack_key(to, id);
+        let mut acks = self.channel_acks()?;
+        // Upstream ends each entry on a timer; here the ones whose retention
+        // ran out go whenever another send starts.
+        acks.prune();
+        if acks.live(&key).is_some() {
+            return Ok(None);
+        }
+        let pending = Arc::new(Pending {
+            mutation: false,
+            outcome: watch::channel(None).0,
+            waiters: AtomicUsize::new(0),
+            deadline: Instant::now() + self.inner.query_timeout * 2,
+        });
+        acks.pending.insert(key.clone(), pending.clone());
+        Ok(Some((key, pending)))
+    }
+    /// A tracked chat send that failed: its entry ends, as upstream's does.
+    pub(super) fn untrack_chat_send(&self, key: &Key, pending: &Arc<Pending>) {
+        pending.finish(Outcome::Expired);
+        if let Ok(mut acks) = self.channel_acks() {
+            acks.remove(key, pending);
+        }
+    }
+    /// Upstream's `handleMessageAck` for a chat: an ACK without `edit` ends
+    /// the tracked send it answers. The caller goes on to its error, if any.
+    pub(super) fn handle_chat_ack(&self, node: &BinaryNode) -> Result<(), Error> {
+        let (Some(from), Some(id)) = (node.attrs.get("from"), node.attrs.get("id")) else {
+            return Ok(());
+        };
+        if node.attrs.contains_key("edit") {
+            return Ok(());
+        }
+        let key = ack_key(from, id);
+        let mut acks = self.channel_acks()?;
+        if let Some(pending) = acks.live(&key) {
+            pending.finish(Outcome::Ack(node.clone()));
+            acks.remove(&key, &pending);
+        }
+        Ok(())
+    }
+    /// Upstream 7.3.1: an associated message waits for the ACK of a parent
+    /// this socket sent and is still waiting for. It fails when the ACK
+    /// carries an error (`relay::Error::Rejected`, the ACK's code), does not
+    /// come within the query timeout (`Error::Timeout`, 408) or the
+    /// connection closes (428).
+    pub(super) async fn wait_for_parent_ack(
+        &self,
+        destination: &str,
+        parent: &proto::MessageKey,
+    ) -> Result<(), Error> {
+        let Some(id) = parent.id.as_deref().filter(|id| !id.is_empty()) else {
+            return Ok(());
+        };
+        let chat = parent.remote_jid.as_deref().unwrap_or(destination);
+        let key = ack_key(chat, id);
+        let pending = self.channel_acks()?.live(&key).filter(|p| !p.mutation);
+        let Some(pending) = pending else {
+            return Ok(());
+        };
+        match self.wait_pending(&key, pending).await? {
             Outcome::Ack(ack) => {
                 ack.assert_error_free().map_err(relay::Error::from)?;
                 if let Some(error) = ack.attrs.get("error") {
                     let status = error.parse::<u16>().ok().filter(|s| *s != 0).unwrap_or(502);
-                    return Err(channels::Error::Rejected { status }.into());
+                    return Err(relay::Error::Rejected { status }.into());
                 }
                 Ok(())
             }
-            Outcome::Expired => Err(channels::Error::Timeout.into()),
+            Outcome::Expired => Err(Error::Timeout),
         }
     }
     /// Upstream's `handleMessageAck` for a channel: the ACK ends the send
