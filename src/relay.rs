@@ -283,7 +283,12 @@ pub fn enc_media_type(message: &proto::Message) -> &'static str {
             .or(m.spoiler_message.as_deref())
             .or(m.bot_invoke_message.as_deref())
             .or(m.associated_child_message.as_deref())
-            .or(m.poll_creation_option_image_message.as_deref());
+            .or(m.poll_creation_option_image_message.as_deref())
+            // Group status posts (upstream master 799ed30304, ported early): without this,
+            // a media group status goes out with no `mediatype` and the server fans it out to
+            // nobody (seen live on 2026-12-28).
+            .or(m.group_status_message_v2.as_deref())
+            .or(m.group_status_message.as_deref());
         if let Some(wrapper) = wrapper {
             return pick(wrapper.message.as_deref(), depth + 1);
         }

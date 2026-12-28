@@ -593,6 +593,26 @@ fn upstream(stanza: &Value) -> Value {
     stanza
 }
 
+/// Upstream master 799ed30304, ported early: a wrapped media group status gets
+/// the `<enc mediatype>` of the content inside, which 7.3.1 (and so the
+/// fixture) leaves out. The server delivers such a stanza to nobody.
+fn early_group_status_mediatype(name: &str, stanza: &mut Value) {
+    let media = match name {
+        "group_status_relay_image" => "image",
+        "group_status_relay_video_option" => "video",
+        _ => return,
+    };
+    for child in stanza["content"].as_array_mut().unwrap() {
+        if child["tag"] == "enc" {
+            child["attrs"]["mediatype"] = json!(media);
+        } else if child["tag"] == "participants" {
+            for to in child["to"].as_array_mut().unwrap() {
+                to["attrs"]["mediatype"] = json!(media);
+            }
+        }
+    }
+}
+
 async fn check(names: &[&str], pairwise_status_reactions: bool) {
     let f = fixture();
     let cases: Vec<_> = f["sends"]["cases"]
@@ -636,6 +656,7 @@ async fn check(names: &[&str], pairwise_status_reactions: bool) {
             }
             let mut got = record(&world, got);
             let mut want = upstream(want);
+            early_group_status_mediatype(name, &mut want);
             // Mention notices get new random IDs, here and upstream.
             if !want["attrs"]["id"].as_str().unwrap().starts_with("SEND_") {
                 got["attrs"]["id"] = Value::Null;
