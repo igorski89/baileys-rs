@@ -38,6 +38,8 @@ fn expected(event: &Event) -> &'static [&'static str] {
         Event::SettingUpdated(_) => &["settings.update"],
         Event::LidMappingUpdated { .. } => &["lid-mapping.update"],
         Event::ChatLocked(_) => &["chats.lock"],
+        Event::AgentUpdated(_) => &["agent.update"],
+        Event::ChatAssignmentUpdated(_) => &["chat-assignment.update"],
         Event::GroupsUpdated(_) => &["groups.update"],
         Event::GroupsUpserted(_) => &["groups.upsert"],
         Event::BlocklistSet(_) => &["blocklist.set"],
@@ -209,6 +211,20 @@ fn events() -> Vec<Event> {
         Event::ChatLocked(ChatLock {
             id: Some("200@s.whatsapp.net".into()),
             locked: true,
+        }),
+        Event::AgentUpdated(baileys_rs::app_state::BusinessAgentUpdate {
+            agent: baileys_rs::app_state::BusinessAgent {
+                id: "desk".into(),
+                name: "Desk".into(),
+                device_id: 2,
+                deleted: false,
+                is_me: true,
+            },
+            removed: false,
+        }),
+        Event::ChatAssignmentUpdated(baileys_rs::app_state::ChatAssignmentUpdate {
+            jid: "200@lid".into(),
+            agent_id: "desk".into(),
         }),
         Event::BlocklistSet(vec!["200@s.whatsapp.net".into()]),
         Event::ScheduledMessage(baileys_rs::scheduled::Notice::Key {

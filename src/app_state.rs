@@ -1,5 +1,6 @@
 //! App-state mutation integrity and snapshot/patch codecs.
 mod actions;
+mod assignment;
 mod codec;
 mod modify;
 mod network;
@@ -11,11 +12,12 @@ use crate::{
     crypto, proto,
 };
 pub use actions::*;
+pub use assignment::*;
 use base64::{Engine, engine::general_purpose::STANDARD};
 pub use codec::*;
 pub use modify::*;
 pub use network::*;
-pub use page::{Page, Verification, apply_page};
+pub use page::{Page, Verification, apply_page, is_assignment_index};
 use std::collections::BTreeMap;
 pub use sync::*;
 pub use sync_keys::*;
@@ -62,6 +64,13 @@ pub enum Error {
     /// date; upstream's 409.
     #[error("app-state collection is not synchronized")]
     NotSynchronized,
+    /// The chat-assignment directory could not be built; upstream's 409.
+    #[error("Business chat assignments are not synchronized")]
+    AssignmentsNotSynchronized,
+    /// A rebuild of `regular` ended below the version saved before it;
+    /// upstream's 409, counted as a failed page.
+    #[error("Incomplete regular app-state sync")]
+    IncompleteSync,
 }
 #[derive(Clone)]
 pub struct MutationKeys {
@@ -93,6 +102,7 @@ pub fn new_lthash_state() -> LtHashState {
         version: 0,
         hash: vec![0; HASH_SIZE],
         index_value_map: BTreeMap::new(),
+        chat_assignments: None,
     }
 }
 /// 64 little-endian uint16 lanes, with modular addition/subtraction.
@@ -128,6 +138,7 @@ pub struct LtHashGenerator {
     version: u64,
     hash: Vec<u8>,
     index_value_map: BTreeMap<String, ValueMac>,
+    chat_assignments: Option<crate::auth::ChatAssignments>,
     additions: Vec<Vec<u8>>,
     subtractions: Vec<Vec<u8>>,
 }
@@ -140,6 +151,7 @@ impl LtHashGenerator {
             version: state.version,
             hash: state.hash.clone(),
             index_value_map: state.index_value_map.clone(),
+            chat_assignments: state.chat_assignments.clone(),
             additions: vec![],
             subtractions: vec![],
         })
@@ -172,6 +184,9 @@ impl LtHashGenerator {
             version: self.version,
             hash: subtract_then_add(&self.hash, &self.subtractions, &self.additions)?.to_vec(),
             index_value_map: self.index_value_map.clone(),
+            // Upstream assigns the generator's result over the state, so what
+            // else the state holds stays.
+            chat_assignments: self.chat_assignments.clone(),
         })
     }
 }

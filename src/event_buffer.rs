@@ -126,6 +126,10 @@ pub struct Buffer {
     absorbed: IndexMap<String, Absorbed>,
     /// Recovered messages that replaced a buffered one, by key, until the flush.
     recovered: IndexMap<String, Value>,
+    /// `agent.update` and `chat-assignment.update` while buffering: single
+    /// updates, each sent on its own after the flushed events, in order
+    /// (upstream's `assignmentEvents`).
+    assignments: Vec<Batch>,
     active: bool,
     count: usize,
     timers: Vec<Timer>,
@@ -234,17 +238,16 @@ impl Buffer {
         self.data = Data::default();
         self.absorbed.clear();
         self.recovered.clear();
-        (
-            true,
-            if batch.is_empty() {
-                vec![]
-            } else {
-                vec![Batch {
-                    events: batch,
-                    chat_conditions: vec![],
-                }]
-            },
-        )
+        let mut batches = if batch.is_empty() {
+            vec![]
+        } else {
+            vec![Batch {
+                events: batch,
+                chat_conditions: vec![],
+            }]
+        };
+        batches.append(&mut self.assignments);
+        (true, batches)
     }
     pub fn destroy(&mut self) {
         self.timers
@@ -257,6 +260,7 @@ impl Buffer {
         self.data = Data::default();
         self.absorbed.clear();
         self.recovered.clear();
+        self.assignments.clear();
         self.active = false;
         self.count = 0;
     }
@@ -280,6 +284,10 @@ impl Buffer {
                 ));
                 self.data.message_upserts.clear();
             }
+        }
+        if self.active && matches!(event, "agent.update" | "chat-assignment.update") {
+            self.assignments.push(single(event, payload));
+            return Ok(output);
         }
         if self.active && EVENTS.contains(&event) {
             if let Err(error) = self.append(event, payload) {

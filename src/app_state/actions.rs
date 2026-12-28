@@ -98,6 +98,10 @@ pub enum ActionEvent {
         pn: String,
     },
     Lock(ChatLock),
+    /// A business agent or chat assignment action handled on its own
+    /// (upstream's `processSyncAction` branch for them). A sync reports these
+    /// through `CollectionSync::assignment_updates` instead.
+    Assignment(super::AssignmentUpdate),
 }
 pub struct ActionContext<'a> {
     pub me: Option<&'a Contact>,
@@ -130,6 +134,14 @@ pub fn process_action(
     let id = at(1);
     let msg_id = at(2);
     let from_me = at(3).as_deref() == Some("1");
+    // Upstream exempts the assignment indexes from the REMOVE rule: an
+    // agent's REMOVE drops it.
+    if matches!(kind.as_deref(), Some("deviceAgent" | "agentChatAssignment")) {
+        return Ok(super::parse_assignment(mutation, context.me)
+            .map(ActionEvent::Assignment)
+            .into_iter()
+            .collect());
+    }
     // Upstream 7.3.0 (6d854213, 90ce0bc0): a REMOVE retracts the mutation at its
     // index and is not applied again. Only a contact's removal is acted on, as
     // WhatsApp Web does, by clearing its name.

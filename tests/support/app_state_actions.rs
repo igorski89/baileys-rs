@@ -100,6 +100,12 @@ pub fn normalized(event: &ActionEvent, me: &Contact) -> Value {
             }
             ("lid-mapping.update", v)
         }
+        ActionEvent::Assignment(baileys_rs::app_state::AssignmentUpdate::Agent(u)) => {
+            ("agent.update", json!(u))
+        }
+        ActionEvent::Assignment(baileys_rs::app_state::AssignmentUpdate::Chat(u)) => {
+            ("chat-assignment.update", json!(u))
+        }
         ActionEvent::Lock(c) => {
             let mut v = json!({"locked":c.locked});
             if let Some(id) = &c.id {
