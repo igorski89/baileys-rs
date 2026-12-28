@@ -260,6 +260,8 @@ struct Script {
     ack: bool,
     /// Close the connection after this many messages.
     close_after: Option<usize>,
+    /// The `data` of every `w:mex` answer.
+    mex: Option<Value>,
 }
 struct Session {
     socket: Socket,
@@ -269,6 +271,8 @@ struct Session {
     world: World,
     uploader: Uploader,
     lookups: Arc<Mutex<usize>>,
+    /// Every IQ the socket sent.
+    iqs: Arc<Mutex<Vec<BinaryNode>>>,
     server: tokio::task::JoinHandle<()>,
     _temp: tempfile::TempDir,
 }
@@ -298,6 +302,8 @@ async fn session(f: &Value, case: &Value, script: Script, emit_own_events: bool)
     )));
     let lookups = Arc::new(Mutex::new(0));
     let counter = lookups.clone();
+    let iqs = Arc::new(Mutex::new(vec![]));
+    let seen = iqs.clone();
     let (sent_tx, sent) = mpsc::unbounded_channel::<BinaryNode>();
     let (push, mut push_rx) = mpsc::unbounded_channel::<BinaryNode>();
     let server = tokio::spawn(async move {
@@ -316,6 +322,9 @@ async fn session(f: &Value, case: &Value, script: Script, emit_own_events: bool)
                 }
                 _ = sent_tx.closed() => break,
             };
+            if node.tag == "iq" {
+                seen.lock().unwrap().push(node.clone());
+            }
             match node.tag.as_str() {
                 "message" => {
                     messages += 1;
@@ -344,6 +353,21 @@ async fn session(f: &Value, case: &Value, script: Script, emit_own_events: bool)
                     };
                     peer.send(group_result(&node.attrs["id"], &roster)).await;
                 }
+                "iq" if node.attrs.get("xmlns").is_some_and(|x| x == "w:mex")
+                    && script.mex.is_some() =>
+                {
+                    let body = json!({"data": script.mex.clone().unwrap()}).to_string();
+                    peer.send(
+                        BinaryNode::new("iq")
+                            .attr("id", &node.attrs["id"])
+                            .attr("type", "result")
+                            .with_content(NodeContent::Children(vec![
+                                BinaryNode::new("result")
+                                    .with_content(NodeContent::Bytes(body.into_bytes())),
+                            ])),
+                    )
+                    .await;
+                }
                 "iq" => peer.result(&node).await,
                 _ => {}
             }
@@ -365,6 +389,7 @@ async fn session(f: &Value, case: &Value, script: Script, emit_own_events: bool)
             seen: Default::default(),
         },
         lookups,
+        iqs,
         server,
         _temp: temp,
     }
@@ -613,7 +638,7 @@ async fn run(
             .map(|e| e.as_str().map(str::to_owned))
             .collect(),
         ack: true,
-        close_after: None,
+        ..Default::default()
     };
     let mut s = session(f, case, script, false).await;
     let receivers: Vec<String> = case["receivers"]
@@ -1179,4 +1204,91 @@ fn options_and_results_read_and_write_upstreams_json() {
     );
     assert!(SendGroupHistoryOptions::from_json(&json!({"pinnedMessages": {}})).is_err());
     assert!(SendGroupHistoryOptions::from_json(&json!([])).is_err());
+}
+
+/// Upstream's groups-share-history.test.ts on the socket: `groupCreate`'s
+/// option (the answer read back as metadata) and the MEX mutation with its
+/// state check.
+#[tokio::test]
+async fn the_share_mode_writes_go_out_as_upstream_sends_them() {
+    use baileys_rs::groups::{CreateOptions, MemberShareHistoryMode};
+    timeout(Duration::from_secs(20), async {
+        let (f, case) = case("receiver_by_lid");
+        let s = session(
+            &f,
+            &case,
+            Script {
+                mex: Some(json!({"xwa2_group_update_property": {"id": G, "state": "ACTIVE"}})),
+                ..script(true)
+            },
+            false,
+        )
+        .await;
+        let created = s
+            .socket
+            .group_create_with(
+                "G",
+                &["2@s.whatsapp.net".to_owned()],
+                CreateOptions {
+                    member_share_group_history_mode: Some(MemberShareHistoryMode::AllMemberShare),
+                },
+            )
+            .await
+            .unwrap();
+        assert_eq!(created.id, G);
+        s.socket
+            .group_member_share_history_mode(G, MemberShareHistoryMode::AllMemberShare)
+            .await
+            .unwrap();
+        s.socket.group_create("G", &["2@s.whatsapp.net".to_owned()]).await.unwrap();
+        let iqs = s.iqs.lock().unwrap().clone();
+        let create = iqs
+            .iter()
+            .find(|iq| iq.child("create").is_some())
+            .unwrap()
+            .child("create")
+            .unwrap();
+        // A string content comes back from the wire as bytes.
+        assert_eq!(
+            create.child("member_share_group_history_mode").unwrap().content,
+            Some(NodeContent::Bytes(b"all_member_share".to_vec()))
+        );
+        let plain = iqs.iter().filter(|iq| iq.child("create").is_some()).nth(1).unwrap();
+        assert!(plain.child("create").unwrap().child("member_share_group_history_mode").is_none());
+        let mex = iqs
+            .iter()
+            .find(|iq| iq.attrs.get("xmlns").is_some_and(|x| x == "w:mex"))
+            .unwrap();
+        assert_eq!(mex.attrs["type"], "get");
+        assert_eq!(mex.attrs["to"], "@s.whatsapp.net");
+        let query = mex.child("query").unwrap();
+        assert_eq!(query.attrs["query_id"], "9418211574894172");
+        let Some(NodeContent::Bytes(body)) = &query.content else { panic!() };
+        assert_eq!(
+            serde_json::from_slice::<Value>(body).unwrap(),
+            json!({"variables": {"group_id": G, "update": {"member_share_group_history_mode": "ALL_MEMBER_SHARE"}}})
+        );
+        s.close().await;
+        // A group that is not ACTIVE is a 405.
+        let s = session(
+            &f,
+            &case,
+            Script {
+                mex: Some(json!({"xwa2_group_update_property": {"id": G, "state": "SUSPENDED"}})),
+                ..script(true)
+            },
+            false,
+        )
+        .await;
+        let error = s
+            .socket
+            .group_member_share_history_mode(G, MemberShareHistoryMode::AdminShare)
+            .await
+            .unwrap_err();
+        assert_eq!(error.status_code(), Some(405));
+        assert!(error.to_string().contains("SUSPENDED"), "{error}");
+        s.close().await;
+    })
+    .await
+    .unwrap();
 }

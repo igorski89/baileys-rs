@@ -363,6 +363,27 @@ pub fn process_action(
             setting.clone(),
         ))]);
     }
+    if kind.as_deref() == Some(super::GROUP_HISTORY_TOGGLE_ACTION) {
+        use action::group_history_toggle_action::GroupHistoryToggleMode as Mode;
+        // WAWebGroupHistoryToggleSync: only an ON or OFF mode on a group is applied.
+        let mode = a
+            .and_then(|a| a.group_history_toggle_action.as_ref())
+            .and_then(|t| t.group_history_toggle_mode);
+        let on = mode == Some(Mode::On as i32);
+        let off = mode == Some(Mode::Off as i32);
+        return Ok(match id.clone().filter(|id| id.ends_with("@g.us")) {
+            Some(id) if on || off => vec![ActionEvent::Chat(Box::new(ChatUpdate {
+                id,
+                group_history_toggle: Some(on),
+                conditional: condition(None),
+                ..Default::default()
+            }))],
+            _ => {
+                tracing::debug!(?id, ?mode, "ignoring malformed group history toggle");
+                vec![]
+            }
+        });
+    }
     if let Some(lock) = a.and_then(|a| a.lock_chat_action) {
         return Ok(vec![ActionEvent::Lock(ChatLock {
             id,

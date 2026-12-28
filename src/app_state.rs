@@ -23,6 +23,9 @@ pub use sync::*;
 pub use sync_keys::*;
 use zeroize::Zeroizing;
 pub const HASH_SIZE: usize = 128;
+/// The app state index of a group's history sharing preference
+/// (`WAWebSyncdConst.Actions.GroupHistoryToggle`, upstream 7.3.1).
+pub const GROUP_HISTORY_TOGGLE_ACTION: &str = "group_history_toggle";
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error("LT-hash must contain 128 bytes")]
