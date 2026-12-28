@@ -23,7 +23,9 @@ mkdir -p "$work/tmp" "$work/tests" "$work/src/wam"
 # Why a fixture differs from a clean regeneration without an upstream change.
 known() {
   case "$1" in
-    direct.json | media_processors.json | migration.json) echo "random keys on every run" ;;
+    direct.json | media_processors.json) echo "random keys on every run" ;;
+    hosted.json) echo "random keys on every run; needs a built 7.3.1 checkout (scripts/generate-hosted-fixtures.mjs, track 1)" ;;
+    migration.json) echo "needs a built 7.3.1 checkout (scripts/generate-migration-fixtures.mjs, track 1); its records come from direct.json, so it changes with it" ;;
     small_batch.json) echo "random keys and message secrets on every run; needs a built 7.3.1 checkout (scripts/generate-small-batch-fixtures.mjs)" ;;
     channels.json) echo "needs a built 7.3.1 checkout (scripts/generate-channel-fixtures.mjs); the send cases run its socket with the newsletter socket stubbed" ;;
     calls.json) echo "generated from 7.1.1 (rows 5 and 6, ported early); differs against older releases" ;;

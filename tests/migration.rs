@@ -1,119 +1,140 @@
+//! PN-to-LID session migration against upstream 7.3.1's own `migrateSession`
+//! (`scripts/generate-migration-fixtures.mjs`, `tests/fixtures/migration.json`).
 use baileys_rs::{
     auth::{KeyCategory, KeyMutation, KeyStore, KeyValue, SqliteAuthStore},
-    signal::{direct::Repository, migration::Config},
+    signal::direct::Repository,
 };
 use serde_json::{Value, json};
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    time::Duration,
-};
+use std::collections::BTreeMap;
 
 fn fixtures() -> Value {
     serde_json::from_str(include_str!("fixtures/migration.json")).unwrap()
 }
+/// Upstream keeps a status session as the `session` row `<address>_status`;
+/// here it is a row of the status table.
+fn put(store: &SqliteAuthStore, category: &str, id: &str, value: &Value) {
+    if category == "session"
+        && let Some(address) = id.strip_suffix("_status")
+    {
+        store
+            .transaction(|tx| tx.set_status_session(address, Some(value)))
+            .unwrap();
+        return;
+    }
+    let value = match category {
+        "session" => KeyValue::Session(value.clone()),
+        "device-list" => KeyValue::DeviceList(serde_json::from_value(value.clone()).unwrap()),
+        "identity-key" => KeyValue::IdentityKey(serde_json::from_value(value.clone()).unwrap()),
+        _ => panic!("unknown fixture category {category}"),
+    };
+    store.set(&[KeyMutation::put(id, value)]).unwrap();
+}
 fn put_data(store: &SqliteAuthStore, data: &Value) {
-    let mut updates = Vec::new();
     for (category, keys) in data.as_object().unwrap() {
         for (id, value) in keys.as_object().unwrap() {
-            let value = match category.as_str() {
-                "session" => KeyValue::Session(value.clone()),
-                "device-list" => {
-                    KeyValue::DeviceList(serde_json::from_value(value.clone()).unwrap())
-                }
-                "identity-key" => {
-                    KeyValue::IdentityKey(serde_json::from_value(value.clone()).unwrap())
-                }
-                _ => panic!("unknown fixture category"),
-            };
-            updates.push(KeyMutation::put(id, value));
+            put(store, category, id, value);
         }
     }
-    store.set(&updates).unwrap();
 }
+/// Every key and status session, as upstream's store holds them. Read through
+/// the store's own listing, so an encrypted store's HMAC ids don't show.
 fn snapshot(store: &SqliteAuthStore) -> Value {
-    let sql = rusqlite::Connection::open(store.path().unwrap()).unwrap();
-    let mut statement = sql
-        .prepare("SELECT category,id FROM signal_keys ORDER BY category,id")
-        .unwrap();
-    let keys = statement
-        .query_map([], |r| Ok((r.get::<_, String>(0)?, r.get::<_, String>(1)?)))
-        .unwrap()
-        .collect::<Result<Vec<_>, _>>()
-        .unwrap();
     let mut output: BTreeMap<String, BTreeMap<String, Value>> = BTreeMap::new();
-    for (category, id) in keys {
-        let kind = match category.as_str() {
-            "session" => KeyCategory::Session,
-            "device-list" => KeyCategory::DeviceList,
-            "identity-key" => KeyCategory::IdentityKey,
-            _ => panic!("unexpected category"),
-        };
-        let values = store.get(kind, std::slice::from_ref(&id)).unwrap();
-        let value = match &values[&id] {
-            KeyValue::Session(value) => value.clone(),
-            KeyValue::DeviceList(value) => json!(value),
-            KeyValue::IdentityKey(value) => json!(value),
-            _ => unreachable!(),
-        };
-        output.entry(category).or_default().insert(id, value);
+    for category in [
+        KeyCategory::Session,
+        KeyCategory::DeviceList,
+        KeyCategory::IdentityKey,
+    ] {
+        let ids = store.transaction(|tx| tx.key_ids(category)).unwrap();
+        for (id, value) in store.get(category, &ids).unwrap() {
+            let value = match value {
+                KeyValue::Session(value) => value,
+                KeyValue::DeviceList(value) => json!(value),
+                KeyValue::IdentityKey(value) => json!(value),
+                _ => unreachable!(),
+            };
+            output
+                .entry(category.as_str().to_owned())
+                .or_default()
+                .insert(id, value);
+        }
+    }
+    let status = store
+        .transaction(|tx| {
+            let mut rows = Vec::new();
+            for id in tx.status_session_ids()? {
+                let value = tx.status_session(&id)?.unwrap();
+                rows.push((id, value));
+            }
+            Ok(rows)
+        })
+        .unwrap();
+    for (id, value) in status {
+        output
+            .entry("session".into())
+            .or_default()
+            .insert(format!("{id}_status"), value);
     }
     json!(output)
 }
-fn without_empty_categories(mut value: Value) -> Value {
-    value
-        .as_object_mut()
-        .unwrap()
-        .retain(|_, value| !value.as_object().unwrap().is_empty());
-    value
-}
-#[test]
-fn matches_upstream_migrations_counters_cache_and_hosted_quirks() {
-    let fixture = fixtures();
-    for case in fixture["cases"].as_array().unwrap() {
-        let folder = tempfile::tempdir().unwrap();
-        let store = SqliteAuthStore::open(folder.path()).unwrap();
-        put_data(&store, &case["data"]);
-        let repo = Repository::new(store.clone());
-        let sql = rusqlite::Connection::open(store.path().unwrap()).unwrap();
-        let mut failed_write = case["failFirst"].as_bool().unwrap_or(false);
-        if failed_write {
-            sql.execute_batch("CREATE TRIGGER reject_migration BEFORE INSERT ON signal_keys BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END;").unwrap();
-        }
-        for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
-            let args = step["args"].as_array().unwrap();
-            if args[0] == "close" {
-                repo.close().unwrap();
-            } else {
+
+fn replay(case: &Value, store: SqliteAuthStore, raw: rusqlite::Connection) {
+    let name = case["name"].as_str().unwrap();
+    put_data(&store, &case["data"]);
+    let mut repo = Repository::new(store.clone());
+    let mut failed_write = name == "a-failed-write-changes-nothing";
+    if failed_write {
+        raw.execute_batch("CREATE TRIGGER reject_migration BEFORE INSERT ON signal_keys BEGIN SELECT RAISE(ABORT, 'synthetic failure'); END;").unwrap();
+    }
+    for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
+        let args = step["args"].as_array().unwrap();
+        let at = format!("{name} step {index}");
+        match step["op"].as_str().unwrap() {
+            "put" => put(
+                &store,
+                args[0].as_str().unwrap(),
+                args[1].as_str().unwrap(),
+                &args[2],
+            ),
+            "reopen" => repo = Repository::new(store.clone()),
+            "migrate" => {
                 let result =
                     repo.migrate_session(args[0].as_str().unwrap(), args[1].as_str().unwrap());
-                if !step["error"].is_null() {
-                    assert!(result.is_err(), "{}", case["name"]);
+                if step["error"].is_null() {
+                    assert_eq!(json!(result.unwrap()), step["result"], "{at}");
                 } else {
-                    assert_eq!(json!(result.unwrap()), step["result"], "{}", case["name"]);
+                    assert!(result.is_err(), "{at}: {result:?}");
                 }
             }
-            assert_eq!(
-                snapshot(&store),
-                without_empty_categories(step["storage"].clone()),
-                "{} step {index}",
-                case["name"]
-            );
-            assert_eq!(
-                snapshot(&SqliteAuthStore::open(folder.path()).unwrap()),
-                snapshot(&store)
-            );
-            if failed_write {
-                sql.execute_batch("DROP TRIGGER reject_migration;").unwrap();
-                failed_write = false;
-            }
-            if index == 0
-                && let Some(record) = case.get("recreate")
-            {
-                store
-                    .set(&[KeyMutation::put("100.1", KeyValue::Session(record.clone()))])
-                    .unwrap();
-            }
+            op => panic!("unknown step {op}"),
         }
+        assert_eq!(snapshot(&store), step["storage"], "{at}");
+        if failed_write {
+            raw.execute_batch("DROP TRIGGER reject_migration;").unwrap();
+            failed_write = false;
+        }
+    }
+}
+
+#[test]
+fn migrations_match_upstream_7_3_1() {
+    for case in fixtures()["cases"].as_array().unwrap() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("auth.db");
+        let store = SqliteAuthStore::open_file(&path).unwrap();
+        replay(case, store, rusqlite::Connection::open(&path).unwrap());
+    }
+}
+
+/// The session-id index of contacts without a device list opens every row of
+/// an encrypted store for its real id.
+#[test]
+fn migrations_match_upstream_7_3_1_in_an_encrypted_store() {
+    for case in fixtures()["cases"].as_array().unwrap() {
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join("auth.db");
+        let store = SqliteAuthStore::open_file_with_key(&path, &[7; 32]).unwrap();
+        replay(case, store, rusqlite::Connection::open(&path).unwrap());
     }
 }
 
@@ -152,6 +173,7 @@ fn concurrent_clones_move_sessions_once_and_roll_back_partial_writes() {
         .map(|t| t.join().unwrap())
         .collect::<Vec<_>>();
     assert_eq!(results.iter().map(|r| r.migrated).sum::<usize>(), 2);
+    // Only the first finds the PN rows; the others have nothing left to count.
     assert_eq!(results.iter().map(|r| r.total).sum::<usize>(), 2);
     assert_eq!(
         store
@@ -167,54 +189,47 @@ fn concurrent_clones_move_sessions_once_and_roll_back_partial_writes() {
             .len(),
         2
     );
-    // Invalid second source never commits a previously planned first move.
+}
+
+/// A status row that fails to write undoes the chat rows of the same
+/// migration.
+#[test]
+fn a_failed_status_write_undoes_the_chat_moves() {
+    let folder = tempfile::tempdir().unwrap();
+    let store = SqliteAuthStore::open(folder.path()).unwrap();
+    let data = json!({"device-list":{"100":["1"]},"session":{"100.1":source_record(),"100.1_status":source_record()}});
     put_data(&store, &data);
-    repo.close().unwrap();
-    store
-        .set(&[KeyMutation::put(
-            "100.1",
-            KeyValue::Session(json!({"version":"bad"})),
-        )])
-        .unwrap();
-    let before = snapshot(&store);
+    let sql = rusqlite::Connection::open(store.path().unwrap()).unwrap();
+    sql.execute_batch("CREATE TRIGGER reject_status BEFORE INSERT ON status_sessions BEGIN SELECT RAISE(ABORT, 'status failed'); END;").unwrap();
+    let repo = Repository::new(store.clone());
     assert!(
         repo.migrate_session("100@s.whatsapp.net", "900@lid")
             .is_err()
     );
-    assert_eq!(snapshot(&store), before);
+    assert_eq!(snapshot(&store), data);
 }
 
+/// The listing behind the session-id index is sorted, also where the stored
+/// ids are HMACs (the order decides between two names of one device).
 #[test]
-fn migration_cache_is_bounded_disabled_and_expires() {
-    for (capacity, ttl) in [
-        (0, Duration::from_secs(10)),
-        (1, Duration::from_secs(10)),
-        (4, Duration::from_millis(2)),
-    ] {
-        let folder = tempfile::tempdir().unwrap();
-        let store = SqliteAuthStore::open(folder.path()).unwrap();
-        let data = json!({"device-list":{"100":["0","1"]},"session":{"100.0":source_record(),"100.1":source_record()}});
-        put_data(&store, &data);
-        let repo = Repository::new(store.clone()).with_migration_config(Config { capacity, ttl });
-        assert_eq!(
-            repo.migrate_session("100@s.whatsapp.net", "900@lid")
-                .unwrap()
-                .migrated,
-            2
-        );
-        put_data(&store, &data);
-        if ttl < Duration::from_secs(1) {
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        let result = repo
-            .migrate_session("100@s.whatsapp.net", "901@lid")
+fn key_ids_are_sorted_in_an_encrypted_store() {
+    let folder = tempfile::tempdir().unwrap();
+    let store =
+        SqliteAuthStore::open_file_with_key(folder.path().join("auth.db"), &[7; 32]).unwrap();
+    let ids = (0..40)
+        .map(|n| format!("{}.{}", 100 + n * 7 % 13, n))
+        .collect::<Vec<_>>();
+    for id in &ids {
+        store
+            .set(&[KeyMutation::put(id, KeyValue::Session(source_record()))])
             .unwrap();
-        assert_eq!(result.migrated, if capacity == 1 { 1 } else { 2 });
-        let keys = store
-            .get(KeyCategory::Session, &["901_1.0".into(), "901_1.1".into()])
-            .unwrap()
-            .into_keys()
-            .collect::<BTreeSet<_>>();
-        assert!(keys.contains("901_1.0"));
     }
+    let mut sorted = ids.clone();
+    sorted.sort();
+    assert_eq!(
+        store
+            .transaction(|tx| tx.key_ids(KeyCategory::Session))
+            .unwrap(),
+        sorted
+    );
 }

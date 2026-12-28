@@ -955,6 +955,28 @@ impl AuthTransaction<'_> {
         }
         Ok(())
     }
+    /// The ids of every stored key of one category, sorted: upstream's
+    /// `listIds`. An encrypted store keeps HMACs as row ids, so each row is
+    /// opened for its real id, as an export does.
+    pub fn key_ids(&self, category: KeyCategory) -> Result<Vec<String>, Error> {
+        let mut statement = self
+            .sql
+            .prepare("SELECT id,data FROM signal_keys WHERE category=?1")?;
+        let rows = statement.query_map([category.as_str()], |r| {
+            Ok((r.get::<_, String>(0)?, r.get::<_, Vec<u8>>(1)?))
+        })?;
+        let mut ids = Vec::new();
+        for row in rows {
+            let (stored, data) = row?;
+            let id = match self.cipher.as_deref() {
+                None => stored,
+                cipher => open_key(cipher, category.as_str(), &stored, data)?.0,
+            };
+            ids.push(id);
+        }
+        ids.sort();
+        Ok(ids)
+    }
     /// Runs `work` under a savepoint. If it fails, its writes are undone (as a
     /// failed transaction would be) and the rest of this transaction goes on.
     pub fn savepoint<T, E: From<Error> + std::fmt::Debug>(
