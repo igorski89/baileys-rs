@@ -117,6 +117,15 @@ impl Shared {
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner()) = Some(last);
     }
+    /// Answer `reply` once a connection opens, or at once when one is open.
+    pub(super) fn wait(&self, reply: oneshot::Sender<Result<(), Error>>) {
+        let mut waiters = self.waiters();
+        if *self.status.borrow() == SocketStatus::Open {
+            let _ = reply.send(Ok(()));
+        } else {
+            waiters.push(reply);
+        }
+    }
     /// The connection opened: resolve every [`Socket::open`].
     pub(super) fn opened(&self) {
         let waiters = {
@@ -470,8 +479,9 @@ impl Task {
     /// A command while no connection runs.
     async fn between(&mut self, command: Command, stop: &mut bool) -> Between {
         match command {
-            Command::Connect => {
+            Command::Connect { reply } => {
                 *stop = false;
+                self.shared.wait(reply);
                 if matches!(
                     self.shared.status(),
                     SocketStatus::Connecting | SocketStatus::Open | SocketStatus::Destroyed
@@ -565,6 +575,10 @@ impl Task {
         self.shared.set_status(SocketStatus::Connecting);
         self.state.send_replace(ConnectionState::Connecting);
         if let Some(inner) = self.inner.upgrade() {
+            // Each connection starts as the first one did.
+            inner
+                .active_receipts
+                .store(self.config.send_active_receipts, Ordering::Relaxed);
             startup::spawn_worker(&inner, self.config.fire_init_queries);
             inbox::spawn_replay(&inner);
         }
@@ -602,7 +616,7 @@ impl Task {
                         self.release(428).await;
                         return Err(HandshakeEnd::Destroyed);
                     }
-                    Some(Command::Connect) => {}
+                    Some(Command::Connect { reply }) => self.shared.wait(reply),
                     Some(Command::Disconnect { destroy, reply }) => {
                         let message = if destroy { "Socket destroyed" } else { "Disconnected" };
                         self.report_close(428, message, Initiator::Local);
@@ -690,13 +704,10 @@ pub(super) async fn release_socket_state(
     }
     retry_requests.cancel_all_placeholders();
     retry_requests.clear();
-    if let Some(inner) = inner {
-        if let Some(sync) = inner.app_state_sync.get() {
-            sync.take_blocked_collections().await;
-        }
-        if let Ok(mut relay) = inner.relay_state.lock() {
-            relay.sent_recipients.clear();
-        }
+    if let Some(inner) = inner
+        && let Ok(mut relay) = inner.relay_state.lock()
+    {
+        relay.sent_recipients.clear();
     }
 }
 
@@ -705,7 +716,10 @@ impl Command {
     pub(super) fn fail(self, error: Error) {
         let code = error.disconnect_code();
         match self {
-            Command::WorkerPanicked { .. } | Command::Connect => {}
+            Command::WorkerPanicked { .. } => {}
+            Command::Connect { reply } => {
+                let _ = reply.send(Err(Error::Closed(code)));
+            }
             Command::AppStateKeys { reply, .. }
             | Command::PushName { reply, .. }
             | Command::MeUsername { reply, .. }
@@ -745,21 +759,21 @@ impl Socket {
     /// connection to open. Named `open` because `Socket::connect` makes a
     /// socket.
     pub async fn open(&self) -> Result<(), Error> {
-        let shared = &self.inner.lifecycle;
-        let (receiver, send) = {
-            let mut waiters = shared.waiters();
-            let status = *shared.status.borrow();
-            match status {
-                SocketStatus::Destroyed => return Err(Error::Closed(428)),
-                SocketStatus::Open => return Ok(()),
-                status => {
-                    let (sender, receiver) = oneshot::channel();
-                    waiters.push(sender);
-                    (receiver, status != SocketStatus::Connecting)
-                }
-            }
-        };
-        if send && self.inner.commands.send(Command::Connect).await.is_err() {
+        match self.inner.lifecycle.status() {
+            SocketStatus::Destroyed => return Err(Error::Closed(428)),
+            SocketStatus::Open => return Ok(()),
+            _ => {}
+        }
+        // The task or the actor takes the waiter in the order of commands,
+        // so a close reported before this call can't reject it.
+        let (reply, receiver) = oneshot::channel();
+        if self
+            .inner
+            .commands
+            .send(Command::Connect { reply })
+            .await
+            .is_err()
+        {
             return Err(Error::Closed(428));
         }
         receiver.await.map_err(|_| Error::Closed(428))?

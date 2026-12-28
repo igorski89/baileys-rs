@@ -10,13 +10,14 @@ impl Socket {
         self.run_admitted_initial_app_state_sync().await
     }
     pub(super) async fn run_admitted_initial_app_state_sync(&self) -> Result<(), Error> {
+        let connection = self.app_state_connection();
         let sync = self.app_state_synchronizer().await?;
         // Every collection is synced, so none stays blocked.
         sync.take_blocked_collections().await;
         tracing::info!("Doing app state sync");
         let collections = app_state::ALL_COLLECTIONS.map(str::to_owned);
         self.resync_app_state(&collections, true).await?;
-        if !self.app_state_connection_active() {
+        if !self.app_state_connection_active(connection) {
             return Ok(());
         }
         tracing::info!(
@@ -31,13 +32,21 @@ impl Socket {
             .map_err(|_| Error::Closed(428))?;
         response.await.map_err(|_| Error::Closed(428))?
     }
-    /// Upstream's `isAppStateConnectionActive`. A socket is one connection, so
-    /// the connection epoch is the socket itself; it is active until it closes.
-    pub(super) fn app_state_connection_active(&self) -> bool {
-        !matches!(
-            *self.inner.state.borrow(),
-            super::ConnectionState::Closed { .. }
-        )
+    /// Upstream's `appStateConnection`: which connection this is. It goes up
+    /// when one ends.
+    pub(super) fn app_state_connection(&self) -> u64 {
+        self.inner
+            .connection_epoch
+            .load(std::sync::atomic::Ordering::Relaxed)
+    }
+    /// Upstream's `isAppStateConnectionActive`: the connection a sync started
+    /// on is still the one running, and it is not closed.
+    pub(super) fn app_state_connection_active(&self, connection: u64) -> bool {
+        connection == self.app_state_connection()
+            && !matches!(
+                *self.inner.state.borrow(),
+                super::ConnectionState::Closed { .. }
+            )
     }
     pub(super) async fn app_state_synchronizer(&self) -> Result<&app_state::Synchronizer, Error> {
         self.inner
@@ -109,6 +118,7 @@ impl Socket {
     async fn app_patch_inner(&self, patch: app_state::PatchCreate) -> Result<(), Error> {
         use crate::binary::{BinaryNode, NodeContent};
         use prost::Message as _;
+        let connection = self.app_state_connection();
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
         let key_id = credentials
             .my_app_state_key_id
@@ -120,7 +130,7 @@ impl Socket {
         let sync = self.app_state_synchronizer().await?;
         let _lock = sync.lock(&name).await;
         let assert_connection = || {
-            if self.app_state_connection_active() {
+            if self.app_state_connection_active(connection) {
                 Ok(())
             } else {
                 Err(Error::Closed(428))
@@ -135,7 +145,7 @@ impl Socket {
             .sync_collection_ensuring(
                 &name,
                 &self.inner.app_state_options,
-                &|| self.app_state_connection_active(),
+                &|| self.app_state_connection_active(connection),
                 assignment,
             )
             .await?;
@@ -370,10 +380,11 @@ impl Socket {
         &self,
         collections: &[String],
     ) -> Result<app_state::SyncResult, Error> {
+        let connection = self.app_state_connection();
         let sync = self.app_state_synchronizer().await?;
         Ok(sync
             .resync(collections, &self.inner.app_state_options, &|| {
-                self.app_state_connection_active()
+                self.app_state_connection_active(connection)
             })
             .await?)
     }
@@ -386,22 +397,24 @@ impl Socket {
         collections: &[String],
         initial_sync: bool,
     ) -> Result<app_state::SyncResult, Error> {
+        let connection = self.app_state_connection();
         self.with_buffered_events(async {
             let mut result = app_state::SyncResult::default();
             for name in collections.iter().collect::<indexmap::IndexSet<_>>() {
-                if !self.app_state_connection_active() {
+                if !self.app_state_connection_active(connection) {
                     break;
                 }
                 // Rust-only: the collection runs on its own task, so a caller
                 // that stops waiting can't lose the actions of saved pages.
                 let socket = self.clone();
                 let owned = name.clone();
-                let one =
-                    tokio::spawn(
-                        async move { socket.resync_collection(&owned, initial_sync).await },
-                    )
-                    .await
-                    .map_err(|_| Error::Task)??;
+                let one = tokio::spawn(async move {
+                    socket
+                        .resync_collection(&owned, initial_sync, connection)
+                        .await
+                })
+                .await
+                .map_err(|_| Error::Task)??;
                 result.add(name, one);
             }
             Ok(result)
@@ -412,12 +425,13 @@ impl Socket {
         &self,
         name: &str,
         initial_sync: bool,
+        connection: u64,
     ) -> Result<app_state::CollectionSync, Error> {
         let sync = self.app_state_synchronizer().await?;
         let _lock = sync.lock(name).await;
         let one = sync
             .sync_collection(name, &self.inner.app_state_options, &|| {
-                self.app_state_connection_active()
+                self.app_state_connection_active(connection)
             })
             .await?;
         self.apply_app_state_mutations(&one.mutations, initial_sync)

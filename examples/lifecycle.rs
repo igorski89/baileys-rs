@@ -45,7 +45,15 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
     let phone = std::env::var("PHONE").ok().filter(|_| !paired);
     tokio::spawn(async move {
         let mut asked = false;
-        while let Ok(event) = events.recv().await {
+        loop {
+            let event = match events.recv().await {
+                Ok(event) => event,
+                Err(tokio::sync::broadcast::error::RecvError::Lagged(missed)) => {
+                    println!("skipped {missed} events");
+                    continue;
+                }
+                Err(_) => break,
+            };
             match &event {
                 Event::Connection(state @ ConnectionState::Closed { .. }) => {
                     let by = printer

@@ -773,3 +773,92 @@ async fn a_socket_made_with_new_replays_kept_messages_once_it_opens() {
     .await
     .unwrap();
 }
+
+/// The receipt the client sends for message `id`.
+async fn receipt_for(peer: &mut Peer, id: &str) -> BinaryNode {
+    timeout(Duration::from_secs(3), async {
+        loop {
+            let node = peer.read().await;
+            if node.tag == "receipt" && node.attrs.get("id").is_some_and(|i| i == id) {
+                return node;
+            }
+        }
+    })
+    .await
+    .expect("a receipt")
+}
+
+#[tokio::test]
+async fn messages_arrive_through_every_connection_of_a_socket_made_with_new() {
+    timeout(Duration::from_secs(20), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let (listener, mut config) = listener().await;
+        config.send_active_receipts = true;
+        config.reconnect = baileys_rs::reconnect::Reconnect::policy(|_| Some(Duration::ZERO));
+        let (peers, mut accepted) = tokio::sync::mpsc::unbounded_channel();
+        tokio::spawn(async move {
+            while let Ok((stream, _)) = listener.accept().await {
+                let _ = peers.send(Peer::accept(stream).await);
+            }
+        });
+        let (socket, mut events) = Socket::new(config, store).unwrap();
+        let mut ids = vec![];
+        for round in 0..3 {
+            let opening = tokio::spawn({
+                let socket = socket.clone();
+                async move { socket.open().await }
+            });
+            let mut peer = accepted.recv().await.unwrap();
+            peer.send(BinaryNode::new("success")).await;
+            opening.await.unwrap().unwrap();
+            // An online message, then one from the offline queue.
+            let online = format!("ONLINE{round}");
+            peer.send(plaintext(&online, "live")).await;
+            assert_eq!(
+                next_upsert(&mut events, Duration::from_secs(3)).await,
+                Some((online.clone(), false))
+            );
+            let receipt = receipt_for(&mut peer, &online).await;
+            // Each connection starts with the configured active receipts.
+            assert!(!receipt.attrs.contains_key("type"), "{receipt:?}");
+            let offline = format!("OFFLINE{round}");
+            peer.send(plaintext(&offline, "queued").attr("offline", "1"))
+                .await;
+            assert_eq!(
+                next_upsert(&mut events, Duration::from_secs(3)).await,
+                Some((offline.clone(), false))
+            );
+            receipt_for(&mut peer, &offline).await;
+            ids.push(online);
+            match round {
+                // disconnect() and open() again
+                0 => socket.disconnect().await.unwrap(),
+                // the server drops it and the socket reconnects by itself
+                1 => {
+                    drop(peer);
+                    let mut status = socket.watch_status();
+                    status
+                        .wait_for(|s| *s == baileys_rs::socket::SocketStatus::Open)
+                        .await
+                        .unwrap();
+                    let mut peer = accepted.recv().await.unwrap();
+                    let again = "AGAIN".to_string();
+                    peer.send(plaintext(&again, "after a drop")).await;
+                    assert_eq!(
+                        next_upsert(&mut events, Duration::from_secs(3)).await,
+                        Some((again.clone(), false))
+                    );
+                    receipt_for(&mut peer, &again).await;
+                    socket.disconnect().await.unwrap();
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(ids.len(), 3);
+        socket.destroy().await.unwrap();
+    })
+    .await
+    .unwrap();
+}

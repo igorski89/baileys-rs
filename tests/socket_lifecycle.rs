@@ -1071,16 +1071,25 @@ async fn disconnect_and_destroy_cancel_a_handshake() {
         });
         let _first = streams.recv().await.unwrap();
         assert_eq!(socket.status(), SocketStatus::Connecting);
+        // A second open() waits for the same attempt.
+        let second = tokio::spawn({
+            let socket = socket.clone();
+            async move { socket.open().await }
+        });
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(!second.is_finished());
         // Commands fail at once while there is no connection yet.
         assert!(matches!(
             socket.send_node(BinaryNode::new("presence")).await,
             Err(baileys_rs::socket::Error::Closed(428))
         ));
         socket.disconnect().await.unwrap();
-        assert!(matches!(
-            opened.await.unwrap(),
-            Err(baileys_rs::socket::Error::Closed(428))
-        ));
+        for opened in [opened, second] {
+            assert!(matches!(
+                opened.await.unwrap(),
+                Err(baileys_rs::socket::Error::Closed(428))
+            ));
+        }
         assert_eq!(socket.status(), SocketStatus::Closed);
         assert_eq!(
             socket.last_disconnect(),
@@ -1666,6 +1675,165 @@ async fn a_media_refresh_in_flight_does_not_hold_up_the_close() {
         })
         .await
         .unwrap();
+        socket.destroy().await.unwrap();
+    })
+    .await
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn disconnect_then_open_never_fails_on_a_busy_runtime() {
+    run(async {
+        let (mut server, config, store) = setup(true).await;
+        let (socket, _events) = Socket::new(config, store).unwrap();
+        let mut peers = vec![];
+        for _ in 0..15 {
+            let opened = tokio::spawn({
+                let socket = socket.clone();
+                async move { socket.open().await }
+            });
+            let mut peer = server.peer().await;
+            login(&mut peer).await;
+            opened.await.unwrap().unwrap();
+            socket.disconnect().await.unwrap();
+            peers.push(peer);
+        }
+        socket.destroy().await.unwrap();
+    })
+    .await
+}
+
+#[tokio::test]
+async fn close_during_a_handshake_destroys_without_an_initiator() {
+    run(async {
+        let (_server, mut config, store) = setup(true).await;
+        let (url, mut streams) = silent().await;
+        config.url = url;
+        let (socket, mut events) = Socket::new(config, store).unwrap();
+        let opened = tokio::spawn({
+            let socket = socket.clone();
+            async move { socket.open().await }
+        });
+        let _first = streams.recv().await.unwrap();
+        socket.close().await.unwrap();
+        assert!(matches!(
+            opened.await.unwrap(),
+            Err(baileys_rs::socket::Error::Closed(428))
+        ));
+        assert_eq!(socket.status(), SocketStatus::Destroyed);
+        assert_eq!(
+            socket.last_disconnect(),
+            disconnect(428, "Connection Closed", None)
+        );
+        assert_eq!(connection(&mut events).await, ConnectionState::Connecting);
+        assert_eq!(
+            connection(&mut events).await,
+            closed(428, "Connection Closed")
+        );
+    })
+    .await
+}
+
+#[tokio::test]
+async fn a_panicking_policy_stops_reconnecting() {
+    run(async {
+        let (mut server, mut config, store) = setup(true).await;
+        config.reconnect = Reconnect::policy(|_| panic!("policy panicked"));
+        let (socket, _events) = Socket::new(config, store).unwrap();
+        let opened = tokio::spawn({
+            let socket = socket.clone();
+            async move { socket.open().await }
+        });
+        let mut peer = server.peer().await;
+        login(&mut peer).await;
+        opened.await.unwrap().unwrap();
+        let reopened = tokio::spawn({
+            let socket = socket.clone();
+            async move {
+                let mut status = socket.watch_status();
+                status
+                    .wait_for(|s| *s == SocketStatus::Closed)
+                    .await
+                    .unwrap();
+            }
+        });
+        drop(peer);
+        reopened.await.unwrap();
+        server.none(200).await;
+        assert_eq!(socket.status(), SocketStatus::Closed);
+        // Still usable: open() connects again.
+        let opened = tokio::spawn({
+            let socket = socket.clone();
+            async move { socket.open().await }
+        });
+        let mut second = server.peer().await;
+        login(&mut second).await;
+        opened.await.unwrap().unwrap();
+        socket.destroy().await.unwrap();
+    })
+    .await
+}
+
+#[tokio::test]
+async fn a_failed_pairing_is_a_local_close() {
+    run(async {
+        let (mut server, mut config, store) = setup(false).await;
+        let (policy, seen) = recording(Some(Duration::ZERO));
+        config.reconnect = policy;
+        let (socket, _events) = Socket::new(config, store).unwrap();
+        let opened = tokio::spawn({
+            let socket = socket.clone();
+            async move { socket.open().await }
+        });
+        let mut peer = server.peer().await;
+        peer.send(
+            BinaryNode::new("iq")
+                .attr("id", "pair-1")
+                .attr("type", "set")
+                .attr("from", "s.whatsapp.net")
+                .with_content(NodeContent::Children(vec![BinaryNode::new("pair-success")])),
+        )
+        .await;
+        status(&socket, SocketStatus::Reconnecting).await;
+        let last = socket.last_disconnect().unwrap();
+        assert_eq!(last.initiated_by, Some(Initiator::Local), "{last:?}");
+        assert_eq!(seen.lock().unwrap()[0].initiated_by, Initiator::Local);
+        socket.destroy().await.unwrap();
+        assert!(opened.await.unwrap().is_err());
+    })
+    .await
+}
+
+#[tokio::test]
+async fn a_frame_that_cannot_be_read_is_a_transport_close() {
+    run(async {
+        let (mut server, mut config, store) = setup(true).await;
+        let (policy, seen) = recording(None);
+        config.reconnect = policy;
+        let (socket, _events) = Socket::new(config, store).unwrap();
+        let opened = tokio::spawn({
+            let socket = socket.clone();
+            async move { socket.open().await }
+        });
+        let mut peer = server.peer().await;
+        login(&mut peer).await;
+        opened.await.unwrap().unwrap();
+        futures_util::SinkExt::send(
+            &mut peer.ws,
+            tokio_tungstenite::tungstenite::Message::Binary(vec![0, 0, 3, 1, 2, 3].into()),
+        )
+        .await
+        .unwrap();
+        status(&socket, SocketStatus::Closed).await;
+        let last = socket.last_disconnect().unwrap();
+        assert_eq!(last.initiated_by, Some(Initiator::Transport), "{last:?}");
+        timeout(Duration::from_secs(5), async {
+            while seen.lock().unwrap().is_empty() {
+                tokio::time::sleep(Duration::from_millis(5)).await;
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!(seen.lock().unwrap()[0].initiated_by, Initiator::Transport);
         socket.destroy().await.unwrap();
     })
     .await

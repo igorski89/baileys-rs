@@ -178,11 +178,18 @@ pub(super) async fn run(
                         actor.last_recv = Instant::now();
                         actor.offline_batches.note(&node);
                         let fatal = actor.node_errors_end_connection(&node);
+                        let pairing = node.tag == "iq"
+                            && (node.child("pair-device").is_some()
+                                || node.child("pair-success").is_some());
                         if let Err(error) = actor.node(node).await {
                             // As upstream 7.0.2 (GHSA-mpch-h3qj-2v56): a failing stanza
                             // handler is logged and the connection stays up, except where
                             // upstream ends it (opening, pairing, QR codes, closes).
                             if fatal || error.ends_connection() {
+                                // Upstream ends a failed pairing as `local`.
+                                if pairing && actor.initiator.is_none() {
+                                    actor.initiator = Some(Initiator::Local);
+                                }
                                 return Err(error);
                             }
                             tracing::error!(?error, "error in handling received frame");
@@ -221,8 +228,7 @@ pub(super) async fn run(
                 _ = heartbeat.tick() => {
                     if actor.last_recv.elapsed() > actor.config.keep_alive_interval + Duration::from_secs(5) {
                         crate::metrics::count("baileys_keepalive_timeouts_total", &[]);
-                        actor.initiator = Some(Initiator::Transport);
-                        return Err(actor.close(408, "Connection was lost"));
+                        return Err(actor.lost());
                     }
                     // Upstream 7.2.3 (#3146): a ping every interval; any reply to it,
                     // an error one too, must come within the interval plus 5 s.
@@ -231,8 +237,7 @@ pub(super) async fn run(
                     let deadline = actor.config.keep_alive_interval + Duration::from_secs(5);
                     if let Err(error) = actor.internal_query_within(ping, PendingKind::Heartbeat, deadline).await {
                         tracing::error!(?error, "error in sending keep alive");
-                        actor.initiator = Some(Initiator::Transport);
-                        return Err(actor.close(408, "Connection was lost"));
+                        return Err(actor.lost());
                     }
                 },
             }
@@ -267,19 +272,14 @@ pub(super) async fn run(
         Err(Error::Closed(_)) | Ok(()) => "Connection Closed".into(),
         Err(error) => error.to_string(),
     });
-    // Who ended it, where the site did not say: a broken transport or
-    // encryption, else this process.
-    let initiator = actor.initiator.unwrap_or(match &result {
-        Err(
-            Error::WebSocket(_)
-            | Error::Noise(_)
-            | Error::Proxy(_)
-            | Error::Timeout
-            | Error::Binary(_)
-            | Error::Protobuf(_),
-        ) => Initiator::Transport,
-        _ => Initiator::Local,
-    });
+    // Where the site did not say, as upstream's other internal failures:
+    // the transport.
+    let initiator = actor.initiator.unwrap_or(Initiator::Transport);
+    // The app-state syncs of this connection stop (upstream's
+    // `appStateConnection += 1`).
+    if let Some(inner) = socket_inner.upgrade() {
+        inner.connection_epoch.fetch_add(1, Ordering::Relaxed);
+    }
     let request = actor.request;
     let worker_panicked = actor.worker_panicked;
     // Upstream 7.3.1: `end()` (a socket made with `Socket::connect`, any
@@ -308,6 +308,10 @@ pub(super) async fn run(
     }
     if let Some(inner) = socket_inner.upgrade() {
         inner.active_receipts.store(false, Ordering::Relaxed);
+        // Upstream clears them at every `connection: 'close'`.
+        if let Some(sync) = inner.app_state_sync.get() {
+            sync.take_blocked_collections().await;
+        }
         if let Ok(mut privacy) = inner.privacy_settings.lock() {
             *privacy = None;
         }
@@ -884,8 +888,8 @@ impl Actor<'_> {
                     self.close(428, "Connection Closed")
                 });
             }
-            // A connection is running already.
-            Command::Connect => {}
+            // A connection is running already: answer once it opens.
+            Command::Connect { reply } => self.shared.wait(reply),
             Command::Disconnect { destroy, reply } => {
                 self.close_reply = Some(reply);
                 self.initiator = Some(crate::reconnect::Initiator::Local);
@@ -1745,6 +1749,11 @@ impl Actor<'_> {
         self.close_message = Some(message.into());
         Error::Closed(code)
     }
+    /// The keep-alive found the connection lost: 408, by the transport.
+    fn lost(&mut self) -> Error {
+        self.initiator = Some(crate::reconnect::Initiator::Transport);
+        self.close(408, "Connection was lost")
+    }
     /// End the connection with a code; who ended it is known here.
     fn close_by(&mut self, initiator: crate::reconnect::Initiator, code: u16) -> Error {
         self.initiator = Some(initiator);
@@ -1903,8 +1912,7 @@ impl Actor<'_> {
                     PendingKind::Heartbeat => {
                         tracing::error!(error = ?Error::Timeout, "error in sending keep alive");
                         crate::metrics::count("baileys_keepalive_timeouts_total", &[]);
-                        self.initiator = Some(crate::reconnect::Initiator::Transport);
-                        return Err(self.close(408, "Connection was lost"));
+                        return Err(self.lost());
                     }
                 }
             }

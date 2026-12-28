@@ -938,6 +938,8 @@ struct Inner {
     query_timeout: Duration,
     /// Status, last close and `open` waiters (upstream 7.3.1's lifecycle).
     lifecycle: Arc<lifecycle::Shared>,
+    /// Counts the connections that ended (upstream's `appStateConnection`).
+    connection_epoch: AtomicU64,
 }
 impl Inner {
     /// How received stanzas are read, from the configuration.
@@ -1035,8 +1037,11 @@ enum Command {
         remove: bool,
         reply: oneshot::Sender<Result<(), Error>>,
     },
-    /// `Socket::open`: start a connection unless one is running.
-    Connect,
+    /// `Socket::open`: start a connection unless one is running, and
+    /// answer once one is open (or none follows).
+    Connect {
+        reply: oneshot::Sender<Result<(), Error>>,
+    },
     /// `Socket::disconnect` (keep the socket) or `Socket::destroy`.
     Disconnect {
         destroy: bool,
@@ -1240,6 +1245,7 @@ impl Socket {
             prefix: prefix.clone(),
             query_timeout: config.query_timeout,
             lifecycle: lifecycle.clone(),
+            connection_epoch: AtomicU64::new(0),
         });
         send::spawn_own_worker(&inner, own_receiver);
         // A socket made with `Socket::new` starts these for each connection.
