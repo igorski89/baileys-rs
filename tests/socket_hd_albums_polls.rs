@@ -828,20 +828,23 @@ async fn a_child_fails_with_its_parent() {
     timeout(Duration::from_secs(20), async {
         let f = fixture();
         for outcome in ["400", "", "timeout", "close"] {
-            let mut s = session(&f, false, Duration::from_millis(400)).await;
-            s.send(G, json!({"image": media()}), json!({"messageId": "parent"})).await.unwrap();
+            // Only the timeout case runs on a short query timeout; the 1:1
+            // chat needs no query to send the parent.
+            let wait = if outcome == "timeout" { 400 } else { 5000 };
+            let mut s = Box::pin(session(&f, false, Duration::from_millis(wait))).await;
+            s.send(C, json!({"image": media()}), json!({"messageId": "parent"})).await.unwrap();
             s.next(Duration::from_secs(3)).await.unwrap();
             let child = tokio::spawn(s.send(
-                G,
-                json!({"image": media(), "association": {"type": "HD", "parent": own_key(G, "parent")}}),
+                C,
+                json!({"image": media(), "association": {"type": "HD", "parent": own_key(C, "parent")}}),
                 json!({}),
             ));
             tokio::time::sleep(Duration::from_millis(100)).await;
             match outcome {
                 "timeout" => {}
                 "close" => s.socket.close().await.unwrap(),
-                "" => s.ack(G, "parent", &[("error", "0")]),
-                error => s.ack(G, "parent", &[("error", error)]),
+                "" => s.ack(C, "parent", &[("error", "0")]),
+                error => s.ack(C, "parent", &[("error", error)]),
             }
             let error = child.await.unwrap().unwrap_err();
             let status = match outcome {
