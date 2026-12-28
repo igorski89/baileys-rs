@@ -72993,6 +72993,301 @@
    ]
   },
   {
+   "name": "me_as_receiver_own_devices_unencryptable",
+   "jid": "120363000000000000@g.us",
+   "receivers": [
+    "92222@lid",
+    "987654@lid"
+   ],
+   "messages": [
+    {
+     "key": {
+      "remoteJid": "120363000000000000@g.us",
+      "fromMe": false,
+      "id": "OLD1",
+      "participant": "93333@lid"
+     },
+     "message": {
+      "conversation": "msg OLD1"
+     },
+     "messageTimestamp": 1799999400,
+     "userReceipt": [
+      {
+       "userJid": "93333@lid",
+       "readTimestamp": 1800000000
+      }
+     ]
+    },
+    {
+     "key": {
+      "remoteJid": "120363000000000000@g.us",
+      "fromMe": true,
+      "id": "OLD2"
+     },
+     "message": {
+      "conversation": "second"
+     },
+     "messageTimestamp": 1799999700,
+     "status": 2
+    }
+   ],
+   "options": {
+    "sendNotice": false
+   },
+   "rosters": null,
+   "cached": null,
+   "unencryptable": [
+    "987654@lid"
+   ],
+   "ackErrors": [],
+   "devices": null,
+   "upload": null,
+   "lookups": 2,
+   "result": {
+    "ok": true,
+    "bundle": "9a02221a200707070707070707070707070707070707070707070707070707070707070707b204b8010a146170706c69636174696f6e2f70726f746f627566122039c3239e917e7ec0b2c486dfcec8a7fbde90c40c1e237d91191a46822283fe281a20070707070707070707070707070707070707070707070707070707070707070722208ce35949890e74410d9a395065b787840c65e295cb2a7ac4672641c77aeb17722a132f67726f75702d686973746f72792d706174683080a4a7da06421f0a093932323232406c69640a0a393837363534406c696410a89fa7da061802",
+    "bundleStatus": 1,
+    "bundleTimestamp": 1800000000,
+    "notice": null,
+    "noticeError": null,
+    "sharedMessageKeys": [
+     "0a1731323033363330303030303030303030303040672e757310011a044f4c4432",
+     "0a1731323033363330303030303030303030303040672e757310001a044f4c443122093933333333406c6964"
+    ]
+   },
+   "uploads": [
+    {
+     "path": "/mms/group-history/",
+     "plaintext": "0a350a210a1731323033363330303030303030303030303040672e757310011a044f4c443212080a067365636f6e6418d4a1a7da0620010a4d0a2c0a1731323033363330303030303030303030303040672e757310001a044f4c443122093933333333406c6964120a0a086d7367204f4c443118a89fa7da0620012a093933333333406c6964"
+    }
+   ],
+   "stanzas": [
+    {
+     "tag": "message",
+     "attrs": {
+      "id": "3EB065910FD1E289A98F3E",
+      "to": "120363000000000000@g.us",
+      "type": "media",
+      "addressing_mode": "lid"
+     },
+     "content": [
+      {
+       "tag": "enc",
+       "attrs": {
+        "v": "2",
+        "type": "skmsg",
+        "mediatype": "group_history"
+       },
+       "plaintext": null
+      },
+      {
+       "tag": "participants",
+       "to": [
+        {
+         "jid": "92222@lid",
+         "attrs": {
+          "v": "2",
+          "mediatype": "group_history"
+         },
+         "plaintext": "9a02221a200707070707070707070707070707070707070707070707070707070707070707b204b8010a146170706c69636174696f6e2f70726f746f627566122039c3239e917e7ec0b2c486dfcec8a7fbde90c40c1e237d91191a46822283fe281a20070707070707070707070707070707070707070707070707070707070707070722208ce35949890e74410d9a395065b787840c65e295cb2a7ac4672641c77aeb17722a132f67726f75702d686973746f72792d706174683080a4a7da06421f0a093932323232406c69640a0a393837363534406c696410a89fa7da061802"
+        },
+        {
+         "jid": "92222:2@lid",
+         "attrs": {
+          "v": "2",
+          "mediatype": "group_history"
+         },
+         "plaintext": "9a02221a200707070707070707070707070707070707070707070707070707070707070707b204b8010a146170706c69636174696f6e2f70726f746f627566122039c3239e917e7ec0b2c486dfcec8a7fbde90c40c1e237d91191a46822283fe281a20070707070707070707070707070707070707070707070707070707070707070722208ce35949890e74410d9a395065b787840c65e295cb2a7ac4672641c77aeb17722a132f67726f75702d686973746f72792d706174683080a4a7da06421f0a093932323232406c69640a0a393837363534406c696410a89fa7da061802"
+        }
+       ]
+      },
+      {
+       "tag": "reporting",
+       "attrs": {},
+       "content": [
+        {
+         "tag": "message",
+         "attrs": {
+          "id": "OLD2"
+         },
+         "content": [
+          {
+           "tag": "reporting_token",
+           "attrs": {
+            "v": "2"
+           },
+           "bytes": "72a24d406ec5c7efd0b0a4d2f9f86a75"
+          }
+         ]
+        },
+        {
+         "tag": "message",
+         "attrs": {
+          "id": "OLD1"
+         },
+         "content": [
+          {
+           "tag": "reporting_token",
+           "attrs": {
+            "v": "2"
+           },
+           "bytes": "619dd4d641249b573cf057d8f34eb82a"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "only_me_as_receiver",
+   "jid": "120363000000000000@g.us",
+   "receivers": [
+    "987654@lid"
+   ],
+   "messages": [
+    {
+     "key": {
+      "remoteJid": "120363000000000000@g.us",
+      "fromMe": false,
+      "id": "OLD1",
+      "participant": "93333@lid"
+     },
+     "message": {
+      "conversation": "msg OLD1"
+     },
+     "messageTimestamp": 1799999400,
+     "userReceipt": [
+      {
+       "userJid": "93333@lid",
+       "readTimestamp": 1800000000
+      }
+     ]
+    },
+    {
+     "key": {
+      "remoteJid": "120363000000000000@g.us",
+      "fromMe": true,
+      "id": "OLD2"
+     },
+     "message": {
+      "conversation": "second"
+     },
+     "messageTimestamp": 1799999700,
+     "status": 2
+    }
+   ],
+   "options": {
+    "sendNotice": false
+   },
+   "rosters": null,
+   "cached": null,
+   "unencryptable": [],
+   "ackErrors": [],
+   "devices": null,
+   "upload": null,
+   "lookups": 2,
+   "result": {
+    "ok": true,
+    "bundle": "9a02221a200707070707070707070707070707070707070707070707070707070707070707b204ad010a146170706c69636174696f6e2f70726f746f627566122039c3239e917e7ec0b2c486dfcec8a7fbde90c40c1e237d91191a46822283fe281a20070707070707070707070707070707070707070707070707070707070707070722208ce35949890e74410d9a395065b787840c65e295cb2a7ac4672641c77aeb17722a132f67726f75702d686973746f72792d706174683080a4a7da0642140a0a393837363534406c696410a89fa7da061802",
+    "bundleStatus": 1,
+    "bundleTimestamp": 1800000000,
+    "notice": null,
+    "noticeError": null,
+    "sharedMessageKeys": [
+     "0a1731323033363330303030303030303030303040672e757310011a044f4c4432",
+     "0a1731323033363330303030303030303030303040672e757310001a044f4c443122093933333333406c6964"
+    ]
+   },
+   "uploads": [
+    {
+     "path": "/mms/group-history/",
+     "plaintext": "0a350a210a1731323033363330303030303030303030303040672e757310011a044f4c443212080a067365636f6e6418d4a1a7da0620010a4d0a2c0a1731323033363330303030303030303030303040672e757310001a044f4c443122093933333333406c6964120a0a086d7367204f4c443118a89fa7da0620012a093933333333406c6964"
+    }
+   ],
+   "stanzas": [
+    {
+     "tag": "message",
+     "attrs": {
+      "id": "3EB065910FD1E289A98F3E",
+      "to": "120363000000000000@g.us",
+      "type": "media",
+      "addressing_mode": "lid"
+     },
+     "content": [
+      {
+       "tag": "enc",
+       "attrs": {
+        "v": "2",
+        "type": "skmsg",
+        "mediatype": "group_history"
+       },
+       "plaintext": null
+      },
+      {
+       "tag": "participants",
+       "to": [
+        {
+         "jid": "987654@lid",
+         "attrs": {
+          "v": "2",
+          "mediatype": "group_history"
+         },
+         "plaintext": "fa01f2010a1731323033363330303030303030303030303040672e757312d6019a02221a200707070707070707070707070707070707070707070707070707070707070707b204ad010a146170706c69636174696f6e2f70726f746f627566122039c3239e917e7ec0b2c486dfcec8a7fbde90c40c1e237d91191a46822283fe281a20070707070707070707070707070707070707070707070707070707070707070722208ce35949890e74410d9a395065b787840c65e295cb2a7ac4672641c77aeb17722a132f67726f75702d686973746f72792d706174683080a4a7da0642140a0a393837363534406c696410a89fa7da0618029a02221a200707070707070707070707070707070707070707070707070707070707070707"
+        },
+        {
+         "jid": "987654@lid",
+         "attrs": {
+          "v": "2",
+          "mediatype": "group_history"
+         },
+         "plaintext": "fa01f2010a1731323033363330303030303030303030303040672e757312d6019a02221a200707070707070707070707070707070707070707070707070707070707070707b204ad010a146170706c69636174696f6e2f70726f746f627566122039c3239e917e7ec0b2c486dfcec8a7fbde90c40c1e237d91191a46822283fe281a20070707070707070707070707070707070707070707070707070707070707070722208ce35949890e74410d9a395065b787840c65e295cb2a7ac4672641c77aeb17722a132f67726f75702d686973746f72792d706174683080a4a7da0642140a0a393837363534406c696410a89fa7da0618029a02221a200707070707070707070707070707070707070707070707070707070707070707"
+        }
+       ]
+      },
+      {
+       "tag": "reporting",
+       "attrs": {},
+       "content": [
+        {
+         "tag": "message",
+         "attrs": {
+          "id": "OLD2"
+         },
+         "content": [
+          {
+           "tag": "reporting_token",
+           "attrs": {
+            "v": "2"
+           },
+           "bytes": "72a24d406ec5c7efd0b0a4d2f9f86a75"
+          }
+         ]
+        },
+        {
+         "tag": "message",
+         "attrs": {
+          "id": "OLD1"
+         },
+         "content": [
+          {
+           "tag": "reporting_token",
+           "attrs": {
+            "v": "2"
+           },
+           "bytes": "619dd4d641249b573cf057d8f34eb82a"
+          }
+         ]
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
    "name": "upstream_receiver_without_devices",
    "jid": "120363000000000000@g.us",
    "receivers": [

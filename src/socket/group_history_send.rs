@@ -97,10 +97,8 @@ impl SendGroupHistoryOptions {
         if let Some(limit) = options.get("limit") {
             result.limit = Some(match limit {
                 Value::Null => 0,
-                Value::Number(n) => {
-                    let n = n.as_f64().unwrap_or(0.0);
-                    if n >= 1.0 { n.min(1e9) as usize } else { 0 }
-                }
+                // Cut toward zero; below zero is zero.
+                Value::Number(n) => n.as_f64().unwrap_or(0.0) as usize,
                 _ => return Err(invalid("limit")),
             });
         }

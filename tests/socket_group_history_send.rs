@@ -869,6 +869,8 @@ async fn acks_and_devices_match_upstream() {
         "upstream_receiver_without_devices",
         "receiver_unencryptable",
         "one_receiver_device_unencryptable",
+        "me_as_receiver_own_devices_unencryptable",
+        "only_me_as_receiver",
     ])
     .await;
 }
@@ -1287,6 +1289,84 @@ async fn the_share_mode_writes_go_out_as_upstream_sends_them() {
             .unwrap_err();
         assert_eq!(error.status_code(), Some(405));
         assert!(error.to_string().contains("SUSPENDED"), "{error}");
+        s.close().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// The resend check's bundle branch decides for any bundle, also one that
+/// went to every member (relayed by hand): only its receivers get it again.
+#[tokio::test]
+async fn only_a_bundles_receivers_get_it_again() {
+    timeout(Duration::from_secs(20), async {
+        let (f, case) = case("receiver_by_lid");
+        let mut s = session(&f, &case, script(true), false).await;
+        let bundle =
+            proto::Message::decode(hex(case["result"]["bundle"].as_str().unwrap()).as_slice())
+                .unwrap();
+        let id = s
+            .socket
+            .relay_message(G, bundle, Default::default())
+            .await
+            .unwrap();
+        assert!(s.next(Duration::from_secs(3)).await.is_some());
+        // A member that got the stanza but is not a receiver gets nothing.
+        s.push.send(retry_from(&s.world, "93333@lid", &id)).unwrap();
+        assert!(s.next(Duration::from_millis(500)).await.is_none());
+        // A receiver, by its other device, does.
+        s.push
+            .send(retry_from(&s.world, "92222:2@lid", &id))
+            .unwrap();
+        let resent = s.next(Duration::from_secs(3)).await.expect("a resend");
+        assert_eq!(resent.attrs["participant"], "92222:2@lid");
+        // Relayed by hand, so its resend keeps the type it went with.
+        assert_eq!(resent.attrs["type"], "text");
+        s.close().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// A clock that moves on by a day each time it is read.
+struct Moving(std::sync::atomic::AtomicI64);
+impl ContentHooks for Moving {
+    fn now_ms(&self) -> Result<i64, generation::Error> {
+        Ok(self
+            .0
+            .fetch_add(86_400_000, std::sync::atomic::Ordering::SeqCst))
+    }
+    fn message_secret(&self) -> Result<Vec<u8>, generation::Error> {
+        Ok(vec![7; 32])
+    }
+}
+/// Upstream's 409: a message whose timer ran out while the bundle was
+/// built (between the selection and the upload) is not uploaded.
+#[tokio::test]
+async fn a_message_that_expires_before_the_upload_stops_it() {
+    timeout(Duration::from_secs(20), async {
+        let (f, case) = case("receiver_by_lid");
+        let mut s = session(&f, &case, script(true), false).await;
+        let mut history = messages(&case["messages"]);
+        // Alive at selection time, gone a day later.
+        history[0].info.ephemeral_duration = Some(700);
+        let mut options = options(&case, &s);
+        options.hooks = Some(GenerationHooks::new(Moving(NOW_MS.into())));
+        let socket = s.socket.clone();
+        let error = Box::pin(async move {
+            socket
+                .send_group_history(G, &["92222@lid".into()], &history, options)
+                .await
+        })
+        .await
+        .unwrap_err();
+        assert_eq!(error.status_code(), Some(409));
+        assert_eq!(
+            error.to_string(),
+            "a bundled message expired while the bundle was built"
+        );
+        assert!(s.uploader.seen.lock().unwrap().is_empty());
+        assert!(s.next(Duration::from_millis(200)).await.is_none());
         s.close().await;
     })
     .await

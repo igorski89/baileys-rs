@@ -125,6 +125,8 @@ cases=[
  await run('upstream_bundle_rejected',[NEW],history,{},{ackErrors:['479']}),
  await run('notice_rejected',[NEW],history,{},{ackErrors:[undefined,'479']}),
  await run('upstream_own_devices_unencryptable',[NEW],history,{sendNotice:false},{unencryptable:['987654@lid']}),
+ await run('me_as_receiver_own_devices_unencryptable',[NEW,'987654@lid'],history,{sendNotice:false},{unencryptable:['987654@lid']}),
+ await run('only_me_as_receiver',['987654@lid'],history,{sendNotice:false}),
  await run('upstream_receiver_without_devices',[NEW],history,{sendNotice:false},{devices:{[NEW]:[]}}),
  await run('receiver_unencryptable',[NEW],history,{sendNotice:false},{unencryptable:['92222@lid','92222:2@lid']}),
  await run('one_receiver_device_unencryptable',[NEW],history,{sendNotice:false},{unencryptable:['92222:2@lid']}),
