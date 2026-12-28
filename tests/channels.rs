@@ -436,7 +436,7 @@ async fn replay(case: &Value) {
 async fn channel_sends_match_upstream() {
     let f = fixture();
     let cases = f["send"].as_array().unwrap();
-    assert_eq!(cases.len(), 65);
+    assert_eq!(cases.len(), 66);
     let only = std::env::var("CHANNEL_CASE").ok();
     for case in cases {
         if only
@@ -937,4 +937,65 @@ async fn channel_uploads_skip_the_media_cache() {
             assert!(seen.lock().unwrap().is_empty());
         }
     }
+}
+
+/// A post's ACK while events are buffered (without the post's own upsert
+/// in the buffer) still carries `update.key.server_id` when it leaves it.
+#[tokio::test]
+async fn a_buffered_post_ack_keeps_its_server_id() {
+    let mut h = Harness::start(Duration::from_secs(3)).await;
+    h.socket
+        .send_message(
+            CHANNEL,
+            &generation::Content::text("Channel update"),
+            &Default::default(),
+            text_options("post-id"),
+        )
+        .await
+        .unwrap();
+    let post = h.read().await;
+    h.socket.buffer_events();
+    h.ack(&post, &[("server_id", "123")]);
+    tokio::time::sleep(Duration::from_millis(100)).await;
+    h.socket.flush_events().unwrap();
+    let updates = h.updates(Duration::from_millis(300)).await;
+    assert_eq!(updates.len(), 1, "{updates:?}");
+    assert_eq!(updates[0][0]["update"]["key"]["server_id"], "123");
+    assert_eq!(updates[0][0]["update"]["status"], 2);
+    assert_eq!(updates[0][0]["key"]["id"], "post-id");
+}
+
+/// `Upload::matches` and `other_chat`, upstream's `isSameNewsletterUpload`
+/// and the channel check of a mutation or reaction key.
+#[test]
+fn upload_matching_and_chat_checks() {
+    use baileys_rs::channels::{Upload, other_chat};
+    let none = Upload {
+        handle: "h".into(),
+        ..Default::default()
+    };
+    assert!(!none.matches(None, None));
+    let path = Upload {
+        handle: "h".into(),
+        direct_path: Some("/p".into()),
+        ..Default::default()
+    };
+    assert!(path.matches(None, Some("/p")));
+    assert!(!path.matches(Some("u"), Some("/p")));
+    // A device suffix is still the same chat; another server is not.
+    assert!(!other_chat(Some("1234567890:3@newsletter"), CHANNEL));
+    assert!(other_chat(Some("1234567890@s.whatsapp.net"), CHANNEL));
+    assert!(!other_chat(None, CHANNEL));
+}
+
+/// A removed server ID leaves no stale entry that costs a live one its place.
+#[test]
+fn removed_server_ids_free_their_place() {
+    let mut ids = baileys_rs::channels::ServerIds::default();
+    for i in 0..1024 {
+        ids.set(CHANNEL, &format!("p{i}"), "x");
+    }
+    ids.remove(CHANNEL, "p500");
+    ids.set(CHANNEL, "new", "x");
+    assert_eq!(ids.get(CHANNEL, "p0").as_deref(), Some("x"));
 }

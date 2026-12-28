@@ -70,6 +70,23 @@ impl Acks {
         }
         Some(pending)
     }
+    /// Ends every entry whose retention ran out with nobody waiting.
+    fn prune(&mut self) {
+        let now = Instant::now();
+        self.pending.retain(|_, pending| {
+            let over = pending.finished()
+                || (pending.deadline <= now && pending.waiters.load(Ordering::SeqCst) == 0);
+            if over {
+                pending.finish(Outcome::Expired);
+            }
+            !over
+        });
+    }
+    /// The number of entries, for tests of the retention.
+    #[cfg(test)]
+    fn len(&self) -> usize {
+        self.pending.len()
+    }
     fn remove(&mut self, key: &Key, pending: &Arc<Pending>) {
         if self
             .pending
@@ -181,6 +198,7 @@ impl Socket {
         plan: Plan,
         options: &SendOptions,
         upload: Option<Upload>,
+        additional_attributes: IndexMap<String, String>,
     ) -> Result<proto::WebMessageInfo, Error> {
         if let Some((mutation, target)) = plan.mutation {
             let message = match mutation {
@@ -222,6 +240,8 @@ impl Socket {
                     subscriber_only: options.newsletter_subscriber_only,
                     upload: upload.as_ref(),
                     reaction: plan.reaction,
+                    // A pin's `edit="2"`, as upstream passes its attributes on.
+                    additional_attributes,
                     ..Default::default()
                 },
             ),
@@ -346,6 +366,9 @@ impl Socket {
             if !mutation {
                 acks.server_ids.remove(&key.0, &key.1);
             }
+            // Upstream ends each entry on a timer; here the ones whose
+            // retention ran out go whenever another send starts.
+            acks.prune();
             let pending = Arc::new(Pending {
                 mutation,
                 outcome: watch::channel(None).0,
@@ -492,5 +515,40 @@ async fn closed(state: &mut watch::Receiver<ConnectionState>) {
         if state.changed().await.is_err() {
             return;
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(deadline: Instant, waiters: usize) -> Arc<Pending> {
+        Arc::new(Pending {
+            mutation: false,
+            outcome: watch::channel(None).0,
+            waiters: AtomicUsize::new(waiters),
+            deadline,
+        })
+    }
+
+    /// A post whose ACK never comes is dropped once its retention ran out,
+    /// unless someone still waits for it (upstream's retention timer).
+    #[tokio::test]
+    async fn expired_entries_are_pruned() {
+        let mut acks = Acks::default();
+        let past = Instant::now() - std::time::Duration::from_secs(1);
+        let future = Instant::now() + std::time::Duration::from_secs(60);
+        let expired = entry(past, 0);
+        acks.pending
+            .insert(("c".into(), "old".into()), expired.clone());
+        acks.pending
+            .insert(("c".into(), "waited".into()), entry(past, 1));
+        acks.pending
+            .insert(("c".into(), "live".into()), entry(future, 0));
+        acks.prune();
+        assert_eq!(acks.len(), 2);
+        assert!(expired.finished());
+        assert!(acks.live(&("c".into(), "live".into())).is_some());
+        assert!(acks.live(&("c".into(), "waited".into())).is_some());
     }
 }

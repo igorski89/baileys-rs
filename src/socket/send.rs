@@ -242,9 +242,15 @@ impl Socket {
                 .channel_upload
                 .as_ref()
                 .and_then(|slot| slot.lock().ok()?.take());
-            let full =
-                Box::pin(self.send_channel_message(destination, full, plan, &options, upload))
-                    .await?;
+            let full = Box::pin(self.send_channel_message(
+                destination,
+                full,
+                plan,
+                &options,
+                upload,
+                send_metadata(content, modifiers).additional_attributes,
+            ))
+            .await?;
             if let Some(sender) = &self.inner.own_messages {
                 let _ = sender.send(full.clone());
             }

@@ -123,6 +123,7 @@ await add('error ack on a post',[send({text:'Channel update'},{messageId:'post-i
 // edits and deletes
 await add('edit text without server id',[send({text:'Edited channel update',edit:{remoteJid:CH,id:'original-id',fromMe:true}},{messageId:'edit-id'},[{}])])
 await add('edit image',[send({image:media,caption:'Edited caption',edit:{remoteJid:CH,id:'original-id',server_id:'123',fromMe:true}},{messageId:'edit-id'},[{}])])
+await add('pin',[send({pin:{remoteJid:CH,id:'original-id',fromMe:true},type:1,time:86400},{messageId:'pin-id'},[{}])])
 await add('edit poll',[send({poll:{name:'Edited poll',values:['A','B']},edit:{remoteJid:CH,id:'original-id',fromMe:true}},{messageId:'edit-id',newsletterSubscriberOnly:true},[{}])])
 await add('edit link preview subscriber-only',[send({text:'https://example.test/update',linkPreview:{'canonical-url':'https://example.test/update','matched-text':'https://example.test/update',title:'Edited update'},edit:{remoteJid:CH,id:'original-id',fromMe:true}},{messageId:'edit-id',newsletterSubscriberOnly:true},[{}])])
 for(const [type,content] of [['text',{text:'Channel update'}],['media',{image:media}]])
