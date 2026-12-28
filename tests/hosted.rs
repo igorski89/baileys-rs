@@ -370,6 +370,21 @@ fn rows(store: &SqliteAuthStore, expected: &Value) -> Value {
     json!(out)
 }
 
+fn session_rows(store: &SqliteAuthStore) -> BTreeMap<String, Value> {
+    let ids = store
+        .transaction(|tx| tx.key_ids(KeyCategory::Session))
+        .unwrap();
+    store
+        .get(KeyCategory::Session, &ids)
+        .unwrap()
+        .into_iter()
+        .map(|(id, value)| match value {
+            KeyValue::Session(value) => (id, value),
+            _ => unreachable!(),
+        })
+        .collect()
+}
+
 #[test]
 fn sessions_with_hosted_devices_follow_upstream() {
     for flow in fixture()["flows"].as_array().unwrap() {
@@ -396,7 +411,19 @@ fn sessions_with_hosted_devices_follow_upstream() {
                     }
                 }
                 "encrypt" => {
+                    let before = session_rows(&store);
                     let result = repo.encrypt(jid, step["text"].as_str().unwrap().as_bytes());
+                    let after = session_rows(&store);
+                    let mut changed = before
+                        .keys()
+                        .chain(after.keys())
+                        .filter(|id| before.get(*id) != after.get(*id))
+                        .cloned()
+                        .collect::<Vec<_>>();
+                    changed.sort();
+                    changed.dedup();
+                    // The session it sent on: the row upstream's encrypt wrote.
+                    assert_eq!(changed, strings(&step["changed"]), "{at}");
                     match (&result, step["expect"]["type"].as_str()) {
                         (Ok(encrypted), Some(kind)) => {
                             let ours = match encrypted.kind {

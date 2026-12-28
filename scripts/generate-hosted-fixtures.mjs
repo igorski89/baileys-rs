@@ -40,13 +40,13 @@ const base=JSON.parse(await readFile('tests/fixtures/direct.json','utf8')).initi
 const R=n=>{const v=structuredClone(base);Object.values(v._sessions)[0].registrationId=n;return v}
 
 function authState(creds=initAuthCreds()){
- const rows=new Map()
+ const rows=new Map(),reads=[]
  const keys={
-  get:async(type,ids)=>{const out={};for(const id of ids){const v=rows.get(`${type}/${id}`);if(v!==null&&v!==undefined)out[id]=v}return out},
+  get:async(type,ids)=>{const out={};for(const id of ids){reads.push(`${type}/${id}`);const v=rows.get(`${type}/${id}`);if(v!==null&&v!==undefined)out[id]=v}return out},
   set:async data=>{for(const [type,entries] of Object.entries(data))for(const [id,v] of Object.entries(entries)){if(v===null||v===undefined)rows.delete(`${type}/${id}`);else rows.set(`${type}/${id}`,v)}},
   async *listIds(type){for(const k of [...rows.keys()].sort())if(k.startsWith(`${type}/`))yield k.slice(type.length+1)},
  }
- return {auth:{creds,keys:addTransactionCapability(keys,silent,{maxCommitRetries:1,delayBetweenTriesMs:0})},rows}
+ return {auth:{creds,keys:addTransactionCapability(keys,silent,{maxCommitRetries:1,delayBetweenTriesMs:0})},rows,reads}
 }
 const rowsOf=(rows,type)=>Object.fromEntries([...rows].filter(([k])=>k.startsWith(`${type}/`)).map(([k,v])=>[k.slice(type.length+1),v]).sort(([a],[b])=>a<b?-1:1))
 
@@ -135,13 +135,21 @@ const wireAddress=async(repo,jid)=>{
 }
 const decode=[]
 for(const c of decodeCases){
- const {auth,rows}=authState(),repo=makeLibSignalRepository(auth,silent)
+ const {auth,rows,reads}=authState(),repo=makeLibSignalRepository(auth,silent)
  await repo.lidMapping.storeLIDPNMappings(decodeSetup.mappings)
  for(const [id,v] of Object.entries(decodeSetup.sessions))rows.set(`session/${id}`,structuredClone(v))
  const parts=[],migrations=[]
  const recorder={...repo,lidMapping:repo.lidMapping,
   migrateSession:async(from,to)=>{const r=await repo.migrateSession(from,to);migrations.push({from,to,result:r});return r},
-  decryptMessage:async({jid,type})=>{parts.push({kind:'direct',type,address:await wireAddress(repo,jid)});return padded(c.id==='H6'||c.id==='H7'?skdm:text)},
+  decryptMessage:async({jid,type})=>{
+   // The row upstream's own decryptMessage reads (it then fails on the fake
+   // ciphertext), checked against the resolution above.
+   const mark=reads.length
+   await repo.decryptMessage({jid,type,ciphertext:Buffer.from('33','hex')}).catch(()=>{})
+   const read=reads.slice(mark).find(r=>r.startsWith('session/'))?.slice(8)
+   const address=await wireAddress(repo,jid)
+   if(read!==address)throw new Error(`decryptMessage read ${read}, expected ${address}`)
+   parts.push({kind:'direct',type,address});return padded(c.id==='H6'||c.id==='H7'?skdm:text)},
   decryptGroupMessage:async({group,authorJid})=>{parts.push({kind:'group',group,author:authorJid});return padded(text)},
   processSenderKeyDistributionMessage:async()=>{}}
  const toBytes=n=>({...n,...(n.content!==undefined?{content:Array.isArray(n.content)?n.content.map(toBytes):Buffer.from(n.content)}:{})})
@@ -165,12 +173,14 @@ const outcome=async f=>{try{return {ok:hex(await f())}}catch(e){return {error:e.
 const peekReply=async({repo,rows},e)=>{const saved=[...rows].map(([k,v])=>[k,structuredClone(v)]);try{return await outcome(()=>repo.decryptMessage({jid:receiverJid,type:e.type,ciphertext:e.ciphertext}))}finally{rows.clear();for(const [k,v] of saved)rows.set(k,v)}}
 async function flow(name,watch,body){
  const receiver=authState(),repo=makeLibSignalRepository(receiver.auth,silent),steps=[]
+ // Which chat rows an encrypt wrote: the session it sent on.
+ const sessionRows=()=>Object.fromEntries([...receiver.rows].filter(([k])=>k.startsWith('session/')).map(([k,v])=>[k.slice(8),JSON.stringify(v)]))
  const rows=()=>Object.fromEntries(watch.map(j=>{const a=repo.jidToSignalProtocolAddress(j);return [a,receiver.rows.has(`session/${a}`)]}))
  const peers={}
  const ctx={
   async peer(name){const creds=initAuthCreds(),s=authState(creds),r=makeLibSignalRepository(s.auth,silent);await r.injectE2ESession({jid:receiverJid,session:bundleOf(receiver.auth.creds)});peers[name]={repo:r,rows:s.rows}},
   async decrypt(jid,peer,text){const e=await peers[peer].repo.encryptMessage({jid:receiverJid,data:Buffer.from(text)});const expect=await outcome(()=>repo.decryptMessage({jid,...e}));steps.push({op:'decrypt',jid,type:e.type,ciphertext:hex(e.ciphertext),expect,rows:rows()})},
-  async encrypt(jid,peer,text){let expect,reply=null;try{const e=await repo.encryptMessage({jid,data:Buffer.from(text)});expect={type:e.type};reply=await peekReply(peers[peer],e)}catch(e){expect={error:e.code??e.message}}steps.push({op:'encrypt',jid,text,expect,reply,rows:rows()})},
+  async encrypt(jid,peer,text){let expect,reply=null;const before=sessionRows();try{const e=await repo.encryptMessage({jid,data:Buffer.from(text)});expect={type:e.type};reply=await peekReply(peers[peer],e)}catch(e){expect={error:e.code??e.message}}const after=sessionRows();const changed=[...new Set([...Object.keys(before),...Object.keys(after)])].filter(id=>before[id]!==after[id]).sort();steps.push({op:'encrypt',jid,text,expect,reply,changed,rows:rows()})},
   async mapping(pn,lid){await repo.lidMapping.storeLIDPNMappings([{pn,lid}]);steps.push({op:'mapping',pn,lid,rows:rows()})},
   async migrate(from,to){let result=null,error=null;try{result=await repo.migrateSession(from,to)}catch(e){error=e.message}steps.push({op:'migrate',from,to,result,error,rows:rows()})},
   deviceList(user,devices){receiver.rows.set(`device-list/${user}`,devices);steps.push({op:'deviceList',user,devices})},

@@ -2395,8 +2395,8 @@ diff --color -ruN a/Utils/reporting-utils.ts b/Utils/reporting-utils.ts
  
  const encodeVarint = (value: number): Buffer => {
 diff --color -ruN a/Utils/signal.ts b/Utils/signal.ts
---- a/Utils/signal.ts	2026-12-04 17:51:36
-+++ b/Utils/signal.ts	2026-12-24 12:11:53
+--- a/Utils/signal.ts	2026-12-28 03:06:20
++++ b/Utils/signal.ts	2026-12-28 03:06:27
 @@ -184,7 +184,8 @@
  	myLid: string,
  	excludeZeroDevices: boolean
@@ -2407,10 +2407,12 @@ diff --color -ruN a/Utils/signal.ts b/Utils/signal.ts
  
  	const extracted: FullJid[] = []
  
-@@ -193,12 +194,15 @@
+@@ -192,17 +193,24 @@
+ 		const { devices, id } = userResult as { devices: ParsedDeviceInfo; id: string }
  		const decoded = jidDecode(id)!,
  			{ user, server } = decoded
- 		let { domainType } = decoded
+-		let { domainType } = decoded
++		const { domainType: userDomainType } = decoded
 +		// 7.3.0 (3e43614f): a phone number and another account's LID can have the same digits.
 +		const lidDomain = decoded.domainType === WAJIDDomains.LID || decoded.domainType === WAJIDDomains.HOSTED_LID
 +		const ownUser = lidDomain ? myLidUser : myUser
@@ -2423,7 +2425,17 @@ diff --color -ruN a/Utils/signal.ts b/Utils/signal.ts
 +				(ownUser !== user || myDevice !== device) &&
  				(device === 0 || !!keyIndex) // ensure that "key-index" is specified for "non-zero" devices, produces a bad req otherwise
  			) {
- 				if (isHosted) {
+-				if (isHosted) {
+-					domainType = domainType === WAJIDDomains.LID ? WAJIDDomains.HOSTED_LID : WAJIDDomains.HOSTED
++				// 7.3.1 (#2751, 0f964dd, 893e534): the domain per device; device 99
++				// is always hosted, and a hosted.lid user stays on the LID side.
++				let domainType = userDomainType
++				if (isHosted || device === 99) {
++					const isLidSide = domainType === WAJIDDomains.LID || domainType === WAJIDDomains.HOSTED_LID
++					domainType = isLidSide ? WAJIDDomains.HOSTED_LID : WAJIDDomains.HOSTED
+ 				}
+ 
+ 				extracted.push({
 diff --color -ruN a/WABinary/constants.ts b/WABinary/constants.ts
 --- a/WABinary/constants.ts	2026-12-04 17:51:36
 +++ b/WABinary/constants.ts	2026-12-25 23:13:36
