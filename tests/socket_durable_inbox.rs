@@ -729,3 +729,47 @@ async fn group_and_offline_messages_keep_their_receipts_through_the_buffer() {
     .await
     .unwrap();
 }
+
+#[tokio::test]
+async fn a_socket_made_with_new_replays_kept_messages_once_it_opens() {
+    timeout(Duration::from_secs(20), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let (socket, mut events, server) =
+            connect(store.clone(), vec![plaintext("KEEP", "kept")]).await;
+        assert_eq!(
+            next_unstored(&mut events, Duration::from_secs(3)).await,
+            Some(("KEEP".into(), false))
+        );
+        finish(socket, server).await;
+
+        // After a restart, a socket made with `Socket::new` replays it once
+        // its connection opens, and not again on its next connection.
+        let (listener, mut config) = listener().await;
+        config.reconnect = baileys_rs::reconnect::Reconnect::Off;
+        let server = tokio::spawn(async move {
+            for _ in 0..2 {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success")).await;
+                peer.closed().await;
+            }
+        });
+        let (socket, mut events) = Socket::new(config, open(&temp)).unwrap();
+        socket.open().await.unwrap();
+        assert_eq!(
+            next_unstored(&mut events, Duration::from_secs(3)).await,
+            Some(("KEEP".into(), true))
+        );
+        socket.disconnect().await.unwrap();
+        socket.open().await.unwrap();
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_millis(300)).await,
+            None
+        );
+        socket.destroy().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

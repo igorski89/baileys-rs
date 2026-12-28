@@ -22,6 +22,8 @@ mod inbox;
 mod incoming_messages;
 mod incoming_receipts;
 pub mod initial_sync;
+mod lifecycle;
+pub use lifecycle::{Disconnect, SocketStatus};
 mod media;
 mod message_secrets;
 mod newsletters;
@@ -449,6 +451,12 @@ pub struct Config {
     /// sound (`Content::SoundSticker`) is sent as upstream either way. The
     /// connector's `SOUND_STICKER_FORWARDS`.
     pub sound_sticker_forwards: bool,
+    /// Upstream 7.3.1's `reconnect` option: what a socket made with
+    /// [`Socket::new`] (upstream's `autoConnect: false`) does after a
+    /// connection it did not close ends. The default is upstream's
+    /// [`crate::reconnect::default_policy`]. [`Socket::connect`] ignores it
+    /// with a warning, as upstream with `autoConnect` on.
+    pub reconnect: crate::reconnect::Reconnect,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -515,6 +523,7 @@ impl Default for Config {
             channel_posts: false,
             pairwise_status_reactions: false,
             sound_sticker_forwards: false,
+            reconnect: Default::default(),
         }
     }
 }
@@ -927,6 +936,8 @@ struct Inner {
     sequence: AtomicU64,
     prefix: String,
     query_timeout: Duration,
+    /// Status, last close and `open` waiters (upstream 7.3.1's lifecycle).
+    lifecycle: Arc<lifecycle::Shared>,
 }
 impl Inner {
     /// How received stanzas are read, from the configuration.
@@ -1024,6 +1035,13 @@ enum Command {
         remove: bool,
         reply: oneshot::Sender<Result<(), Error>>,
     },
+    /// `Socket::open`: start a connection unless one is running.
+    Connect,
+    /// `Socket::disconnect` (keep the socket) or `Socket::destroy`.
+    Disconnect {
+        destroy: bool,
+        reply: oneshot::Sender<Result<(), Error>>,
+    },
 }
 /// A query handed to the connection; dropping it cancels the wait.
 pub(crate) struct StartedQuery {
@@ -1061,136 +1079,56 @@ impl Socket {
         mut config: Config,
         store: SqliteAuthStore,
     ) -> Result<(Self, broadcast::Receiver<Event>), Error> {
-        // Upstream 7.2.0 (c4c8c2cd) always advertises group history support
-        // when pairing; here only with `receive_group_history`.
-        if config.receive_group_history && config.payload.history_sync_config.is_none() {
-            config.payload.history_sync_config = Some(proto::device_props::HistorySyncConfig {
-                support_group_history: Some(true),
-                ..connection::upstream_history_sync_config()
-            });
-        }
-        if config.payload.browser.1.to_lowercase().contains("android") {
+        prepare(&mut config)?;
+        if !config.reconnect.is_default() {
             tracing::warn!(
-                "⚠️ Using the Android browser is experimental and may lead to unexpected behavior. Use at your own risk."
+                "the reconnect option only applies to sockets made with Socket::new; ignoring it"
             );
-        }
-        // Upstream asks the predicate about each of PROCESSABLE_HISTORY_TYPES
-        // (0..=6), every one of them, before counting the refusals.
-        let refused = (0..=6)
-            .filter(|&sync_type| {
-                !config.history_policy.should_process(
-                    &crate::proto::message::HistorySyncNotification {
-                        sync_type: Some(sync_type),
-                        ..Default::default()
-                    },
-                )
-            })
-            .count();
-        let sync_disabled = refused == 7;
-        if sync_disabled {
-            tracing::warn!(
-                "⚠️ DANGER: DISABLING ALL SYNC BY shouldSyncHistoryMsg PREVENTS BAILEYS FROM ACCESSING INITIAL LID MAPPINGS, LEADING TO INSTABILIY AND SESSION ERRORS"
-            );
-        }
-        if config.connect_timeout.is_zero()
-            || config.query_timeout.is_zero()
-            || config.keep_alive_interval.is_zero()
-            || config.event_capacity == 0
-            || config.max_pending_queries == 0
-            || config.qr_timeout.is_some_and(|d| d.is_zero())
-        {
-            return Err(Error::Config);
         }
         let credentials = load_credentials(store.clone()).await?;
-        let url = websocket_url(&config.url, credentials.routing_info.as_deref())?;
-        let mut request = url.as_str().into_client_request()?;
-        request
-            .headers_mut()
-            .insert("origin", config.origin.parse().map_err(|_| Error::Config)?);
-        for (name, value) in &config.headers {
-            request.headers_mut().insert(
-                tungstenite::http::HeaderName::from_bytes(name.as_bytes())
-                    .map_err(|_| Error::Config)?,
-                value.parse().map_err(|_| Error::Config)?,
-            );
-        }
-        let ((mut ws, _), mut noise) = timeout(config.connect_timeout, async {
-            let (mut ws, response) = match &config.proxy {
-                Some(proxy) => {
-                    let host = url.host_str().ok_or(Error::Config)?;
-                    let port = url.port_or_known_default().ok_or(Error::Config)?;
-                    let stream = proxy::connect(proxy, host, port).await?;
-                    tokio_tungstenite::client_async_tls(request, stream).await?
-                }
-                None => tokio_tungstenite::connect_async(request).await?,
-            };
-            let ephemeral = crypto::KeyPair::generate()?;
-            let public = ephemeral.public;
-            let mut noise_config = config.noise.clone();
-            noise_config.routing_info = credentials.routing_info.clone();
-            let mut noise = NoiseHandler::new(ephemeral, noise_config)?;
-            tracing::info!(browser = ?config.payload.browser, "connected to WA");
-            let hello = proto::HandshakeMessage {
-                client_hello: Some(proto::handshake_message::ClientHello {
-                    ephemeral: Some(public.to_vec()),
-                    ..Default::default()
-                }),
-                ..Default::default()
-            };
-            ws.send(tungstenite::Message::Binary(
-                noise.encode_frame(&hello.encode_to_vec())?.into(),
-            ))
-            .await?;
-            let server_hello = loop {
-                if let Some(noise::Frame::Handshake(frame)) = noise.next_frame()? {
-                    break proto::HandshakeMessage::decode(frame.as_slice())?;
-                }
-                match ws.next().await {
-                    Some(Ok(tungstenite::Message::Binary(bytes))) => noise.push_bytes(&bytes)?,
-                    Some(Ok(tungstenite::Message::Ping(bytes))) => {
-                        ws.send(tungstenite::Message::Pong(bytes)).await?
-                    }
-                    Some(Ok(tungstenite::Message::Pong(_))) => (),
-                    Some(Ok(tungstenite::Message::Close(_))) | None => {
-                        return Err(Error::Closed(428));
-                    }
-                    Some(Err(e)) => return Err(e.into()),
-                    _ => return Err(Error::Config),
-                }
-            };
-            let static_key = noise.process_handshake(&server_hello, &credentials.noise_key)?;
-            let me = credentials
-                .me
-                .as_ref()
-                .filter(|_| !connection::pairing_pending(&credentials));
-            let payload = if let Some(me) = me {
-                let payload = connection::login_payload(&me.id, &config.payload)?;
-                tracing::info!("logging in...");
-                payload
-            } else {
-                let payload = connection::registration_payload(&credentials, &config.payload)?;
-                tracing::info!("not logged in, attempting registration...");
-                payload
-            };
-            let finish = proto::HandshakeMessage {
-                client_finish: Some(proto::handshake_message::ClientFinish {
-                    r#static: Some(static_key),
-                    payload: Some(noise.encrypt(&payload.encode_to_vec())?),
-                    ..Default::default()
-                }),
-                ..Default::default()
-            };
-            ws.send(tungstenite::Message::Binary(
-                noise.encode_frame(&finish.encode_to_vec())?.into(),
-            ))
-            .await?;
-            noise.finish_init()?;
-            Ok::<_, Error>(((ws, response), noise))
-        })
-        .await
-        .map_err(|_| Error::Timeout)??;
+        let (ws, noise) = handshake(&config, &credentials).await?;
+        let (socket, receiver, task) = Self::build(config, store, false)?;
+        tokio::spawn(task.run(Some(lifecycle::Ready {
+            ws,
+            noise,
+            credentials,
+        })));
+        Ok((socket, receiver))
+    }
+    /// Upstream 7.3.1's `makeWASocket({ autoConnect: false })`: make a socket
+    /// without connecting. It owns its connection: [`Socket::open`]
+    /// connects, [`Socket::disconnect`] closes and keeps the socket (its
+    /// subscribers, caches and handles), [`Socket::destroy`] releases it,
+    /// and a connection that ends by itself is reconnected according to
+    /// `Config::reconnect` (by default 515 at once, then a backoff of 1 to
+    /// 30 s; it stops on 401, 403, 411, 440, a close by this process, and
+    /// while no account is paired). Events of every connection come on the
+    /// one receiver. [`Socket::status`] says where it is. Until
+    /// [`Socket::open`] the connection state is `Closed` (428).
+    pub fn new(
+        mut config: Config,
+        store: SqliteAuthStore,
+    ) -> Result<(Self, broadcast::Receiver<Event>), Error> {
+        prepare(&mut config)?;
+        let (socket, receiver, task) = Self::build(config, store, true)?;
+        tokio::spawn(task.run(None));
+        Ok((socket, receiver))
+    }
+    fn build(
+        config: Config,
+        store: SqliteAuthStore,
+        managed: bool,
+    ) -> Result<(Self, broadcast::Receiver<Event>, lifecycle::Task), Error> {
+        let lifecycle = Arc::new(lifecycle::Shared::new(managed));
         let (events, receiver) = events::Emitter::new(config.event_capacity);
-        let (state, state_rx) = watch::channel(ConnectionState::Connecting);
+        let (state, state_rx) = watch::channel(if managed {
+            ConnectionState::Closed {
+                code: 428,
+                message: "Connection Closed".into(),
+            }
+        } else {
+            ConnectionState::Connecting
+        });
         let (commands, command_rx) = mpsc::channel(64);
         events.set_counter_command(commands.downgrade());
         let (cancel, cancel_rx) = mpsc::unbounded_channel();
@@ -1301,10 +1239,14 @@ impl Socket {
             sequence: AtomicU64::new(0),
             prefix: prefix.clone(),
             query_timeout: config.query_timeout,
+            lifecycle: lifecycle.clone(),
         });
         send::spawn_own_worker(&inner, own_receiver);
-        startup::spawn_worker(&inner, config.fire_init_queries);
-        inbox::spawn_replay(&inner);
+        // A socket made with `Socket::new` starts these for each connection.
+        if !managed {
+            startup::spawn_worker(&inner, config.fire_init_queries);
+            inbox::spawn_replay(&inner);
+        }
         dispatch::spawn_worker(&inner, offline_receiver);
         calls::spawn_worker(&inner, call_receiver);
         incoming_messages::spawn_worker(&inner, message_receiver);
@@ -1322,51 +1264,25 @@ impl Socket {
                 }
             }
         });
-        let actor_inner = Arc::downgrade(&inner);
-        let panic_inner = actor_inner.clone();
-        let panic_events = events.clone();
-        let panic_state = state.clone();
-        tokio::spawn(async move {
-            let run = actor::run(
-                &mut ws,
-                &mut noise,
-                config,
-                store,
-                credentials,
-                prefix,
-                command_rx,
-                cancel_rx,
-                events,
-                state,
-                actor_retry_manager,
-                actor_retry_requests,
-                receipt_sender,
-                message_sender,
-                notification_sender,
-                offline_sender,
-                call_sender,
-                actor_inner,
-            );
-            // Rust-only: if the connection actor itself panics, nothing is
-            // left to report the close, so report it here (see supervisor.rs).
-            if let Err(panic) = std::panic::AssertUnwindSafe(run).catch_unwind().await {
-                tracing::error!(
-                    panic = supervisor::panic_message(panic.as_ref()),
-                    "connection actor panicked; closing the connection"
-                );
-                crate::metrics::count("baileys_worker_panics_total", &[("worker", "connection")]);
-                if let Some(inner) = panic_inner.upgrade() {
-                    inner.active_receipts.store(false, Ordering::Relaxed);
-                }
-                let closed = ConnectionState::Closed {
-                    code: supervisor::STATUS,
-                    message: supervisor::close_message("connection"),
-                };
-                panic_state.send_replace(closed.clone());
-                let _ = panic_events.send(Event::Connection(closed));
-            }
-        });
-        Ok((Self { inner }, receiver))
+        let task = lifecycle::Task {
+            config,
+            store,
+            prefix,
+            commands: command_rx,
+            cancel: cancel_rx,
+            events,
+            state,
+            retry_manager: actor_retry_manager,
+            retry_requests: actor_retry_requests,
+            receipts: receipt_sender,
+            messages: message_sender,
+            notifications: notification_sender,
+            offline: offline_sender,
+            calls: call_sender,
+            inner: Arc::downgrade(&inner),
+            shared: lifecycle,
+        };
+        Ok((Self { inner }, receiver, task))
     }
     pub fn message_retry_manager(&self) -> Option<crate::retry::Manager> {
         self.inner.retry_manager.clone()
@@ -2065,6 +1981,145 @@ impl Socket {
             _ => Error::Closed(428),
         }
     }
+}
+/// What `Socket::connect` and `Socket::new` check and adjust in the
+/// configuration before anything connects.
+fn prepare(config: &mut Config) -> Result<(), Error> {
+    // Upstream 7.2.0 (c4c8c2cd) always advertises group history support
+    // when pairing; here only with `receive_group_history`.
+    if config.receive_group_history && config.payload.history_sync_config.is_none() {
+        config.payload.history_sync_config = Some(proto::device_props::HistorySyncConfig {
+            support_group_history: Some(true),
+            ..connection::upstream_history_sync_config()
+        });
+    }
+    if config.payload.browser.1.to_lowercase().contains("android") {
+        tracing::warn!(
+            "⚠️ Using the Android browser is experimental and may lead to unexpected behavior. Use at your own risk."
+        );
+    }
+    // Upstream asks the predicate about each of PROCESSABLE_HISTORY_TYPES
+    // (0..=6), every one of them, before counting the refusals.
+    let refused = (0..=6)
+        .filter(|&sync_type| {
+            !config
+                .history_policy
+                .should_process(&crate::proto::message::HistorySyncNotification {
+                    sync_type: Some(sync_type),
+                    ..Default::default()
+                })
+        })
+        .count();
+    let sync_disabled = refused == 7;
+    if sync_disabled {
+        tracing::warn!(
+            "⚠️ DANGER: DISABLING ALL SYNC BY shouldSyncHistoryMsg PREVENTS BAILEYS FROM ACCESSING INITIAL LID MAPPINGS, LEADING TO INSTABILIY AND SESSION ERRORS"
+        );
+    }
+    if config.connect_timeout.is_zero()
+        || config.query_timeout.is_zero()
+        || config.keep_alive_interval.is_zero()
+        || config.event_capacity == 0
+        || config.max_pending_queries == 0
+        || config.qr_timeout.is_some_and(|d| d.is_zero())
+    {
+        return Err(Error::Config);
+    }
+    Ok(())
+}
+/// The WebSocket and Noise handshake of one connection.
+async fn handshake(
+    config: &Config,
+    credentials: &Credentials,
+) -> Result<(WebSocket, NoiseHandler), Error> {
+    let url = websocket_url(&config.url, credentials.routing_info.as_deref())?;
+    let mut request = url.as_str().into_client_request()?;
+    request
+        .headers_mut()
+        .insert("origin", config.origin.parse().map_err(|_| Error::Config)?);
+    for (name, value) in &config.headers {
+        request.headers_mut().insert(
+            tungstenite::http::HeaderName::from_bytes(name.as_bytes())
+                .map_err(|_| Error::Config)?,
+            value.parse().map_err(|_| Error::Config)?,
+        );
+    }
+    let ((ws, _), noise) = timeout(config.connect_timeout, async {
+        let (mut ws, response) = match &config.proxy {
+            Some(proxy) => {
+                let host = url.host_str().ok_or(Error::Config)?;
+                let port = url.port_or_known_default().ok_or(Error::Config)?;
+                let stream = proxy::connect(proxy, host, port).await?;
+                tokio_tungstenite::client_async_tls(request, stream).await?
+            }
+            None => tokio_tungstenite::connect_async(request).await?,
+        };
+        let ephemeral = crypto::KeyPair::generate()?;
+        let public = ephemeral.public;
+        let mut noise_config = config.noise.clone();
+        noise_config.routing_info = credentials.routing_info.clone();
+        let mut noise = NoiseHandler::new(ephemeral, noise_config)?;
+        tracing::info!(browser = ?config.payload.browser, "connected to WA");
+        let hello = proto::HandshakeMessage {
+            client_hello: Some(proto::handshake_message::ClientHello {
+                ephemeral: Some(public.to_vec()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        ws.send(tungstenite::Message::Binary(
+            noise.encode_frame(&hello.encode_to_vec())?.into(),
+        ))
+        .await?;
+        let server_hello = loop {
+            if let Some(noise::Frame::Handshake(frame)) = noise.next_frame()? {
+                break proto::HandshakeMessage::decode(frame.as_slice())?;
+            }
+            match ws.next().await {
+                Some(Ok(tungstenite::Message::Binary(bytes))) => noise.push_bytes(&bytes)?,
+                Some(Ok(tungstenite::Message::Ping(bytes))) => {
+                    ws.send(tungstenite::Message::Pong(bytes)).await?
+                }
+                Some(Ok(tungstenite::Message::Pong(_))) => (),
+                Some(Ok(tungstenite::Message::Close(_))) | None => {
+                    return Err(Error::Closed(428));
+                }
+                Some(Err(e)) => return Err(e.into()),
+                _ => return Err(Error::Config),
+            }
+        };
+        let static_key = noise.process_handshake(&server_hello, &credentials.noise_key)?;
+        let me = credentials
+            .me
+            .as_ref()
+            .filter(|_| !connection::pairing_pending(credentials));
+        let payload = if let Some(me) = me {
+            let payload = connection::login_payload(&me.id, &config.payload)?;
+            tracing::info!("logging in...");
+            payload
+        } else {
+            let payload = connection::registration_payload(credentials, &config.payload)?;
+            tracing::info!("not logged in, attempting registration...");
+            payload
+        };
+        let finish = proto::HandshakeMessage {
+            client_finish: Some(proto::handshake_message::ClientFinish {
+                r#static: Some(static_key),
+                payload: Some(noise.encrypt(&payload.encode_to_vec())?),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        ws.send(tungstenite::Message::Binary(
+            noise.encode_frame(&finish.encode_to_vec())?.into(),
+        ))
+        .await?;
+        noise.finish_init()?;
+        Ok::<_, Error>(((ws, response), noise))
+    })
+    .await
+    .map_err(|_| Error::Timeout)??;
+    Ok((ws, noise))
 }
 async fn load_credentials(store: SqliteAuthStore) -> Result<Credentials, Error> {
     tokio::task::spawn_blocking(move || store.load_credentials())
