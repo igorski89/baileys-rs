@@ -24,6 +24,9 @@ use std::time::Duration;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    // In this crate's dev builds both rustls providers are compiled in (the
+    // tests' TLS servers add ring), so pick one, as the connector does.
+    let _ = tokio_rustls::rustls::crypto::ring::default_provider().install_default();
     let folder = std::env::args()
         .nth(1)
         .unwrap_or_else(|| "auth-live".into());
