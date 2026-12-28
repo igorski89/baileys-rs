@@ -225,6 +225,11 @@ pub struct Options {
     /// #3032): a post is wrapped in `groupStatusMessageV2`; an add-on
     /// (reaction, delete, ...) stays as it is. Only for a group.
     pub group_status: bool,
+    /// Quote a sticker with sound without its sound, as upstream 7.3.1 and
+    /// WhatsApp Web do (#3105, WAWebStickersGenerateStickerMessageProto).
+    /// Without it the quote carries the sticker's `audioMessage`, as before.
+    /// Set by the socket with `socket::Config::sound_sticker_forwards`.
+    pub sound_sticker_quotes: bool,
 }
 
 pub(crate) fn normalize_mut(mut message: &mut proto::Message) -> Option<&mut proto::Message> {
@@ -325,6 +330,11 @@ pub fn from_content(
             let quoted_message = if let Some(quoted_field) = Field::first(quoted_inner, true) {
                 let mut content = quoted_field.isolate(quoted_inner);
                 quoted_field.set_context(&mut content, None);
+                if options.sound_sticker_quotes
+                    && let Some(sticker) = content.sticker_message.as_mut()
+                {
+                    sticker.audio = None;
+                }
                 content
             } else {
                 proto::Message::default()

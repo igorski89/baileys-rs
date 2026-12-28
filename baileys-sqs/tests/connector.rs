@@ -2407,6 +2407,32 @@ async fn pairwise_status_reactions_switch_reaches_the_socket() {
     }
 }
 
+#[tokio::test]
+async fn sound_sticker_forwards_switch_reaches_the_socket() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let app = |on: bool| {
+        let mut settings = Settings::from_env().unwrap();
+        settings.sound_sticker_forwards = on;
+        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+        WhatsAppLoop {
+            settings,
+            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+            version: [2, 3000, 1],
+            commands: commands(&queues, "output", None, &dir),
+            storage: None,
+            missing: Default::default(),
+            shutdown: tokio::sync::watch::channel(false).1,
+            pairing_code_sent: Default::default(),
+        }
+    };
+    assert!(app(true).config().sound_sticker_forwards);
+    assert!(!app(false).config().sound_sticker_forwards);
+    if std::env::var_os("SOUND_STICKER_FORWARDS").is_none() {
+        assert!(!Settings::from_env().unwrap().sound_sticker_forwards);
+    }
+}
+
 /// A channel post's `server_id` in `message_key` reaches the send as
 /// `target_server_id` (upstream reads it from the key), and
 /// `options.newsletterSubscriberOnly` as the subscriber-only mark.
@@ -2555,6 +2581,68 @@ async fn associations_and_image_polls_reach_the_send() {
         if matches!(&request.payload, baileys_rs::media::Payload::Image(image) if image.caption.as_deref() == Some("Red"))));
     assert!(matches!(sends[5].0, Content::Poll(poll)
         if poll.content_type.is_none() && poll.option_image_hashes.is_none()));
+}
+
+/// Stickers with sound and sticker packs (upstream 7.3.1, track 11): `sound`
+/// on `send_media` and `raw` sticker content, and `stickerPack` on `raw`.
+#[tokio::test]
+async fn sound_stickers_and_sticker_packs_reach_the_send() {
+    use baileys_rs::media::Input;
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let commands = commands(&queues, "output", Some(fake.clone()), &dir);
+    let group = "120363000000000001@g.us";
+    let buffer = |data: &str| json!({"type":"Buffer","data":data});
+    for cmd in [
+        json!({"type":"send_media","to":group,"media":{"type":"sticker","data_base64":"UklGRg=="},"message":{"sound":buffer("T2dnUw=="),"mentions":["800@lid"]}}),
+        json!({"type":"raw","to":group,"body":{"sticker":buffer("UklGRg=="),"sound":{"url":"https://example.test/s.ogg"},"isAnimated":true}}),
+        json!({"type":"send_media","to":group,"media":{"type":"sticker","data_base64":"UklGRg=="}}),
+        json!({"type":"raw","to":group,"body":{"stickerPack":{"name":"Cats","publisher":"Me","description":"d","packId":"cats","cover":buffer("iVBORw=="),"stickers":[{"data":buffer("UklGRg=="),"emojis":["😺"],"accessibilityLabel":"cat"},{"data":{"url":"https://example.test/2.webp"}}]}}}),
+    ] {
+        commands.dispatch(&cmd).await.unwrap();
+    }
+    let calls = fake.calls.lock().unwrap();
+    let sends: Vec<_> = calls
+        .iter()
+        .filter_map(|call| match call {
+            Call::Send {
+                content, modifiers, ..
+            } => Some((content, modifiers)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(sends.len(), 4);
+    assert!(matches!(sends[0].0, Content::SoundSticker(sticker)
+        if matches!(&sticker.input, Input::Bytes(b) if &b[..] == b"RIFF")
+            && matches!(&sticker.sound, Input::Bytes(b) if &b[..] == b"OggS")));
+    assert_eq!(sends[0].1.mentions, ["800@lid"]);
+    assert!(matches!(sends[1].0, Content::SoundSticker(sticker)
+        if matches!(&sticker.sound, Input::Url(url) if url == "https://example.test/s.ogg")
+            && sticker.sticker.is_animated == Some(true)));
+    assert!(matches!(sends[2].0, Content::Media(request)
+        if matches!(request.payload, baileys_rs::media::Payload::Sticker(_))));
+    let Content::StickerPack(pack) = sends[3].0 else {
+        panic!("{:?}", sends[3].0)
+    };
+    assert_eq!(
+        (pack.name.as_str(), pack.publisher.as_str()),
+        ("Cats", "Me")
+    );
+    assert_eq!(
+        (pack.description.as_deref(), pack.pack_id.as_deref()),
+        (Some("d"), Some("cats"))
+    );
+    assert!(matches!(&pack.cover, Some(Input::Bytes(b)) if &b[..] == b"\x89PNG"));
+    assert_eq!(pack.stickers.len(), 2);
+    assert_eq!(
+        pack.stickers[0].emojis.as_deref(),
+        Some(&["😺".to_string()][..])
+    );
+    assert_eq!(pack.stickers[0].accessibility_label.as_deref(), Some("cat"));
+    assert!(
+        matches!(&pack.stickers[1].data, Input::Url(url) if url == "https://example.test/2.webp")
+    );
 }
 
 /// Upstream 7.2.0's `resetGroupSenderKeyMemory` as a command.

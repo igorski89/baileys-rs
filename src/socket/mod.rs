@@ -437,6 +437,16 @@ pub struct Config {
     /// it): status reactions go by sender key to `status_jid_list`, as
     /// before. The connector's `STATUS_REACTIONS_PAIRWISE`.
     pub pairwise_status_reactions: bool,
+    /// Forward and quote stickers with sound as upstream 7.3.1 does (#3105):
+    /// a forwarded one keeps its `audioStickerMessage` wrapper (and goes
+    /// without its sound to a channel, status or bot), prepared media
+    /// carrying a sticker with a sound is wrapped the same way, and a quoted
+    /// one is quoted without its sound. Off by default (Rust-only switch;
+    /// upstream always does it): such stickers are forwarded unwrapped,
+    /// with their sound, and quoted with it, as before. A new sticker with
+    /// sound (`Content::SoundSticker`) is sent as upstream either way. The
+    /// connector's `SOUND_STICKER_FORWARDS`.
+    pub sound_sticker_forwards: bool,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -502,6 +512,7 @@ impl Default for Config {
             retry_missing_pre_key: true,
             channel_posts: false,
             pairwise_status_reactions: false,
+            sound_sticker_forwards: false,
         }
     }
 }
@@ -886,6 +897,7 @@ struct Inner {
     retry_missing_pre_key: bool,
     channel_posts: bool,
     pairwise_status_reactions: bool,
+    sound_sticker_forwards: bool,
     /// Channel acknowledgements waited for, and the server IDs of posts.
     channel_acks: std::sync::Mutex<channels::Acks>,
     group_history_imports: std::sync::Mutex<group_history::Imports>,
@@ -1255,6 +1267,7 @@ impl Socket {
             retry_missing_pre_key: config.retry_missing_pre_key,
             channel_posts: config.channel_posts,
             pairwise_status_reactions: config.pairwise_status_reactions,
+            sound_sticker_forwards: config.sound_sticker_forwards,
             channel_acks: Default::default(),
             group_history_imports: Default::default(),
             media_preparation_hooks: config.media_preparation_hooks.clone(),

@@ -256,6 +256,7 @@ async fn high_level_content_and_hook_order_match_original_upstream() {
                 _ => Color::Number(v.as_f64().unwrap()),
             }),
             font: o["font"].as_i64().map(|v| v as i32),
+            sound_sticker_forwards: false,
         };
         let actual = generation::content(&input(case), &modifiers(case), &options, &hooks).await;
         if !case["error"].is_null() {
@@ -384,6 +385,7 @@ async fn upstream_content_objects_parse_to_the_same_messages() {
                 _ => Color::Number(v.as_f64().unwrap()),
             }),
             font: o["font"].as_i64().map(|v| v as i32),
+            sound_sticker_forwards: false,
         };
         let actual = match content_from_json(&request) {
             Ok((content, modifiers)) => {
@@ -536,6 +538,7 @@ async fn request_location_matches_upstream_7_3_1() {
                 .map(|v| v as u32),
             channel_quotes: false,
             group_status: false,
+            sound_sticker_quotes: false,
         };
         let built = g::from_content("200@s.whatsapp.net", message, &options).unwrap();
         assert_eq!(built.message.unwrap(), expected, "case {i}");

@@ -300,6 +300,9 @@ impl Socket {
         let mut content_options = options.content.clone();
         // Channel media is uploaded to the channel paths (upstream 7.1.1).
         content_options.media.upload.newsletter |= channel;
+        content_options.sound_sticker_forwards |= self.inner.sound_sticker_forwards;
+        // Sound stickers and sticker packs check where they go (upstream 7.3.1).
+        content_options.media.destination = Some(destination.into());
         let socket_hooks = SocketContentHooks {
             socket: self,
             base: hooks.get(),
@@ -316,6 +319,7 @@ impl Socket {
             ephemeral_expiration: options.ephemeral_expiration,
             channel_quotes: self.inner.channel_posts,
             group_status: options.group_status,
+            sound_sticker_quotes: self.inner.sound_sticker_forwards,
         };
         // Upstream 7.3.1: an associated message waits for the ACK of a parent
         // this socket sent, before its own upload (an album's images never did).
@@ -575,6 +579,36 @@ impl generation::ContentHooks for SocketContentHooks<'_> {
     }
     fn message_secret(&self) -> Result<Vec<u8>, generation::Error> {
         self.base.message_secret()
+    }
+    fn read_sticker_sound<'a>(
+        &'a self,
+        input: &'a crate::media::Input,
+        options: &'a crate::media::PrepareOptions,
+    ) -> generation::HookFuture<'a, crate::media::StickerSound> {
+        Box::pin(async move {
+            let http = self.socket.media_http().await?;
+            Ok(crate::media::read_sticker_sound(input, http, options).await?)
+        })
+    }
+    fn prepare_sticker_pack<'a>(
+        &'a self,
+        pack: &'a crate::media::StickerPack,
+        options: &'a crate::media::PrepareOptions,
+    ) -> generation::HookFuture<'a, crate::proto::message::StickerPackMessage> {
+        Box::pin(async move {
+            let mut options = options.clone();
+            options.destination = Some(self.destination.into());
+            let http = self.socket.media_http().await?;
+            let uploader: &dyn crate::media::MediaUploader = options
+                .uploader
+                .as_ref()
+                .map(|u| u.get())
+                .unwrap_or(self.socket);
+            Ok(
+                crate::media::prepare_sticker_pack(pack, &options, http, uploader, self.media)
+                    .await?,
+            )
+        })
     }
     fn prepare_media<'a>(
         &'a self,

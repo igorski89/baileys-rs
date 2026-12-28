@@ -234,6 +234,46 @@ pub trait PrepareHooks: Send + Sync {
     fn waveform(&self, path: Option<PathBuf>) -> BoxFuture<'_, Result<Option<Vec<u8>>, Error>> {
         Box::pin(async move { super::MediaProcessors::default().waveform(path).await })
     }
+    /// A sticker of a pack that is not WebP, as a WebP (upstream 7.3.1 with
+    /// sharp; [`super::sticker_pack_webp`] by default: 512x512, lossless,
+    /// first frame).
+    fn sticker_pack_webp(
+        &self,
+        image: Vec<u8>,
+        index: usize,
+    ) -> BoxFuture<'_, Result<Vec<u8>, Error>> {
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || super::sticker_pack_webp(&image, index))
+                .await
+                .map_err(|_| Error::Task)?
+        })
+    }
+    /// A sticker pack's cover as its tray icon ([`super::sticker_pack_tray_icon`]
+    /// by default: 252x252 PNG).
+    fn sticker_pack_tray_icon(&self, cover: Vec<u8>) -> BoxFuture<'_, Result<Vec<u8>, Error>> {
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || super::sticker_pack_tray_icon(&cover))
+                .await
+                .map_err(|_| Error::Task)?
+        })
+    }
+    /// A sticker pack's preview from its first sticker, or its first four
+    /// when it has that many ([`super::sticker_pack_preview`] by default); a
+    /// failure only leaves the preview out.
+    fn sticker_pack_preview(
+        &self,
+        stickers: Vec<Vec<u8>>,
+    ) -> BoxFuture<'_, Result<Option<Vec<u8>>, Error>> {
+        Box::pin(async move {
+            tokio::task::spawn_blocking(move || super::sticker_pack_preview(&stickers))
+                .await
+                .map_err(|_| Error::Task)?
+        })
+    }
+    /// The ID of a sticker pack sent without one: a random UUID.
+    fn sticker_pack_id(&self) -> Result<String, Error> {
+        super::random_uuid()
+    }
     fn cache_get(&self, _key: String) -> BoxFuture<'_, Result<Option<Vec<u8>>, Error>> {
         Box::pin(async { Ok(None) })
     }

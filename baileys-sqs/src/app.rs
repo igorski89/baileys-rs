@@ -199,6 +199,7 @@ impl WhatsAppLoop {
         config.retry_missing_pre_key = self.settings.retry_missing_pre_key;
         config.channel_posts = self.settings.channel_posts;
         config.pairwise_status_reactions = self.settings.status_reactions_pairwise;
+        config.sound_sticker_forwards = self.settings.sound_sticker_forwards;
         config
     }
 
