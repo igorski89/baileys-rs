@@ -1471,8 +1471,8 @@ async fn decrypt_addons_sets_the_library_switch() {
     assert!(!app(Some(false)).config().decrypt_addons);
 }
 
-/// `GROUP_HISTORY` sets both of the library's group history switches; off
-/// unless set.
+/// `GROUP_HISTORY` sets both of the library's group history switches; on
+/// unless `false`.
 #[tokio::test]
 async fn group_history_sets_both_library_switches() {
     let queues = Queues::start(&[("output", false)]).await;
@@ -1501,7 +1501,7 @@ async fn group_history_sets_both_library_switches() {
         )
     };
     if std::env::var_os("GROUP_HISTORY").is_none() {
-        assert_eq!(switches(app(None).config()), (false, false));
+        assert_eq!(switches(app(None).config()), (true, true));
     }
     assert_eq!(switches(app(Some(true)).config()), (true, true));
     assert_eq!(switches(app(Some(false)).config()), (false, false));
@@ -1555,7 +1555,7 @@ async fn status_switches_set_the_library_config() {
     {
         assert_eq!(
             switches(app(None, None).config()),
-            (StatusSessionMode::Disabled, false)
+            (StatusSessionMode::Disabled, true)
         );
     }
     assert_eq!(
@@ -2292,7 +2292,7 @@ async fn group_admin_reports_switch_reaches_the_socket() {
     assert!(app(true).config().group_admin_reports);
     assert!(!app(false).config().group_admin_reports);
     if std::env::var_os("GROUP_ADMIN_REPORTS").is_none() {
-        assert!(!Settings::from_env().unwrap().group_admin_reports);
+        assert!(Settings::from_env().unwrap().group_admin_reports);
     }
 }
 
@@ -2431,6 +2431,6 @@ async fn retry_missing_pre_key_switch_reaches_the_socket() {
     assert!(app(true).config().retry_missing_pre_key);
     assert!(!app(false).config().retry_missing_pre_key);
     if std::env::var_os("RETRY_MISSING_PRE_KEY").is_none() {
-        assert!(!Settings::from_env().unwrap().retry_missing_pre_key);
+        assert!(Settings::from_env().unwrap().retry_missing_pre_key);
     }
 }

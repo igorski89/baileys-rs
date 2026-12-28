@@ -492,7 +492,9 @@ async fn consumed_prekey_errors_send_parsing_nack_without_retry_or_upsert() {
                     .attr("type", "pkmsg")
                     .with_content(NodeContent::Bytes(encrypted.ciphertext)),
             ]));
-        let (listener, config) = listener().await;
+        let (listener, mut config) = listener().await;
+        // The old behaviour, now behind `retry_missing_pre_key: false`.
+        config.retry_missing_pre_key = false;
         let (done, ready) = tokio::sync::oneshot::channel();
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
