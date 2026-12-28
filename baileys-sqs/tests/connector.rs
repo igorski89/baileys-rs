@@ -579,8 +579,41 @@ async fn events_are_forwarded_with_metadata_media_and_ephemeral_learning() {
         }]),
     )
     .await;
-    let events = queues.drain("output", 3).await;
-    assert_eq!(events.len(), 3, "connection.update is not forwarded");
+    // Business chat assignment events (track 10) pass through as upstream's.
+    app.forward(
+        fake.as_ref(),
+        &Event::AgentUpdated(baileys_rs::app_state::BusinessAgentUpdate {
+            agent: baileys_rs::app_state::BusinessAgent {
+                id: "desk".into(),
+                name: "Desk".into(),
+                device_id: 2,
+                deleted: false,
+                is_me: false,
+            },
+            removed: true,
+        }),
+    )
+    .await;
+    app.forward(
+        fake.as_ref(),
+        &Event::ChatAssignmentUpdated(baileys_rs::app_state::ChatAssignmentUpdate {
+            jid: "1@s.whatsapp.net".into(),
+            agent_id: String::new(),
+        }),
+    )
+    .await;
+    let events = queues.drain("output", 5).await;
+    assert_eq!(events.len(), 5, "connection.update is not forwarded");
+    assert_eq!(events[3]["event"], "agent.update");
+    assert_eq!(
+        events[3]["payload"],
+        json!({"id":"desk","name":"Desk","deviceId":2,"deleted":false,"isMe":false,"removed":true})
+    );
+    assert_eq!(events[4]["event"], "chat-assignment.update");
+    assert_eq!(
+        events[4]["payload"],
+        json!({"jid":"1@s.whatsapp.net","agentId":""})
+    );
     let upsert = &events[0];
     assert_eq!(upsert["type"], "baileys_event");
     assert_eq!(upsert["event"], "messages.upsert");
