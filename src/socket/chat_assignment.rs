@@ -71,11 +71,12 @@ impl Socket {
         // Rust-only: on its own task, so a caller that stops waiting can't
         // lose the actions of a rebuild that was saved.
         let socket = self.clone();
+        let connection = self.app_state_connection();
         tokio::spawn(async move {
             let sync = socket.app_state_synchronizer().await?;
             let (directory, rebuilt) = sync
                 .read_assignments(&socket.inner.app_state_options, &|| {
-                    socket.app_state_connection_active()
+                    socket.app_state_connection_active(connection)
                 })
                 .await?;
             if let Some(rebuilt) = rebuilt {

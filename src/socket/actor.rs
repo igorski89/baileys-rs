@@ -82,6 +82,21 @@ struct Actor<'a> {
     last_token_prune: Option<Instant>,
     initializing: bool,
     server_time_offset_ms: i128,
+    /// Who ended the connection, where the close site knows it.
+    initiator: Option<crate::reconnect::Initiator>,
+    /// The close this process asked for, if any.
+    request: Option<super::lifecycle::Request>,
+    shared: Arc<super::lifecycle::Shared>,
+    opened: bool,
+    worker_panicked: bool,
+}
+/// How the connection task runs this connection.
+pub(super) struct Options {
+    pub(super) shared: Arc<super::lifecycle::Shared>,
+    /// Send `connecting` first; the task sent it itself before its handshake.
+    pub(super) emit_connecting: bool,
+    /// Where the tag counter goes on from.
+    pub(super) epoch: u64,
 }
 #[allow(clippy::too_many_arguments)]
 pub(super) async fn run(
@@ -91,8 +106,8 @@ pub(super) async fn run(
     store: SqliteAuthStore,
     credentials: Credentials,
     prefix: String,
-    mut commands: mpsc::Receiver<Command>,
-    mut cancel: mpsc::UnboundedReceiver<u64>,
+    commands: &mut mpsc::Receiver<Command>,
+    cancel: &mut mpsc::UnboundedReceiver<u64>,
     events: events::Emitter,
     state: watch::Sender<ConnectionState>,
     retry_manager: Option<crate::retry::Manager>,
@@ -103,7 +118,11 @@ pub(super) async fn run(
     offline: mpsc::UnboundedSender<BinaryNode>,
     calls: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
     socket_inner: std::sync::Weak<super::Inner>,
-) {
+    options: Options,
+) -> super::lifecycle::Outcome {
+    use super::lifecycle::{Request, SocketStatus};
+    use crate::reconnect::Initiator;
+    let managed = options.shared.managed;
     let mut actor = Actor {
         calls,
         socket_inner: socket_inner.clone(),
@@ -120,7 +139,7 @@ pub(super) async fn run(
         events,
         state,
         pending: HashMap::new(),
-        epoch: 0,
+        epoch: options.epoch,
         last_recv: Instant::now(),
         qr_refs: VecDeque::new(),
         qr_shown: None,
@@ -135,8 +154,15 @@ pub(super) async fn run(
         last_token_prune: None,
         initializing: false,
         server_time_offset_ms: 0,
+        initiator: None,
+        request: None,
+        shared: options.shared,
+        opened: false,
+        worker_panicked: false,
     };
-    actor.emit(Event::Connection(ConnectionState::Connecting));
+    if options.emit_connecting {
+        actor.emit(Event::Connection(ConnectionState::Connecting));
+    }
     let mut maintenance = tokio::time::interval(Duration::from_millis(25));
     maintenance.set_missed_tick_behavior(MissedTickBehavior::Skip);
     let mut heartbeat = tokio::time::interval_at(
@@ -152,17 +178,24 @@ pub(super) async fn run(
                         actor.last_recv = Instant::now();
                         actor.offline_batches.note(&node);
                         let fatal = actor.node_errors_end_connection(&node);
+                        let pairing = node.tag == "iq"
+                            && (node.child("pair-device").is_some()
+                                || node.child("pair-success").is_some());
                         if let Err(error) = actor.node(node).await {
                             // As upstream 7.0.2 (GHSA-mpch-h3qj-2v56): a failing stanza
                             // handler is logged and the connection stays up, except where
                             // upstream ends it (opening, pairing, QR codes, closes).
                             if fatal || error.ends_connection() {
+                                // Upstream ends a failed pairing as `local`.
+                                if pairing && actor.initiator.is_none() {
+                                    actor.initiator = Some(Initiator::Local);
+                                }
                                 return Err(error);
                             }
                             tracing::error!(?error, "error in handling received frame");
                         }
                     }
-                    _ => return Err(Error::Closed(500)),
+                    _ => return Err(actor.close_by(Initiator::Transport, 500)),
                 }
             }
             tokio::select! {
@@ -173,13 +206,20 @@ pub(super) async fn run(
                             .await.map_err(|_| Error::Timeout)??;
                     }
                     Some(Ok(tungstenite::Message::Pong(_))) => (),
-                    Some(Ok(tungstenite::Message::Close(_))) | None => return Err(actor.close(428, "Connection Terminated")),
+                    Some(Ok(tungstenite::Message::Close(_))) | None => {
+                        actor.initiator = Some(Initiator::Transport);
+                        return Err(actor.close(428, "Connection Terminated"));
+                    }
                     Some(Err(e)) => return Err(e.into()),
-                    _ => return Err(Error::Closed(500)),
+                    _ => return Err(actor.close_by(Initiator::Transport, 500)),
                 },
                 command = commands.recv() => match command {
                     Some(command) => actor.command(command).await?,
-                    None => return Err(Error::Closed(428)),
+                    None => {
+                        // Every handle is gone: nothing can use the socket again.
+                        actor.request = Some(Request::End);
+                        return Err(actor.close_by(Initiator::Local, 428));
+                    }
                 },
                 Some(token) = cancel.recv() => {
                     actor.pending.retain(|_, p| !matches!(&p.kind, PendingKind::Query { token: t, .. } if *t == token));
@@ -188,7 +228,7 @@ pub(super) async fn run(
                 _ = heartbeat.tick() => {
                     if actor.last_recv.elapsed() > actor.config.keep_alive_interval + Duration::from_secs(5) {
                         crate::metrics::count("baileys_keepalive_timeouts_total", &[]);
-                        return Err(actor.close(408, "Connection was lost"));
+                        return Err(actor.lost());
                     }
                     // Upstream 7.2.3 (#3146): a ping every interval; any reply to it,
                     // an error one too, must come within the interval plus 5 s.
@@ -197,7 +237,7 @@ pub(super) async fn run(
                     let deadline = actor.config.keep_alive_interval + Duration::from_secs(5);
                     if let Err(error) = actor.internal_query_within(ping, PendingKind::Heartbeat, deadline).await {
                         tracing::error!(?error, "error in sending keep alive");
-                        return Err(actor.close(408, "Connection was lost"));
+                        return Err(actor.lost());
                     }
                 },
             }
@@ -218,6 +258,7 @@ pub(super) async fn run(
         && transport_closed(error)
     {
         tracing::debug!(%error, "WebSocket transport closed");
+        actor.initiator = Some(crate::reconnect::Initiator::Transport);
         result = Err(actor.close(428, "Connection Terminated"));
     }
     let code = result
@@ -231,23 +272,66 @@ pub(super) async fn run(
         Err(Error::Closed(_)) | Ok(()) => "Connection Closed".into(),
         Err(error) => error.to_string(),
     });
-    if let Some(manager) = retry_manager
-        && let Err(error) = manager.clear()
-    {
-        tracing::debug!(?error, "retry state cleanup failed");
+    // Where the site did not say, as upstream's other internal failures:
+    // the transport.
+    let initiator = actor.initiator.unwrap_or(Initiator::Transport);
+    // The app-state syncs of this connection stop (upstream's
+    // `appStateConnection += 1`).
+    if let Some(inner) = socket_inner.upgrade() {
+        inner.connection_epoch.fetch_add(1, Ordering::Relaxed);
     }
-    retry_requests.cancel_all_placeholders();
-    retry_requests.clear();
+    let request = actor.request;
+    let worker_panicked = actor.worker_panicked;
+    // Upstream 7.3.1: `end()` (a socket made with `Socket::connect`, any
+    // close but `disconnect()` and `destroy()`; `Socket::close` on any
+    // socket) releases the socket with its connection; `closeConnection`
+    // (everything else) keeps the socket, and `destroy()` releases it
+    // after. A worker that panicked may have left state half updated, so
+    // its socket is released too (Rust-only).
+    let last = match request {
+        Some(Request::Disconnect) => false,
+        Some(Request::End | Request::Destroy) => true,
+        _ => !managed || worker_panicked,
+    };
+    let keeps_socket = !last || request == Some(Request::Destroy);
+    let mut media_in_use = false;
+    actor.shared.set_status(SocketStatus::Closing);
+    // `end()` runs the socket-end handlers before it reports the close,
+    // `destroy()` after.
+    if last && request != Some(Request::Destroy) {
+        super::lifecycle::release_socket_state(
+            socket_inner.upgrade().as_deref(),
+            retry_manager.as_ref(),
+            &retry_requests,
+        )
+        .await;
+    }
     if let Some(inner) = socket_inner.upgrade() {
         inner.active_receipts.store(false, Ordering::Relaxed);
+        // Upstream clears them at every `connection: 'close'`.
         if let Some(sync) = inner.app_state_sync.get() {
             sync.take_blocked_collections().await;
         }
         if let Ok(mut privacy) = inner.privacy_settings.lock() {
             *privacy = None;
         }
-        if let Ok(mut relay) = inner.relay_state.lock() {
-            relay.sent_recipients.clear();
+        if keeps_socket {
+            // The media_conn host belongs to one connection (7.3.1). A
+            // refresh in flight holds the cache until its query fails
+            // below, so the task resets it after this actor then.
+            match inner.media_cache.try_lock() {
+                Ok(mut cache) => *cache = Default::default(),
+                Err(_) => media_in_use = true,
+            }
+            if let Ok(mut host) = inner.media_host.write() {
+                *host = None;
+            }
+        }
+    }
+    if keeps_socket && actor.events.is_buffering() {
+        // The offline batch never finished; release what was buffered.
+        if let Err(error) = actor.events.flush() {
+            tracing::error!(?error, "flushing buffered events at the close failed");
         }
     }
     // Before the close is announced: a reconnect reads the stored credentials.
@@ -269,11 +353,33 @@ pub(super) async fn run(
             let _ = reply.send(Err(Error::Closed(code)));
         }
     }
+    actor.shared.set_last(super::lifecycle::Disconnect {
+        code,
+        message: message.clone(),
+        initiated_by: keeps_socket.then_some(initiator),
+    });
+    actor.shared.set_status(if keeps_socket {
+        SocketStatus::Closed
+    } else {
+        SocketStatus::Destroyed
+    });
     actor.state.send_replace(ConnectionState::Closed {
         code,
         message: message.clone(),
     });
-    actor.emit(Event::Connection(ConnectionState::Closed { code, message }));
+    actor.emit(Event::Connection(ConnectionState::Closed {
+        code,
+        message: message.clone(),
+    }));
+    if request == Some(Request::Destroy) {
+        super::lifecycle::release_socket_state(
+            socket_inner.upgrade().as_deref(),
+            retry_manager.as_ref(),
+            &retry_requests,
+        )
+        .await;
+        actor.shared.set_status(SocketStatus::Destroyed);
+    }
     for (_, pending) in actor.pending.drain() {
         if let PendingKind::Query { reply, .. } = pending.kind {
             let _ = reply.send(Err(Error::Closed(code)));
@@ -283,6 +389,16 @@ pub(super) async fn run(
     let _ = timeout(actor.config.connect_timeout, actor.ws.close(None)).await;
     if let Some(reply) = actor.close_reply.take() {
         let _ = reply.send(Ok(()));
+    }
+    super::lifecycle::Outcome {
+        code,
+        message,
+        initiator,
+        request,
+        opened: actor.opened,
+        last,
+        epoch: actor.epoch,
+        media_in_use,
     }
 }
 impl Actor<'_> {
@@ -730,6 +846,8 @@ impl Actor<'_> {
                 }
             }
             Command::WorkerPanicked { worker } => {
+                self.initiator = Some(crate::reconnect::Initiator::Local);
+                self.worker_panicked = true;
                 return Err(self.close(
                     super::supervisor::STATUS,
                     super::supervisor::close_message(worker),
@@ -741,6 +859,12 @@ impl Actor<'_> {
                 reply,
             } => {
                 self.close_reply = Some(reply);
+                self.initiator = Some(crate::reconnect::Initiator::Local);
+                self.request = Some(if logout {
+                    super::lifecycle::Request::Logout
+                } else {
+                    super::lifecycle::Request::End
+                });
                 if remove && let Some(me) = &self.credentials.me {
                     let jid = me.id.clone();
                     let id = self.tag()?;
@@ -763,6 +887,25 @@ impl Actor<'_> {
                 } else {
                     self.close(428, "Connection Closed")
                 });
+            }
+            // A connection is running already: answer once it opens.
+            Command::Connect { reply } => self.shared.wait(reply),
+            Command::Disconnect { destroy, reply } => {
+                self.close_reply = Some(reply);
+                self.initiator = Some(crate::reconnect::Initiator::Local);
+                self.request = Some(if destroy {
+                    super::lifecycle::Request::Destroy
+                } else {
+                    super::lifecycle::Request::Disconnect
+                });
+                return Err(self.close(
+                    428,
+                    if destroy {
+                        "Socket destroyed"
+                    } else {
+                        "Disconnected"
+                    },
+                ));
             }
         }
         Ok(())
@@ -883,6 +1026,7 @@ impl Actor<'_> {
                     "stream errored out"
                 );
                 let (code, reason) = connection::stream_error(&node);
+                self.initiator = Some(crate::reconnect::Initiator::Server);
                 return Err(self.close(code, format!("Stream Errored ({reason})")));
             }
             "failure" => {
@@ -891,9 +1035,13 @@ impl Actor<'_> {
                     .get("reason")
                     .and_then(|n| n.parse().ok())
                     .unwrap_or(500);
+                self.initiator = Some(crate::reconnect::Initiator::Server);
                 return Err(self.close(code, "Connection Failure"));
             }
-            "xmlstreamend" => return Err(self.close(428, "Connection Terminated by Server")),
+            "xmlstreamend" => {
+                self.initiator = Some(crate::reconnect::Initiator::Server);
+                return Err(self.close(428, "Connection Terminated by Server"));
+            }
             "success" => {
                 self.update_server_time(&node);
                 if self.initializing || matches!(*self.state.borrow(), ConnectionState::Open) {
@@ -1093,6 +1241,7 @@ impl Actor<'_> {
             }
             "ib" => {
                 if node.child("downgrade_webclient").is_some() {
+                    self.initiator = Some(crate::reconnect::Initiator::Server);
                     return Err(self.close(411, "Multi-device beta not joined"));
                 }
                 if let Some(kind) = node
@@ -1502,8 +1651,11 @@ impl Actor<'_> {
     }
     async fn open(&mut self) -> Result<(), Error> {
         tracing::info!("opened connection to WA");
+        self.opened = true;
+        self.shared.set_status(super::lifecycle::SocketStatus::Open);
         self.state.send_replace(ConnectionState::Open);
         self.emit(Event::Connection(ConnectionState::Open));
+        self.shared.opened();
         let presence = if self.config.mark_online_on_connect {
             super::presence::Presence::Available
         } else {
@@ -1597,9 +1749,20 @@ impl Actor<'_> {
         self.close_message = Some(message.into());
         Error::Closed(code)
     }
+    /// The keep-alive found the connection lost: 408, by the transport.
+    fn lost(&mut self) -> Error {
+        self.initiator = Some(crate::reconnect::Initiator::Transport);
+        self.close(408, "Connection was lost")
+    }
+    /// End the connection with a code; who ended it is known here.
+    fn close_by(&mut self, initiator: crate::reconnect::Initiator, code: u16) -> Error {
+        self.initiator = Some(initiator);
+        Error::Closed(code)
+    }
     fn next_qr(&mut self) -> Result<(), Error> {
         let Some(reference) = self.qr_refs.pop_front() else {
             self.close_message = Some("QR refs attempts ended".into());
+            self.initiator = Some(crate::reconnect::Initiator::Local);
             return Err(Error::Timeout);
         };
         self.qr_shown = Some(reference);
@@ -1749,7 +1912,7 @@ impl Actor<'_> {
                     PendingKind::Heartbeat => {
                         tracing::error!(error = ?Error::Timeout, "error in sending keep alive");
                         crate::metrics::count("baileys_keepalive_timeouts_total", &[]);
-                        return Err(self.close(408, "Connection was lost"));
+                        return Err(self.lost());
                     }
                 }
             }

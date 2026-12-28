@@ -30,6 +30,7 @@ pub mod privacy;
 pub mod privacy_settings;
 pub mod proto_json;
 pub mod receipts;
+pub mod reconnect;
 pub mod relay;
 pub mod reporting;
 pub mod retry;

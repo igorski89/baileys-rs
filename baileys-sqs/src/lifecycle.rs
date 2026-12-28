@@ -99,10 +99,10 @@ impl ReconnectPolicy {
 /// fix either.
 pub const UPSTREAM_STOP_CODES: [u16; 6] = [402, 403, 405, 406, 411, 440];
 
-/// Upstream's backoff: 1 s, 2 s, 4 s … up to 30 s, plus the jitter.
+/// Upstream's backoff: 1 s, 2 s, 4 s … up to 30 s, plus the jitter
+/// (`baileys_rs::reconnect::backoff`, the library's port of the policy).
 pub fn upstream_backoff(attempt: u32, jitter: Duration) -> Duration {
-    let exponent = attempt.saturating_sub(1).min(5);
-    Duration::from_millis((1000u64 << exponent).min(30_000)) + jitter
+    baileys_rs::reconnect::backoff(attempt) + jitter
 }
 
 /// The pairing window: QR codes (and a pairing code) are offered while no

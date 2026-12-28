@@ -14,7 +14,8 @@ use std::{
 use tokio::sync::oneshot;
 /// Messages whose effects were applied in the last ten minutes, by id and
 /// author: upstream 7.1.0's idempotency cache (M8) with 7.2.0's exemption for
-/// messages that could not be decrypted (#3028). It lives for one connection.
+/// messages that could not be decrypted (#3028). It lives as long as the socket, as
+/// upstream's `processedMessageCache`.
 #[derive(Default)]
 pub(super) struct ProcessedMessages(Mutex<HashMap<String, Instant>>);
 impl ProcessedMessages {
