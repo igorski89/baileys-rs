@@ -50,7 +50,7 @@ Step by step (§6):
   - Of the 43 rows in the 7.1.0 triage: 12 js-only (nothing to port), about 14 caller-visible, about 9 server-visible, about 8 races, and the rest perf or memory. 10 are ported.
 - **Upstream as our test oracle.** **[measured]**
   - Against v7.0.2 (control), 57 of 58 generators run. The one failure is a scratch-setup artefact.
-  - Two generators aren't deterministic (`direct`, `media_processors`: random keys), so for them a fixture diff is noise.
+  - Three generators aren't deterministic (`direct`, `media_processors`, `hosted`: random keys), so for them a fixture diff is noise.
   - Against v7.1.1, 39 of 58 run once `protococktail` (the schema package upstream split out) resolves. The 19 failures are real upstream code moves: renamed functions, moved files, new types. Each needs its generator updated.
   - That 39 overstates the oracle: 42 generators load libsignal and the old bridge from our own pinned tool folder (`.cache/fixture-tools`), not from the tag. So `direct`, `group` and other Signal-related ones still describe the old engine even when they "run" at 7.1.1.
   - Unexplained: at v7.0.2 itself, `message_generation`, `presence` and `utilities` came out different from our committed fixtures in both runs. That has to be understood first.

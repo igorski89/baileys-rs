@@ -1,0 +1,3060 @@
+{
+ "me": "100000000001:7@s.whatsapp.net",
+ "meLid": "900000000001:7@lid",
+ "devices": [
+  {
+   "reply": "00f804190414f801f80279f801f80271f801f8040e0cfaff875511900000001f03f802f80376edbffaff071800000000000176f8020ff802f80236f803f8033b082df8053b08455055f8053b08ff01995045f8042473ff051700000000fc0101",
+   "extracted": [
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000001",
+       "device": 0,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000001",
+       "device": 2,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000001",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000001",
+       "device": 2,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000001",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000001",
+       "device": 0,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000001",
+       "device": 2,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000001",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000001",
+       "device": 2,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000001",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000001",
+       "device": 0,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000001",
+       "device": 2,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000001",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000001",
+       "device": 2,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000001",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "reply": "00f804190414f801f80279f801f80271f801f8040e0cfaff875511900000002f03f801f8020ff802f80236f803f8033b082df8073b08ff019950a2fc0969735f686f737465649bf8053b08ec7950ec22f8042473ff051700000000fc0101",
+   "extracted": [
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000002",
+       "device": 0,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000002",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000002",
+       "device": 5,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000002",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000002",
+       "device": 5,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000002",
+       "device": 0,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000002",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000002",
+       "device": 5,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000002",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000002",
+       "device": 5,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000002",
+       "device": 0,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000002",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000002",
+       "device": 5,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000002",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000002",
+       "device": 5,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "reply": "00f804190414f801f80279f801f80271f801f8040e0cfaff071800000000000376f801f8020ff802f80236f804f8033b082df8053b08ff019950ec79f8073b085550eca1fc0969735f686f737465649bf8053b08ec2250e3f8042473ff051700000000fc0101",
+   "extracted": [
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "18000000000003",
+       "device": 0,
+       "domainType": 1,
+       "server": "lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 1,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 4,
+       "domainType": 1,
+       "server": "lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "18000000000003",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 1,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 4,
+       "domainType": 1,
+       "server": "lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "18000000000003",
+       "device": 0,
+       "domainType": 1,
+       "server": "lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 1,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 4,
+       "domainType": 1,
+       "server": "lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "18000000000003",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 1,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 4,
+       "domainType": 1,
+       "server": "lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": false,
+     "result": [
+      {
+       "user": "18000000000003",
+       "device": 0,
+       "domainType": 1,
+       "server": "lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 1,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 4,
+       "domainType": 1,
+       "server": "lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": true,
+     "result": [
+      {
+       "user": "18000000000003",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 1,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000003",
+       "device": 4,
+       "domainType": 1,
+       "server": "lid"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "reply": "00f804190414f801f80279f801f80271f801f8040e0cfaff0718000000000004fc0a686f737465642e6c6964f801f8020ff802f80236f803f8033b082df8073b08ff019950ecdffc0969735f686f737465649bf8053b08a250ed05f8042473ff051700000000fc0101",
+   "extracted": [
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "18000000000004",
+       "device": 0,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000004",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000004",
+       "device": 3,
+       "domainType": 129,
+       "server": "hosted.lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "18000000000004",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000004",
+       "device": 3,
+       "domainType": 129,
+       "server": "hosted.lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "18000000000004",
+       "device": 0,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000004",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000004",
+       "device": 3,
+       "domainType": 129,
+       "server": "hosted.lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "18000000000004",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000004",
+       "device": 3,
+       "domainType": 129,
+       "server": "hosted.lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": false,
+     "result": [
+      {
+       "user": "18000000000004",
+       "device": 0,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000004",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000004",
+       "device": 3,
+       "domainType": 129,
+       "server": "hosted.lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": true,
+     "result": [
+      {
+       "user": "18000000000004",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000004",
+       "device": 3,
+       "domainType": 129,
+       "server": "hosted.lid"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "reply": "00f804190414f801f80279f801f80271f801f8040e0cfaff875511900000005ffc06686f73746564f801f8020ff802f80236f804f8033b082df8053b08ff01995055f8073b08eca15045fc0969735f686f737465649bf8073b08e350a2fc0969735f686f73746564ec0ff8042473ff051700000000fc0101",
+   "extracted": [
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000005",
+       "device": 0,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 6,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 7,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000005",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 6,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 7,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000005",
+       "device": 0,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 6,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 7,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000005",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 6,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 7,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000005",
+       "device": 0,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 6,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 7,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000005",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 6,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000005",
+       "device": 7,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "reply": "00f804190414f801f80279f801f80271f801f8040e0cfaff875511900000006f03f801f8020ff802f80236f803f8033b08ff0199f8053b08ff0199502df8073b08ff019850ec22fc0969735f686f737465649bf8042473ff051700000000fc0101",
+   "extracted": [
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000006",
+       "device": 98,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000006",
+       "device": 98,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000006",
+       "device": 98,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000006",
+       "device": 98,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000006",
+       "device": 98,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000006",
+       "device": 98,
+       "domainType": 128,
+       "server": "hosted"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "reply": "00f804190414f801f80279f801f80271f802f8040e0cfaff0610000000000103f801f8020ff802f80236f803f8033b082df8053b08e35055f8053b08ff01995045f8042473ff051700000000fc0101f8040e0cfaff0690000000000176f801f8020ff802f80236f803f8033b082df8053b08e35055f8073b08ff01995045fc0969735f686f737465649bf8042473ff051700000000fc0101",
+   "extracted": [
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "100000000001",
+       "device": 0,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "100000000001",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "900000000001",
+       "device": 0,
+       "domainType": 1,
+       "server": "lid"
+      },
+      {
+       "user": "900000000001",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "100000000001",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "900000000001",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "100000000001",
+       "device": 0,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "100000000001",
+       "device": 7,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "900000000001",
+       "device": 0,
+       "domainType": 1,
+       "server": "lid"
+      },
+      {
+       "user": "900000000001",
+       "device": 7,
+       "domainType": 1,
+       "server": "lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "100000000001",
+       "device": 7,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "900000000001",
+       "device": 7,
+       "domainType": 1,
+       "server": "lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": false,
+     "result": [
+      {
+       "user": "100000000001",
+       "device": 7,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "100000000001",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "900000000001",
+       "device": 7,
+       "domainType": 1,
+       "server": "lid"
+      },
+      {
+       "user": "900000000001",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": true,
+     "result": [
+      {
+       "user": "100000000001",
+       "device": 7,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "100000000001",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "900000000001",
+       "device": 7,
+       "domainType": 1,
+       "server": "lid"
+      },
+      {
+       "user": "900000000001",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "reply": "00f804190414f801f80279f801f80271f802f8040e0cfaff875511900000007f03f801f8020ff802f80236f803f8033b082df8073b08ff01995055fc0969735f686f73746564fc0454525545f8073b08a25045fc0969735f686f7374656455f8042473ff051700000000fc0101f8040e0cfaff071800000000000776f801f8020ff802f80236f802f8053b08ff019950a2f8033b082df8042473ff051700000000fc0101",
+   "extracted": [
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000007",
+       "device": 0,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000007",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000007",
+       "device": 3,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "18000000000007",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000007",
+       "device": 0,
+       "domainType": 1,
+       "server": "lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:7@s.whatsapp.net",
+     "meLid": "900000000001:7@lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000007",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000007",
+       "device": 3,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "18000000000007",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000007",
+       "device": 0,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000007",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000007",
+       "device": 3,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "18000000000007",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000007",
+       "device": 0,
+       "domainType": 1,
+       "server": "lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001:99@hosted",
+     "meLid": "900000000001:99@hosted.lid",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000007",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000007",
+       "device": 3,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "18000000000007",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": false,
+     "result": [
+      {
+       "user": "5511900000007",
+       "device": 0,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "5511900000007",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000007",
+       "device": 3,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "18000000000007",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      },
+      {
+       "user": "18000000000007",
+       "device": 0,
+       "domainType": 1,
+       "server": "lid"
+      }
+     ]
+    },
+    {
+     "me": "100000000001@s.whatsapp.net",
+     "meLid": "900000000001",
+     "exclude": true,
+     "result": [
+      {
+       "user": "5511900000007",
+       "device": 99,
+       "domainType": 128,
+       "server": "hosted"
+      },
+      {
+       "user": "5511900000007",
+       "device": 3,
+       "domainType": 0,
+       "server": "s.whatsapp.net"
+      },
+      {
+       "user": "18000000000007",
+       "device": 99,
+       "domainType": 129,
+       "server": "hosted.lid"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "addresses": [
+  {
+   "jid": "5511900000001:99@hosted",
+   "address": "5511900000001_128.99"
+  },
+  {
+   "jid": "5511900000001@hosted",
+   "address": "5511900000001_128.0"
+  },
+  {
+   "jid": "5511900000001:3@hosted",
+   "address": "5511900000001_128.3"
+  },
+  {
+   "jid": "18000000000001:99@hosted.lid",
+   "address": "18000000000001_129.99"
+  },
+  {
+   "jid": "18000000000001@hosted.lid",
+   "address": "18000000000001_129.0"
+  },
+  {
+   "jid": "18000000000001:2@hosted.lid",
+   "address": "18000000000001_129.2"
+  },
+  {
+   "jid": "5511900000001:99@s.whatsapp.net",
+   "error": "Unexpected non-hosted device JID with device 99. This ID seems invalid. ID:5511900000001:99@s.whatsapp.net"
+  },
+  {
+   "jid": "18000000000001:99@lid",
+   "error": "Unexpected non-hosted device JID with device 99. This ID seems invalid. ID:18000000000001:99@lid"
+  },
+  {
+   "jid": "5511900000001:4@s.whatsapp.net",
+   "address": "5511900000001.4"
+  },
+  {
+   "jid": "18000000000001:4@lid",
+   "address": "18000000000001_1.4"
+  },
+  {
+   "jid": "5511900000001:0@hosted",
+   "address": "5511900000001_128.0"
+  },
+  {
+   "jid": "5511900000001_128:99@hosted",
+   "address": "5511900000001_128.99"
+  },
+  {
+   "jid": "@hosted",
+   "error": "JID decoded but user is empty: \"@hosted\" -> user: \"\", server: \"hosted\", device: undefined"
+  }
+ ],
+ "mapping": [
+  {
+   "name": "hosted-pairs",
+   "steps": [
+    {
+     "op": "store",
+     "pairs": [
+      {
+       "pn": "5511900000001@hosted",
+       "lid": "18000000000001@hosted.lid"
+      }
+     ],
+     "error": null,
+     "rows": {
+      "18000000000001_reverse": "5511900000001",
+      "5511900000001": "18000000000001"
+     }
+    },
+    {
+     "op": "store",
+     "pairs": [
+      {
+       "pn": "5511900000002:99@hosted",
+       "lid": "18000000000002:99@lid"
+      }
+     ],
+     "error": null,
+     "rows": {
+      "18000000000001_reverse": "5511900000001",
+      "18000000000002_reverse": "5511900000002",
+      "5511900000001": "18000000000001",
+      "5511900000002": "18000000000002"
+     }
+    },
+    {
+     "op": "store",
+     "pairs": [
+      {
+       "pn": "18000000000003@hosted.lid",
+       "lid": "5511900000003@hosted"
+      }
+     ],
+     "error": null,
+     "rows": {
+      "18000000000001_reverse": "5511900000001",
+      "18000000000002_reverse": "5511900000002",
+      "18000000000003_reverse": "5511900000003",
+      "5511900000001": "18000000000001",
+      "5511900000002": "18000000000002",
+      "5511900000003": "18000000000003"
+     }
+    },
+    {
+     "op": "store",
+     "pairs": [
+      {
+       "pn": "5511900000004@hosted",
+       "lid": "5511900000004@s.whatsapp.net"
+      }
+     ],
+     "error": null,
+     "rows": {
+      "18000000000001_reverse": "5511900000001",
+      "18000000000002_reverse": "5511900000002",
+      "18000000000003_reverse": "5511900000003",
+      "5511900000001": "18000000000001",
+      "5511900000002": "18000000000002",
+      "5511900000003": "18000000000003"
+     }
+    },
+    {
+     "op": "lookup",
+     "lid": [
+      [
+       "5511900000001:99@hosted",
+       "18000000000001:99@hosted.lid"
+      ],
+      [
+       "5511900000001@hosted",
+       "18000000000001@hosted.lid"
+      ],
+      [
+       "5511900000001@s.whatsapp.net",
+       "18000000000001@lid"
+      ],
+      [
+       "5511900000001:3@s.whatsapp.net",
+       "18000000000001:3@lid"
+      ],
+      [
+       "5511900000002:99@hosted",
+       "18000000000002:99@hosted.lid"
+      ],
+      [
+       "5511900000002:99@s.whatsapp.net",
+       "18000000000002:99@lid"
+      ],
+      [
+       "5511900000002@hosted",
+       "18000000000002@hosted.lid"
+      ],
+      [
+       "5511900000009:99@hosted",
+       null
+      ],
+      [
+       "18000000000001@hosted.lid",
+       null
+      ]
+     ],
+     "pn": [
+      [
+       "18000000000001:99@hosted.lid",
+       "5511900000001:99@hosted"
+      ],
+      [
+       "18000000000001@hosted.lid",
+       "5511900000001:0@hosted"
+      ],
+      [
+       "18000000000001:3@lid",
+       "5511900000001:3@s.whatsapp.net"
+      ],
+      [
+       "18000000000002:99@hosted.lid",
+       "5511900000002:99@hosted"
+      ],
+      [
+       "18000000000002:99@lid",
+       "5511900000002:99@s.whatsapp.net"
+      ],
+      [
+       "18000000000002@lid",
+       "5511900000002:0@s.whatsapp.net"
+      ],
+      [
+       "18000000000009:99@hosted.lid",
+       null
+      ],
+      [
+       "5511900000001@hosted",
+       null
+      ]
+     ],
+     "lids": [
+      {
+       "lid": "18000000000001:99@hosted.lid",
+       "pn": "5511900000001:99@hosted"
+      },
+      {
+       "lid": "18000000000001@hosted.lid",
+       "pn": "5511900000001@hosted"
+      },
+      {
+       "lid": "18000000000001@lid",
+       "pn": "5511900000001@s.whatsapp.net"
+      },
+      {
+       "lid": "18000000000001:3@lid",
+       "pn": "5511900000001:3@s.whatsapp.net"
+      },
+      {
+       "lid": "18000000000002:99@hosted.lid",
+       "pn": "5511900000002:99@hosted"
+      },
+      {
+       "lid": "18000000000002:99@lid",
+       "pn": "5511900000002:99@s.whatsapp.net"
+      },
+      {
+       "lid": "18000000000002@hosted.lid",
+       "pn": "5511900000002@hosted"
+      }
+     ],
+     "pns": [
+      {
+       "lid": "18000000000001:99@hosted.lid",
+       "pn": "5511900000001:99@hosted"
+      },
+      {
+       "lid": "18000000000001@hosted.lid",
+       "pn": "5511900000001:0@hosted"
+      },
+      {
+       "lid": "18000000000001:3@lid",
+       "pn": "5511900000001:3@s.whatsapp.net"
+      },
+      {
+       "lid": "18000000000002:99@hosted.lid",
+       "pn": "5511900000002:99@hosted"
+      },
+      {
+       "lid": "18000000000002:99@lid",
+       "pn": "5511900000002:99@s.whatsapp.net"
+      },
+      {
+       "lid": "18000000000002@lid",
+       "pn": "5511900000002:0@s.whatsapp.net"
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "decodeSetup": {
+  "mappings": [
+   {
+    "pn": "5511900000002@s.whatsapp.net",
+    "lid": "18000000000002@lid"
+   }
+  ],
+  "sessions": {
+   "5511900000003.2": {
+    "_sessions": {
+     "BSvTlQRhIC4kLyuug8B3EZ1bpK4wBYPX67eSOyJthTND": {
+      "registrationId": 32,
+      "currentRatchet": {
+       "ephemeralKeyPair": {
+        "pubKey": "BQZFP82c71ofU6zE+UIQTAyOnifVx7N/VQfNzRYoEFlj",
+        "privKey": "ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGA="
+       },
+       "lastRemoteEphemeralKey": "BZfDsQtNbBM6eOpdzBz2Qh0/ga43sfYozhTKb853MPMz",
+       "previousCounter": 0,
+       "rootKey": "FRZ2DF+2wSVqYed10kHj/JTijmm2lPBpcUPowy533t4="
+      },
+      "indexInfo": {
+       "baseKey": "BSvTlQRhIC4kLyuug8B3EZ1bpK4wBYPX67eSOyJthTND",
+       "baseKeyType": 1,
+       "closed": -1,
+       "used": 1791704696208,
+       "created": 1791704696208,
+       "remoteIdentityKey": "BXOy2LdqqbU2YAMryPXYvuOjrk47On/Umt6B9zR6NKpo"
+      },
+      "_chains": {
+       "BQZFP82c71ofU6zE+UIQTAyOnifVx7N/VQfNzRYoEFlj": {
+        "chainKey": {
+         "counter": -1,
+         "key": "ClLD4NhTXI6suwpSxmXsWyqh9bmR3SHK7vwXYgJOL/Q="
+        },
+        "chainType": 1,
+        "messageKeys": {}
+       }
+      },
+      "pendingPreKey": {
+       "signedKeyId": 5,
+       "baseKey": "BSvTlQRhIC4kLyuug8B3EZ1bpK4wBYPX67eSOyJthTND",
+       "preKeyId": 7
+      }
+     }
+    },
+    "version": "v1"
+   },
+   "5511900000003.0": {
+    "_sessions": {
+     "BSvTlQRhIC4kLyuug8B3EZ1bpK4wBYPX67eSOyJthTND": {
+      "registrationId": 30,
+      "currentRatchet": {
+       "ephemeralKeyPair": {
+        "pubKey": "BQZFP82c71ofU6zE+UIQTAyOnifVx7N/VQfNzRYoEFlj",
+        "privKey": "ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGA="
+       },
+       "lastRemoteEphemeralKey": "BZfDsQtNbBM6eOpdzBz2Qh0/ga43sfYozhTKb853MPMz",
+       "previousCounter": 0,
+       "rootKey": "FRZ2DF+2wSVqYed10kHj/JTijmm2lPBpcUPowy533t4="
+      },
+      "indexInfo": {
+       "baseKey": "BSvTlQRhIC4kLyuug8B3EZ1bpK4wBYPX67eSOyJthTND",
+       "baseKeyType": 1,
+       "closed": -1,
+       "used": 1791704696208,
+       "created": 1791704696208,
+       "remoteIdentityKey": "BXOy2LdqqbU2YAMryPXYvuOjrk47On/Umt6B9zR6NKpo"
+      },
+      "_chains": {
+       "BQZFP82c71ofU6zE+UIQTAyOnifVx7N/VQfNzRYoEFlj": {
+        "chainKey": {
+         "counter": -1,
+         "key": "ClLD4NhTXI6suwpSxmXsWyqh9bmR3SHK7vwXYgJOL/Q="
+        },
+        "chainType": 1,
+        "messageKeys": {}
+       }
+      },
+      "pendingPreKey": {
+       "signedKeyId": 5,
+       "baseKey": "BSvTlQRhIC4kLyuug8B3EZ1bpK4wBYPX67eSOyJthTND",
+       "preKeyId": 7
+      }
+     }
+    },
+    "version": "v1"
+   },
+   "5511900000006.99": {
+    "_sessions": {
+     "BSvTlQRhIC4kLyuug8B3EZ1bpK4wBYPX67eSOyJthTND": {
+      "registrationId": 69,
+      "currentRatchet": {
+       "ephemeralKeyPair": {
+        "pubKey": "BQZFP82c71ofU6zE+UIQTAyOnifVx7N/VQfNzRYoEFlj",
+        "privKey": "ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGA="
+       },
+       "lastRemoteEphemeralKey": "BZfDsQtNbBM6eOpdzBz2Qh0/ga43sfYozhTKb853MPMz",
+       "previousCounter": 0,
+       "rootKey": "FRZ2DF+2wSVqYed10kHj/JTijmm2lPBpcUPowy533t4="
+      },
+      "indexInfo": {
+       "baseKey": "BSvTlQRhIC4kLyuug8B3EZ1bpK4wBYPX67eSOyJthTND",
+       "baseKeyType": 1,
+       "closed": -1,
+       "used": 1791704696208,
+       "created": 1791704696208,
+       "remoteIdentityKey": "BXOy2LdqqbU2YAMryPXYvuOjrk47On/Umt6B9zR6NKpo"
+      },
+      "_chains": {
+       "BQZFP82c71ofU6zE+UIQTAyOnifVx7N/VQfNzRYoEFlj": {
+        "chainKey": {
+         "counter": -1,
+         "key": "ClLD4NhTXI6suwpSxmXsWyqh9bmR3SHK7vwXYgJOL/Q="
+        },
+        "chainType": 1,
+        "messageKeys": {}
+       }
+      },
+      "pendingPreKey": {
+       "signedKeyId": 5,
+       "baseKey": "BSvTlQRhIC4kLyuug8B3EZ1bpK4wBYPX67eSOyJthTND",
+       "preKeyId": 7
+      }
+     }
+    },
+    "version": "v1"
+   },
+   "5511900000006_128.99": {
+    "_sessions": {
+     "BSvTlQRhIC4kLyuug8B3EZ1bpK4wBYPX67eSOyJthTND": {
+      "registrationId": 70,
+      "currentRatchet": {
+       "ephemeralKeyPair": {
+        "pubKey": "BQZFP82c71ofU6zE+UIQTAyOnifVx7N/VQfNzRYoEFlj",
+        "privKey": "ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIGA="
+       },
+       "lastRemoteEphemeralKey": "BZfDsQtNbBM6eOpdzBz2Qh0/ga43sfYozhTKb853MPMz",
+       "previousCounter": 0,
+       "rootKey": "FRZ2DF+2wSVqYed10kHj/JTijmm2lPBpcUPowy533t4="
+      },
+      "indexInfo": {
+       "baseKey": "BSvTlQRhIC4kLyuug8B3EZ1bpK4wBYPX67eSOyJthTND",
+       "baseKeyType": 1,
+       "closed": -1,
+       "used": 1791704696208,
+       "created": 1791704696208,
+       "remoteIdentityKey": "BXOy2LdqqbU2YAMryPXYvuOjrk47On/Umt6B9zR6NKpo"
+      },
+      "_chains": {
+       "BQZFP82c71ofU6zE+UIQTAyOnifVx7N/VQfNzRYoEFlj": {
+        "chainKey": {
+         "counter": -1,
+         "key": "ClLD4NhTXI6suwpSxmXsWyqh9bmR3SHK7vwXYgJOL/Q="
+        },
+        "chainType": 1,
+        "messageKeys": {}
+       }
+      },
+      "pendingPreKey": {
+       "signedKeyId": 5,
+       "baseKey": "BSvTlQRhIC4kLyuug8B3EZ1bpK4wBYPX67eSOyJthTND",
+       "preKeyId": 7
+      }
+     }
+    },
+    "version": "v1"
+   }
+  }
+ },
+ "decode": [
+  {
+   "id": "H1",
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "5511900000001:99@hosted",
+     "id": "H1",
+     "t": "1800000000",
+     "sender_lid": "18000000000001:99@hosted.lid",
+     "addressing_mode": "pn"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "msg"
+      },
+      "content": {
+       "bytes": "61"
+      }
+     }
+    ]
+   },
+   "author": "5511900000001:99@hosted",
+   "key": {
+    "remoteJid": "5511900000001:99@hosted",
+    "fromMe": false,
+    "participant": null,
+    "remoteJidAlt": "18000000000001:99@hosted.lid",
+    "participantAlt": null,
+    "addressingMode": "pn"
+   },
+   "cleaned": {
+    "remoteJid": "5511900000001@s.whatsapp.net",
+    "participant": ""
+   },
+   "parts": [
+    {
+     "kind": "direct",
+     "type": "msg",
+     "address": "5511900000001_128.99"
+    }
+   ],
+   "migrations": [],
+   "stub": null,
+   "mappings": {
+    "18000000000002_reverse": "5511900000002",
+    "5511900000002": "18000000000002"
+   },
+   "sessions": [
+    "5511900000003.0",
+    "5511900000003.2",
+    "5511900000006.99",
+    "5511900000006_128.99"
+   ]
+  },
+  {
+   "id": "H2",
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "18000000000001:99@hosted.lid",
+     "id": "H2",
+     "t": "1800000000",
+     "sender_pn": "5511900000001:99@hosted",
+     "addressing_mode": "lid"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "msg"
+      },
+      "content": {
+       "bytes": "62"
+      }
+     }
+    ]
+   },
+   "author": "18000000000001:99@hosted.lid",
+   "key": {
+    "remoteJid": "18000000000001:99@hosted.lid",
+    "fromMe": false,
+    "participant": null,
+    "remoteJidAlt": "5511900000001:99@hosted",
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "cleaned": {
+    "remoteJid": "18000000000001@lid",
+    "participant": ""
+   },
+   "parts": [
+    {
+     "kind": "direct",
+     "type": "msg",
+     "address": "18000000000001_129.99"
+    }
+   ],
+   "migrations": [],
+   "stub": null,
+   "mappings": {
+    "18000000000002_reverse": "5511900000002",
+    "5511900000002": "18000000000002"
+   },
+   "sessions": [
+    "5511900000003.0",
+    "5511900000003.2",
+    "5511900000006.99",
+    "5511900000006_128.99"
+   ]
+  },
+  {
+   "id": "H3",
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "5511900000003:2@s.whatsapp.net",
+     "id": "H3",
+     "t": "1800000000",
+     "sender_lid": "18000000000003:2@lid"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "pkmsg"
+      },
+      "content": {
+       "bytes": "63"
+      }
+     }
+    ]
+   },
+   "author": "5511900000003:2@s.whatsapp.net",
+   "key": {
+    "remoteJid": "5511900000003:2@s.whatsapp.net",
+    "fromMe": false,
+    "participant": null,
+    "remoteJidAlt": "18000000000003:2@lid",
+    "participantAlt": null,
+    "addressingMode": "pn"
+   },
+   "cleaned": {
+    "remoteJid": "5511900000003@s.whatsapp.net",
+    "participant": ""
+   },
+   "parts": [
+    {
+     "kind": "direct",
+     "type": "pkmsg",
+     "address": "18000000000003_1.2"
+    }
+   ],
+   "migrations": [
+    {
+     "from": "5511900000003:2@s.whatsapp.net",
+     "to": "18000000000003:2@lid",
+     "result": {
+      "migrated": 2,
+      "skipped": 0,
+      "total": 2
+     }
+    }
+   ],
+   "stub": null,
+   "mappings": {
+    "18000000000002_reverse": "5511900000002",
+    "18000000000003_reverse": "5511900000003",
+    "5511900000002": "18000000000002",
+    "5511900000003": "18000000000003"
+   },
+   "sessions": [
+    "18000000000003_1.0",
+    "18000000000003_1.2",
+    "5511900000006.99",
+    "5511900000006_128.99"
+   ]
+  },
+  {
+   "id": "H4",
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "5511900000002:3@s.whatsapp.net",
+     "id": "H4",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "msg"
+      },
+      "content": {
+       "bytes": "64"
+      }
+     }
+    ]
+   },
+   "author": "5511900000002:3@s.whatsapp.net",
+   "key": {
+    "remoteJid": "5511900000002:3@s.whatsapp.net",
+    "fromMe": false,
+    "participant": null,
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "pn"
+   },
+   "cleaned": {
+    "remoteJid": "5511900000002@s.whatsapp.net",
+    "participant": ""
+   },
+   "parts": [
+    {
+     "kind": "direct",
+     "type": "msg",
+     "address": "18000000000002_1.3"
+    }
+   ],
+   "migrations": [],
+   "stub": null,
+   "mappings": {
+    "18000000000002_reverse": "5511900000002",
+    "5511900000002": "18000000000002"
+   },
+   "sessions": [
+    "5511900000003.0",
+    "5511900000003.2",
+    "5511900000006.99",
+    "5511900000006_128.99"
+   ]
+  },
+  {
+   "id": "H5",
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "5511900000002:99@hosted",
+     "id": "H5",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "msg"
+      },
+      "content": {
+       "bytes": "65"
+      }
+     }
+    ]
+   },
+   "author": "5511900000002:99@hosted",
+   "key": {
+    "remoteJid": "5511900000002:99@hosted",
+    "fromMe": false,
+    "participant": null,
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "pn"
+   },
+   "cleaned": {
+    "remoteJid": "5511900000002@s.whatsapp.net",
+    "participant": ""
+   },
+   "parts": [
+    {
+     "kind": "direct",
+     "type": "msg",
+     "address": "18000000000002_129.99"
+    }
+   ],
+   "migrations": [],
+   "stub": null,
+   "mappings": {
+    "18000000000002_reverse": "5511900000002",
+    "5511900000002": "18000000000002"
+   },
+   "sessions": [
+    "5511900000003.0",
+    "5511900000003.2",
+    "5511900000006.99",
+    "5511900000006_128.99"
+   ]
+  },
+  {
+   "id": "H6",
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "120363000000000001@g.us",
+     "participant": "5511900000001:99@hosted",
+     "participant_lid": "18000000000001:99@hosted.lid",
+     "id": "H6",
+     "t": "1800000000",
+     "addressing_mode": "pn"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "pkmsg"
+      },
+      "content": {
+       "bytes": "66"
+      }
+     }
+    ]
+   },
+   "author": "5511900000001:99@hosted",
+   "key": {
+    "remoteJid": "120363000000000001@g.us",
+    "fromMe": false,
+    "participant": "5511900000001:99@hosted",
+    "remoteJidAlt": null,
+    "participantAlt": "18000000000001:99@hosted.lid",
+    "addressingMode": "pn"
+   },
+   "cleaned": {
+    "remoteJid": "120363000000000001@g.us",
+    "participant": "5511900000001@s.whatsapp.net"
+   },
+   "parts": [
+    {
+     "kind": "direct",
+     "type": "pkmsg",
+     "address": "5511900000001_128.99"
+    }
+   ],
+   "migrations": [],
+   "stub": null,
+   "mappings": {
+    "18000000000002_reverse": "5511900000002",
+    "5511900000002": "18000000000002"
+   },
+   "sessions": [
+    "5511900000003.0",
+    "5511900000003.2",
+    "5511900000006.99",
+    "5511900000006_128.99"
+   ]
+  },
+  {
+   "id": "H7",
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "120363000000000001@g.us",
+     "participant": "18000000000002:99@hosted.lid",
+     "participant_pn": "5511900000002:99@hosted",
+     "id": "H7",
+     "t": "1800000000",
+     "addressing_mode": "lid"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "pkmsg"
+      },
+      "content": {
+       "bytes": "67"
+      }
+     }
+    ]
+   },
+   "author": "18000000000002:99@hosted.lid",
+   "key": {
+    "remoteJid": "120363000000000001@g.us",
+    "fromMe": false,
+    "participant": "18000000000002:99@hosted.lid",
+    "remoteJidAlt": null,
+    "participantAlt": "5511900000002:99@hosted",
+    "addressingMode": "lid"
+   },
+   "cleaned": {
+    "remoteJid": "120363000000000001@g.us",
+    "participant": "18000000000002@lid"
+   },
+   "parts": [
+    {
+     "kind": "direct",
+     "type": "pkmsg",
+     "address": "18000000000002_129.99"
+    }
+   ],
+   "migrations": [],
+   "stub": null,
+   "mappings": {
+    "18000000000002_reverse": "5511900000002",
+    "5511900000002": "18000000000002"
+   },
+   "sessions": [
+    "5511900000003.0",
+    "5511900000003.2",
+    "5511900000006.99",
+    "5511900000006_128.99"
+   ]
+  },
+  {
+   "id": "H8",
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "100000000001:7@s.whatsapp.net",
+     "recipient": "5511900000001@hosted",
+     "id": "H8",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "msg"
+      },
+      "content": {
+       "bytes": "68"
+      }
+     }
+    ]
+   },
+   "author": "100000000001:7@s.whatsapp.net",
+   "key": {
+    "remoteJid": "5511900000001@hosted",
+    "fromMe": true,
+    "participant": null,
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "pn"
+   },
+   "cleaned": {
+    "remoteJid": "5511900000001@s.whatsapp.net",
+    "participant": ""
+   },
+   "parts": [
+    {
+     "kind": "direct",
+     "type": "msg",
+     "address": "100000000001.7"
+    }
+   ],
+   "migrations": [],
+   "stub": null,
+   "mappings": {
+    "18000000000002_reverse": "5511900000002",
+    "5511900000002": "18000000000002"
+   },
+   "sessions": [
+    "5511900000003.0",
+    "5511900000003.2",
+    "5511900000006.99",
+    "5511900000006_128.99"
+   ]
+  },
+  {
+   "id": "H9",
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "900000000001:7@lid",
+     "recipient": "18000000000001@hosted.lid",
+     "id": "H9",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "msg"
+      },
+      "content": {
+       "bytes": "69"
+      }
+     }
+    ]
+   },
+   "author": "900000000001:7@lid",
+   "key": {
+    "remoteJid": "18000000000001@hosted.lid",
+    "fromMe": true,
+    "participant": null,
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "cleaned": {
+    "remoteJid": "18000000000001@lid",
+    "participant": ""
+   },
+   "parts": [
+    {
+     "kind": "direct",
+     "type": "msg",
+     "address": "900000000001_1.7"
+    }
+   ],
+   "migrations": [],
+   "stub": null,
+   "mappings": {
+    "18000000000002_reverse": "5511900000002",
+    "5511900000002": "18000000000002"
+   },
+   "sessions": [
+    "5511900000003.0",
+    "5511900000003.2",
+    "5511900000006.99",
+    "5511900000006_128.99"
+   ]
+  },
+  {
+   "id": "H10",
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "status@broadcast",
+     "participant": "5511900000001:99@hosted",
+     "id": "H10",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "pkmsg"
+      },
+      "content": {
+       "bytes": "6a"
+      }
+     }
+    ]
+   },
+   "author": "5511900000001:99@hosted",
+   "key": {
+    "remoteJid": "status@broadcast",
+    "fromMe": false,
+    "participant": "5511900000001:99@hosted",
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "pn"
+   },
+   "cleaned": {
+    "remoteJid": "status@broadcast",
+    "participant": "5511900000001@s.whatsapp.net"
+   },
+   "parts": [
+    {
+     "kind": "direct",
+     "type": "pkmsg",
+     "address": "5511900000001_128.99"
+    }
+   ],
+   "migrations": [],
+   "stub": null,
+   "mappings": {
+    "18000000000002_reverse": "5511900000002",
+    "5511900000002": "18000000000002"
+   },
+   "sessions": [
+    "5511900000003.0",
+    "5511900000003.2",
+    "5511900000006.99",
+    "5511900000006_128.99"
+   ]
+  },
+  {
+   "id": "H11",
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "18000000000005:99@hosted.lid",
+     "id": "H11",
+     "t": "1800000000"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "pkmsg"
+      },
+      "content": {
+       "bytes": "6b"
+      }
+     }
+    ]
+   },
+   "author": "18000000000005:99@hosted.lid",
+   "key": {
+    "remoteJid": "18000000000005:99@hosted.lid",
+    "fromMe": false,
+    "participant": null,
+    "remoteJidAlt": null,
+    "participantAlt": null,
+    "addressingMode": "lid"
+   },
+   "cleaned": {
+    "remoteJid": "18000000000005@lid",
+    "participant": ""
+   },
+   "parts": [
+    {
+     "kind": "direct",
+     "type": "pkmsg",
+     "address": "18000000000005_129.99"
+    }
+   ],
+   "migrations": [],
+   "stub": null,
+   "mappings": {
+    "18000000000002_reverse": "5511900000002",
+    "5511900000002": "18000000000002"
+   },
+   "sessions": [
+    "5511900000003.0",
+    "5511900000003.2",
+    "5511900000006.99",
+    "5511900000006_128.99"
+   ]
+  },
+  {
+   "id": "H12",
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "5511900000003:2@s.whatsapp.net",
+     "id": "H12",
+     "t": "1800000000",
+     "sender_lid": "18000000000003:2@hosted.lid"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "pkmsg"
+      },
+      "content": {
+       "bytes": "6c"
+      }
+     }
+    ]
+   },
+   "author": "5511900000003:2@s.whatsapp.net",
+   "key": {
+    "remoteJid": "5511900000003:2@s.whatsapp.net",
+    "fromMe": false,
+    "participant": null,
+    "remoteJidAlt": "18000000000003:2@hosted.lid",
+    "participantAlt": null,
+    "addressingMode": "pn"
+   },
+   "cleaned": {
+    "remoteJid": "5511900000003@s.whatsapp.net",
+    "participant": ""
+   },
+   "parts": [
+    {
+     "kind": "direct",
+     "type": "pkmsg",
+     "address": "5511900000003.2"
+    }
+   ],
+   "migrations": [],
+   "stub": null,
+   "mappings": {
+    "18000000000002_reverse": "5511900000002",
+    "5511900000002": "18000000000002"
+   },
+   "sessions": [
+    "5511900000003.0",
+    "5511900000003.2",
+    "5511900000006.99",
+    "5511900000006_128.99"
+   ]
+  },
+  {
+   "id": "H13",
+   "stanza": {
+    "tag": "message",
+    "attrs": {
+     "from": "5511900000006:99@hosted",
+     "id": "H13",
+     "t": "1800000000",
+     "sender_lid": "18000000000006:99@lid"
+    },
+    "content": [
+     {
+      "tag": "enc",
+      "attrs": {
+       "v": "2",
+       "type": "pkmsg"
+      },
+      "content": {
+       "bytes": "6d"
+      }
+     }
+    ]
+   },
+   "author": "5511900000006:99@hosted",
+   "key": {
+    "remoteJid": "5511900000006:99@hosted",
+    "fromMe": false,
+    "participant": null,
+    "remoteJidAlt": "18000000000006:99@lid",
+    "participantAlt": null,
+    "addressingMode": "pn"
+   },
+   "cleaned": {
+    "remoteJid": "5511900000006@s.whatsapp.net",
+    "participant": ""
+   },
+   "parts": [
+    {
+     "kind": "direct",
+     "type": "pkmsg",
+     "address": "5511900000006_128.99"
+    }
+   ],
+   "migrations": [],
+   "stub": null,
+   "mappings": {
+    "18000000000002_reverse": "5511900000002",
+    "5511900000002": "18000000000002"
+   },
+   "sessions": [
+    "5511900000003.0",
+    "5511900000003.2",
+    "5511900000006.99",
+    "5511900000006_128.99"
+   ]
+  }
+ ],
+ "flows": [
+  {
+   "name": "hosted-device-99-pn-to-lid",
+   "receiver": {
+    "identity": "88b3a2c9b8aa30f7e8d5d1953916ce9f0d4170e752ce97236ca2dd661fafa371",
+    "signed": "e01f5ac1eae806521165b74d83a166e3fd21a6958f6de8206da97410ae3db54c",
+    "signedId": 1,
+    "signature": "66402af35437bc7792f27548fc4bd2b414be5d49e8d00c884b321893a7387e9fb314a7d447737f4e0d9baff775b607bdf77bf7f2e8ae23df2366221760e2ba0e",
+    "registration": 15510
+   },
+   "steps": [
+    {
+     "op": "decrypt",
+     "jid": "5511900000001:99@hosted",
+     "type": "pkmsg",
+     "ciphertext": "33122105044e2d155c8c58e465ee67b70d4cd3c3176ad729566ae9e731c5c987bb711e191a2105bf61942a7c05a8ae383b06c146cdfcdb392ecd58bb64c7541c0d14da64b30a572242330a210521d91361ba3e446ea81a4fc485e91b52bc1c547f88787fcda0464915f099cf25100018002210ccd26f7a867ed3fe1ff1d271710a1ba2b3efb564a7203fe728993f3001",
+     "expect": {
+      "ok": "686f7374656420706b6d7367"
+     },
+     "rows": {
+      "5511900000001_128.99": true,
+      "18000000000001_129.99": false,
+      "5511900000001.0": false,
+      "18000000000001_1.0": false
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "5511900000001@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "331221059c8fe665d8c4c07af87592430657949fdc515464d0d613ab33d59171ff3028461a2105a9c0bc46c8e46d20dc778a772fcf721c5b886e313b7a127c2ee6ad3b7e01e3192242330a21055a50fbbd4fcc1f4cb24dbb7c049b76183a911011c68f382abbddbd098fa72b67100018002210eca55a381a6edec44af1a1c8a8c5e5064344cd56d28e92e128fb4f3001",
+     "expect": {
+      "ok": "70686f6e6520706b6d7367"
+     },
+     "rows": {
+      "5511900000001_128.99": true,
+      "18000000000001_129.99": false,
+      "5511900000001.0": true,
+      "18000000000001_1.0": false
+     }
+    },
+    {
+     "op": "encrypt",
+     "jid": "5511900000001:99@hosted",
+     "text": "reply to hosted on PN",
+     "expect": {
+      "type": "msg"
+     },
+     "reply": {
+      "ok": "7265706c7920746f20686f73746564206f6e20504e"
+     },
+     "rows": {
+      "5511900000001_128.99": true,
+      "18000000000001_129.99": false,
+      "5511900000001.0": true,
+      "18000000000001_1.0": false
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "5511900000001:99@hosted",
+     "type": "pkmsg",
+     "ciphertext": "33122105044e2d155c8c58e465ee67b70d4cd3c3176ad729566ae9e731c5c987bb711e191a2105bf61942a7c05a8ae383b06c146cdfcdb392ecd58bb64c7541c0d14da64b30a572252330a210521d91361ba3e446ea81a4fc485e91b52bc1c547f88787fcda0464915f099cf251001180022209dc27a511fe33380b02ac7354c24900f0e485e36f8d6890f92efad5eb9c53316ffb0d41ba2d8fc2628993f3001",
+     "expect": {
+      "ok": "686f73746564206d7367206f6e20504e"
+     },
+     "rows": {
+      "5511900000001_128.99": true,
+      "18000000000001_129.99": false,
+      "5511900000001.0": true,
+      "18000000000001_1.0": false
+     }
+    },
+    {
+     "op": "migrate",
+     "from": "5511900000001@s.whatsapp.net",
+     "to": "18000000000001@lid",
+     "result": {
+      "migrated": 1,
+      "skipped": 0,
+      "total": 1
+     },
+     "error": null,
+     "rows": {
+      "5511900000001_128.99": true,
+      "18000000000001_129.99": false,
+      "5511900000001.0": false,
+      "18000000000001_1.0": true
+     }
+    },
+    {
+     "op": "mapping",
+     "pn": "5511900000001@s.whatsapp.net",
+     "lid": "18000000000001@lid",
+     "rows": {
+      "5511900000001_128.99": true,
+      "18000000000001_129.99": false,
+      "5511900000001.0": false,
+      "18000000000001_1.0": true
+     }
+    },
+    {
+     "op": "validate",
+     "jid": "5511900000001:99@hosted",
+     "exists": false
+    },
+    {
+     "op": "encrypt",
+     "jid": "5511900000001:99@hosted",
+     "text": "reply before the hosted row moved",
+     "expect": {
+      "error": "NO_SESSION"
+     },
+     "reply": null,
+     "rows": {
+      "5511900000001_128.99": true,
+      "18000000000001_129.99": false,
+      "5511900000001.0": false,
+      "18000000000001_1.0": true
+     }
+    },
+    {
+     "op": "migrate",
+     "from": "5511900000001:99@hosted",
+     "to": "18000000000001:99@hosted.lid",
+     "result": {
+      "migrated": 1,
+      "skipped": 0,
+      "total": 1
+     },
+     "error": null,
+     "rows": {
+      "5511900000001_128.99": false,
+      "18000000000001_129.99": true,
+      "5511900000001.0": false,
+      "18000000000001_1.0": true
+     }
+    },
+    {
+     "op": "validate",
+     "jid": "5511900000001:99@hosted",
+     "exists": true
+    },
+    {
+     "op": "validate",
+     "jid": "18000000000001:99@hosted.lid",
+     "exists": true
+    },
+    {
+     "op": "decrypt",
+     "jid": "5511900000001:99@hosted",
+     "type": "pkmsg",
+     "ciphertext": "33122105044e2d155c8c58e465ee67b70d4cd3c3176ad729566ae9e731c5c987bb711e191a2105bf61942a7c05a8ae383b06c146cdfcdb392ecd58bb64c7541c0d14da64b30a572252330a210521d91361ba3e446ea81a4fc485e91b52bc1c547f88787fcda0464915f099cf2510021800222017518f8922e1942fd3618be92f26b791ee6e19420e49da90d710ba011f0f62ee8b6e64ab9f0566d628993f3001",
+     "expect": {
+      "ok": "686f73746564206d7367206166746572206d6f7665"
+     },
+     "rows": {
+      "5511900000001_128.99": false,
+      "18000000000001_129.99": true,
+      "5511900000001.0": false,
+      "18000000000001_1.0": true
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "18000000000001:99@hosted.lid",
+     "type": "pkmsg",
+     "ciphertext": "33122105044e2d155c8c58e465ee67b70d4cd3c3176ad729566ae9e731c5c987bb711e191a2105bf61942a7c05a8ae383b06c146cdfcdb392ecd58bb64c7541c0d14da64b30a572252330a210521d91361ba3e446ea81a4fc485e91b52bc1c547f88787fcda0464915f099cf251003180022205f08a8ab3dfe88d1b0ed80d7e8b8f5d0578713170d4d31045b2cf32c1feb9e292edb65c99c35caaf28993f3001",
+     "expect": {
+      "ok": "686f73746564206d7367206f6e20686f73746564206c6964"
+     },
+     "rows": {
+      "5511900000001_128.99": false,
+      "18000000000001_129.99": true,
+      "5511900000001.0": false,
+      "18000000000001_1.0": true
+     }
+    },
+    {
+     "op": "encrypt",
+     "jid": "5511900000001:99@hosted",
+     "text": "reply on hosted PN after move",
+     "expect": {
+      "type": "msg"
+     },
+     "reply": {
+      "ok": "7265706c79206f6e20686f7374656420504e206166746572206d6f7665"
+     },
+     "rows": {
+      "5511900000001_128.99": false,
+      "18000000000001_129.99": true,
+      "5511900000001.0": false,
+      "18000000000001_1.0": true
+     }
+    },
+    {
+     "op": "encrypt",
+     "jid": "18000000000001:99@hosted.lid",
+     "text": "reply on hosted LID",
+     "expect": {
+      "type": "msg"
+     },
+     "reply": {
+      "ok": "7265706c79206f6e20686f73746564204c4944"
+     },
+     "rows": {
+      "5511900000001_128.99": false,
+      "18000000000001_129.99": true,
+      "5511900000001.0": false,
+      "18000000000001_1.0": true
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "5511900000001@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "331221059c8fe665d8c4c07af87592430657949fdc515464d0d613ab33d59171ff3028461a2105a9c0bc46c8e46d20dc778a772fcf721c5b886e313b7a127c2ee6ad3b7e01e3192252330a21055a50fbbd4fcc1f4cb24dbb7c049b76183a911011c68f382abbddbd098fa72b67100118002220403cf6c1431ad7dddf595cdf5b747cd487140a2ebff15a604452b3012d663be36c313cadfd5df5bf28fb4f3001",
+     "expect": {
+      "ok": "70686f6e65206d7367206166746572206d6f7665"
+     },
+     "rows": {
+      "5511900000001_128.99": false,
+      "18000000000001_129.99": true,
+      "5511900000001.0": false,
+      "18000000000001_1.0": true
+     }
+    },
+    {
+     "op": "encrypt",
+     "jid": "18000000000001@lid",
+     "text": "reply to the phone",
+     "expect": {
+      "type": "msg"
+     },
+     "reply": {
+      "ok": "7265706c7920746f207468652070686f6e65"
+     },
+     "rows": {
+      "5511900000001_128.99": false,
+      "18000000000001_129.99": true,
+      "5511900000001.0": false,
+      "18000000000001_1.0": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "hosted-device-in-the-device-list",
+   "receiver": {
+    "identity": "903548bc03f8438b2253e355b4db072eb0fdb2544f93196830b6528186cb3469",
+    "signed": "b0e5e235d89e7f9d2bda588522ec8fbca7860820d8e14f12ad1e38674aeec748",
+    "signedId": 1,
+    "signature": "caa2f37b4007932ec9e6a69456a442de130dbfd6f6258348de5341be7556779fe89282fb121cf56f71ef19aa6886f0d44c4effc696c17a7b903b0bd0085b9b02",
+    "registration": 10500
+   },
+   "steps": [
+    {
+     "op": "decrypt",
+     "jid": "5511900000001:99@hosted",
+     "type": "pkmsg",
+     "ciphertext": "3312210599e8451334193c848320469079fcd9096a19fb4c022abc5fa152733d2a98c72e1a210582e22aecfea79287158e7c99e632f28b18eb241374566d20a04621ffb8e1d1602242330a21052806c75eac339f8d4243ca4bf72cb69868a1d4aafd5c191da3651dc38b62e44c100018002210de56388a8d3e047cb97bba61362c471e44a5a4e05cd436d2289f213001",
+     "expect": {
+      "ok": "686f7374656420706b6d7367"
+     },
+     "rows": {
+      "5511900000001_128.99": true,
+      "18000000000001_129.99": false,
+      "5511900000001.2": false,
+      "18000000000001_1.2": false
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "5511900000001:2@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "33122105e92bcb565d149f292a23ffc7b7a93f36fd0cc03c28008996a0df334141bbd2491a2105920772bd6c03d5fdead1e50c6ae97e0f0495c9fe82d30b38e5d6c70918cc0e642242330a2105bacb138cb0c55c668586188225ca5c72bf01162e1459675476dc80649381730f100018002210e164043ebb155bd656b0dd5b80069f040eae95ee939d7e7428916d3001",
+     "expect": {
+      "ok": "636f6d70616e696f6e20706b6d7367"
+     },
+     "rows": {
+      "5511900000001_128.99": true,
+      "18000000000001_129.99": false,
+      "5511900000001.2": true,
+      "18000000000001_1.2": false
+     }
+    },
+    {
+     "op": "deviceList",
+     "user": "5511900000001",
+     "devices": [
+      "0",
+      "2",
+      "99"
+     ]
+    },
+    {
+     "op": "migrate",
+     "from": "5511900000001:2@s.whatsapp.net",
+     "to": "18000000000001:2@lid",
+     "result": {
+      "migrated": 2,
+      "skipped": 0,
+      "total": 2
+     },
+     "error": null,
+     "rows": {
+      "5511900000001_128.99": false,
+      "18000000000001_129.99": true,
+      "5511900000001.2": false,
+      "18000000000001_1.2": true
+     }
+    },
+    {
+     "op": "mapping",
+     "pn": "5511900000001@s.whatsapp.net",
+     "lid": "18000000000001@lid",
+     "rows": {
+      "5511900000001_128.99": false,
+      "18000000000001_129.99": true,
+      "5511900000001.2": false,
+      "18000000000001_1.2": true
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "5511900000001:99@hosted",
+     "type": "pkmsg",
+     "ciphertext": "3312210599e8451334193c848320469079fcd9096a19fb4c022abc5fa152733d2a98c72e1a210582e22aecfea79287158e7c99e632f28b18eb241374566d20a04621ffb8e1d1602252330a21052806c75eac339f8d4243ca4bf72cb69868a1d4aafd5c191da3651dc38b62e44c100118002220c074a91c8f28d67c22fafc37d7c39ededfbd3b9c5e6fbb3b78dbe6264b4a531416e3f764fea6c1f4289f213001",
+     "expect": {
+      "ok": "686f73746564206166746572206f6e65206d6967726174696f6e"
+     },
+     "rows": {
+      "5511900000001_128.99": false,
+      "18000000000001_129.99": true,
+      "5511900000001.2": false,
+      "18000000000001_1.2": true
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "5511900000001:2@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "33122105e92bcb565d149f292a23ffc7b7a93f36fd0cc03c28008996a0df334141bbd2491a2105920772bd6c03d5fdead1e50c6ae97e0f0495c9fe82d30b38e5d6c70918cc0e642242330a2105bacb138cb0c55c668586188225ca5c72bf01162e1459675476dc80649381730f1001180022104f5f76397e483e6da53fb5be4f82ec28b3dd7cbc57ad1d8c28916d3001",
+     "expect": {
+      "ok": "636f6d70616e696f6e206166746572"
+     },
+     "rows": {
+      "5511900000001_128.99": false,
+      "18000000000001_129.99": true,
+      "5511900000001.2": false,
+      "18000000000001_1.2": true
+     }
+    },
+    {
+     "op": "encrypt",
+     "jid": "5511900000001:99@hosted",
+     "text": "reply to hosted",
+     "expect": {
+      "type": "msg"
+     },
+     "reply": {
+      "ok": "7265706c7920746f20686f73746564"
+     },
+     "rows": {
+      "5511900000001_128.99": false,
+      "18000000000001_129.99": true,
+      "5511900000001.2": false,
+      "18000000000001_1.2": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "live-lid-session-kept",
+   "receiver": {
+    "identity": "c06f3f7606f490745b3dfec7b1f069e2e7c1f0d34e7f52e6ad3eefec1f216f66",
+    "signed": "904b384f8af72d43b54dd0fa0ba2272c6eb15c7adade14ee65860e5e7ae6c16d",
+    "signedId": 1,
+    "signature": "64dde3a65553cd61bb22432695560d163974a85b7dd73e91fe02ab1dc3637d92759f02459fd46656fe72c009a09f2f23588d94837412210fee579ef1cb3b8f09",
+    "registration": 12164
+   },
+   "steps": [
+    {
+     "op": "decrypt",
+     "jid": "5511900000002:2@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "33122105a3cadc8df4e6f1fa4f174f1f751cd32df394c4ce1f811352a4d5f07e3f299b621a2105f538cef83fb6aca77f38e2b3a8ccb87586f4410b86a3dfd021d0723d350d5b712252330a21054659f849bacfb713f7eb5d1e586ca3510d09a4f160bd264c3d6b435cd6030d57100018002220e91595cbeb1e35548f89f6c7554227ca889b87016517da46b0ea3c5ef892f8e9cba093ca86de3b8728ca3b3001",
+     "expect": {
+      "ok": "6f6c642073657373696f6e206f6e20504e"
+     },
+     "rows": {
+      "5511900000002.2": true,
+      "18000000000002_1.2": false
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "18000000000002:2@lid",
+     "type": "pkmsg",
+     "ciphertext": "331221052db0b4944db43029ef2a6d3714d8ae9bdbe54ad30b1f9dd7210e95231347cf431a2105942949a4bb4fb167f90be83ae656c7e18f125369235547505e925c8df9da29532252330a210574ba3cc20ed8b78d6370a06ece9fe0bf3a20e10570b24a622df95f6eb3d7053510001800222066c76cacaf4475f3943df919d8bdbf73fb2171216a96e95fa4d5545d3ad264a389ba7f508463957128ee0a3001",
+     "expect": {
+      "ok": "6e65772073657373696f6e206f6e204c4944"
+     },
+     "rows": {
+      "5511900000002.2": true,
+      "18000000000002_1.2": true
+     }
+    },
+    {
+     "op": "migrate",
+     "from": "5511900000002:2@s.whatsapp.net",
+     "to": "18000000000002@lid",
+     "result": {
+      "migrated": 0,
+      "skipped": 1,
+      "total": 1
+     },
+     "error": null,
+     "rows": {
+      "5511900000002.2": true,
+      "18000000000002_1.2": true
+     }
+    },
+    {
+     "op": "mapping",
+     "pn": "5511900000002@s.whatsapp.net",
+     "lid": "18000000000002@lid",
+     "rows": {
+      "5511900000002.2": true,
+      "18000000000002_1.2": true
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "5511900000002:2@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "331221052db0b4944db43029ef2a6d3714d8ae9bdbe54ad30b1f9dd7210e95231347cf431a2105942949a4bb4fb167f90be83ae656c7e18f125369235547505e925c8df9da29532252330a210574ba3cc20ed8b78d6370a06ece9fe0bf3a20e10570b24a622df95f6eb3d705351001180022203f9ed1b6cb62741684638ccb260bb56ae568347fff040a4eb7d2a4e1b609d17f84ac5a0b5f82bdae28ee0a3001",
+     "expect": {
+      "ok": "6e65772070656572207468726f75676820504e"
+     },
+     "rows": {
+      "5511900000002.2": true,
+      "18000000000002_1.2": true
+     }
+    },
+    {
+     "op": "encrypt",
+     "jid": "5511900000002:2@s.whatsapp.net",
+     "text": "reply goes to the LID session",
+     "expect": {
+      "type": "msg"
+     },
+     "reply": {
+      "ok": "7265706c7920676f657320746f20746865204c49442073657373696f6e"
+     },
+     "rows": {
+      "5511900000002.2": true,
+      "18000000000002_1.2": true
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "5511900000002:2@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "33122105a3cadc8df4e6f1fa4f174f1f751cd32df394c4ce1f811352a4d5f07e3f299b621a2105f538cef83fb6aca77f38e2b3a8ccb87586f4410b86a3dfd021d0723d350d5b712242330a21054659f849bacfb713f7eb5d1e586ca3510d09a4f160bd264c3d6b435cd6030d57100118002210f5067fca754a7d5f4206c6fc3c7fab1843a90ce92a2430e528ca3b3001",
+     "expect": {
+      "ok": "6f6c64207065657220616761696e"
+     },
+     "rows": {
+      "5511900000002.2": true,
+      "18000000000002_1.2": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "no-device-list",
+   "receiver": {
+    "identity": "686283842c57df108682a8e20ed4d5a61942591becb21ed891b2e72f0d17f949",
+    "signed": "886f7bcefb8395398805f73dca8afee79aaa114a7cd0cbb4cefa0e503ab6356e",
+    "signedId": 1,
+    "signature": "c225a22fe395822fea3b1f48791a73ed1d12d90e264287b624c89e738aa4bc4ec2a9d0368beb69429866f90fdfbc6c016ae7bc3c6102fab54dc5ff82276feb0b",
+    "registration": 1696
+   },
+   "steps": [
+    {
+     "op": "decrypt",
+     "jid": "5511900000003@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "33122105fa7b7fb1a7b06ed954d624d3cf085785d7466652420d541fa755ac480696491d1a21052593336bc50f6a24d8cf8a1a7cefe10bacf490a8a07c3dd7d029c2399e87d71c2242330a2105a1e76cb93ddb83b113528441846a26665045ef181700067c3188e750c1b8df12100018002210fb496c3901b903b18200af718d3372c87c55ab89893936c528e40a3001",
+     "expect": {
+      "ok": "70686f6e6520706b6d7367"
+     },
+     "rows": {
+      "5511900000003.0": true,
+      "5511900000003.3": false,
+      "18000000000003_1.0": false,
+      "18000000000003_1.3": false
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "5511900000003:3@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "3312210536f868fed9ec576de43537706f592a6b60cd20626098147797e19a7a7069a9161a21052b3c7cca9f194911d9d12cd3ae52d3bf76b6648b063a4b83440f375258aa901e2242330a2105da3ee5217c087ff36f16919cd84e726578ff65cdc61f6742a38d3080af6b8761100018002210582aec82df6b7f752f7757380611ac235358be77a60b820e28812c3001",
+     "expect": {
+      "ok": "636f6d70616e696f6e20706b6d7367"
+     },
+     "rows": {
+      "5511900000003.0": true,
+      "5511900000003.3": true,
+      "18000000000003_1.0": false,
+      "18000000000003_1.3": false
+     }
+    },
+    {
+     "op": "migrate",
+     "from": "5511900000003:5@s.whatsapp.net",
+     "to": "18000000000003:5@lid",
+     "result": {
+      "migrated": 2,
+      "skipped": 0,
+      "total": 2
+     },
+     "error": null,
+     "rows": {
+      "5511900000003.0": false,
+      "5511900000003.3": false,
+      "18000000000003_1.0": true,
+      "18000000000003_1.3": true
+     }
+    },
+    {
+     "op": "mapping",
+     "pn": "5511900000003@s.whatsapp.net",
+     "lid": "18000000000003@lid",
+     "rows": {
+      "5511900000003.0": false,
+      "5511900000003.3": false,
+      "18000000000003_1.0": true,
+      "18000000000003_1.3": true
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "5511900000003:3@s.whatsapp.net",
+     "type": "pkmsg",
+     "ciphertext": "3312210536f868fed9ec576de43537706f592a6b60cd20626098147797e19a7a7069a9161a21052b3c7cca9f194911d9d12cd3ae52d3bf76b6648b063a4b83440f375258aa901e2252330a2105da3ee5217c087ff36f16919cd84e726578ff65cdc61f6742a38d3080af6b87611001180022202cd95725836f55975a4729c975f958cb147b8f578b85bd20c04684caafa372af3dd5ea89f5cf057728812c3001",
+     "expect": {
+      "ok": "636f6d70616e696f6e206f6e204c4944"
+     },
+     "rows": {
+      "5511900000003.0": false,
+      "5511900000003.3": false,
+      "18000000000003_1.0": true,
+      "18000000000003_1.3": true
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "18000000000003@lid",
+     "type": "pkmsg",
+     "ciphertext": "33122105fa7b7fb1a7b06ed954d624d3cf085785d7466652420d541fa755ac480696491d1a21052593336bc50f6a24d8cf8a1a7cefe10bacf490a8a07c3dd7d029c2399e87d71c2242330a2105a1e76cb93ddb83b113528441846a26665045ef181700067c3188e750c1b8df12100118002210b94db75fc58fd4b63c9ea578fc54861973be89512101159028e40a3001",
+     "expect": {
+      "ok": "70686f6e65206f6e204c4944"
+     },
+     "rows": {
+      "5511900000003.0": false,
+      "5511900000003.3": false,
+      "18000000000003_1.0": true,
+      "18000000000003_1.3": true
+     }
+    },
+    {
+     "op": "encrypt",
+     "jid": "5511900000003:3@s.whatsapp.net",
+     "text": "reply to companion",
+     "expect": {
+      "type": "msg"
+     },
+     "reply": {
+      "ok": "7265706c7920746f20636f6d70616e696f6e"
+     },
+     "rows": {
+      "5511900000003.0": false,
+      "5511900000003.3": false,
+      "18000000000003_1.0": true,
+      "18000000000003_1.3": true
+     }
+    }
+   ]
+  },
+  {
+   "name": "hosted-lid-first",
+   "receiver": {
+    "identity": "c814e617881efc3e2e83d11b06ba8d671fd2c449ef24e42a7f7b8385263abc44",
+    "signed": "b8eb5fbd4ce18be147109bcf722d040fe02dad0c6691c5153370c1412288e050",
+    "signedId": 1,
+    "signature": "6cf738284548dfc92a3ca798796416125bbf107606554382c0871669fb0a02849f4847561a39524320d2b586f94adc6da661a14ab92697b3a796b6870d882104",
+    "registration": 7011
+   },
+   "steps": [
+    {
+     "op": "decrypt",
+     "jid": "18000000000004:99@hosted.lid",
+     "type": "pkmsg",
+     "ciphertext": "33122105c7977df1ce266ac484e6c16a7aa591f7f30d1c9b9de17128cb7fa55e90fc954a1a21059d8bd1e51a663b193a48635d65795450bd4be276e93820a00f687e2dc64f85542252330a2105abcdf0289e4770b214c4bf5d9f525aad197aaa6df841c925fea09cf323ea7a3510001800222052ca5470a56799f0e91c503cf1e4af45f4588556f36ffef04a1696c1c426b7ed773d13e28c350bdc28ad163001",
+     "expect": {
+      "ok": "686f73746564206c696420706b6d7367"
+     },
+     "rows": {
+      "18000000000004_129.99": true,
+      "5511900000004_128.99": false
+     }
+    },
+    {
+     "op": "encrypt",
+     "jid": "5511900000004:99@hosted",
+     "text": "no mapping yet",
+     "expect": {
+      "error": "NO_SESSION"
+     },
+     "reply": null,
+     "rows": {
+      "18000000000004_129.99": true,
+      "5511900000004_128.99": false
+     }
+    },
+    {
+     "op": "mapping",
+     "pn": "5511900000004@hosted",
+     "lid": "18000000000004@hosted.lid",
+     "rows": {
+      "18000000000004_129.99": true,
+      "5511900000004_128.99": false
+     }
+    },
+    {
+     "op": "encrypt",
+     "jid": "5511900000004:99@hosted",
+     "text": "mapped",
+     "expect": {
+      "type": "msg"
+     },
+     "reply": {
+      "ok": "6d6170706564"
+     },
+     "rows": {
+      "18000000000004_129.99": true,
+      "5511900000004_128.99": false
+     }
+    },
+    {
+     "op": "decrypt",
+     "jid": "5511900000004:99@hosted",
+     "type": "pkmsg",
+     "ciphertext": "33122105c7977df1ce266ac484e6c16a7aa591f7f30d1c9b9de17128cb7fa55e90fc954a1a21059d8bd1e51a663b193a48635d65795450bd4be276e93820a00f687e2dc64f85542252330a2105abcdf0289e4770b214c4bf5d9f525aad197aaa6df841c925fea09cf323ea7a3510011800222044a5c20ebf8b51c6f1a91498f1417684931984e3db4c9d5662df2fd933ffb39ef3a722415dc3980028ad163001",
+     "expect": {
+      "ok": "686f7374656420504e206166746572206d617070696e67"
+     },
+     "rows": {
+      "18000000000004_129.99": true,
+      "5511900000004_128.99": false
+     }
+    },
+    {
+     "op": "migrate",
+     "from": "5511900000004:99@hosted",
+     "to": "18000000000004:99@hosted.lid",
+     "result": {
+      "migrated": 0,
+      "skipped": 0,
+      "total": 0
+     },
+     "error": null,
+     "rows": {
+      "18000000000004_129.99": true,
+      "5511900000004_128.99": false
+     }
+    }
+   ]
+  }
+ ]
+}

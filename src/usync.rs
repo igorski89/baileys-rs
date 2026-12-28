@@ -572,8 +572,10 @@ pub fn extract_device_jids(
             // Per device, as upstream's develop (#2751): a hosted device must
             // not move the devices listed after it to the hosted server.
             let mut domain = decoded.domain_type;
-            if device.is_hosted {
-                domain = if domain == 1 { 129 } else { 128 };
+            // Upstream 7.1.0 (0f964dd, 893e534): device 99 is always hosted,
+            // and a user already on `hosted.lid` stays on the LID side.
+            if device.is_hosted || id == 99 {
+                domain = if matches!(domain, 1 | 129) { 129 } else { 128 };
             }
             let server = match domain {
                 1 => "lid",
