@@ -2459,6 +2459,71 @@ async fn addon_content_and_status_options_reach_the_send() {
     assert_eq!(sends[6].1.status_jid_list, ["800@lid"]);
 }
 
+/// HD photos, albums and image polls (upstream 7.3.1, track 9): the
+/// `association` option on `raw` and `send_media` content, and an image
+/// poll's `contentType` and `optionImageHashes` on `send_poll` and `raw`.
+#[tokio::test]
+async fn associations_and_image_polls_reach_the_send() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let commands = commands(&queues, "output", Some(fake.clone()), &dir);
+    let group = "120363000000000001@g.us";
+    let parent = json!({"remoteJid":group,"fromMe":true,"id":"P1"});
+    let digest = json!({"type":"Buffer","data":"AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="});
+    for cmd in [
+        json!({"type":"send_media","to":group,"media":{"type":"image","data_base64":"aGQ=","mimetype":"image/jpeg"},"message":{"association":{"type":"HD","parent":parent}}}),
+        json!({"type":"raw","to":group,"body":{"album":{"expectedImageCount":2}}}),
+        json!({"type":"raw","to":group,"body":{"image":{"type":"Buffer","data":"aGQ="},"association":{"type":"MEDIA_ALBUM","parent":{"key":parent}}}}),
+        json!({"type":"send_poll","to":group,"poll":{"name":"Color?","values":["Red","Blue"],"contentType":"IMAGE","optionImageHashes":[digest,digest]}}),
+        json!({"type":"send_media","to":group,"media":{"type":"image","data_base64":"aGQ="},"message":{"text":"Red","association":{"type":"MEDIA_POLL","parent":parent}}}),
+        json!({"type":"send_poll","to":group,"poll":{"name":"Plain","values":["a","b"]}}),
+    ] {
+        commands.dispatch(&cmd).await.unwrap();
+    }
+    let calls = fake.calls.lock().unwrap();
+    let sends: Vec<_> = calls
+        .iter()
+        .filter_map(|call| match call {
+            Call::Send {
+                content, modifiers, ..
+            } => Some((content, modifiers)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(sends.len(), 6);
+    let kind = |i: usize| sends[i].1.association.as_ref().map(|a| a.kind.as_str());
+    assert_eq!(kind(0), Some("HD"));
+    assert_eq!(
+        sends[0]
+            .1
+            .association
+            .as_ref()
+            .unwrap()
+            .parent
+            .id
+            .as_deref(),
+        Some("P1")
+    );
+    assert!(matches!(
+        sends[1].0,
+        Content::Album {
+            expected_image_count: Some(2),
+            ..
+        }
+    ));
+    assert_eq!(kind(1), None);
+    assert_eq!(kind(2), Some("MEDIA_ALBUM"));
+    assert!(matches!(sends[3].0, Content::Poll(poll)
+        if poll.content_type == Some(proto::message::PollContentType::Image)
+            && poll.option_image_hashes == Some(vec![vec![1; 32], vec![1; 32]])));
+    assert_eq!(kind(4), Some("MEDIA_POLL"));
+    assert!(matches!(sends[4].0, Content::Media(request)
+        if matches!(&request.payload, baileys_rs::media::Payload::Image(image) if image.caption.as_deref() == Some("Red"))));
+    assert!(matches!(sends[5].0, Content::Poll(poll)
+        if poll.content_type.is_none() && poll.option_image_hashes.is_none()));
+}
+
 /// Upstream 7.2.0's `resetGroupSenderKeyMemory` as a command.
 #[tokio::test]
 async fn resetting_a_groups_sender_key_memory_reaches_the_socket() {
