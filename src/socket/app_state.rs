@@ -33,13 +33,13 @@ impl Socket {
     }
     /// Upstream's `isAppStateConnectionActive`. A socket is one connection, so
     /// the connection epoch is the socket itself; it is active until it closes.
-    fn app_state_connection_active(&self) -> bool {
+    pub(super) fn app_state_connection_active(&self) -> bool {
         !matches!(
             *self.inner.state.borrow(),
             super::ConnectionState::Closed { .. }
         )
     }
-    async fn app_state_synchronizer(&self) -> Result<&app_state::Synchronizer, Error> {
+    pub(super) async fn app_state_synchronizer(&self) -> Result<&app_state::Synchronizer, Error> {
         self.inner
             .app_state_sync
             .get_or_try_init(|| async {
@@ -72,12 +72,20 @@ impl Socket {
                             })
                     }
                 });
-                Ok::<_, Error>(app_state::Synchronizer::new(
-                    std::sync::Arc::new(self.inner.store.clone()),
-                    app_state::KeyProvider::from_store(self.inner.store.clone()),
-                    downloader,
-                    transport,
-                ))
+                Ok::<_, Error>(
+                    app_state::Synchronizer::new(
+                        std::sync::Arc::new(self.inner.store.clone()),
+                        app_state::KeyProvider::from_store(self.inner.store.clone()),
+                        downloader,
+                        transport,
+                    )
+                    .with_assignment_source(std::sync::Arc::new(
+                        super::chat_assignment::StoreSource {
+                            store: self.inner.store.clone(),
+                            mapping: self.inner.decryptor.direct.lid_mapping().clone(),
+                        },
+                    )),
+                )
             })
             .await
     }
@@ -118,13 +126,22 @@ impl Socket {
                 Err(Error::Closed(428))
             }
         };
+        let assignment = name == "regular"
+            && matches!(
+                patch.index.first().map(String::as_str),
+                Some("agentChatAssignment" | "deviceAgent")
+            );
         let synced = sync
-            .sync_collection(&name, &self.inner.app_state_options, &|| {
-                self.app_state_connection_active()
-            })
+            .sync_collection_ensuring(
+                &name,
+                &self.inner.app_state_options,
+                &|| self.app_state_connection_active(),
+                assignment,
+            )
             .await?;
         self.apply_app_state_mutations(&synced.mutations, false)
             .await?;
+        self.publish_assignment_updates(synced.assignment_updates);
         assert_connection()?;
         let initial = synced.state.ok_or(app_state::Error::NotSynchronized)?;
         let encoded = app_state::encode_patch(&patch, &key_id, &initial, &provider).await?;
@@ -147,7 +164,6 @@ impl Socket {
             ]));
         self.app_state_query(node).await?;
         assert_connection()?;
-        sync.save_state(&name, &encoded.state).await?;
         // Upstream builds the mutation from the patch, round-tripped through
         // the wire format.
         let index = serde_json::to_vec(&patch.index).map_err(app_state::Error::from)?;
@@ -165,6 +181,34 @@ impl Socket {
             index: serde_json::json!(patch.index),
             operation: patch.operation,
         };
+        let mut state = encoded.state;
+        if assignment {
+            let source = sync.assignment_source();
+            let me = source.me().await?;
+            let applied = app_state::apply_assignments(
+                initial.chat_assignments.as_ref(),
+                std::slice::from_ref(&mutation),
+                source,
+                me.as_ref(),
+                0,
+            )
+            .await?;
+            assert_connection()?;
+            state.chat_assignments = Some(crate::auth::ChatAssignments {
+                complete: initial
+                    .chat_assignments
+                    .as_ref()
+                    .is_some_and(|directory| directory.complete),
+                agents: applied.agents,
+                chats: applied.chats,
+            });
+            sync.save_state(&name, &state).await?;
+            if self.inner.own_messages.is_some() {
+                self.publish_assignment_updates(applied.updates);
+            }
+            return Ok(());
+        }
+        sync.save_state(&name, &state).await?;
         if self.inner.own_messages.is_some() {
             self.apply_app_state_mutations(&[(key, mutation)].into_iter().collect(), false)
                 .await?;
@@ -378,7 +422,16 @@ impl Socket {
             .await?;
         self.apply_app_state_mutations(&one.mutations, initial_sync)
             .await?;
+        self.publish_assignment_updates(one.assignment_updates.clone());
         Ok(one)
+    }
+    /// Upstream's `emitAssignmentUpdate`, for each update in turn. For the
+    /// `assignment_updates` that [`Self::sync_app_state`] returns, after
+    /// applying its mutations.
+    pub fn publish_assignment_updates(&self, updates: Vec<app_state::AssignmentUpdate>) {
+        for update in updates {
+            let _ = self.inner.events.send(assignment_event(update));
+        }
     }
     pub async fn apply_app_state_mutations(
         &self,
@@ -429,6 +482,7 @@ impl Socket {
                     }
                     ActionEvent::Setting(setting) => Event::SettingUpdated(setting),
                     ActionEvent::Lock(lock) => Event::ChatLocked(lock),
+                    ActionEvent::Assignment(update) => assignment_event(update),
                     ActionEvent::PushName(name) => {
                         let (reply, response) = tokio::sync::oneshot::channel();
                         self.inner
@@ -544,5 +598,12 @@ impl Socket {
             self.media_host_source(),
         );
         Ok(app_state::extract_collections(&response, &downloader).await?)
+    }
+}
+
+fn assignment_event(update: app_state::AssignmentUpdate) -> super::Event {
+    match update {
+        app_state::AssignmentUpdate::Agent(update) => super::Event::AgentUpdated(update),
+        app_state::AssignmentUpdate::Chat(update) => super::Event::ChatAssignmentUpdated(update),
     }
 }

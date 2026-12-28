@@ -88,6 +88,37 @@ pub struct LtHashState {
     #[serde(with = "crate::serialization::bytes")]
     pub hash: Vec<u8>,
     pub index_value_map: BTreeMap<String, ValueMac>,
+    /// WhatsApp Business chat assignments, kept with `regular` only (upstream
+    /// 7.2.2+, #3110). Stores written before it lack it and rebuild it on the
+    /// first lookup.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub chat_assignments: Option<ChatAssignments>,
+}
+/// The business agents and chat assignments synced in `regular`, as upstream's
+/// `LTHashState.chatAssignments`.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ChatAssignments {
+    /// Built from a snapshot or a blank collection, so it lists every
+    /// assignment; a store that synced before it existed is not.
+    #[serde(default)]
+    pub complete: bool,
+    #[serde(default)]
+    pub agents: Vec<StoredAgent>,
+    /// Chat JID to agent ID, in the order written: when a chat is stored under
+    /// both its addresses, the later entry is current. An empty agent ID keeps
+    /// a clear until the other address is known.
+    #[serde(default)]
+    pub chats: indexmap::IndexMap<String, String>,
+}
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct StoredAgent {
+    pub id: String,
+    pub name: String,
+    /// Zero is the primary device; -1 means unknown.
+    pub device_id: i64,
+    pub deleted: bool,
 }
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]

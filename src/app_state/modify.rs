@@ -83,6 +83,11 @@ pub enum ChatModification {
         label_id: String,
     },
     QuickReply(QuickReply),
+    /// Assign a WhatsApp Business chat to an agent; an empty ID clears it
+    /// (upstream's `chatAssignment`).
+    ChatAssignment {
+        agent_id: String,
+    },
 }
 fn range(last: Option<LastMessages>) -> Result<Option<SyncActionMessageRange>, Error> {
     let list = match last {
@@ -247,6 +252,18 @@ pub fn chat_modification_patch(
         M::PushNameSetting(name) => {
             value.push_name_setting = Some(action::PushNameSetting { name: Some(name) });
             (vec!["setting_pushName".into()], "critical_block", 1)
+        }
+        M::ChatAssignment { agent_id } => {
+            // WAWebChatAssignmentSync clears with SET and an explicitly
+            // present empty ID.
+            value.chat_assignment = Some(action::ChatAssignmentAction {
+                device_agent_id: Some(agent_id),
+            });
+            (
+                vec!["agentChatAssignment".into(), super::normalized_chat(&jid)],
+                "regular",
+                7,
+            )
         }
         M::QuickReply(reply) => {
             value.quick_reply_action = Some(action::QuickReplyAction {

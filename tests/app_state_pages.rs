@@ -27,6 +27,7 @@ fn state(value: &Value) -> LtHashState {
             .iter()
             .map(|(k, v)| (k.clone(), ValueMac { value_mac: hex(v) }))
             .collect(),
+        chat_assignments: None,
     }
 }
 /// Our error for each of upstream's messages.

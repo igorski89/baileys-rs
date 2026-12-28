@@ -30,6 +30,21 @@ pub struct Page {
     /// The actions of every step that ended above the minimum version, keyed by
     /// their index; the last one for an index counts.
     pub mutations: MutationMap,
+    /// `regular` only: every business agent and chat assignment action of the
+    /// page, in order and not collapsed by index, those at or below the
+    /// minimum version too (upstream's `assignments`). They are not in
+    /// `mutations`.
+    pub assignments: Vec<ChatMutation>,
+    /// How many of `assignments` come first and are at or below the minimum
+    /// version (upstream's `historicalAssignments`).
+    pub historical_assignments: usize,
+}
+/// Upstream's test for the two `regular` indexes that hold chat assignments.
+pub fn is_assignment_index(index: &serde_json::Value) -> bool {
+    matches!(
+        index.get(0).and_then(serde_json::Value::as_str),
+        Some("deviceAgent" | "agentChatAssignment")
+    )
 }
 /// The expanded keys of a page, or `None` for one this device does not have.
 /// It matters only once something needs it.
@@ -331,6 +346,7 @@ fn apply_patch(
         version,
         hash: subtract_then_add(&initial.hash, &subtract, &add)?.to_vec(),
         index_value_map: initial.index_value_map.clone(),
+        chat_assignments: None,
     };
     let mut diverged = false;
     if let Some((id, own, snapshot)) = macs {
@@ -440,9 +456,18 @@ pub async fn apply_page(
     }
     let mut state = initial.clone();
     let mut mutations = MutationMap::new();
+    let mut assignments = vec![];
+    let mut historical_assignments = 0;
     let mut advance = |(next, actions): (LtHashState, Vec<ChatMutation>)| {
-        if next.version > minimum_version {
-            for action in actions {
+        let fresh = next.version > minimum_version;
+        for action in actions {
+            if name == "regular" && is_assignment_index(&action.index) {
+                // Not collapsed, so a repeated SET or an ignored REMOVE stays.
+                assignments.push(action);
+                if !fresh {
+                    historical_assignments += 1;
+                }
+            } else if fresh {
                 mutations.insert(action.index.to_string(), action);
             }
         }
@@ -461,5 +486,10 @@ pub async fn apply_page(
         );
         state = advance(apply_patch(name, patch, &state, &keys, verify.patch)?);
     }
-    Ok(Page { state, mutations })
+    Ok(Page {
+        state,
+        mutations,
+        assignments,
+        historical_assignments,
+    })
 }

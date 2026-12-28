@@ -187,6 +187,8 @@ fn native(event: &Event) -> Result<Vec<(&'static str, Value)>, Error> {
             }
             ("lid-mapping.update", value)
         }
+        Event::AgentUpdated(update) => ("agent.update", json!(update)),
+        Event::ChatAssignmentUpdated(update) => ("chat-assignment.update", json!(update)),
         Event::ChatLocked(lock) => {
             let mut value = json!({"locked":lock.locked});
             if let Some(id) = &lock.id {

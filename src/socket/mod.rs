@@ -6,6 +6,7 @@ mod addons;
 mod app_state;
 mod business;
 mod calls;
+mod chat_assignment;
 mod chats;
 mod communities;
 pub use business::{ProductCreate, ProductUpdate};
@@ -194,7 +195,11 @@ impl Error {
             Self::AppState(crate::app_state::Error::Media(error)) => error.status_code(),
             Self::AppState(crate::app_state::Error::Transport { status_code, .. }) => *status_code,
             Self::AppState(crate::app_state::Error::Modification(_)) => Some(400),
-            Self::AppState(crate::app_state::Error::NotSynchronized) => Some(409),
+            Self::AppState(
+                crate::app_state::Error::NotSynchronized
+                | crate::app_state::Error::AssignmentsNotSynchronized
+                | crate::app_state::Error::IncompleteSync,
+            ) => Some(409),
             Self::Media(error) => error.status_code(),
             Self::MediaConnection(error) => error.status_code(),
             Self::Receipt(error) => Some(error.status_code()),
@@ -594,6 +599,12 @@ pub enum Event {
         pn: String,
     },
     ChatLocked(crate::app_state::ChatLock),
+    /// A WhatsApp Business agent was added, changed or removed (upstream's
+    /// `agent.update`). Only for business accounts.
+    AgentUpdated(crate::app_state::BusinessAgentUpdate),
+    /// A WhatsApp Business chat was assigned, transferred or unassigned
+    /// (upstream's `chat-assignment.update`).
+    ChatAssignmentUpdated(crate::app_state::ChatAssignmentUpdate),
     MessageStubsUpdated(Vec<crate::messages::incoming::StubUpdate>),
     MessageContentsUpdated(Vec<crate::media::ContentUpdate>),
     GroupsUpdated(Vec<crate::groups::Metadata>),
@@ -705,6 +716,10 @@ impl std::fmt::Debug for Event {
                 .field("pn", pn)
                 .finish(),
             Self::ChatLocked(v) => f.debug_tuple("ChatLocked").field(v).finish(),
+            Self::AgentUpdated(v) => f.debug_tuple("AgentUpdated").field(v).finish(),
+            Self::ChatAssignmentUpdated(v) => {
+                f.debug_tuple("ChatAssignmentUpdated").field(v).finish()
+            }
             Self::EventResponsesUpdated(updates) => f
                 .debug_tuple("EventResponsesUpdated")
                 .field(&updates.len())

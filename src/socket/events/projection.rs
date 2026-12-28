@@ -234,6 +234,10 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
             if !set.group_history { value["chunkOrder"]=json!(set.chunk_order); value["peerDataRequestSessionId"]=json!(set.peer_data_request_session_id); }
             ("messaging-history.set",value)
         }
+        // Held while buffering and sent one by one after the buffered
+        // events, in order (upstream's `assignmentEvents`).
+        Event::AgentUpdated(update) => ("agent.update", serialize(&update)?),
+        Event::ChatAssignmentUpdated(update) => ("chat-assignment.update", serialize(&update)?),
         event => return Ok(vec![Action::Native(event)]),
     };
     Ok(vec![Action::Payload(name, value)])
@@ -251,6 +255,10 @@ pub(super) fn decode(batch: event_buffer::Batch) -> Result<Vec<Event>, Error> {
             "chats.update" => events.push(Event::ChatsUpdated(parse_list(&value)?)),
             "chats.upsert" => events.push(Event::ChatsUpserted(parse_list(&value)?)),
             "chats.delete" => events.push(Event::ChatsDeleted(deserialize(&value)?)),
+            "agent.update" => events.push(Event::AgentUpdated(deserialize(&value)?)),
+            "chat-assignment.update" => {
+                events.push(Event::ChatAssignmentUpdated(deserialize(&value)?))
+            }
             "contacts.update" => events.push(Event::ContactsUpdated(deserialize::<
                 Vec<auth::Contact>,
             >(&value)?)),

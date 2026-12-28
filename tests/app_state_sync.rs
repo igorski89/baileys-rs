@@ -43,6 +43,7 @@ fn state(value: &Value) -> LtHashState {
                 )
             })
             .collect(),
+        chat_assignments: None,
     }
 }
 fn state_json(state: &LtHashState) -> Value {
