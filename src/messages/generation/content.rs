@@ -193,7 +193,18 @@ pub struct Poll {
     pub selectable_count: Option<i64>,
     pub to_announcement_group: bool,
     pub message_secret: Option<Vec<u8>>,
+    /// Upstream 7.3.1's `contentType` (7.1.1, da03989): `Image` makes an
+    /// image poll, which needs `option_image_hashes`; each option image is
+    /// then sent with a `MEDIA_POLL` [`Association`] to the poll. Written as
+    /// `pollContentType` when set (`Text` too).
+    pub content_type: Option<proto::message::PollContentType>,
+    /// Upstream's `optionImageHashes`: the SHA-256 digest of each option's
+    /// image file, in the order of `values`. Required with an `Image`
+    /// content type, and refused without one (400), as upstream does.
+    pub option_image_hashes: Option<Vec<Vec<u8>>>,
 }
+/// Upstream's refusal of an image poll without one 32-byte digest per option.
+pub(crate) const POLL_IMAGE_HASHES: &str = "Provide one SHA-256 image digest per image poll option";
 /// A vote on a poll, encrypted with the poll's secret. Upstream generates no
 /// votes; this follows the voter's client (see `encrypt_poll_vote`).
 #[derive(Debug, Default, Clone)]
@@ -336,6 +347,11 @@ pub struct Modifiers {
     pub edit: Option<proto::MessageKey>,
     pub context: Option<ContextPatch>,
     pub album_parent_key: Option<proto::MessageKey>,
+    /// Upstream 7.3.1's `association` option: link this message to one sent
+    /// before (an HD copy, an album's image, an image poll's option). Written
+    /// by the socket's `send_message` after generation, as upstream does;
+    /// content generation itself ignores it.
+    pub association: Option<crate::messages::association::Association>,
 }
 
 // JS \s excludes U+0085 and includes the byte-order mark; preserve that character set.
@@ -653,22 +669,38 @@ pub async fn content(
                 }),
                 ..Default::default()
             });
+            // Upstream 7.3.1 (da03989, 7e5cce6): an image poll needs one
+            // 32-byte digest per option, and digests need an image poll.
+            let image = poll.content_type == Some(p::PollContentType::Image);
+            let hashes = poll.option_image_hashes.as_deref();
+            if (image || hashes.is_some())
+                && (!image
+                    || hashes.map(<[_]>::len) != Some(poll.values.len())
+                    || hashes.is_some_and(|h| h.iter().any(|h| h.len() != 32)))
+            {
+                return Err(Error::Rejected(POLL_IMAGE_HASHES.into()));
+            }
             let creation = Box::new(p::PollCreationMessage {
                 name: Some(poll.name.clone()),
                 selectable_options_count: Some(count as u32),
                 options: poll
                     .values
                     .iter()
-                    .map(|value| p::poll_creation_message::Option {
+                    .enumerate()
+                    .map(|(index, value)| p::poll_creation_message::Option {
                         option_name: Some(value.clone()),
+                        option_hash: hashes
+                            .and_then(|h| h.get(index))
+                            .map(|digest| poll_option_hash(value, digest)),
                         ..Default::default()
                     })
                     .collect(),
+                poll_content_type: poll.content_type.map(|t| t as i32),
                 ..Default::default()
             });
             if poll.to_announcement_group {
                 m.poll_creation_message_v2 = Some(creation);
-            } else if count == 1 {
+            } else if count == 1 || image {
                 m.poll_creation_message_v3 = Some(creation);
             } else {
                 m.poll_creation_message = Some(creation);
@@ -873,6 +905,19 @@ pub async fn content(
         }
     }
     Ok(m)
+}
+
+/// The `optionHash` of an image poll option, as upstream 7.3.1 writes it:
+/// `sha256hex(sha256hex(name) + base64(digest))`, which WhatsApp matches
+/// against the option image's `fileSha256`.
+pub fn poll_option_hash(name: &str, image_digest: &[u8]) -> String {
+    use base64::Engine as _;
+    let name_hash = hex_lower(&crate::crypto::sha256(name.as_bytes()));
+    let joined = name_hash + &base64::engine::general_purpose::STANDARD.encode(image_digest);
+    hex_lower(&crate::crypto::sha256(joined.as_bytes()))
+}
+fn hex_lower(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Generate content and its outgoing envelope, ready for relay.

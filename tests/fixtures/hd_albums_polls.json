@@ -1,0 +1,4281 @@
+{
+ "now": 1700000000000,
+ "upload": {
+  "url": "https://mmg.whatsapp.net/test-media",
+  "direct_path": "/test-media",
+  "handle": "upload-handle"
+ },
+ "optionHashes": [
+  {
+   "name": "Red",
+   "digest": "0101010101010101010101010101010101010101010101010101010101010101",
+   "optionHash": "8f5c7a8fb4e0e04a637d0762ed793485f79133d8411d0f9e523df865da114edf"
+  },
+  {
+   "name": "Blue",
+   "digest": "0202020202020202020202020202020202020202020202020202020202020202",
+   "optionHash": "42c698a304c79f3ad231622c46f73687824fb127c1d39d3f6cf1bf4dfb55820d"
+  },
+  {
+   "name": "",
+   "digest": "0303030303030303030303030303030303030303030303030303030303030303",
+   "optionHash": "563e42d8555ec68afb241c2d930af327defbd377f2368a565496fd1d19cad7e2"
+  },
+  {
+   "name": "Ünïcødé 🎨",
+   "digest": "0404040404040404040404040404040404040404040404040404040404040404",
+   "optionHash": "f39c27944464cc77bd41cf2f3f515b4f7649e2e2065d00b0122afdf52bccd76a"
+  }
+ ],
+ "wrappers": [
+  {
+   "message": "9a020c520a080712061a04504f4c4cd205100a0e1a0c1a066f7074696f6e5a022f6f",
+   "contentType": "pollCreationOptionImageMessage",
+   "normalized": "1a0c1a066f7074696f6e5a022f6f",
+   "normalizedType": "imageMessage"
+  },
+  {
+   "message": "9a02045202080ada05080a061a041a026864",
+   "contentType": "associatedChildMessage",
+   "normalized": "1a041a026864",
+   "normalizedType": "imageMessage"
+  },
+  {
+   "message": "c2020c0a0ad205070a051a031a0165",
+   "contentType": "ephemeralMessage",
+   "normalized": "1a031a0165",
+   "normalizedType": "imageMessage"
+  },
+  {
+   "message": "d205070a054a033a0176",
+   "contentType": "pollCreationOptionImageMessage",
+   "normalized": "4a033a0176",
+   "normalizedType": "videoMessage"
+  },
+  {
+   "message": "d20500",
+   "contentType": "pollCreationOptionImageMessage",
+   "normalized": null,
+   "normalizedType": null
+  }
+ ],
+ "sends": {
+  "world": {
+   "devices": {
+    "987654@lid": [
+     0,
+     7,
+     2
+    ],
+    "800@lid": [
+     0,
+     1
+    ],
+    "801@lid": [
+     0,
+     3
+    ],
+    "802@lid": [
+     0
+    ],
+    "5511999000001@s.whatsapp.net": [
+     0
+    ]
+   },
+   "hosted": {
+    "801@lid": [
+     99
+    ]
+   },
+   "lids": {
+    "5511999000001@s.whatsapp.net": "801@lid"
+   },
+   "groups": {
+    "120363000000000001@g.us": {
+     "id": "120363000000000001@g.us",
+     "addressingMode": "lid",
+     "participants": [
+      {
+       "id": "801@lid"
+      },
+      {
+       "id": "802@lid"
+      },
+      {
+       "id": "987654@lid"
+      }
+     ]
+    }
+   },
+   "secrets": {
+    "800@lid|POLL1": "0101010101010101010101010101010101010101010101010101010101010101",
+    "120363000000000001@g.us|POLL2": "0202020202020202020202020202020202020202020202020202020202020202",
+    "800@lid|EV2": "0303030303030303030303030303030303030303030303030303030303030303",
+    "120363000000000001@g.us|POLL5": "0404040404040404040404040404040404040404040404040404040404040404",
+    "5511999000001@s.whatsapp.net|POLLPN": "0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a"
+   }
+  },
+  "cases": [
+   {
+    "name": "hd_image_1on1",
+    "jid": "800@lid",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "800@lid",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54da05b2010aaf011aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/image/y9aYZrOgpQdNJj91_eF7q11ayGTr6KxSgJwqwBi2FQI",
+      "body": "582111041ecbf6e5e27c5ab9471ef86b4de8b210eeec02f32225"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_hd_image_1on1",
+       "to": "800@lid",
+       "type": "media"
+      },
+      "content": [
+       {
+        "tag": "meta",
+        "attrs": {
+         "message_association_type": "hd_image_dual_upload"
+        }
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "fa0180020a07383030406c696412f4019a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54da05b2010aaf011aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa069a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "fa0180020a07383030406c696412f4019a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54da05b2010aaf011aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa069a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "9a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54da05b2010aaf011aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "9a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54da05b2010aaf011aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "f4679b0858fdf309bb32e5567d10d1ab"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "hd_image_group",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "caption": "in HD",
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a024b1a2007070707070707070707070707070707070707070707070707070707070707075227080a12230a1731323033363330303030303030303030303140672e757310011a06504152454e54da05b9010ab6011ab3010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a05696e2048442220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/image/y9aYZrOgpQdNJj91_eF7q11ayGTr6KxSgJwqwBi2FQI",
+      "body": "582111041ecbf6e5e27c5ab9471ef86b4de8b210eeec02f32225"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_hd_image_group",
+       "to": "120363000000000001@g.us",
+       "type": "media",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "meta",
+        "attrs": {
+         "message_association_type": "hd_image_dual_upload"
+        }
+       },
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "mediatype": "image"
+        },
+        "plaintext": "9a024b1a2007070707070707070707070707070707070707070707070707070707070707075227080a12230a1731323033363330303030303030303030303140672e757310011a06504152454e54da05b9010ab6011ab3010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a05696e2048442220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "64bfcc23b94daaad06b9a7d89676f111"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "hd_image_named_type",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "HD_IMAGE_DUAL_UPLOAD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a024b1a2007070707070707070707070707070707070707070707070707070707070707075227080a12230a1731323033363330303030303030303030303140672e757310011a06504152454e54da05b2010aaf011aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/image/y9aYZrOgpQdNJj91_eF7q11ayGTr6KxSgJwqwBi2FQI",
+      "body": "582111041ecbf6e5e27c5ab9471ef86b4de8b210eeec02f32225"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_hd_image_named_type",
+       "to": "120363000000000001@g.us",
+       "type": "media",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "meta",
+        "attrs": {
+         "message_association_type": "hd_image_dual_upload"
+        }
+       },
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "mediatype": "image"
+        },
+        "plaintext": "9a024b1a2007070707070707070707070707070707070707070707070707070707070707075227080a12230a1731323033363330303030303030303030303140672e757310011a06504152454e54da05b2010aaf011aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "444740ede2b4ce033f7e2d3dc9d367af"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "hd_image_ephemeral",
+    "jid": "800@lid",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "800@lid",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {
+     "ephemeralExpiration": 86400
+    },
+    "result": {
+     "ok": true,
+     "message": "9a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54da05ba010ab7011ab4010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa068a0105c80180a305",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/image/y9aYZrOgpQdNJj91_eF7q11ayGTr6KxSgJwqwBi2FQI",
+      "body": "582111041ecbf6e5e27c5ab9471ef86b4de8b210eeec02f32225"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_hd_image_ephemeral",
+       "to": "800@lid",
+       "type": "media"
+      },
+      "content": [
+       {
+        "tag": "meta",
+        "attrs": {
+         "message_association_type": "hd_image_dual_upload"
+        }
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "fa0188020a07383030406c696412fc019a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54da05ba010ab7011ab4010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa068a0105c80180a3059a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "fa0188020a07383030406c696412fc019a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54da05ba010ab7011ab4010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa068a0105c80180a3059a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "9a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54da05ba010ab7011ab4010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa068a0105c80180a305"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "9a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080a12130a07383030406c696410011a06504152454e54da05ba010ab7011ab4010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa068a0105c80180a305"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "68a514eb48e0997f874de2683c09144e"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "hd_image_message_parent",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "HD",
+      "parent": {
+       "key": {
+        "remoteJid": "120363000000000001@g.us",
+        "id": "PARENT",
+        "fromMe": true
+       },
+       "message": {
+        "imageMessage": {
+         "caption": "standard"
+        }
+       }
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a024b1a2007070707070707070707070707070707070707070707070707070707070707075227080a12230a1731323033363330303030303030303030303140672e757310011a06504152454e54da05b2010aaf011aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/image/y9aYZrOgpQdNJj91_eF7q11ayGTr6KxSgJwqwBi2FQI",
+      "body": "582111041ecbf6e5e27c5ab9471ef86b4de8b210eeec02f32225"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_hd_image_message_parent",
+       "to": "120363000000000001@g.us",
+       "type": "media",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "meta",
+        "attrs": {
+         "message_association_type": "hd_image_dual_upload"
+        }
+       },
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "mediatype": "image"
+        },
+        "plaintext": "9a024b1a2007070707070707070707070707070707070707070707070707070707070707075227080a12230a1731323033363330303030303030303030303140672e757310011a06504152454e54da05b2010aaf011aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "7c96549f3d68adde70f187e5bdc39699"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "hd_video_group",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "video": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "4ab8010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707075a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a024b1a2007070707070707070707070707070707070707070707070707070707070707075227080512230a1731323033363330303030303030303030303140672e757310011a06504152454e54",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/video/H9IBG5ZtQ-EnwJSFZcidYjFKBWhnRX96tNaj7DewEvA",
+      "body": "7b11a8a8c01d06c81b8a78022c3bb7cf6b683d7b0218e168a7d4"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_hd_video_group",
+       "to": "120363000000000001@g.us",
+       "type": "media",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "mediatype": "video"
+        },
+        "plaintext": "4ab8010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707075a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a024b1a2007070707070707070707070707070707070707070707070707070707070707075227080512230a1731323033363330303030303030303030303140672e757310011a06504152454e54"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "b02b4a285af2909783f4f5921da1236c"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "hd_video_1on1",
+    "jid": "800@lid",
+    "content": {
+     "video": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "caption": "clip",
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "800@lid",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "4abe010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707073a04636c69705a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080512130a07383030406c696410011a06504152454e54",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/video/H9IBG5ZtQ-EnwJSFZcidYjFKBWhnRX96tNaj7DewEvA",
+      "body": "7b11a8a8c01d06c81b8a78022c3bb7cf6b683d7b0218e168a7d4"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_hd_video_1on1",
+       "to": "800@lid",
+       "type": "media"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "fa018b020a07383030406c696412ff014abe010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707073a04636c69705a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080512130a07383030406c696410011a06504152454e549a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080512130a07383030406c696410011a06504152454e54"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "fa018b020a07383030406c696412ff014abe010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707073a04636c69705a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080512130a07383030406c696410011a06504152454e549a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080512130a07383030406c696410011a06504152454e54"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "4abe010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707073a04636c69705a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080512130a07383030406c696410011a06504152454e54"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "4abe010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707073a04636c69705a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a023b1a2007070707070707070707070707070707070707070707070707070707070707075217080512130a07383030406c696410011a06504152454e54"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "4be9660203a290349a6981523641cce5"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "hevc_video",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "video": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "HEVC_VIDEO_DUAL_UPLOAD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "4ab8010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707075a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a024b1a2007070707070707070707070707070707070707070707070707070707070707075227081312230a1731323033363330303030303030303030303140672e757310011a06504152454e54",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/video/H9IBG5ZtQ-EnwJSFZcidYjFKBWhnRX96tNaj7DewEvA",
+      "body": "7b11a8a8c01d06c81b8a78022c3bb7cf6b683d7b0218e168a7d4"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_hevc_video",
+       "to": "120363000000000001@g.us",
+       "type": "media",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "mediatype": "video"
+        },
+        "plaintext": "4ab8010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707075a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a024b1a2007070707070707070707070707070707070707070707070707070707070707075227081312230a1731323033363330303030303030303030303140672e757310011a06504152454e54"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "ebd7a52d1a6373d1f3d9d527a4384247"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "av1_video",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "video": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "AV1_VIDEO_DUAL_UPLOAD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "4ab8010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707075a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a024b1a2007070707070707070707070707070707070707070707070707070707070707075227081512230a1731323033363330303030303030303030303140672e757310011a06504152454e54",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/video/H9IBG5ZtQ-EnwJSFZcidYjFKBWhnRX96tNaj7DewEvA",
+      "body": "7b11a8a8c01d06c81b8a78022c3bb7cf6b683d7b0218e168a7d4"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_av1_video",
+       "to": "120363000000000001@g.us",
+       "type": "media",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "mediatype": "video"
+        },
+        "plaintext": "4ab8010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707075a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a024b1a2007070707070707070707070707070707070707070707070707070707070707075227081512230a1731323033363330303030303030303030303140672e757310011a06504152454e54"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "378abbd0a0dad79dd91c048b7ed1b59c"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "original_image",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "ORIGINAL_IMAGE_DUAL_UPLOAD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "1aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa069a024b1a2007070707070707070707070707070707070707070707070707070707070707075227081812230a1731323033363330303030303030303030303140672e757310011a06504152454e54",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/image/y9aYZrOgpQdNJj91_eF7q11ayGTr6KxSgJwqwBi2FQI",
+      "body": "582111041ecbf6e5e27c5ab9471ef86b4de8b210eeec02f32225"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_original_image",
+       "to": "120363000000000001@g.us",
+       "type": "media",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "mediatype": "image"
+        },
+        "plaintext": "1aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa069a024b1a2007070707070707070707070707070707070707070707070707070707070707075227081812230a1731323033363330303030303030303030303140672e757310011a06504152454e54"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "baa2122975ee887b3c67c932ecc4f6ac"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "bot_plugin_text",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "text": "plugin reply",
+     "association": {
+      "type": "BOT_PLUGIN",
+      "parent": {
+       "key": {
+        "remoteJid": "120363000000000001@g.us",
+        "id": "PARENT",
+        "fromMe": true
+       },
+       "message": {
+        "conversation": "parent"
+       }
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "320e0a0c706c7567696e207265706c799a024b1a2007070707070707070707070707070707070707070707070707070707070707075227080212230a1731323033363330303030303030303030303140672e757310011a06504152454e54",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_bot_plugin_text",
+       "to": "120363000000000001@g.us",
+       "type": "text",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": "320e0a0c706c7567696e207265706c799a024b1a2007070707070707070707070707070707070707070707070707070707070707075227080212230a1731323033363330303030303030303030303140672e757310011a06504152454e54"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "656ab426ea38e256b624b791b6e4f210"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "bot_plugin_edit",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "text": "edited reply",
+     "edit": {
+      "remoteJid": "120363000000000001@g.us",
+      "id": "R1",
+      "fromMe": true
+     },
+     "association": {
+      "type": "BOT_PLUGIN",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "623c0a1f0a1731323033363330303030303030303030303140672e757310011a025231100e7210320e0a0c656469746564207265706c797880d095ffbc319a024b1a2007070707070707070707070707070707070707070707070707070707070707075227080212230a1731323033363330303030303030303030303140672e757310011a06504152454e54",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_bot_plugin_edit",
+       "to": "120363000000000001@g.us",
+       "type": "text",
+       "edit": "1",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "decrypt-fail": "hide"
+        },
+        "plaintext": "623c0a1f0a1731323033363330303030303030303030303140672e757310011a025231100e7210320e0a0c656469746564207265706c797880d095ffbc319a024b1a2007070707070707070707070707070707070707070707070707070707070707075227080212230a1731323033363330303030303030303030303140672e757310011a06504152454e54"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "bf4c7b66b97cb213b25813c07b38bf59"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "unknown_type_text",
+    "jid": "800@lid",
+    "content": {
+     "text": "linked",
+     "association": {
+      "type": "UNKNOWN",
+      "parent": {
+       "remoteJid": "800@lid",
+       "id": "OTHER",
+       "fromMe": false
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "32080a066c696e6b65649a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080012120a07383030406c696410001a054f54484552",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_unknown_type_text",
+       "to": "800@lid",
+       "type": "text"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "fa01520a07383030406c6964124732080a066c696e6b65649a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080012120a07383030406c696410001a054f544845529a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080012120a07383030406c696410001a054f54484552"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "fa01520a07383030406c6964124732080a066c696e6b65649a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080012120a07383030406c696410001a054f544845529a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080012120a07383030406c696410001a054f54484552"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "32080a066c696e6b65649a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080012120a07383030406c696410001a054f54484552"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "32080a066c696e6b65649a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080012120a07383030406c696410001a054f54484552"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "8eece67123d9fcc35c3f36bc6919f095"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "status_reaction_type_text",
+    "jid": "800@lid",
+    "content": {
+     "text": "x",
+     "association": {
+      "type": "STATUS_REACTION",
+      "parent": {
+       "remoteJid": "800@lid",
+       "id": "S1",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "32030a01789a02371a20070707070707070707070707070707070707070707070707070707070707070752130812120f0a07383030406c696410011a025331",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_status_reaction_type_text",
+       "to": "800@lid",
+       "type": "text"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "fa014a0a07383030406c6964123f32030a01789a02371a20070707070707070707070707070707070707070707070707070707070707070752130812120f0a07383030406c696410011a0253319a02371a20070707070707070707070707070707070707070707070707070707070707070752130812120f0a07383030406c696410011a025331"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "fa014a0a07383030406c6964123f32030a01789a02371a20070707070707070707070707070707070707070707070707070707070707070752130812120f0a07383030406c696410011a0253319a02371a20070707070707070707070707070707070707070707070707070707070707070752130812120f0a07383030406c696410011a025331"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "32030a01789a02371a20070707070707070707070707070707070707070707070707070707070707070752130812120f0a07383030406c696410011a025331"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "32030a01789a02371a20070707070707070707070707070707070707070707070707070707070707070752130812120f0a07383030406c696410011a025331"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "cd46c71f5823e93bbee2d5a3aeba8165"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "media_poll_child",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "caption": "Red",
+     "association": {
+      "type": "MEDIA_POLL",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "POLL",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02491a2007070707070707070707070707070707070707070707070707070707070707075225080712210a1731323033363330303030303030303030303140672e757310011a04504f4c4cd205b7010ab4011ab1010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a035265642220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/image/y9aYZrOgpQdNJj91_eF7q11ayGTr6KxSgJwqwBi2FQI",
+      "body": "582111041ecbf6e5e27c5ab9471ef86b4de8b210eeec02f32225"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_media_poll_child",
+       "to": "120363000000000001@g.us",
+       "type": "media",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "mediatype": "image"
+        },
+        "plaintext": "9a02491a2007070707070707070707070707070707070707070707070707070707070707075225080712210a1731323033363330303030303030303030303140672e757310011a04504f4c4cd205b7010ab4011ab1010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a035265642220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "f53f0d4c074fd0c7ae476eaf7e5abd58"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "media_poll_child_1on1",
+    "jid": "800@lid",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "caption": "Blue",
+     "association": {
+      "type": "MEDIA_POLL",
+      "parent": {
+       "remoteJid": "800@lid",
+       "id": "POLL",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02391a2007070707070707070707070707070707070707070707070707070707070707075215080712110a07383030406c696410011a04504f4c4cd205b8010ab5011ab2010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a04426c75652220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/image/y9aYZrOgpQdNJj91_eF7q11ayGTr6KxSgJwqwBi2FQI",
+      "body": "582111041ecbf6e5e27c5ab9471ef86b4de8b210eeec02f32225"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_media_poll_child_1on1",
+       "to": "800@lid",
+       "type": "media"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "fa0184020a07383030406c696412f8019a02391a2007070707070707070707070707070707070707070707070707070707070707075215080712110a07383030406c696410011a04504f4c4cd205b8010ab5011ab2010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a04426c75652220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa069a02391a2007070707070707070707070707070707070707070707070707070707070707075215080712110a07383030406c696410011a04504f4c4c"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "fa0184020a07383030406c696412f8019a02391a2007070707070707070707070707070707070707070707070707070707070707075215080712110a07383030406c696410011a04504f4c4cd205b8010ab5011ab2010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a04426c75652220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa069a02391a2007070707070707070707070707070707070707070707070707070707070707075215080712110a07383030406c696410011a04504f4c4c"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "9a02391a2007070707070707070707070707070707070707070707070707070707070707075215080712110a07383030406c696410011a04504f4c4cd205b8010ab5011ab2010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a04426c75652220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "9a02391a2007070707070707070707070707070707070707070707070707070707070707075215080712110a07383030406c696410011a04504f4c4cd205b8010ab5011ab2010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a04426c75652220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "4d9bf9d74d4b6b6631d1609684222cb1"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "media_poll_child_bare_parent",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "caption": "Red",
+     "association": {
+      "type": "MEDIA_POLL",
+      "parent": {
+       "id": "POLL"
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a022e1a200707070707070707070707070707070707070707070707070707070707070707520a080712061a04504f4c4cd205b7010ab4011ab1010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a035265642220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/image/y9aYZrOgpQdNJj91_eF7q11ayGTr6KxSgJwqwBi2FQI",
+      "body": "582111041ecbf6e5e27c5ab9471ef86b4de8b210eeec02f32225"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_media_poll_child_bare_parent",
+       "to": "120363000000000001@g.us",
+       "type": "media",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "mediatype": "image"
+        },
+        "plaintext": "9a022e1a200707070707070707070707070707070707070707070707070707070707070707520a080712061a04504f4c4cd205b7010ab4011ab1010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a035265642220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa06"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "cefd9c9a74a1ce57632fac9416e658f2"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "media_poll_child_edit",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "caption": "Green",
+     "edit": {
+      "remoteJid": "120363000000000001@g.us",
+      "id": "OPT1",
+      "fromMe": true
+     },
+     "association": {
+      "type": "MEDIA_POLL",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "POLL",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "6296020a210a1731323033363330303030303030303030303140672e757310011a044f505431100e72e7019a02275225080712210a1731323033363330303030303030303030303140672e757310011a04504f4c4cd205b9010ab6011ab3010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a05477265656e2220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa067880d095ffbc319a02221a200707070707070707070707070707070707070707070707070707070707070707",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/image/y9aYZrOgpQdNJj91_eF7q11ayGTr6KxSgJwqwBi2FQI",
+      "body": "582111041ecbf6e5e27c5ab9471ef86b4de8b210eeec02f32225"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_media_poll_child_edit",
+       "to": "120363000000000001@g.us",
+       "type": "text",
+       "edit": "1",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "decrypt-fail": "hide"
+        },
+        "plaintext": "6296020a210a1731323033363330303030303030303030303140672e757310011a044f505431100e72e7019a02275225080712210a1731323033363330303030303030303030303140672e757310011a04504f4c4cd205b9010ab6011ab3010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a05477265656e2220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa067880d095ffbc319a02221a200707070707070707070707070707070707070707070707070707070707070707"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "9e91a648b8d2a38a33e3fdbc10dbbe2a"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "album_parent_group",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "album": {
+      "expectedImageCount": 2,
+      "expectedVideoCount": 0
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a050410021800",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_album_parent_group",
+       "to": "120363000000000001@g.us",
+       "type": "media",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "mediatype": "collection"
+        },
+        "plaintext": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a050410021800"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "collection"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "collection"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "collection"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "collection"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "collection"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "b74223b6674c62f30bd3cd347ff58b66"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "album_parent_1on1",
+    "jid": "800@lid",
+    "content": {
+     "album": {
+      "expectedImageCount": 3
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a05021003",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_album_parent_1on1",
+       "to": "800@lid",
+       "type": "media"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "collection"
+          },
+          "plaintext": "fa01350a07383030406c6964122a9a02221a2007070707070707070707070707070707070707070707070707070707070707079a050210039a02221a200707070707070707070707070707070707070707070707070707070707070707"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "collection"
+          },
+          "plaintext": "fa01350a07383030406c6964122a9a02221a2007070707070707070707070707070707070707070707070707070707070707079a050210039a02221a200707070707070707070707070707070707070707070707070707070707070707"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "collection"
+          },
+          "plaintext": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a05021003"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "collection"
+          },
+          "plaintext": "9a02221a2007070707070707070707070707070707070707070707070707070707070707079a05021003"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "c24c31adc41b42509cd48003e4db78d2"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "album_child_association",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "MEDIA_ALBUM",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "ALBUM",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "1aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa069a024a1a2007070707070707070707070707070707070707070707070707070707070707075226080112220a1731323033363330303030303030303030303140672e757310011a05414c42554d",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/image/y9aYZrOgpQdNJj91_eF7q11ayGTr6KxSgJwqwBi2FQI",
+      "body": "582111041ecbf6e5e27c5ab9471ef86b4de8b210eeec02f32225"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_album_child_association",
+       "to": "120363000000000001@g.us",
+       "type": "media",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "mediatype": "image"
+        },
+        "plaintext": "1aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa069a024a1a2007070707070707070707070707070707070707070707070707070707070707075226080112220a1731323033363330303030303030303030303140672e757310011a05414c42554d"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "b42a7189b6db8e0eb1a163e1fbc52a51"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "album_child_legacy",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "albumParentKey": {
+      "remoteJid": "120363000000000001@g.us",
+      "id": "ALBUM",
+      "fromMe": true
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "1aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa069a024a1a2007070707070707070707070707070707070707070707070707070707070707075226080112220a1731323033363330303030303030303030303140672e757310011a05414c42554d",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/image/y9aYZrOgpQdNJj91_eF7q11ayGTr6KxSgJwqwBi2FQI",
+      "body": "582111041ecbf6e5e27c5ab9471ef86b4de8b210eeec02f32225"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_album_child_legacy",
+       "to": "120363000000000001@g.us",
+       "type": "media",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "mediatype": "image"
+        },
+        "plaintext": "1aac010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa069a024a1a2007070707070707070707070707070707070707070707070707070707070707075226080112220a1731323033363330303030303030303030303140672e757310011a05414c42554d"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "image"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "690ad5c83b63cb6b7b8bd486a30dc7eb"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "album_child_video",
+    "jid": "800@lid",
+    "content": {
+     "video": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "caption": "v",
+     "association": {
+      "type": "MEDIA_ALBUM",
+      "parent": {
+       "remoteJid": "800@lid",
+       "id": "ALBUM",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "4abb010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707073a01765a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080112120a07383030406c696410011a05414c42554d",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/video/H9IBG5ZtQ-EnwJSFZcidYjFKBWhnRX96tNaj7DewEvA",
+      "body": "7b11a8a8c01d06c81b8a78022c3bb7cf6b683d7b0218e168a7d4"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_album_child_video",
+       "to": "800@lid",
+       "type": "media"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "fa0187020a07383030406c696412fb014abb010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707073a01765a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080112120a07383030406c696410011a05414c42554d9a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080112120a07383030406c696410011a05414c42554d"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "fa0187020a07383030406c696412fb014abb010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707073a01765a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080112120a07383030406c696410011a05414c42554d9a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080112120a07383030406c696410011a05414c42554d"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "4abb010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707073a01765a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080112120a07383030406c696410011a05414c42554d"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2",
+           "mediatype": "video"
+          },
+          "plaintext": "4abb010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e322007070707070707070707070707070707070707070707070707070707070707073a01765a201fd2011b966d43e127c0948565c89d62314a056867457f7ab4d6a3ec37b012f06a0b2f746573742d6d656469617080e2cfaa0692010ad5960200361946b484489a023a1a2007070707070707070707070707070707070707070707070707070707070707075216080112120a07383030406c696410011a05414c42554d"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "e63e2c0f3f7feb2c7b6bbdfb817dd338"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "album_child_edit",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "caption": "e",
+     "edit": {
+      "remoteJid": "120363000000000001@g.us",
+      "id": "IMG1",
+      "fromMe": true
+     },
+     "association": {
+      "type": "MEDIA_ALBUM",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "ALBUM",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "62e1010a210a1731323033363330303030303030303030303140672e757310011a04494d4731100e72b2011aaf010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a01652220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa067880d095ffbc319a024a1a2007070707070707070707070707070707070707070707070707070707070707075226080112220a1731323033363330303030303030303030303140672e757310011a05414c42554d",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/mms/image/y9aYZrOgpQdNJj91_eF7q11ayGTr6KxSgJwqwBi2FQI",
+      "body": "582111041ecbf6e5e27c5ab9471ef86b4de8b210eeec02f32225"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_album_child_edit",
+       "to": "120363000000000001@g.us",
+       "type": "text",
+       "edit": "1",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg",
+         "decrypt-fail": "hide"
+        },
+        "plaintext": "62e1010a210a1731323033363330303030303030303030303140672e757310011a04494d4731100e72b2011aaf010a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a01652220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e422007070707070707070707070707070707070707070707070707070707070707074a20cbd69866b3a0a5074d263f75fde17bab5d5ac864ebe8ac52809c2ac018b615025a0b2f746573742d6d656469616080e2cfaa067880d095ffbc319a024a1a2007070707070707070707070707070707070707070707070707070707070707075226080112220a1731323033363330303030303030303030303140672e757310011a05414c42554d"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2",
+           "decrypt-fail": "hide"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "22373d67fd773fb9279a3f1b8787f596"
+         }
+        ]
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "poll_image",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "poll": {
+      "name": "Color?",
+      "values": [
+       "Red",
+       "Blue"
+      ],
+      "contentType": "IMAGE",
+      "optionImageHashes": [
+       {
+        "type": "Buffer",
+        "data": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+       },
+       {
+        "type": "Buffer",
+        "data": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
+       }
+      ]
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a20070707070707070707070707070707070707070707070707070707070707070782049f011206436f6c6f723f1a470a035265641240386635633761386662346530653034613633376430373632656437393334383566373931333364383431316430663965353233646638363564613131346564661a480a04426c756512403432633639386133303463373966336164323331363232633436663733363837383234666231323763316433396433663663663162663464666235353832306420003002",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_poll_image",
+       "to": "120363000000000001@g.us",
+       "type": "poll",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": "9a02221a20070707070707070707070707070707070707070707070707070707070707070782049f011206436f6c6f723f1a470a035265641240386635633761386662346530653034613633376430373632656437393334383566373931333364383431316430663965353233646638363564613131346564661a480a04426c756512403432633639386133303463373966336164323331363232633436663733363837383234666231323763316433396433663663663162663464666235353832306420003002"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "d861b17cf98c25a00c44fd7552ddda6a"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "polltype": "creation"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "poll_image_1on1_multi",
+    "jid": "800@lid",
+    "content": {
+     "poll": {
+      "name": "Pick",
+      "values": [
+       "Red",
+       "Blue"
+      ],
+      "selectableCount": 0,
+      "contentType": "IMAGE",
+      "optionImageHashes": [
+       {
+        "type": "Buffer",
+        "data": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+       },
+       {
+        "type": "Buffer",
+        "data": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
+       }
+      ]
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a20070707070707070707070707070707070707070707070707070707070707070782049d0112045069636b1a470a035265641240386635633761386662346530653034613633376430373632656437393334383566373931333364383431316430663965353233646638363564613131346564661a480a04426c756512403432633639386133303463373966336164323331363232633436663733363837383234666231323763316433396433663663663162663464666235353832306420003002",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_poll_image_1on1_multi",
+       "to": "800@lid",
+       "type": "poll"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "fa01d2010a07383030406c696412c6019a02221a20070707070707070707070707070707070707070707070707070707070707070782049d0112045069636b1a470a035265641240386635633761386662346530653034613633376430373632656437393334383566373931333364383431316430663965353233646638363564613131346564661a480a04426c7565124034326336393861333034633739663361643233313632326334366637333638373832346662313237633164333964336636636631626634646662353538323064200030029a02221a200707070707070707070707070707070707070707070707070707070707070707"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "fa01d2010a07383030406c696412c6019a02221a20070707070707070707070707070707070707070707070707070707070707070782049d0112045069636b1a470a035265641240386635633761386662346530653034613633376430373632656437393334383566373931333364383431316430663965353233646638363564613131346564661a480a04426c7565124034326336393861333034633739663361643233313632326334366637333638373832346662313237633164333964336636636631626634646662353538323064200030029a02221a200707070707070707070707070707070707070707070707070707070707070707"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "9a02221a20070707070707070707070707070707070707070707070707070707070707070782049d0112045069636b1a470a035265641240386635633761386662346530653034613633376430373632656437393334383566373931333364383431316430663965353233646638363564613131346564661a480a04426c756512403432633639386133303463373966336164323331363232633436663733363837383234666231323763316433396433663663663162663464666235353832306420003002"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "9a02221a20070707070707070707070707070707070707070707070707070707070707070782049d0112045069636b1a470a035265641240386635633761386662346530653034613633376430373632656437393334383566373931333364383431316430663965353233646638363564613131346564661a480a04426c756512403432633639386133303463373966336164323331363232633436663733363837383234666231323763316433396433663663663162663464666235353832306420003002"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "0e1a0e02bc8e7b448c555e09d4e3d638"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "polltype": "creation"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "poll_image_announcement",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "poll": {
+      "name": "A",
+      "values": [
+       "Red",
+       "Blue"
+      ],
+      "contentType": "IMAGE",
+      "optionImageHashes": [
+       {
+        "type": "Buffer",
+        "data": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+       },
+       {
+        "type": "Buffer",
+        "data": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
+       }
+      ],
+      "toAnnouncementGroup": true
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a200707070707070707070707070707070707070707070707070707070707070707e2039a011201411a470a035265641240386635633761386662346530653034613633376430373632656437393334383566373931333364383431316430663965353233646638363564613131346564661a480a04426c756512403432633639386133303463373966336164323331363232633436663733363837383234666231323763316433396433663663663162663464666235353832306420003002",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_poll_image_announcement",
+       "to": "120363000000000001@g.us",
+       "type": "poll",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": "9a02221a200707070707070707070707070707070707070707070707070707070707070707e2039a011201411a470a035265641240386635633761386662346530653034613633376430373632656437393334383566373931333364383431316430663965353233646638363564613131346564661a480a04426c756512403432633639386133303463373966336164323331363232633436663733363837383234666231323763316433396433663663663162663464666235353832306420003002"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "113cc03e302f2c99a0df5a0e2e6caac4"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "polltype": "creation"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "poll_text_explicit",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "poll": {
+      "name": "T",
+      "values": [
+       "a",
+       "b"
+      ],
+      "selectableCount": 2,
+      "contentType": "TEXT"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707078a03111201541a030a01611a030a016220023001",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_poll_text_explicit",
+       "to": "120363000000000001@g.us",
+       "type": "poll",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": "9a02221a2007070707070707070707070707070707070707070707070707070707070707078a03111201541a030a01611a030a016220023001"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "e72f2b022421cbff60e982ece8990b20"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "polltype": "creation"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "poll_text_single",
+    "jid": "800@lid",
+    "content": {
+     "poll": {
+      "name": "T",
+      "values": [
+       "a",
+       "b"
+      ],
+      "selectableCount": 1,
+      "contentType": "TEXT"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707078204111201541a030a01611a030a016220013001",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_poll_text_single",
+       "to": "800@lid",
+       "type": "poll"
+      },
+      "content": [
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "fa01440a07383030406c696412399a02221a2007070707070707070707070707070707070707070707070707070707070707078204111201541a030a01611a030a0162200130019a02221a200707070707070707070707070707070707070707070707070707070707070707"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "fa01440a07383030406c696412399a02221a2007070707070707070707070707070707070707070707070707070707070707078204111201541a030a01611a030a0162200130019a02221a200707070707070707070707070707070707070707070707070707070707070707"
+         },
+         {
+          "jid": "800@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "9a02221a2007070707070707070707070707070707070707070707070707070707070707078204111201541a030a01611a030a016220013001"
+         },
+         {
+          "jid": "800:1@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "9a02221a2007070707070707070707070707070707070707070707070707070707070707078204111201541a030a01611a030a016220013001"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "01f377a2047add199a547ae869e574b4"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "polltype": "creation"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "poll_unknown_type",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "poll": {
+      "name": "U",
+      "values": [
+       "a",
+       "b"
+      ],
+      "contentType": "UNKNOWN"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707078a03111201551a030a01611a030a016220003000",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_poll_unknown_type",
+       "to": "120363000000000001@g.us",
+       "type": "poll",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": "9a02221a2007070707070707070707070707070707070707070707070707070707070707078a03111201551a030a01611a030a016220003000"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "a1ed1790debe2fc84ad6093065b0afb0"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "polltype": "creation"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "poll_lowercase_type",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "poll": {
+      "name": "L",
+      "values": [
+       "a",
+       "b"
+      ],
+      "contentType": "image"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a2007070707070707070707070707070707070707070707070707070707070707078a030f12014c1a030a01611a030a01622000",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "id": "SEND_poll_lowercase_type",
+       "to": "120363000000000001@g.us",
+       "type": "poll",
+       "addressing_mode": "lid"
+      },
+      "content": [
+       {
+        "tag": "enc",
+        "attrs": {
+         "v": "2",
+         "type": "skmsg"
+        },
+        "plaintext": "9a02221a2007070707070707070707070707070707070707070707070707070707070707078a030f12014c1a030a01611a030a01622000"
+       },
+       {
+        "tag": "participants",
+        "to": [
+         {
+          "jid": "801@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "801:3@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "802@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         },
+         {
+          "jid": "987654:2@lid",
+          "attrs": {
+           "v": "2"
+          },
+          "plaintext": "121b0a1731323033363330303030303030303030303140672e75731200"
+         }
+        ]
+       },
+       {
+        "tag": "reporting",
+        "attrs": {},
+        "content": [
+         {
+          "tag": "reporting_token",
+          "attrs": {
+           "v": "2"
+          },
+          "bytes": "65ee16389d46e7b5963b529325422ff6"
+         }
+        ]
+       },
+       {
+        "tag": "meta",
+        "attrs": {
+         "polltype": "creation"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "poll_image_no_hashes",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "poll": {
+      "name": "X",
+      "values": [
+       "a"
+      ],
+      "contentType": "IMAGE"
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Provide one SHA-256 image digest per image poll option"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "poll_image_empty_hashes",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "poll": {
+      "name": "X",
+      "values": [
+       "a"
+      ],
+      "contentType": "IMAGE",
+      "optionImageHashes": []
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Provide one SHA-256 image digest per image poll option"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "poll_hashes_without_image",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "poll": {
+      "name": "X",
+      "values": [
+       "a"
+      ],
+      "optionImageHashes": [
+       {
+        "type": "Buffer",
+        "data": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+       }
+      ]
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Provide one SHA-256 image digest per image poll option"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "poll_hashes_text",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "poll": {
+      "name": "X",
+      "values": [
+       "a"
+      ],
+      "contentType": "TEXT",
+      "optionImageHashes": [
+       {
+        "type": "Buffer",
+        "data": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+       }
+      ]
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Provide one SHA-256 image digest per image poll option"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "poll_image_short_hash",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "poll": {
+      "name": "X",
+      "values": [
+       "a",
+       "b"
+      ],
+      "contentType": "IMAGE",
+      "optionImageHashes": [
+       {
+        "type": "Buffer",
+        "data": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+       },
+       {
+        "type": "Buffer",
+        "data": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg=="
+       }
+      ]
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Provide one SHA-256 image digest per image poll option"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "poll_image_count_mismatch",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "poll": {
+      "name": "X",
+      "values": [
+       "a",
+       "b"
+      ],
+      "contentType": "IMAGE",
+      "optionImageHashes": [
+       {
+        "type": "Buffer",
+        "data": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+       }
+      ]
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Provide one SHA-256 image digest per image poll option"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_hd_text",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "text": "t",
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type HD requires image or video content"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_hd_image_type_on_video",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "video": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "HD_IMAGE_DUAL_UPLOAD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type HD_IMAGE_DUAL_UPLOAD requires image content"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_original_image_on_video",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "video": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "ORIGINAL_IMAGE_DUAL_UPLOAD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type ORIGINAL_IMAGE_DUAL_UPLOAD requires image content"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_hd_video_type_on_image",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "HD_VIDEO_DUAL_UPLOAD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type HD_VIDEO_DUAL_UPLOAD requires video content"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_streamed_hevc_on_image",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "STREAMED_HEVC_VIDEO_DUAL_UPLOAD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type STREAMED_HEVC_VIDEO_DUAL_UPLOAD requires video content"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_media_poll_text",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "text": "Red",
+     "association": {
+      "type": "MEDIA_POLL",
+      "parent": {
+       "id": "poll"
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type MEDIA_POLL requires image content"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_media_poll_video",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "video": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "MEDIA_POLL",
+      "parent": {
+       "id": "poll"
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type MEDIA_POLL requires image content"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_unknown_type",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "FOO",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Unknown association type FOO"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_unknown_video_suffix",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "FOO_VIDEO_DUAL_UPLOAD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type FOO_VIDEO_DUAL_UPLOAD requires video content"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_unknown_video_suffix_on_video",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "video": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "FOO_VIDEO_DUAL_UPLOAD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Unknown association type FOO_VIDEO_DUAL_UPLOAD"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_both_options",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "albumParentKey": {
+      "remoteJid": "120363000000000001@g.us",
+      "id": "ALBUM",
+      "fromMe": true
+     },
+     "association": {
+      "type": "MEDIA_ALBUM",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "ALBUM",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Use either association or albumParentKey"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_hd_view_once",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "viewOnce": true,
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type HD requires a regular image"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_hd_ptv",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "video": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "ptv": true,
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type HD requires a regular video"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_hd_gif",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "video": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "gifPlayback": true,
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type HD requires a regular video"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_hevc_edit",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "video": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "edit": {
+      "remoteJid": "120363000000000001@g.us",
+      "id": "V1",
+      "fromMe": true
+     },
+     "association": {
+      "type": "HEVC_VIDEO_DUAL_UPLOAD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type HEVC_VIDEO_DUAL_UPLOAD requires a regular video"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_hd_edit",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "edit": {
+      "remoteJid": "120363000000000001@g.us",
+      "id": "I1",
+      "fromMe": true
+     },
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type HD requires a regular image"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_hd_status",
+    "jid": "status@broadcast",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "status@broadcast",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {
+     "statusJidList": [
+      "800@lid"
+     ]
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type HD requires a regular image"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_hd_broadcast_list",
+    "jid": "12345@broadcast",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "12345@broadcast",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Association type HD requires a regular image"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_association_scheduled",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "MEDIA_ALBUM",
+      "parent": {
+       "remoteJid": "120363000000000001@g.us",
+       "id": "ALBUM",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {
+     "scheduledTimestamp": 4102444800
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Edits, deletes, associations and statuses cannot be scheduled"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "reject_album_parent_key_scheduled",
+    "jid": "120363000000000001@g.us",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "albumParentKey": {
+      "remoteJid": "120363000000000001@g.us",
+      "id": "ALBUM",
+      "fromMe": true
+     }
+    },
+    "options": {
+     "scheduledTimestamp": 4102444800
+    },
+    "result": {
+     "ok": false,
+     "status": 400,
+     "error": "Edits, deletes, associations and statuses cannot be scheduled"
+    },
+    "uploads": [],
+    "stanzas": []
+   },
+   {
+    "name": "channel_hd_image",
+    "jid": "1234567890@newsletter",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "1234567890@newsletter",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "1a620a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e5a0b2f746573742d6d656469619a02491a2007070707070707070707070707070707070707070707070707070707070707075225080a12210a1531323334353637383930406e6577736c657474657210011a06504152454e54",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/newsletter/newsletter-image/gh0CfHuXoIM3y6q-rp_MTh3CUyl0tr1e0dz8AMxNITQ",
+      "body": "7374616e64617264206d65646961"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "to": "1234567890@newsletter",
+       "id": "SEND_channel_hd_image",
+       "type": "media",
+       "media_id": "upload-handle"
+      },
+      "content": [
+       {
+        "tag": "meta",
+        "attrs": {
+         "message_association_type": "hd_image_dual_upload"
+        }
+       },
+       {
+        "tag": "plaintext",
+        "attrs": {
+         "mediatype": "image"
+        },
+        "bytes": "1a620a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e5a0b2f746573742d6d656469619a02491a2007070707070707070707070707070707070707070707070707070707070707075225080a12210a1531323334353637383930406e6577736c657474657210011a06504152454e54"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "channel_hd_video",
+    "jid": "1234567890@newsletter",
+    "content": {
+     "video": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "HD",
+      "parent": {
+       "remoteJid": "1234567890@newsletter",
+       "id": "PARENT",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "4a610a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e6a0b2f746573742d6d656469619a02491a2007070707070707070707070707070707070707070707070707070707070707075225080512210a1531323334353637383930406e6577736c657474657210011a06504152454e54",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/newsletter/newsletter-video/gh0CfHuXoIM3y6q-rp_MTh3CUyl0tr1e0dz8AMxNITQ",
+      "body": "7374616e64617264206d65646961"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "to": "1234567890@newsletter",
+       "id": "SEND_channel_hd_video",
+       "type": "media",
+       "media_id": "upload-handle"
+      },
+      "content": [
+       {
+        "tag": "meta",
+        "attrs": {
+         "message_association_type": "hd_video_dual_upload"
+        }
+       },
+       {
+        "tag": "plaintext",
+        "attrs": {
+         "mediatype": "video"
+        },
+        "bytes": "4a610a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d656469611209766964656f2f6d70341a20821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134200e6a0b2f746573742d6d656469619a02491a2007070707070707070707070707070707070707070707070707070707070707075225080512210a1531323334353637383930406e6577736c657474657210011a06504152454e54"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "channel_media_poll_child",
+    "jid": "1234567890@newsletter",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "caption": "Red",
+     "association": {
+      "type": "MEDIA_POLL",
+      "parent": {
+       "remoteJid": "1234567890@newsletter",
+       "id": "POLL",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02471a20070707070707070707070707070707070707070707070707070707070707070752230807121f0a1531323334353637383930406e6577736c657474657210011a04504f4c4cd2056b0a691a670a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a035265642220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e5a0b2f746573742d6d65646961",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/newsletter/newsletter-image/gh0CfHuXoIM3y6q-rp_MTh3CUyl0tr1e0dz8AMxNITQ",
+      "body": "7374616e64617264206d65646961"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "to": "1234567890@newsletter",
+       "id": "SEND_channel_media_poll_child",
+       "type": "media",
+       "media_id": "upload-handle"
+      },
+      "content": [
+       {
+        "tag": "meta",
+        "attrs": {
+         "message_association_type": "media_poll"
+        }
+       },
+       {
+        "tag": "plaintext",
+        "attrs": {
+         "mediatype": "image"
+        },
+        "bytes": "9a02471a20070707070707070707070707070707070707070707070707070707070707070752230807121f0a1531323334353637383930406e6577736c657474657210011a04504f4c4cd2056b0a691a670a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065671a035265642220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e5a0b2f746573742d6d65646961"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "channel_album_child",
+    "jid": "1234567890@newsletter",
+    "content": {
+     "image": {
+      "type": "Buffer",
+      "data": "c3RhbmRhcmQgbWVkaWE="
+     },
+     "association": {
+      "type": "MEDIA_ALBUM",
+      "parent": {
+       "remoteJid": "1234567890@newsletter",
+       "id": "ALBUM",
+       "fromMe": true
+      }
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "1a620a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e5a0b2f746573742d6d656469619a02481a2007070707070707070707070707070707070707070707070707070707070707075224080112200a1531323334353637383930406e6577736c657474657210011a05414c42554d",
+     "isGroupStatus": false
+    },
+    "uploads": [
+     {
+      "url": "https://upload.example.test/newsletter/newsletter-image/gh0CfHuXoIM3y6q-rp_MTh3CUyl0tr1e0dz8AMxNITQ",
+      "body": "7374616e64617264206d65646961"
+     }
+    ],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "to": "1234567890@newsletter",
+       "id": "SEND_channel_album_child",
+       "type": "media",
+       "media_id": "upload-handle"
+      },
+      "content": [
+       {
+        "tag": "plaintext",
+        "attrs": {
+         "mediatype": "image"
+        },
+        "bytes": "1a620a2368747470733a2f2f6d6d672e77686174736170702e6e65742f746573742d6d65646961120a696d6167652f6a7065672220821d027c7b97a08337cbaabeae9fcc4e1dc2532974b6bd5ed1dcfc00cc4d2134280e5a0b2f746573742d6d656469619a02481a2007070707070707070707070707070707070707070707070707070707070707075224080112200a1531323334353637383930406e6577736c657474657210011a05414c42554d"
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "name": "channel_image_poll",
+    "jid": "1234567890@newsletter",
+    "content": {
+     "poll": {
+      "name": "Color?",
+      "values": [
+       "Red",
+       "Blue"
+      ],
+      "contentType": "IMAGE",
+      "optionImageHashes": [
+       {
+        "type": "Buffer",
+        "data": "AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE="
+       },
+       {
+        "type": "Buffer",
+        "data": "AgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgI="
+       }
+      ]
+     }
+    },
+    "options": {},
+    "result": {
+     "ok": true,
+     "message": "9a02221a20070707070707070707070707070707070707070707070707070707070707070782049f011206436f6c6f723f1a470a035265641240386635633761386662346530653034613633376430373632656437393334383566373931333364383431316430663965353233646638363564613131346564661a480a04426c756512403432633639386133303463373966336164323331363232633436663733363837383234666231323763316433396433663663663162663464666235353832306420003002",
+     "isGroupStatus": false
+    },
+    "uploads": [],
+    "stanzas": [
+     {
+      "tag": "message",
+      "attrs": {
+       "to": "1234567890@newsletter",
+       "id": "SEND_channel_image_poll",
+       "type": "poll"
+      },
+      "content": [
+       {
+        "tag": "meta",
+        "attrs": {
+         "polltype": "creation",
+         "contenttype": "image"
+        }
+       },
+       {
+        "tag": "plaintext",
+        "attrs": {},
+        "bytes": "9a02221a20070707070707070707070707070707070707070707070707070707070707070782049f011206436f6c6f723f1a470a035265641240386635633761386662346530653034613633376430373632656437393334383566373931333364383431316430663965353233646638363564613131346564661a480a04426c756512403432633639386133303463373966336164323331363232633436663733363837383234666231323763316433396433663663663162663464666235353832306420003002"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

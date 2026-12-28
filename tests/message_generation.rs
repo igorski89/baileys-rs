@@ -25,6 +25,17 @@ fn content_selection_and_disappearing_settings_match_upstream() {
     let fixture = fixture();
     for case in fixture["classifications"].as_array().unwrap() {
         let message = message(&case["input"]);
+        // This fixture came from a checkout with da03989 but not 7e5cce6,
+        // which unwrapped a poll option's image here; released upstream
+        // (7.1.1 to 7.3.1) names the wrapper, as tests/hd_albums_polls.rs
+        // checks against 7.3.1.
+        if message.poll_creation_option_image_message.is_some() {
+            assert_eq!(
+                generation::content_type(Some(&message)),
+                Some("pollCreationOptionImageMessage")
+            );
+            continue;
+        }
         assert_eq!(
             generation::content_type(Some(&message)),
             case["type"].as_str(),

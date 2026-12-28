@@ -196,6 +196,8 @@ fn input(case: &Value) -> Content {
                 selectable_count: p["selectableCount"].as_i64(),
                 to_announcement_group: p["toAnnouncementGroup"] == true,
                 message_secret: bytes(&p["messageSecret"]),
+                content_type: None,
+                option_image_hashes: None,
             }))
         }
         "album" => Content::Album {
@@ -220,6 +222,7 @@ fn modifiers(case: &Value) -> Modifiers {
             .unwrap_or_default(),
         edit: m.get("edit").map(key),
         album_parent_key: m.get("albumParentKey").map(key),
+        association: None,
         context: case["context"].as_str().map(|s| ContextPatch {
             value: proto::ContextInfo::decode(hex(s).as_slice()).unwrap(),
             clear_fields: {

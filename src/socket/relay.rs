@@ -719,20 +719,41 @@ impl Socket {
             (relay::Error::AllEncryptionsFailed { .. }, Some(fetch)) => fetch,
             (error, _) => error.into(),
         })?;
+        // Upstream 7.3.1 tracks every first send that is no edit, so that a
+        // message associated with it can wait for its ACK.
+        let tracked = if retry || node.attrs.contains_key("edit") {
+            None
+        } else {
+            let to = node.attrs.get("to").cloned().unwrap_or_default();
+            self.track_chat_send(&to, &id)?
+        };
+        // A send that failed ends its entry.
+        let untrack = |error: Error| {
+            if let Some((key, pending)) = &tracked {
+                self.untrack_chat_send(key, pending);
+            }
+            error
+        };
         if options.await_server_ack {
             // The ack carries the message ID, so it answers a query. Sent in
             // order under the relay lock, then waited for without it, so other
             // sends don't wait for this ack.
-            let started = self.send_awaiting_answer(node).await?;
+            let started = match self.send_awaiting_answer(node).await {
+                Ok(started) => started,
+                Err(error) => return Err(untrack(error)),
+            };
             drop(_serial);
-            let ack = started.answer().await?;
+            let ack = match started.answer().await {
+                Ok(ack) => ack,
+                Err(error) => return Err(untrack(error)),
+            };
             ack.assert_error_free().map_err(relay::Error::from)?;
             if let Some(error) = ack.attrs.get("error") {
                 let status = error.parse::<u16>().ok().filter(|s| *s != 0).unwrap_or(502);
                 return Err(relay::Error::Rejected { status }.into());
             }
-        } else {
-            self.send_node(node).await?;
+        } else if let Err(error) = self.send_node(node).await {
+            return Err(untrack(error));
         }
         if one_to_one
             && !protocol
