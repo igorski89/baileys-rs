@@ -1040,3 +1040,30 @@ fn a_pack_comes_from_upstream_content() {
         content_from_json(&json!({"stickerPack": null, "sticker": buffer(b"s")})).unwrap();
     assert!(matches!(content, Content::Media(_)));
 }
+
+#[tokio::test]
+async fn a_riff_file_that_is_not_webp_is_converted() {
+    let mut wave = b"RIFF\x24\0\0\0WAVEfmt ".to_vec();
+    wave.resize(44, 0);
+    let converted = webp(1, 2, 3);
+    let hooks = Hooks {
+        webp: Some(converted.clone()),
+        preview: Some(Ok(None)),
+        ..Default::default()
+    };
+    let uploader = Uploader::default();
+    let pack = prepare_with(
+        &pack(png(1, 1, 1), vec![wave.clone()]),
+        &hooks,
+        &uploader,
+        "1@g.us",
+    )
+    .await
+    .unwrap();
+    let (_, _, body) = uploader.of(MediaType::StickerPack);
+    let entries = read_zip(&decrypt(&body, &[1; 32], MediaType::StickerPack));
+    assert_eq!(
+        entry(&entries, pack.stickers[0].file_name.as_ref().unwrap()),
+        converted
+    );
+}
