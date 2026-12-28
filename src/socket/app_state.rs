@@ -425,8 +425,10 @@ impl Socket {
         self.publish_assignment_updates(one.assignment_updates.clone());
         Ok(one)
     }
-    /// Upstream's `emitAssignmentUpdate`, for each update in turn.
-    pub(super) fn publish_assignment_updates(&self, updates: Vec<app_state::AssignmentUpdate>) {
+    /// Upstream's `emitAssignmentUpdate`, for each update in turn. For the
+    /// `assignment_updates` that [`Self::sync_app_state`] returns, after
+    /// applying its mutations.
+    pub fn publish_assignment_updates(&self, updates: Vec<app_state::AssignmentUpdate>) {
         for update in updates {
             let _ = self.inner.events.send(assignment_event(update));
         }

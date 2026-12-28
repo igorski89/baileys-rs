@@ -62,9 +62,9 @@ const stateJson=s=>s?{version:s.version,hash:hex(s.hash),macs:Object.fromEntries
 
 // ---- units
 const units={}
-units.chatJid=['800@lid','800:3@lid','5511999000001:4@s.whatsapp.net','5511999000001@c.us','120363000000000001@g.us','a_1:b@lid','a:b:c@lid',' 800@lid','800@ lid','800 @lid','800@lid ','@lid','800@','800@@lid','8@0@lid','nojid','',':2@lid','_3@lid','x_@s.whatsapp.net','status@broadcast','1@newsletter','\u00a0800@lid','800@l\tid','123@hosted','123:2@hosted.lid','\ufeff800@lid']
+units.chatJid=['800@lid','800:3@lid','5511999000001:4@s.whatsapp.net','5511999000001@c.us','120363000000000001@g.us','a_1:b@lid','a:b:c@lid',' 800@lid','800@ lid','800 @lid','800@lid ','@lid','800@','800@@lid','8@0@lid','nojid','',':2@lid','_3@lid','x_@s.whatsapp.net','status@broadcast','1@newsletter','\u00a0800@lid','800@l\tid','123@hosted','123:2@hosted.lid','\ufeff800@lid','\u0085800@lid','800@\u2028lid','800@lid\u3000']
  .map(jid=>({jid,result:A.chatJid(jid)??null}))
-units.agentIdOf=['desk','',' ','\t\n','\u00a0','\ufeff',' desk ','0']
+units.agentIdOf=['desk','',' ','\t\n','\u00a0','\ufeff',' desk ','0','\u0085','\u2028','\u3000','\u180e']
  .map(id=>{try{return {id,result:A.agentIdOf(id)}}catch(e){return {id,...err(e)}}})
 const mes=[null,{id:'123456789:2@s.whatsapp.net',name:'Store'},{id:'123456789@s.whatsapp.net',verifiedName:'Verified'},{id:'123456789:0@s.whatsapp.net',name:'',verifiedName:''},{id:'123456789:x@s.whatsapp.net',name:'N'},{id:'nojid',name:'N'},{id:'123456789:02@s.whatsapp.net'},{id:'123456789:@s.whatsapp.net',name:'E'},{id:'800:2@lid',name:'L',verifiedName:'V'}]
 const stored=[{id:'a',name:'a',deviceId:0,deleted:false},{id:'b',name:'Desk',deviceId:2,deleted:true},{id:'c',name:'',deviceId:-1,deleted:false},{id:'d',name:'D',deviceId:0,deleted:false}]
@@ -400,6 +400,15 @@ await scenario('other patches of regular keep the directory',{},async s=>{
  await s.addLabel('',{id:'5',name:'Desk',color:3,deleted:false})
  await s.getAssignedChats('a')
  await s.sync(agent('b',3))
+ await s.getAgents()
+})
+await scenario('a snapshot without any assignment reports the whole directory as gone',{},async s=>{
+ await s.sync(agent('a',2),agent('b',0),assign('a'),assign('b',PN))
+ const label={type:'regular',apiVersion:3,operation:SET,index:['label_edit','5'],syncAction:{labelEditAction:{name:'L',color:1}}}
+ const {patches}=await encode([label],await s.current())
+ const kept=await encode([label,label])
+ s.push({patches,more:true},{patches:[],more:true},await snapshotPage(kept.patches))
+ await s.resync()
  await s.getAgents()
 })
 await scenario('a rebuild that fails part way keeps the saved state and reports nothing',{legacy:(await encode([agent('a',2)])).state},async s=>{

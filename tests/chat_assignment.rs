@@ -547,7 +547,7 @@ async fn faults_and_snapshots_below_the_socket_match_upstream() {
         .iter()
         .filter(|s| s["level"] == "sync")
         .collect();
-    assert_eq!(scenarios.len(), 7);
+    assert_eq!(scenarios.len(), 8);
     for scenario in scenarios {
         let name = scenario["name"].as_str().unwrap();
         eprintln!("scenario: {name}");
@@ -890,4 +890,81 @@ fn the_directory_keeps_its_order_sealed_exported_and_imported() {
             .is_empty()
     );
     std::fs::remove_dir_all(&folder).unwrap();
+}
+
+/// Upstream's lookups after an upgrade run together (`Promise.all`) and share
+/// one rebuild through the collection's lock: the same two pages as one lookup.
+#[tokio::test]
+async fn concurrent_lookups_share_one_rebuild() {
+    let world = &fixture()["world"];
+    let scenario = fixture()["scenarios"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|s| s["name"] == "rebuilds an already synced store once (strip: false)")
+        .unwrap();
+    let first = &scenario["steps"][0];
+    let script: Vec<Value> = first["requests"].as_array().unwrap().clone();
+    assert_eq!(script.len(), 2);
+    let inner = SqliteAuthStore::in_memory().unwrap();
+    inner
+        .set(&[
+            KeyMutation::put(
+                world["keyId"].as_str().unwrap(),
+                KeyValue::AppStateSyncKey(proto::message::AppStateSyncKeyData {
+                    key_data: Some(unhex(world["keyData"].as_str().unwrap())),
+                    ..Default::default()
+                }),
+            ),
+            KeyMutation::put(
+                "regular",
+                KeyValue::AppStateSyncVersion(fixture_state(&scenario["options"]["legacy"])),
+            ),
+        ])
+        .unwrap();
+    let served = Arc::new(AtomicUsize::new(0));
+    let downloader = BlobDownloader::new(|_| async { unreachable!() });
+    let transport = {
+        let served = served.clone();
+        let downloader = downloader.clone();
+        CollectionTransport::new(move |_requests: Vec<CollectionRequest>| {
+            let index = served.fetch_add(1, Ordering::SeqCst);
+            let node = response(script.get(index).expect("an extra request"));
+            let downloader = downloader.clone();
+            async move {
+                // Give the other lookups time to start.
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                extract_collections(&node, &downloader).await
+            }
+        })
+    };
+    let sync = Synchronizer::new(
+        Arc::new(inner.clone()),
+        KeyProvider::from_store(inner.clone()),
+        downloader,
+        transport,
+    );
+    let options = SyncOptions::default();
+    let active = || true;
+    let (a, b, c) = tokio::join!(
+        sync.read_assignments(&options, &active),
+        sync.read_assignments(&options, &active),
+        sync.read_assignments(&options, &active)
+    );
+    let results = [a.unwrap(), b.unwrap(), c.unwrap()];
+    assert_eq!(served.load(Ordering::SeqCst), 2);
+    assert_eq!(
+        results
+            .iter()
+            .filter(|(_, rebuilt)| rebuilt.is_some())
+            .count(),
+        1
+    );
+    for (directory, _) in &results {
+        assert_eq!(
+            json!(directory),
+            first["stored"]["chatAssignments"],
+            "every lookup sees the rebuilt directory"
+        );
+    }
 }

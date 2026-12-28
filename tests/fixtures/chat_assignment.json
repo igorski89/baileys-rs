@@ -120,6 +120,18 @@
    {
     "jid": "﻿800@lid",
     "result": null
+   },
+   {
+    "jid": "800@lid",
+    "result": "800@lid"
+   },
+   {
+    "jid": "800@ lid",
+    "result": null
+   },
+   {
+    "jid": "800@lid　",
+    "result": null
    }
   ],
   "agentIdOf": [
@@ -159,6 +171,24 @@
    {
     "id": "0",
     "result": "0"
+   },
+   {
+    "id": "",
+    "result": ""
+   },
+   {
+    "id": " ",
+    "error": "Missing business agent ID",
+    "status": 400
+   },
+   {
+    "id": "　",
+    "error": "Missing business agent ID",
+    "status": 400
+   },
+   {
+    "id": "᠎",
+    "result": "᠎"
    }
   ],
   "describeAgent": [
@@ -86434,6 +86464,213 @@
        "chats": {
         "800@lid": "a"
        },
+       "complete": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "a snapshot without any assignment reports the whole directory as gone",
+   "level": "sync",
+   "options": {
+    "legacy": null,
+    "strip": false,
+    "failAfter": null,
+    "emitOwn": true,
+    "known": true
+   },
+   "snapshots": {
+    "/snapshot/0": "0a0208021293010a220a204bd36a02e71b6c2d75d96029a0d503ed0ac2b50f873c0c9f31fb25d96bbf731c12620a600707070707070707070707070707070736e40429bb24378b2c63316cc0ac5712bf316d60eb8ea27bbd708029d45a1489f4ea74d6b385be49ed6f9c6f6ad2c38ea6864a8652987349418887ce86147660c67eeae3cc890490982e6f1204ee26eb1a090a07666978747572651293010a220a204bd36a02e71b6c2d75d96029a0d503ed0ac2b50f873c0c9f31fb25d96bbf731c12620a600707070707070707070707070707070736e40429bb24378b2c63316cc0ac5712bf316d60eb8ea27bbd708029d45a1489f4ea74d6b385be49ed6f9c6f6ad2c38ea6864a8652987349418887ce86147660c67eeae3cc890490982e6f1204ee26eb1a090a07666978747572651a20a805dafaf2c67dea49ba0da7d912d07bdee480135c2e0c90ec28c028d44ec9be22090a0766697874757265"
+   },
+   "steps": [
+    {
+     "op": "resync",
+     "result": {
+      "ok": null
+     },
+     "requests": [
+      {
+       "kind": "sync",
+       "attrs": {
+        "name": "regular",
+        "version": "0",
+        "return_snapshot": "true"
+       },
+       "response": {
+        "more": false,
+        "patches": [
+         "0a02080112980108001293010a220a20768029ed302d0b8453d2f1290204e36331cef35a823339e88760d28fc82be5f012620a6007070707070707070707070707070707a283839b56f5dabf62068129222efe16972bdd00d909862d713d9b00d5cf6891eda8bbee8ce0665b868d1ea8d0d43b754d8cccccf2e16a4a294f092a436d460927948728a57b9348beb7c32758f7bf211a090a07666978747572652220f42b979404f64478532752ba21469f96f75f2412ef6c204e926460749de2bbed2a20e84dcad2912104b0aea5a4699009dbac96b41618fe54ac9f0004bb2c0634ee1a32090a0766697874757265",
+         "0a02080212980108001293010a220a20b4e93d93331af26da5c573c96cd29186e814614cde949320a17c5792fe4b31e312620a6007070707070707070707070707070707a283839b56f5dabf62068129222efe16b3fb2f1e6c771231198e92b7e4a2abdc5057d07ae7b44f8c648bcc0879bac30dab1290f191a8f570656517138ce50343c9878f9cdd85aceb3112d38c7aadac171a090a0766697874757265222038791d301530b044a2aa6d8a871a918206aba116f4548846d4aa7591c18bcca22a2088fb59565f1864d66ff3a51043a30f148de51ac1ebbf0649a86f5cdaafc8d83432090a0766697874757265",
+         "0a02080312980108001293010a220a20cd9020852474ce02616a9a0c9842cd0c1c394b5f5aad19f870b8fb0861dd541d12620a600707070707070707070707070707070788d0a9b43cda2c8f234839e200f13915527007f2516c8521c6a216d3e0058e462b122a9bf7e66abb1029c4ca0a74cf5a45639ef6f110194983e27db065136ca1260afe65961af97f2551a758cae2bade1a090a076669787475726522208832beb13594df225734489b95ada9ecd023ccbc614588be1d694a3ad0e92fca2a2081f6e76c0208ff2639fe99d7066d22bcfe959dba129caa05b57499403ba0287f32090a0766697874757265",
+         "0a02080412ba01080012b5010a220a204efd6bfbb30a593a62609744de6fd98df5449c22cba0974f9b4f6b276bac469d1283010a800107070707070707070707070707070707d406bb9020539aba1dbcf2b9e442fd1c37ec6a1b4a311509e1522a19483f5bcc9fe93aa915050ac4a544afc0d2c12204ea892d750412638d6631bf319cbe057c2476379b7cd3a68532dc196361ce7265fac6469804a2bb08185bc123f24c02ac767016acf05ace4e352f88c88e5358981a090a07666978747572652220f61e768b00be945499cfb82c6986947daf9c194b5b3de0567ee5cea6aa8e35282a20769aaf502995c907f1ecafe4922024b4f1bcc928f5f9aee4d2c2ad8221cedc6732090a0766697874757265"
+        ],
+        "snapshot": null
+       }
+      }
+     ],
+     "events": [
+      {
+       "event": "agent.update",
+       "data": {
+        "id": "a",
+        "name": "a",
+        "deviceId": 2,
+        "deleted": false,
+        "isMe": true,
+        "removed": false
+       }
+      },
+      {
+       "event": "agent.update",
+       "data": {
+        "id": "b",
+        "name": "Store",
+        "deviceId": 0,
+        "deleted": false,
+        "isMe": false,
+        "removed": false
+       }
+      },
+      {
+       "event": "chat-assignment.update",
+       "data": {
+        "jid": "800@lid",
+        "agentId": "a"
+       }
+      },
+      {
+       "event": "chat-assignment.update",
+       "data": {
+        "jid": "5511999000001@s.whatsapp.net",
+        "agentId": "b"
+       }
+      }
+     ],
+     "stored": {
+      "version": 4,
+      "chatAssignments": {
+       "agents": [
+        {
+         "id": "a",
+         "name": "a",
+         "deviceId": 2,
+         "deleted": false
+        },
+        {
+         "id": "b",
+         "name": "Store",
+         "deviceId": 0,
+         "deleted": false
+        }
+       ],
+       "chats": {
+        "5511999000001@s.whatsapp.net": "b"
+       },
+       "complete": true
+      }
+     }
+    },
+    {
+     "op": "resync",
+     "result": {
+      "ok": null
+     },
+     "requests": [
+      {
+       "kind": "sync",
+       "attrs": {
+        "name": "regular",
+        "version": "4",
+        "return_snapshot": "false"
+       },
+       "response": {
+        "more": true,
+        "patches": [
+         "0a02080512980108001293010a220a204bd36a02e71b6c2d75d96029a0d503ed0ac2b50f873c0c9f31fb25d96bbf731c12620a600707070707070707070707070707070736e40429bb24378b2c63316cc0ac5712bf316d60eb8ea27bbd708029d45a1489f4ea74d6b385be49ed6f9c6f6ad2c38ea6864a8652987349418887ce86147660c67eeae3cc890490982e6f1204ee26eb1a090a076669787475726522203b56a045af83614e85b948a2a229fe9ffc746b1a9b6275d64ce00e248cad8b932a2026420f1c16654efdecfad1c4d8e0e5cb40f75728cb1f4b030b4976389bed08ff32090a0766697874757265"
+        ],
+        "snapshot": null
+       }
+      },
+      {
+       "kind": "sync",
+       "attrs": {
+        "name": "regular",
+        "version": "5",
+        "return_snapshot": "false"
+       },
+       "response": {
+        "more": true,
+        "patches": [],
+        "snapshot": null
+       }
+      },
+      {
+       "kind": "sync",
+       "attrs": {
+        "name": "regular",
+        "version": "5",
+        "return_snapshot": "true"
+       },
+       "response": {
+        "more": false,
+        "patches": [],
+        "snapshot": "0a200909090909090909090909090909090909090909090909090909090909090909120b2f736e617073686f742f30"
+       }
+      }
+     ],
+     "events": [
+      {
+       "event": "chat-assignment.update",
+       "data": {
+        "jid": "5511999000001@s.whatsapp.net",
+        "agentId": ""
+       }
+      },
+      {
+       "event": "agent.update",
+       "data": {
+        "id": "a",
+        "name": "a",
+        "deviceId": 2,
+        "deleted": false,
+        "isMe": true,
+        "removed": true
+       }
+      },
+      {
+       "event": "agent.update",
+       "data": {
+        "id": "b",
+        "name": "Store",
+        "deviceId": 0,
+        "deleted": false,
+        "isMe": false,
+        "removed": true
+       }
+      }
+     ],
+     "stored": {
+      "version": 2,
+      "chatAssignments": {
+       "agents": [],
+       "chats": {},
+       "complete": true
+      }
+     }
+    },
+    {
+     "op": "getAgents",
+     "result": {
+      "ok": []
+     },
+     "requests": [],
+     "events": [],
+     "stored": {
+      "version": 2,
+      "chatAssignments": {
+       "agents": [],
+       "chats": {},
        "complete": true
       }
      }
