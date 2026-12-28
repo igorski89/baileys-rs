@@ -690,3 +690,52 @@ fn stored_messages_read_upstream_json() {
     let m = StoredMessage::from_value(&json!({"key": {"id": "A"}})).unwrap();
     assert_eq!(m.info.message, None);
 }
+
+/// What the connector publishes in `messages.upsert` reads back: a received
+/// message's plain JSON (numbers, `{type: "Buffer"}` bytes) and our own
+/// protobufjs JSON (enum names, string longs, base64), with the key's extra
+/// fields.
+#[test]
+fn published_messages_read_back() {
+    use baileys_rs::proto_json::{self, JsonField};
+    let info = proto::WebMessageInfo {
+        key: Some(proto::MessageKey {
+            remote_jid: Some(G.into()),
+            from_me: Some(false),
+            id: Some("3EB0AAA".into()),
+            participant: Some("93333@lid".into()),
+        }),
+        message: Some(proto::Message {
+            extended_text_message: Some(Box::new(proto::message::ExtendedTextMessage {
+                text: Some("hi".into()),
+                context_info: Some(Box::new(proto::ContextInfo {
+                    expiration: Some(86_400),
+                    ..Default::default()
+                })),
+                ..Default::default()
+            })),
+            message_context_info: Some(proto::MessageContextInfo {
+                message_secret: Some(vec![9; 32]),
+                ..Default::default()
+            }),
+            ..Default::default()
+        }),
+        message_timestamp: Some(NOW),
+        status: Some(proto::web_message_info::Status::ServerAck as i32),
+        push_name: Some("Old".into()),
+        ephemeral_duration: Some(86_400),
+        ..Default::default()
+    };
+    for mut value in [
+        proto_json::plain(|| info.to_value()),
+        proto_json::protobuf(|| info.to_value()),
+    ] {
+        value["key"]["participantAlt"] = json!("33333@s.whatsapp.net");
+        value["key"]["addressingMode"] = json!("lid");
+        value["statusKind"] = Value::Null;
+        let m = StoredMessage::from_value(&value).unwrap();
+        assert_eq!(m.info, info, "{value}");
+        assert!(gh::is_shareable(&m));
+        assert_eq!(gh::select_messages(G, &[m], NOW, None, 3600.0).len(), 1);
+    }
+}

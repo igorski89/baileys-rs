@@ -277,9 +277,20 @@ struct Session {
     _temp: tempfile::TempDir,
 }
 async fn session(f: &Value, case: &Value, script: Script, emit_own_events: bool) -> Session {
+    session_with(f, case, script, emit_own_events, |_| {}, |_| {}).await
+}
+async fn session_with(
+    f: &Value,
+    case: &Value,
+    script: Script,
+    emit_own_events: bool,
+    configure: impl FnOnce(&mut Config),
+    prepare: impl FnOnce(&SqliteAuthStore),
+) -> Session {
     let temp = tempfile::tempdir().unwrap();
     let store = store(&temp);
     let world = world(&store, f, case);
+    prepare(&store);
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let mut config = Config {
         fire_init_queries: false,
@@ -300,6 +311,7 @@ async fn session(f: &Value, case: &Value, script: Script, emit_own_events: bool)
     config.devices.store = Some(baileys_rs::devices::ExternalStore::new(FixedDevices(
         world.devices.clone(),
     )));
+    configure(&mut config);
     let lookups = Arc::new(Mutex::new(0));
     let counter = lookups.clone();
     let iqs = Arc::new(Mutex::new(vec![]));
@@ -1367,6 +1379,110 @@ async fn a_message_that_expires_before_the_upload_stops_it() {
         );
         assert!(s.uploader.seen.lock().unwrap().is_empty());
         assert!(s.next(Duration::from_millis(200)).await.is_none());
+        s.close().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// The resend check's bundle branch under the requester's other ID: a
+/// receiver named by LID asks from its phone number, found through the
+/// local mapping.
+#[tokio::test]
+async fn a_receiver_asking_by_phone_number_gets_the_bundle_again() {
+    timeout(Duration::from_secs(20), async {
+        let (f, case) = case("receiver_by_lid");
+        let pn_device = "22222:3@s.whatsapp.net";
+        let r = receiver();
+        let bundle = r.bundle.clone();
+        let mut s = session_with(
+            &f,
+            &case,
+            script(true),
+            false,
+            |_| {},
+            |store| {
+                let repo = direct::Repository::new(store.clone());
+                // With the mapping known, the phone number's device is
+                // encrypted to on its LID's session.
+                repo.inject_session("92222:3@lid", &bundle).unwrap();
+                repo.lid_mapping()
+                    .store_mappings(&[signal::mapping::Mapping {
+                        pn: "22222@s.whatsapp.net".into(),
+                        lid: "92222@lid".into(),
+                    }])
+                    .unwrap();
+            },
+        )
+        .await;
+        s.world.receivers.insert(pn_device.into(), r);
+        let mut options = options(&case, &s);
+        options.send_notice = false;
+        let out = send(&s, &case, options).await.unwrap();
+        let id = out.bundle.key.as_ref().unwrap().id.clone().unwrap();
+        assert!(s.next(Duration::from_secs(3)).await.is_some());
+        s.push.send(retry_from(&s.world, pn_device, &id)).unwrap();
+        let resent = s.next(Duration::from_secs(3)).await.expect("a resend");
+        assert_eq!(resent.attrs["participant"], pn_device);
+        assert_eq!(resent.attrs["type"], "media");
+        s.close().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream's "accepts per-recipient patches in the declared flat shape":
+/// a hook that answers each recipient on its own patches a group direct
+/// send (the sender-key path refuses that).
+#[tokio::test]
+async fn a_per_recipient_patch_hook_patches_the_bundle() {
+    timeout(Duration::from_secs(20), async {
+        let (f, case) = case("receiver_by_lid");
+        let mut s = session_with(
+            &f,
+            &case,
+            script(true),
+            false,
+            |config| {
+                config.patch_message_before_sending =
+                    baileys_rs::relay::MessagePatch::new(|message, recipients| {
+                        Ok(match recipients {
+                            Some(recipients) => baileys_rs::relay::Patch::PerRecipient(
+                                recipients
+                                    .iter()
+                                    .map(|jid| baileys_rs::relay::PatchedMessage {
+                                        recipient_jid: Some(jid.clone()),
+                                        message: message.clone(),
+                                    })
+                                    .collect(),
+                            ),
+                            None => baileys_rs::relay::Patch::Shared(Box::new(message.clone())),
+                        })
+                    });
+            },
+            |_| {},
+        )
+        .await;
+        let mut options = options(&case, &s);
+        options.send_notice = false;
+        let out = send(&s, &case, options).await.unwrap();
+        // Without the notice the ack is not awaited: the bundle stays PENDING.
+        assert_eq!(out.bundle.status, Some(1));
+        let node = s.next(Duration::from_secs(3)).await.unwrap();
+        let to = node
+            .child("participants")
+            .unwrap()
+            .all_children()
+            .iter()
+            .find(|t| t.attrs["jid"] == "92222@lid")
+            .cloned()
+            .unwrap();
+        let plain = pairwise_plaintext(&s.world, "92222@lid", to.child("enc").unwrap());
+        let m = proto::Message::decode(plain.as_slice()).unwrap();
+        assert_eq!(
+            m.message_history_bundle.unwrap().direct_path.as_deref(),
+            Some("/group-history-path")
+        );
         s.close().await;
     })
     .await

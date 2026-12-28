@@ -162,8 +162,8 @@ impl Socket {
         message: proto::Message,
         options: RelayOptions,
     ) -> Result<String, Error> {
-        self.relay_message_with(destination, message, options, None)
-            .await
+        // Boxed: the send's state is large for a caller's stack.
+        Box::pin(self.relay_message_with(destination, message, options, None)).await
     }
     /// [`Self::relay_message`], or with `group_direct` a group send to
     /// these receivers (participant IDs) and our other devices only, with
@@ -438,7 +438,7 @@ impl Socket {
                     .filter(|d| {
                         d.jid != me
                             && me_lid.as_deref() != Some(d.jid.as_str())
-                            && !jid::is_bot_jid(&d.jid)
+                            && !is_legacy_bot(&d.jid)
                     })
                     .collect();
                 direct_receivers = Some(recipients);
@@ -977,6 +977,20 @@ impl Socket {
     }
 }
 
+/// Upstream 7.3.1's `isJidBot`, which the group direct send skips: a legacy
+/// bot number on `c.us`, the whole text before `@` (narrower than
+/// [`jid::is_bot_jid`], upstream master's test).
+fn is_legacy_bot(jid: &str) -> bool {
+    let Some(user) = jid.strip_suffix("@c.us") else {
+        return false;
+    };
+    let digits = |rest: &str, n: usize| rest.len() == n && rest.bytes().all(|c| c.is_ascii_digit());
+    user.strip_prefix("1313555")
+        .is_some_and(|rest| digits(rest, 4))
+        || user
+            .strip_prefix("131655500")
+            .is_some_and(|rest| digits(rest, 2))
+}
 /// The `<meta>` of an event answer; a vote's is added before the send, as
 /// before (see `relay_message`).
 fn event_response_meta(message: &proto::Message) -> Option<Vec<(&'static str, &'static str)>> {
@@ -1007,5 +1021,25 @@ fn log_encrypt_failures(succeeded: usize, failures: &[relay::RecipientFailure]) 
             ?failed,
             "createParticipantNodes: partial encryption failure"
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn legacy_bots_are_upstreams_is_jid_bot() {
+        for (jid, bot) in [
+            ("13135550002@c.us", true),
+            ("13165550012@c.us", true),
+            ("13135550002:1@c.us", false),
+            ("13135550002@s.whatsapp.net", false),
+            ("1313555000@c.us", false),
+            ("131355500022@c.us", false),
+            ("1316555001@c.us", false),
+            ("867051314767696@bot", false),
+            ("92222@lid", false),
+        ] {
+            assert_eq!(super::is_legacy_bot(jid), bot, "{jid}");
+        }
     }
 }
