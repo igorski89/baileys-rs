@@ -143,6 +143,7 @@ fn truthy_attr(node: &BinaryNode, name: &str) -> Option<String> {
 }
 pub fn addressing_context(node: &BinaryNode) -> AddressingContext {
     let sender = truthy_attr(node, "participant").or_else(|| attr(node, "from"));
+    let recipient = truthy_attr(node, "recipient");
     let mode = truthy_attr(node, "addressing_mode").unwrap_or_else(|| {
         if sender.is_some_and(|s| s.ends_with("lid")) {
             "lid"
@@ -152,13 +153,31 @@ pub fn addressing_context(node: &BinaryNode) -> AddressingContext {
         .into()
     });
     let suffix = if mode == "lid" { "pn" } else { "lid" };
+    // Upstream #3267: in our own message to someone, `peer_recipient_*`
+    // names the recipient, not us, so it is no sender alternate.
+    let prefixes: &[&str] = if recipient.is_some() {
+        &["participant", "sender"]
+    } else {
+        &["participant", "sender", "peer_recipient"]
+    };
+    let recipient_is_lid = match &recipient {
+        Some(recipient) => is_lid_address(recipient),
+        None => mode == "lid",
+    };
+    let recipient_suffix = if recipient_is_lid { "pn" } else { "lid" };
     AddressingContext {
         addressing_mode: mode,
-        sender_alt: ["participant", "sender", "peer_recipient"]
+        sender_alt: prefixes
             .iter()
             .find_map(|prefix| truthy_attr(node, &format!("{prefix}_{suffix}"))),
-        recipient_alt: attr(node, &format!("recipient_{suffix}")),
+        recipient_alt: ["peer_recipient", "recipient"]
+            .iter()
+            .find_map(|prefix| truthy_attr(node, &format!("{prefix}_{recipient_suffix}"))),
     }
+}
+/// A LID, hosted LIDs included (upstream's `isLidUser || isHostedLidUser`).
+pub(crate) fn is_lid_address(address: &str) -> bool {
+    Jid::parse(address).is_some_and(|j| j.is_lid_user() || j.is_hosted_lid_user())
 }
 
 /// Runtime key properties absent from the WAProto MessageKey schema.
@@ -334,14 +353,22 @@ fn decode(
     let jid = Jid::parse(&from).ok_or(Error::Envelope("unknown message type"))?;
     let participant = attr(node, "participant");
     let recipient = truthy_attr(node, "recipient");
-    let is_me = |s: &str| jid::are_same_user(s, me) || jid::are_same_user(s, me_lid);
+    // Upstream #3421: a phone number and a LID can share their digits, so a
+    // LID is only compared with our LID, and anything else with our number.
+    let is_me = |s: &str| {
+        if is_lid_address(s) {
+            !me_lid.is_empty() && jid::are_same_user(s, me_lid)
+        } else {
+            jid::are_same_user(s, me)
+        }
+    };
     let (chat, author, from_me, is_chat) = if jid.is_pn_user()
         || jid.is_lid_user()
         || jid.is_hosted_pn_user()
         || jid.is_hosted_lid_user()
         || (meta_ai && jid.is_meta_ai())
     {
-        let chat = if let Some(recipient) = recipient.filter(|s| {
+        let chat = if let Some(recipient) = recipient.clone().filter(|s| {
             !Jid::parse(s).is_some_and(|j| j.is_meta_ai()) || (own_bot_chat && is_me(&from))
         }) {
             if !is_me(&from) {
@@ -364,7 +391,7 @@ fn decode(
         let from_me = if jid.is_group() || status_stanzas {
             is_me(&author)
         } else {
-            jid::are_same_user(&author, me)
+            !is_lid_address(&author) && jid::are_same_user(&author, me)
         };
         (from.clone(), author, from_me, false)
     } else if jid.is_newsletter() {
@@ -383,8 +410,16 @@ fn decode(
         .parse()
         .map_err(|_| Error::Envelope("invalid timestamp"))?;
     let key_metadata = KeyMetadata {
+        // Upstream #3267: our own message to someone takes the recipient's
+        // alternate, not ours.
         remote_jid_alt: (!group && !(status_stanzas && broadcast))
-            .then(|| context.sender_alt.clone())
+            .then(|| {
+                if from_me && recipient.as_deref() == Some(chat.as_str()) {
+                    context.recipient_alt.clone()
+                } else {
+                    context.sender_alt.clone()
+                }
+            })
             .flatten(),
         // Upstream 7.2.3 (#3155): incoming 1:1 messages name the sender in `username`;
         // our own carry the recipient's in `peer_recipient_username` / `recipient_username`.

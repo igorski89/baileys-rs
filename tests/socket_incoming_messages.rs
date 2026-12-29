@@ -935,3 +935,67 @@ async fn a_failed_session_move_of_a_known_sender_keeps_the_message() {
         .unwrap();
     }
 }
+
+/// Upstream #3267: a message naming its sender's LID stores the pair only
+/// once the session moved, so a move that failed is tried again by the
+/// next message; a hosted LID counts as a LID.
+#[tokio::test]
+async fn a_lid_learned_from_a_message_is_stored_after_the_move() {
+    for (lid, broken) in [
+        ("2000@lid", true),
+        ("2000@lid", false),
+        ("2000@hosted.lid", false),
+    ] {
+        timeout(Duration::from_secs(8), async {
+            let temp = tempfile::tempdir().unwrap();
+            let auth = store(&temp);
+            let repository = direct::Repository::new(auth.clone());
+            let mapping = repository.lid_mapping();
+            if broken {
+                rusqlite::Connection::open(auth.path().unwrap())
+                    .unwrap()
+                    .execute(
+                        "INSERT INTO signal_keys (category,id,data) VALUES ('device-list','200',x'00')",
+                        [],
+                    )
+                    .unwrap();
+            }
+            let (listener, config) = listener().await;
+            let node = stanza(
+                "LEARN1",
+                "200@s.whatsapp.net",
+                proto::Message {
+                    conversation: Some("hi".into()),
+                    ..Default::default()
+                },
+            )
+            .attr("sender_lid", lid);
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success")).await;
+                peer.send(node).await;
+                peer.closed().await;
+            });
+            let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+            let received = timeout(Duration::from_millis(1500), upsert(&mut events))
+                .await
+                .is_ok();
+            assert_eq!(received, !broken, "{lid}");
+            let stored = mapping.get_pn_for_lid(lid).unwrap();
+            if broken {
+                assert_eq!(stored, None);
+            } else {
+                assert!(
+                    stored.as_deref().is_some_and(|pn| pn.starts_with("200:0@")
+                        || pn.starts_with("200@")),
+                    "{lid}: {stored:?}"
+                );
+            }
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        })
+        .await
+        .unwrap();
+    }
+}

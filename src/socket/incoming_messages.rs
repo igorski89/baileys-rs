@@ -133,13 +133,16 @@ impl Socket {
                     .or(key.remote_jid.as_deref())
                     .ok_or(messages::Error::Envelope("missing mapping address"))?;
                 let mapping = decoder.direct.lid_mapping();
-                if jid::Jid::parse(alt).is_some_and(|j| j.is_lid_user()) {
+                // Upstream #3267: a hosted LID is a LID too, and the pair is
+                // stored only after the move worked, so a redelivery of an
+                // interrupted move tries it again.
+                if messages::is_lid_address(alt) {
                     if mapping.get_pn_for_lid(alt)?.is_none() {
+                        decoder.direct.migrate_session(primary, alt)?;
                         mapping.store_mappings(&[crate::signal::mapping::Mapping {
                             lid: alt.into(),
                             pn: primary.into(),
                         }])?;
-                        decoder.direct.migrate_session(primary, alt)?;
                     }
                 } else {
                     // Upstream master #3547: a failed move of a sender whose
