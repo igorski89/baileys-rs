@@ -497,3 +497,15 @@ fn same_address(a: &str, b: &str) -> bool {
         _ => false,
     }
 }
+
+#[cfg(test)]
+mod same_address_tests {
+    #[test]
+    fn same_address_tells_a_lid_from_a_number_with_the_same_digits() {
+        assert!(super::same_address("200@lid", "200:3@lid"));
+        assert!(super::same_address("200@hosted.lid", "200@lid"));
+        assert!(!super::same_address("200@lid", "200@s.whatsapp.net"));
+        assert!(!super::same_address("200@lid", "300@lid"));
+        assert!(!super::same_address("", "200@lid"));
+    }
+}
