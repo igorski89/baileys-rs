@@ -354,6 +354,23 @@ pub(crate) fn update_in_transaction<T>(
 ) -> Result<T, Error> {
     update_replacing(tx, name, false, work).map(|(result, _)| result)
 }
+/// Whether a sender key is stored but can't be read, so the next encrypt
+/// replaces it (upstream master #3364).
+pub(crate) fn is_unreadable(
+    tx: &mut AuthTransaction<'_>,
+    name: &SenderKeyName,
+) -> Result<bool, Error> {
+    let id = name.to_string();
+    Ok(
+        match tx
+            .get(KeyCategory::SenderKey, std::slice::from_ref(&id))?
+            .remove(&id)
+        {
+            Some(KeyValue::SenderKey(bytes)) => Record::from_bytes(&bytes).is_err(),
+            _ => false,
+        },
+    )
+}
 /// Upstream master #3364: with `replace`, a stored record that can't be read
 /// is replaced, as by an operation that carries or makes a whole key (a
 /// distribution message, or our own new key); the second value says it was.

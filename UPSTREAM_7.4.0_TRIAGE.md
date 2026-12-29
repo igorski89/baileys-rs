@@ -8,7 +8,7 @@ Method: the PRs were split into four areas (A receive and sessions, B store, pre
 
 Verdicts: PORT-EARLY (message loss, session or store damage, a connection that can't get through, or security), PORT, ALREADY, N/A (the bug can't happen here, path cited), PERF-ONLY (JS speed work, not ported under parity before performance), OUT-OF-SCOPE (standing decisions), PARKED-ALREADY.
 
-Status: the early round (E1-E11) was approved by the user on 2026-12-29; rows say **Ported** as they land. The rest is proposed. Upstream also has a staging branch `7.4.0-build-1` (184 commits past `7f4227f5`, mostly a rewritten auth store with Postgres); each early item is checked against it before porting, and the tag is triaged against both.
+Status: the early round (E1-E11) was approved by the user on 2026-12-29; rows say **Ported** as they land. The rest is proposed. Upstream also has a staging branch `7.4.0-build-1` (184 commits past `7f4227f5`, mostly a rewritten auth store with Postgres); each early item is checked against it before porting, and the tag is triaged against both. On 2026-12-29 the staging branch held #3413 (E6) but not #3370, #3547, #3563 or #3364 (E10, E3, E4, E5), which master merged later; those were ported from master.
 
 ## Proposed early round (before the tag)
 

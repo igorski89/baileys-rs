@@ -158,6 +158,11 @@ impl Transaction<'_, '_> {
             data,
         )?)
     }
+    /// Whether our stored key for a group can't be read, so the send replaces
+    /// it and every member needs the new one (upstream master #3364).
+    pub fn own_sender_key_unreadable(&self, name: &SenderKeyName) -> Result<bool, Error> {
+        Ok(group::is_unreadable(&mut self.tx.borrow_mut(), name)?)
+    }
     pub fn sender_key_memory(&self, jid: &str) -> Result<BTreeMap<String, bool>, Error> {
         let mut keys = self
             .tx
