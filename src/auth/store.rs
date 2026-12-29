@@ -1055,6 +1055,23 @@ impl AuthTransaction<'_> {
     /// Persist newly allocated prekeys and advance their allocation counter together.
     pub fn allocate_prekeys(&mut self, count: u32) -> Result<super::PreKeyBatch, Error> {
         let mut credentials = self.load_credentials()?;
+        // Upstream master #3413: a key of the unconfirmed range that is gone
+        // was either never saved or sent, used and its upload's answer lost.
+        // Both look the same here, and an ID that was sent must not get
+        // another key, so the whole range is left behind.
+        let reused_end = credentials.next_pre_key_id.min(
+            credentials
+                .first_unuploaded_pre_key_id
+                .saturating_add(count),
+        );
+        if credentials.first_unuploaded_pre_key_id < reused_end {
+            let ids: Vec<_> = (credentials.first_unuploaded_pre_key_id..reused_end)
+                .map(|id| id.to_string())
+                .collect();
+            if self.get(KeyCategory::PreKey, &ids)?.len() != ids.len() {
+                credentials.first_unuploaded_pre_key_id = credentials.next_pre_key_id;
+            }
+        }
         let batch = credentials.generate_or_get_prekeys(count)?;
         let mutations: Vec<_> = batch
             .new_pre_keys
