@@ -1174,7 +1174,9 @@ async fn an_invalid_configuration_fails_new() {
 // ---- buffered events ----
 
 #[tokio::test]
-async fn a_new_socket_releases_buffered_events_at_a_close_and_a_default_one_does_not() {
+/// Upstream master #3317: both kinds of socket release what was buffered
+/// when the connection ends (a default one did not before).
+async fn both_kinds_of_socket_release_buffered_events_at_a_close() {
     run(async {
         for managed in [true, false] {
             let (mut server, mut config, store) = setup(true).await;
@@ -1206,7 +1208,7 @@ async fn a_new_socket_releases_buffered_events_at_a_close_and_a_default_one_does
                 SocketStatus::Destroyed
             };
             status(&socket, end).await;
-            assert_eq!(socket.is_buffering_events(), !managed, "managed: {managed}");
+            assert!(!socket.is_buffering_events(), "managed: {managed}");
             socket.destroy().await.unwrap();
         }
     })

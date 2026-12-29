@@ -862,3 +862,59 @@ async fn messages_arrive_through_every_connection_of_a_socket_made_with_new() {
     .await
     .unwrap();
 }
+
+/// Upstream master #3317 (93629ad3): events still buffered when a connection
+/// ends (an offline batch cut short) are delivered before the close, on a
+/// `Socket::connect` socket too, with their durable-inbox receipts: the
+/// message comes before `Closed`, and letting it go deletes its kept row.
+#[tokio::test]
+async fn buffered_events_are_delivered_before_the_close() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let (listener, config) = listener().await;
+        let (drop_tx, drop_rx) = tokio::sync::oneshot::channel::<()>();
+        let (send_tx, send_rx) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            send_rx.await.unwrap();
+            // An offline stanza: online ones release the buffer as their
+            // handler ends.
+            let mut node = plaintext("BUFFERED", "held");
+            node.attrs.insert("offline".into(), "1".into());
+            peer.send(node).await;
+            drop_rx.await.unwrap();
+            drop(peer);
+        });
+        let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        // As during an offline batch.
+        socket.buffer_events();
+        send_tx.send(()).unwrap();
+        assert_eq!(kept(&socket, 1).await, 1);
+        assert!(socket.is_buffering_events());
+        drop_tx.send(()).unwrap();
+        server.await.unwrap();
+        let mut order = vec![];
+        timeout(Duration::from_secs(3), async {
+            loop {
+                match events.recv().await.unwrap() {
+                    Event::MessagesUpserted(upsert) => order.push(id(&upsert)),
+                    Event::Connection(baileys_rs::socket::ConnectionState::Closed { .. }) => {
+                        order.push("close".into());
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!(order, ["BUFFERED", "close"]);
+        assert_eq!(kept(&socket, 0).await, 0);
+    })
+    .await
+    .unwrap();
+}
