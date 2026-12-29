@@ -2,9 +2,9 @@
 
 Written 2026-12-29. There is no v7.4.0 tag yet: this is upstream master at `7f4227f5` (2026-12-29) against v7.3.1, read against this repo at `2a7c6a4`. When 7.4.0 is tagged, diff the tag against `7f4227f5` and triage only what changed.
 
-Scope: 211 merged PRs (153 first-parent merges, the bundle merge #3572 `fe56ca83` expanded into its 59 inner merges; the 7.3.1 release merge and a docs-only branch left out). No security advisory was published after 7.3.1 (the newest are the 2026-12-25 ones handled in `UPSTREAM_7.3.1_TRIAGE.md`). Every commit already parked in SHORTCOMINGS.md ("for the 7.4.0 triage") resolves in the new clone and has a row below.
+Scope: 211 merged PRs: 150 of the 153 first-parent merges, plus the 61 inner merges of the bundle merge #3572 (`fe56ca83`), which is not counted itself, nor are the 7.3.1 release merge and a docs-only branch. No security advisory was published after 7.3.1 (the newest are the 2026-12-25 ones handled in `UPSTREAM_7.3.1_TRIAGE.md`). Every commit already parked in SHORTCOMINGS.md ("for the 7.4.0 triage") resolves in the new clone and is named below (6c91955 under #3468, the sticker reactions).
 
-Method: the PRs were split into four areas (A receive and sessions, B store, pre-keys, app state, history and events, C sending, media, groups, channels, proto, D socket, binary and utilities), each read PR by PR against our code (every "Here now" names the file and line read; a "nothing to port" names the path checked). The early claims were re-read by hand: #3413, #3415(b), #3285(b), #3370, 93629ad3 and the durable-inbox case of #3414/#3564 hold as written; #3547 holds (a failed session move ends the message with `?`, `src/socket/incoming_messages.rs:136-150`).
+Method: the PRs were split into four areas (A receive and sessions, B store, pre-keys, app state, history and events, C sending, media, groups, channels, proto, D socket, binary and utilities), each read PR by PR against our code (every "Here now" names the file and line read; a "nothing to port" names the path checked). Re-read by hand afterwards: #3413 (the next batch reuses the ids not yet confirmed uploaded, `src/auth/mod.rs:284-308`, so a used key leaves a hole that `upload_node` fails on), #3415(b) (`src/signal/wire.rs:59-67`, `:85-87`), #3285(b) (`src/socket/mod.rs:1600-1611`), #3370 (`src/binary/codec.rs:299-310`), 93629ad3 (`src/socket/actor.rs:331`), #3547 (`src/socket/incoming_messages.rs:136-150`), #3364 (`src/signal/direct.rs:796-805`, `src/signal/group.rs:357-362`: an unreadable row is an error, not an empty record), and the N/A rows #3575, #3543, #3552, #3558 and #3546. The durable-inbox case of #3414/#3564 was corrected on re-reading (E1). The other rows, E4, E7, E9 and E11 included, are as cited by the area reading and were not re-read.
 
 Verdicts: PORT-EARLY (message loss, session or store damage, a connection that can't get through, or security), PORT, ALREADY, N/A (the bug can't happen here, path cited), PERF-ONLY (JS speed work, not ported under parity before performance), OUT-OF-SCOPE (standing decisions), PARKED-ALREADY.
 
@@ -12,12 +12,12 @@ Status: proposed. Nothing ported yet.
 
 ## Proposed early round (before the tag)
 
-Small fixes for loss or stuck state. All are upstream 7.3.1 behaviour that master fixes, so they keep parity with what 7.4.0 will ship. None changes a default send format, so none needs a Config flag.
+Small fixes for loss, delay or stuck state. E2-E11 are upstream 7.3.1 behaviour that master fixes, so they keep parity with what 7.4.0 will ship; E1 is our own durable inbox. None changes a default send format, so none needs a Config flag. E11 adds a new event type (see the open question below).
 
 | # | Fix | Area | Size |
 |---|---|---|---|
-| E1 | #3414 + #3564 (+ parked 5ba35199): messages still queued when a connection ends are decrypted and published to no receiver, and the shared in-memory `delivered` set then hides their durable-inbox rows from the next `Socket::connect` on the same store (the connector's pattern), while the server's redelivery is refused as already used. Leave undecrypted queued stanzas to the next socket and mark a row undelivered when its event reached no receiver. Pin it with a test first | receive | M |
-| E2 | 93629ad3 (#3317): flush buffered events on every close, not only on kept sockets (`src/socket/actor.rs:331`); now receipts and updates of an interrupted offline batch are lost | events | S |
+| E1 | Our durable inbox (not upstream): a message whose event no receiver took (published after the connector stopped listening, lagged out, or left in the buffer at a close) keeps its row but is replayed only after a process restart, not on the next `Socket::connect` in the same process, because the in-memory `delivered` set is shared by store clones (as `DURABLE_INBOX.md` says). Not lost at once, but a long-running connector delays it until it restarts, and a row is pruned unread once it is older than `durable_inbox_max_age` (7 days) if no restart came first. Mark a row undelivered again when its receipt is dropped untaken, so the next connect replays it. Upstream's own part of #3414/#3564 (leaving undecrypted queued stanzas to the next socket) is for after the tag | durable inbox | S-M |
+| E2 | 93629ad3 (#3317): flush buffered events on every close, not only on kept sockets (`src/socket/actor.rs:331`); now the receipts, updates and other events of an interrupted offline batch are lost, and its messages come back only after a restart (E1) | events | S |
 | E3 | #3547: a failed session move for a known sender is logged and decryption goes on, instead of a 500 NACK and a lost message | receive | S |
 | E4 | #3563: a group message whose `skmsg` decrypted is delivered when only its `pkmsg` part failed as an already-used key (now a 487 and lost) | receive | S |
 | E5 | #3364: an unreadable session or sender-key row is treated as absent instead of blocking that contact or group for good | sessions | M |
@@ -27,13 +27,16 @@ Small fixes for loss or stuck state. All are upstream 7.3.1 behaviour that maste
 | E9 | #3311(b): forwarding a stored group message sends only the content, not the original sender's sender key (lab forward to confirm) | send | S |
 | E10 | #3370: decode nibble 12 as `:` (now a decode error, which ends the connection on that frame) | binary | S |
 | E11 | #3399 (history part): retry an initial history download 3 times on network errors and emit `messaging-history.error`, instead of losing that chunk | history | S-M |
-| E12 | #3310: answer the server's pings | socket | S |
 
-Held for a lab check before deciding early or not: #3267 (our own phone-sent 1:1 messages and `sender_pn`: if such stanzas carry it, our phone number gets mapped to the contact's LID and our session moved; no capture shows it yet). Low: #3307 (media-cache hit carries the previous caption; only with `Config::media_cache`, off by default).
+Moved out of the early round: #3310 (answering the server's pings) is cheap but not a loss fix, nobody has seen us dropped for it, and it adds new default traffic; it goes with D1 after the tag. Held for a lab check before deciding early or not: #3267 (our own phone-sent 1:1 messages and `sender_pn`: if such stanzas carry it, our phone number gets mapped to the contact's LID and our session moved; no capture shows it yet). Low: #3307 (media-cache hit carries the previous caption; only with `Config::media_cache`, off by default).
+
+## Open question: new event types
+
+Some items add a new event type or a new emission on an existing event: E11's `messaging-history.error`, #3291's `chats.clear`, `chats.lock-settings` and `favorites.update`, #3282's `lid-mapping.update`, and the `loginFailure` `connection.update` of e46b6644/95439382. One rule should cover all of them: either a new event type is new output that needs no flag (a caller that doesn't know it ignores it), or each needs an opt-in flag. Recommended: no flag for new event types; a flag only where an existing event's shape changes.
 
 ## After the tag
 
-The rounds proposed per area are in the appendices: receive A3-A9 (retries, LID learning, pre-key repair, send-side devices, digit collisions, stubs and receipts, app state), store and events B2-B4, send C3-C8 (the protococktail schema update #3376 first, then #3398's caption edits, comments, group mentions and forwarding info, stanza attributes, media, channels, groups), socket D2-D4 (`loginFailure`, `Socket::new` polish, pause-aware keep-alive, utilities). Items that change an existing send are marked as needing a Config flag. Feature bundles (#3397 account and privacy, #3395 groups, #3394 communities, #2857 bots) are new abilities, each its own round; #3397's chat report needs the user's OK (nothing goes to Facebook).
+The rounds proposed per area are in the appendices: receive A3-A9 (retries, LID learning, pre-key repair, send-side devices, digit collisions, stubs and receipts, app state), store and events B2-B4, send C3-C8 (the protococktail schema update #3376 first, then #3398's caption edits, comments, group mentions and forwarding info, stanza attributes, media, channels, groups), socket D1 (#3310 pings) and D2-D4 (`loginFailure`, `Socket::new` polish, pause-aware keep-alive, utilities). Also: #3577 (`PendingNotifications` after the offline queue drains on a reconnect) with A2, and #3459 (one copy per own device in the chat with yourself) and #3277a (device JIDs in a status list) with C2. Items that change an existing send are marked as needing a Config flag. Feature bundles (#3397 account and privacy, #3395 groups, #3394 communities, #2857 bots) are new abilities, each its own round; #3397's chat report needs the user's OK (nothing goes to Facebook).
 
 Standing exclusions kept: dbc22935 (#3432, image poll votes by `optionHash`) is not ported as it stands, as the live check contradicted it; GHSA-gr39-hf76-ppfv is never ported; buttons, lists, forms and payments are parked (#3470, #3469, #3433, #3431 and docs); catalogs and calls are not wanted (#3257, `packages/voip`).
 
@@ -85,7 +88,7 @@ Standing exclusions kept: dbc22935 (#3432, image poll votes by `optionHash`) is 
 
 ## Appendix A: receiving, decryption, sessions, LID, retries
 
-Written 2026-12-29 against upstream master 7f4227f5 (baseline v7.3.1) and baileys-rs master 2a7c6a4. 53 PRs, in the order of tri74-A.txt. Read-only: each "here now" cites the code read. No PR or commit hash in this bucket was found already ported in our docs or git log, except the parts named in the rows (SHORTCOMINGS.md :143, :161, :173, :178, :216, :230, :242, :336-338, :383).
+Written 2026-12-29 against upstream master 7f4227f5 (baseline v7.3.1) and baileys-rs master 2a7c6a4. 53 PRs. Read-only: each "here now" cites the code read. No PR or commit hash in this bucket was found already ported in our docs or git log, except the parts named in the rows (SHORTCOMINGS.md :143, :161, :173, :178, :216, :230, :242, :336-338, :383).
 
 Counts: PORT-EARLY 6 (#3364, #3547, #3414 with #3564, #3563, #3267 if a lab stanza confirms `sender_pn`) · PORT 32 · N/A 11 · ALREADY 1 (#3384, small remainder to port) · PARKED-ALREADY 2 (#3304, #3161) · PERF-ONLY 1 (#3351) · OUT-OF-SCOPE 0 (the out-of-scope parts are split out inside the bundle rows).
 
@@ -149,7 +152,7 @@ Counts: PORT-EARLY 6 (#3364, #3547, #3414 with #3564, #3563, #3267 if a lab stan
 
 - #3267: checked against v7.3.1. `extractAddressingContext` took `sender_pn` for our own phone-sent 1:1 messages there too (decode-wa-message.ts:120 at v7.3.1), so this is an upstream bug we share at parity. It still counts as early: `incoming_messages.rs:144-149` then stores {lid: contact LID, pn: our PN} and moves our PN session onto the contact's LID. Before porting, confirm on the lab rig that phone-sent stanzas carry `sender_pn`.
 - Our known-mapping guard in `incoming_messages.rs:136-150` is not 7.3.1's. 7.3.1 (messages-recv.ts:2769-2777) stores and migrates when the existing mapping differs from the primary, in both directions. We skip the LID-alt branch whenever any PN is stored, and we always store and migrate on the PN-alt branch. SHORTCOMINGS.md:366 records both halves as a deliberate track-1 deviation. Rounds A1 (#3547, #3267) touch this block, so decide there whether to return to 7.3.1's equality guard.
-- #3414 and #3564 (the forks disagreed; settled by reading the code): a row marked delivered in memory but published to zero receivers is not replayed by the next `Socket::connect`. The evidence: `inbox_mark_delivered` and `inbox_undelivered` (`src/auth/store/inbox.rs:150-166`); the `delivered` set is an `Arc` shared by store clones (`src/auth/store.rs:240`); the connector passes `self.store.clone()` to each connect (`baileys-sqs/src/app.rs:218`); a zero-receiver send counts as sent (`src/socket/events.rs:123`, `:242`); and an untaken receipt keeps the row (`src/messages/own.rs:44-51`). Pin it with a test before the fix.
+- #3414 and #3564 (settled by reading the code; corrected in E1: delayed to the next restart, not lost): a row marked delivered in memory but published to zero receivers is not replayed by the next `Socket::connect`. The evidence: `inbox_mark_delivered` and `inbox_undelivered` (`src/auth/store/inbox.rs:150-166`); the `delivered` set is an `Arc` shared by store clones (`src/auth/store.rs:240`); the connector passes `self.store.clone()` to each connect (`baileys-sqs/src/app.rs:218`); a zero-receiver send counts as sent (`src/socket/events.rs:123`, `:242`); and an untaken receipt keeps the row (`src/messages/own.rs:44-51`). Pin it with a test before the fix.
 - Not promoted, with reasons. #3298: the server stops routing a group's stanzas to a departed member, so the old chain key is exposed only with server access, and upstream filed no advisory. #3458: the window is a session deleted between two steps of one send. #3305: a later retry heals it. #3351: `CachedKeyStore` (`src/auth/store.rs:1125`) is used nowhere outside its own file, so it stays perf only.
 - #3267: no fixture in `tests/` has a 1:1 stanza with both `recipient` and `sender_pn`, so the premise is unproven. It is PORT-EARLY only if one captured phone-sent stanza shows `sender_pn`; otherwise it is a low PORT.
 
@@ -165,7 +168,7 @@ Counts: PORT-EARLY 6 (#3364, #3547, #3414 with #3564, #3563, #3267 if a lab stan
 - #3414: tag queued stanzas with a connection epoch. Skip undecrypted stanzas whose connection ended (not after a logout, not channel posts). Wait ≤2 s for the in-flight one before `Closed`. Mark an inbox row undelivered when its upsert reached no receiver.
 - #3564 (M, PORT-EARLY with #3414): leave undecrypted queued stanzas to the next socket, with no ack. The inbox doesn't save us here: the shared `delivered` set hides the row from the next `Socket::connect` on the same store (see the row).
 - #3575: N/A here.
-- Parked 5ba35199 `connectionGeneration` (SHORTCOMINGS.md:230) is the same mechanism; port it in this round.
+- Parked 5ba35199 `connectionGeneration` (SHORTCOMINGS.md:230): N/A here, as Appendix D says (one actor per connection, so a late login can't report `open`).
 - #3577 (S-M): `PendingNotifications` after the offline queue drains on reconnects. Its upstream code rides on #3518, which is N/A here.
 
 **Round A3: retries.** M, mostly no flag.
@@ -342,7 +345,7 @@ Dependencies outside this list:
 
 ## Appendix C: sending, media, groups, channels, statuses, proto
 
-47 PRs, read against upstream master 7f4227f5 (each PR as `M^1..M`, tests excluded) and baileys-rs master `2a7c6a4`. Big PRs are split into sub-rows (3398a…q, 3376a…d, 3396a…f, 3365, 3415a…d, 3285a/b, 3311a…c, 3277a/b), so there are 96 table rows. All 47 PR numbers have at least one row (checked). #3445 is one row with three sub-verdicts. The tables below come from five read-only passes (parts A–E). The coordinator re-read the PORT-EARLY cites and changed two verdicts (#3292, #3313).
+47 PRs, read against upstream master 7f4227f5 (each PR as `M^1..M`, tests excluded) and baileys-rs master `2a7c6a4`. Big PRs are split into sub-rows (3398a…q, 3376a…d, 3396a…f, 3365, 3415a…d, 3285a/b, 3311a…c, 3277a/b), so there are 96 table rows. All 47 PR numbers have at least one row (checked). #3445 is one row with three sub-verdicts. The early claims were re-read, which changed two verdicts (#3292, #3313).
 
 ### Counts (96 rows, not 47 PRs)
 
@@ -428,7 +431,7 @@ Dependency: #3395 (bucket A) was merged first (`a42bce83` is an ancestor of `77f
 
 The merge brings two master merges (f180a24e, 6e92b28e). Their baileys changes (libsignal, ttl-cache, sidecar, retry manager and others) are other PRs, triaged under their own numbers and not here. In `packages/baileys/src` the PR itself changes only the version constant, `MessageAssociation.ts` and one cast in `group-history.ts`.
 
-Schema check (field and enum sets compared by a script, in `/private/tmp/claude-501/s/450243097316/scratchpad/protodiff/`): v7.3.1's `WAProto.proto` is identical to `20881cad^1`'s. `20881cad^1 → 7f4227f5` adds 97 fields or values and removes none. The only changes to existing entries are the 8 `[packed=false]` marks of #3441, which we already ported (SHORTCOMINGS.md:132). Ours compared with master: all 97 additions are missing. The 29 entries only we have are the known kept ones (`LIDMigrationMapping*`, `mediaKeyDomain`, `BotAvatarMetadata`, `Reportable`, `businessBroadcastAssociationAction`). `LIDMigrationMapping` is still decoded (`src/messages/protocol.rs:39`) and must stay. The 7 renamed entries are the known SHORTCOMINGS.md:262 ones. Field 121 `pollAddOptionMessage` is still ours only (SHORTCOMINGS.md:148), and master's numbers don't collide with it. `packages/proto/data`: no binary dictionary change. `mex.json` changes only the four `WAWebMexFetchGroupInfo*` ids and adds `include_group_keys`; Baileys doesn't use them, and we don't either (our MEX ids are in `src/newsletters.rs:11-42`, `src/chats.rs:109`, `src/groups.rs:80`). `abprops` and `wam` are not read by Baileys src.
+Schema check (field and enum sets compared by a script, (a local script)): v7.3.1's `WAProto.proto` is identical to `20881cad^1`'s. `20881cad^1 → 7f4227f5` adds 97 fields or values and removes none. The only changes to existing entries are the 8 `[packed=false]` marks of #3441, which we already ported (SHORTCOMINGS.md:132). Ours compared with master: all 97 additions are missing. The 29 entries only we have are the known kept ones (`LIDMigrationMapping*`, `mediaKeyDomain`, `BotAvatarMetadata`, `Reportable`, `businessBroadcastAssociationAction`). `LIDMigrationMapping` is still decoded (`src/messages/protocol.rs:39`) and must stay. The 7 renamed entries are the known SHORTCOMINGS.md:262 ones. Field 121 `pollAddOptionMessage` is still ours only (SHORTCOMINGS.md:148), and master's numbers don't collide with it. `packages/proto/data`: no binary dictionary change. `mex.json` changes only the four `WAWebMexFetchGroupInfo*` ids and adds `include_group_keys`; Baileys doesn't use them, and we don't either (our MEX ids are in `src/newsletters.rs:11-42`, `src/chats.rs:109`, `src/groups.rs:80`). `abprops` and `wam` are not read by Baileys src.
 
 | PR | What it changes (one plain sentence, behaviour not code) | Here now (what our code does, with file:line) | Verdict | Risk if missing |
 |---|---|---|---|---|
@@ -450,7 +453,7 @@ None is PORT-EARLY: nothing here loses messages, corrupts the store or sessions,
 
 ---
 
-### Bucket C, part B (fork B): 9 PRs, message generation
+### Bucket C, part B: 9 PRs, message generation
 
 Paths are in /Users/igorievsiukov/Work/baileys-rs. Upstream diffs are `M^1..M` under packages/baileys/src, tests left out. PRs with several features are split into rows a, b, c… SHORTCOMINGS.md "Not ported… for the 7.4.0 triage" lines were parked until this triage, so where this triage recommends porting a parked item I give PORT and cite the parked line in "Here now".
 
