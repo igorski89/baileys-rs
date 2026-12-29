@@ -47,7 +47,7 @@ fn reset() -> Error {
 async fn a_bootstrap_chunk_is_downloaded_again_after_a_network_error() {
     // Fails for good: three attempts, then reported.
     let (downloader, calls) = flaky(5, reset);
-    let (_, failure) = downloader
+    let (_, failure) = *downloader
         .download_and_process_retrying(notification(0), false, || true)
         .await
         .unwrap_err();
@@ -73,7 +73,7 @@ async fn a_bootstrap_chunk_is_downloaded_again_after_a_network_error() {
     assert_eq!(calls.load(Ordering::SeqCst), 2);
     // Another kind of history is not tried again.
     let (downloader, calls) = flaky(5, reset);
-    let (_, failure) = downloader
+    let (_, failure) = *downloader
         .download_and_process_retrying(notification(2), false, || true)
         .await
         .unwrap_err();
@@ -91,7 +91,7 @@ async fn a_bootstrap_chunk_is_downloaded_again_after_a_network_error() {
         || Error::Io(std::io::Error::from(std::io::ErrorKind::TimedOut)),
     ] {
         let (downloader, calls) = flaky(5, error);
-        let (_, failure) = downloader
+        let (_, failure) = *downloader
             .download_and_process_retrying(notification(0), false, || true)
             .await
             .unwrap_err();
@@ -100,7 +100,7 @@ async fn a_bootstrap_chunk_is_downloaded_again_after_a_network_error() {
     }
     // Once the connection ended, nothing is tried again.
     let (downloader, calls) = flaky(5, reset);
-    let (_, failure) = downloader
+    let (_, failure) = *downloader
         .download_and_process_retrying(notification(0), false, || false)
         .await
         .unwrap_err();
@@ -110,7 +110,7 @@ async fn a_bootstrap_chunk_is_downloaded_again_after_a_network_error() {
     let (downloader, calls) = flaky(5, reset);
     let open = Arc::new(AtomicU32::new(0));
     let checks = open.clone();
-    let (_, failure) = downloader
+    let (_, failure) = *downloader
         .download_and_process_retrying(notification(0), false, move || {
             checks.fetch_add(1, Ordering::SeqCst) == 0
         })

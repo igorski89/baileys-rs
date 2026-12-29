@@ -160,7 +160,7 @@ fn calls(case: &Value, clock: &Clock) -> Vec<Value> {
             }
             entry.as_object_mut().unwrap().remove("force");
             // A session refresh asks for LIDs only: a mapped phone number goes out as
-            // its LID and an unmapped one is left out, as upstream's assertSessions does
+            // its LID and an unmapped one by its PN (upstream master #3285; 7.3.1 left it out), as upstream's assertSessions does
             // beneath the stub.
             if entry["call"] == "assertSessions" {
                 let wire: Vec<_> = entry["jids"]
@@ -172,7 +172,13 @@ fn calls(case: &Value, clock: &Clock) -> Vec<Value> {
                         if jid.ends_with("@lid") {
                             Some(json!(jid))
                         } else {
-                            case["seed"]["lids"].get(jid).cloned()
+                            // Upstream master #3285 (early 7.4.0 E8): an
+                            // unmapped PN is asked for by the PN (device 0
+                            // goes as the bare user), not left out.
+                            case["seed"]["lids"]
+                                .get(jid)
+                                .cloned()
+                                .or_else(|| Some(json!(jid.replace(":0@", "@"))))
                         }
                     })
                     .collect();

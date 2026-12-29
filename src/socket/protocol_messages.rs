@@ -129,7 +129,8 @@ impl Socket {
                     .await
                 {
                     Ok(done) => done,
-                    Err((error, failure)) => {
+                    Err(failed) => {
+                        let (error, failure) = *failed;
                         let _ = self
                             .inner
                             .events

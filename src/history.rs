@@ -513,7 +513,7 @@ impl Downloader {
         notification: proto::message::HistorySyncNotification,
         keep: bool,
         open: impl Fn() -> bool,
-    ) -> Result<(Processed, Option<Arc<Vec<u8>>>), (Error, DownloadFailure)> {
+    ) -> Result<(Processed, Option<Arc<Vec<u8>>>), Box<(Error, DownloadFailure)>> {
         let bootstrap = notification.sync_type == Some(0)
             && notification.initial_hist_bootstrap_inline_payload.is_none();
         let mut attempts = 1;
@@ -537,7 +537,7 @@ impl Downloader {
                 retriable = false;
             }
             tracing::warn!(?error, attempts, retriable, "history chunk failed");
-            return Err((
+            return Err(Box::new((
                 error,
                 DownloadFailure {
                     sync_type: notification.sync_type,
@@ -546,7 +546,7 @@ impl Downloader {
                     retriable,
                     attempts,
                 },
-            ));
+            )));
         }
     }
     pub async fn download_and_process(
