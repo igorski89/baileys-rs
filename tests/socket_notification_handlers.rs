@@ -159,9 +159,9 @@ fn calls(case: &Value, clock: &Clock) -> Vec<Value> {
                 entry["timestamp"] = clock.value(&timestamp);
             }
             entry.as_object_mut().unwrap().remove("force");
-            // A session refresh asks for LIDs only: a mapped phone number goes out as
-            // its LID and an unmapped one by its PN (upstream master #3285; 7.3.1 left it out), as upstream's assertSessions does
-            // beneath the stub.
+            // A session refresh asks for a mapped phone number by its LID and an
+            // unmapped one by its PN (upstream master #3285; 7.3.1 left it out),
+            // as upstream's assertSessions does beneath the stub.
             if entry["call"] == "assertSessions" {
                 let wire: Vec<_> = entry["jids"]
                     .as_array()
