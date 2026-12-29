@@ -212,6 +212,19 @@ fn a_forward_carries_only_the_content() {
     let context = image.context_info.unwrap();
     assert_eq!(context.is_forwarded, Some(true));
     assert_eq!(context.forwarding_score, Some(1));
+    // A poll carries its secret in `messageContextInfo`, after the content
+    // in field order: only the poll is forwarded.
+    let mut poll = original.clone();
+    let message = poll.message.as_mut().unwrap();
+    message.image_message = None;
+    message.sender_key_distribution_message = None;
+    message.poll_creation_message_v3 = Some(Box::new(proto::message::PollCreationMessage {
+        name: Some("lunch?".into()),
+        ..Default::default()
+    }));
+    let forwarded = generation::forward(&poll, false).unwrap();
+    assert!(forwarded.message_context_info.is_none());
+    assert!(forwarded.poll_creation_message_v3.is_some());
     // Plain text with a key distribution goes as extended text, alone.
     let mut text = original.clone();
     let message = text.message.as_mut().unwrap();

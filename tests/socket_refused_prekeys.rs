@@ -513,3 +513,64 @@ async fn a_pn_device_without_a_lid_is_asked_for_by_its_number() {
     .await
     .unwrap();
 }
+
+/// Upstream master #3415: a bundle a session can't be built from (here a bad
+/// signature on its signed key) leaves the others; a store that can't open a
+/// session row (an encrypted store whose seal fails) stops the setup.
+#[test]
+fn an_unusable_bundle_leaves_the_others_and_a_store_error_stops() {
+    let mut forged = bundle_user(REMOVED_COMPANION);
+    let NodeContent::Children(children) = forged.content.as_mut().unwrap() else {
+        unreachable!()
+    };
+    let skey = children.iter_mut().find(|c| c.tag == "skey").unwrap();
+    let NodeContent::Children(parts) = skey.content.as_mut().unwrap() else {
+        unreachable!()
+    };
+    parts
+        .iter_mut()
+        .find(|c| c.tag == "signature")
+        .unwrap()
+        .content = Some(NodeContent::Bytes(vec![7; 64]));
+    let reply = |first: BinaryNode| {
+        BinaryNode::new("iq").with_content(NodeContent::Children(vec![
+            BinaryNode::new("list")
+                .with_content(NodeContent::Children(vec![first, bundle_user(PRIMARY)])),
+        ]))
+    };
+    let repository = direct::Repository::new(SqliteAuthStore::in_memory().unwrap());
+    assert!(baileys_rs::signal::wire::inject_session_bundles(&reply(forged), &repository).is_err());
+    assert!(repository.validate_session(PRIMARY).unwrap());
+    assert!(!repository.validate_session(REMOVED_COMPANION).unwrap());
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("sealed.sqlite3");
+    let sealed = SqliteAuthStore::open_file_with_key(&path, &[7; 32]).unwrap();
+    let repository = direct::Repository::new(sealed.clone());
+    repository
+        .inject_session(REMOVED_COMPANION, &{
+            baileys_rs::signal::wire::parse_session_bundles(&reply(bundle_user(REMOVED_COMPANION)))
+                .unwrap()
+                .0
+                .remove(0)
+                .bundle
+        })
+        .unwrap();
+    rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute(
+            "UPDATE signal_keys SET data=x'00' WHERE category='session'",
+            [],
+        )
+        .unwrap();
+    let error = baileys_rs::signal::wire::inject_session_bundles(
+        &reply(bundle_user(REMOVED_COMPANION)),
+        &repository,
+    )
+    .unwrap_err();
+    assert!(
+        matches!(error, baileys_rs::signal::Error::Auth(_)),
+        "{error:?}"
+    );
+    assert!(!repository.validate_session(PRIMARY).unwrap());
+}
