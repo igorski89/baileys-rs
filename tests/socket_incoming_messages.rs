@@ -851,3 +851,69 @@ async fn a_handshake_without_its_pre_key_is_retried_only_when_switched_on() {
         .unwrap();
     }
 }
+
+/// Upstream master #3547: when moving a sender's sessions to its LID fails
+/// and the sender's LID was already known, the message is still decrypted
+/// and delivered; only for a sender whose mapping is new does the failure
+/// end the message, as before.
+#[tokio::test]
+async fn a_failed_session_move_of_a_known_sender_keeps_the_message() {
+    for known in [true, false] {
+        timeout(Duration::from_secs(8), async {
+            let temp = tempfile::tempdir().unwrap();
+            let auth = store(&temp);
+            if known {
+                direct::Repository::new(auth.clone())
+                    .lid_mapping()
+                    .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                        lid: "2000@lid".into(),
+                        pn: "200@s.whatsapp.net".into(),
+                    }])
+                    .unwrap();
+            }
+            // A device list the move can't read makes it fail.
+            rusqlite::Connection::open(auth.path().unwrap())
+                .unwrap()
+                .execute(
+                    "INSERT INTO signal_keys (category,id,data) VALUES ('device-list','200',x'00')",
+                    [],
+                )
+                .unwrap();
+            let (listener, config) = listener().await;
+            let node = stanza(
+                "MOVE",
+                "2000@lid",
+                proto::Message {
+                    conversation: Some("still here".into()),
+                    ..Default::default()
+                },
+            )
+            .attr("sender_pn", "200@s.whatsapp.net");
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success")).await;
+                peer.send(node).await;
+                peer.closed().await;
+            });
+            let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+            let received = timeout(Duration::from_secs(2), upsert(&mut events)).await;
+            if known {
+                let received = received.expect("the message of a known sender");
+                assert_eq!(
+                    received.messages[0]
+                        .message
+                        .as_ref()
+                        .and_then(|m| m.conversation.as_deref()),
+                    Some("still here")
+                );
+            } else {
+                assert!(received.is_err(), "a new sender's failed move ends it");
+            }
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        })
+        .await
+        .unwrap();
+    }
+}
