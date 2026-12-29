@@ -958,7 +958,16 @@ struct Inner {
     /// Status, last close and `open` waiters (upstream 7.3.1's lifecycle).
     lifecycle: Arc<lifecycle::Shared>,
     /// Counts the connections that ended (upstream's `appStateConnection`).
+    /// A stanza is tagged with the connection it came on (upstream master
+    /// #3414's `endedConnections`).
     connection_epoch: AtomicU64,
+    /// The last connection that ended with a logout, or -1: the server sends
+    /// nothing again that came on it (upstream master #3564's
+    /// `loggedOutConnection`).
+    logged_out_through: std::sync::atomic::AtomicI64,
+    /// Messages being handled, by connection (upstream master #3414's
+    /// `openMessages`).
+    open_messages: incoming_messages::OpenMessages,
 }
 impl Inner {
     /// How received stanzas are read, from the configuration.
@@ -979,6 +988,9 @@ pub struct Socket {
 enum Command {
     /// Rust-only: a stanza worker panicked; close with status 500.
     WorkerPanicked { worker: &'static str },
+    /// Upstream master #3577: the offline queue handled everything that came
+    /// before the catch-up's end on `connection`.
+    OfflineDrained { connection: u64 },
     AppStateKeys {
         keys: Vec<proto::message::AppStateSyncKey>,
         reply: oneshot::Sender<Result<(), Error>>,
@@ -1184,7 +1196,7 @@ impl Socket {
             .then_some(notification_sender);
         let (call_sender, call_receiver) = queue::unbounded("call");
         let call_sender = config.process_calls.then_some(call_sender);
-        let (offline_sender, offline_receiver) = mpsc::unbounded_channel();
+        let (offline_sender, offline_receiver) = mpsc::unbounded_channel::<(BinaryNode, u64)>();
         let (own_sender, own_receiver) = queue::unbounded("own message");
         let inner = Arc::new(Inner {
             call_offer_cache: config.call_offer_cache.clone().unwrap_or_default(),
@@ -1267,6 +1279,8 @@ impl Socket {
             query_timeout: config.query_timeout,
             lifecycle: lifecycle.clone(),
             connection_epoch: AtomicU64::new(0),
+            logged_out_through: std::sync::atomic::AtomicI64::new(-1),
+            open_messages: Default::default(),
         });
         send::spawn_own_worker(&inner, own_receiver);
         // A socket made with `Socket::new` starts these for each connection.
@@ -1281,7 +1295,7 @@ impl Socket {
         let receipt_inner = Arc::downgrade(&inner);
         supervisor::spawn(supervisor::commands(&inner), "receipt", async move {
             while let Some(online) = receipt_receiver.recv().await {
-                let dispatch::OnlineNode { node, scope } = online;
+                let dispatch::OnlineNode { node, scope, .. } = online;
                 let _scope = scope;
                 let Some(inner) = receipt_inner.upgrade() else {
                     break;

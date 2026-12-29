@@ -988,11 +988,12 @@ async fn a_lid_learned_from_a_message_is_stored_after_the_move() {
             if broken {
                 assert_eq!(stored, None);
             } else {
-                assert!(
-                    stored.as_deref().is_some_and(|pn| pn.starts_with("200:0@")
-                        || pn.starts_with("200@")),
-                    "{lid}: {stored:?}"
-                );
+                let expected = if lid.ends_with("@hosted.lid") {
+                    "200:0@hosted"
+                } else {
+                    "200:0@s.whatsapp.net"
+                };
+                assert_eq!(stored.as_deref(), Some(expected), "{lid}");
             }
             socket.close().await.unwrap();
             server.await.unwrap();
@@ -1019,6 +1020,9 @@ async fn a_redelivered_message_is_answered_but_not_upserted_again() {
             stanza("DUP1", "200@s.whatsapp.net", text()),
             stanza("DUP1", "200@s.whatsapp.net", text()),
             stanza("DUP1", "300@s.whatsapp.net", text()),
+            // One sender, one id, two chats.
+            stanza("DUPG", "1@g.us", text()).attr("participant", "200@s.whatsapp.net"),
+            stanza("DUPG", "2@g.us", text()).attr("participant", "200@s.whatsapp.net"),
             stanza("DUP2", "200@s.whatsapp.net", text()),
         ];
         let server = tokio::spawn(async move {
@@ -1026,13 +1030,13 @@ async fn a_redelivered_message_is_answered_but_not_upserted_again() {
             peer.send(BinaryNode::new("success")).await;
             peer.send_many(&nodes).await;
             let mut answered = vec![];
-            while answered.len() < 4 {
+            while answered.len() < 6 {
                 let node = peer.read().await;
                 if node.tag == "receipt" {
                     answered.push(node.attrs["id"].clone());
                 }
             }
-            assert_eq!(answered, ["DUP1", "DUP1", "DUP1", "DUP2"]);
+            assert_eq!(answered, ["DUP1", "DUP1", "DUP1", "DUPG", "DUPG", "DUP2"]);
             peer.closed().await;
         });
         let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
@@ -1051,6 +1055,8 @@ async fn a_redelivered_message_is_answered_but_not_upserted_again() {
             [
                 "DUP1 200@s.whatsapp.net",
                 "DUP1 300@s.whatsapp.net",
+                "DUPG 1@g.us",
+                "DUPG 2@g.us",
                 "DUP2 200@s.whatsapp.net",
             ]
         );
@@ -1062,6 +1068,175 @@ async fn a_redelivered_message_is_answered_but_not_upserted_again() {
             .query_row("SELECT count(*) FROM inbox", [], |r| r.get(0))
             .unwrap();
         assert_eq!(rows, 0);
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream #3414: messages still waiting for their turn when the connection
+/// ends are left alone (not decrypted, not answered), for the server to send
+/// again; after a logout, which nothing comes again after, they are read.
+#[tokio::test]
+async fn messages_waiting_at_a_close_are_left_to_the_server() {
+    for logout in [false, true] {
+        timeout(Duration::from_secs(10), async {
+            let temp = tempfile::tempdir().unwrap();
+            let auth = store(&temp);
+            let (listener, mut config) = listener().await;
+            // The failing message holds the queue this long after its retry.
+            config.retry_request_delay = Duration::from_millis(600);
+            let failure = BinaryNode::new("message")
+                .attr("id", "BROKEN")
+                .attr("from", "200:1@s.whatsapp.net")
+                .attr("t", "1700000000")
+                .with_content(NodeContent::Children(vec![
+                    BinaryNode::new("enc")
+                        .attr("type", "msg")
+                        .with_content(NodeContent::Bytes(vec![0])),
+                ]));
+            let waiting: Vec<_> = ["WAIT1", "WAIT2"]
+                .into_iter()
+                .map(|id| {
+                    stanza(
+                        id,
+                        "300@s.whatsapp.net",
+                        proto::Message {
+                            conversation: Some("later".into()),
+                            ..Default::default()
+                        },
+                    )
+                })
+                .collect();
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success")).await;
+                assert_eq!(peer.read().await.tag, "ib");
+                peer.send(failure).await;
+                loop {
+                    let n = peer.read().await;
+                    if n.tag == "iq" {
+                        peer.result(&n).await;
+                    } else if n.tag == "receipt" {
+                        break;
+                    }
+                }
+                for node in waiting {
+                    peer.send(node).await;
+                }
+                if logout {
+                    peer.send(
+                        BinaryNode::new("stream:error").with_content(NodeContent::Children(vec![
+                            BinaryNode::new("conflict").attr("type", "device_removed"),
+                        ])),
+                    )
+                    .await;
+                }
+            });
+            let (socket, mut events) = Socket::connect(config, auth).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+            server.await.unwrap();
+            let mut closed = None;
+            let mut upserted = vec![];
+            while let Ok(Ok(event)) = timeout(Duration::from_millis(1500), events.recv()).await {
+                match event {
+                    Event::Connection(baileys_rs::socket::ConnectionState::Closed {
+                        code, ..
+                    }) => closed = Some(code),
+                    Event::MessagesUpserted(upsert) => {
+                        upserted.push(upsert.messages[0].key.as_ref().unwrap().id.clone().unwrap())
+                    }
+                    _ => {}
+                }
+            }
+            assert_eq!(closed, Some(if logout { 401 } else { 428 }));
+            let read: Vec<_> = upserted
+                .iter()
+                .filter(|id| id.starts_with("WAIT"))
+                .collect();
+            if logout {
+                assert_eq!(read, ["WAIT1", "WAIT2"]);
+            } else {
+                assert!(read.is_empty(), "{upserted:?}");
+            }
+        })
+        .await
+        .unwrap();
+    }
+}
+
+/// Upstream #3577: on a reconnect, the end of the catch-up is reported once
+/// the offline messages before it were handled, so it means "caught up".
+#[tokio::test]
+async fn a_reconnect_reports_the_catch_up_after_its_messages() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let auth = store(&temp);
+        let mut creds = auth.load_credentials().unwrap();
+        creds.account_sync_counter = 1;
+        auth.save_credentials(&creds).unwrap();
+        let (listener, mut config) = listener().await;
+        config.retry_request_delay = Duration::from_millis(500);
+        let failure = BinaryNode::new("message")
+            .attr("id", "BROKEN")
+            .attr("from", "200:1@s.whatsapp.net")
+            .attr("t", "1700000000")
+            .attr("offline", "1")
+            .with_content(NodeContent::Children(vec![
+                BinaryNode::new("enc")
+                    .attr("type", "msg")
+                    .with_content(NodeContent::Bytes(vec![0])),
+            ]));
+        let waited = stanza(
+            "WAITED",
+            "300@s.whatsapp.net",
+            proto::Message {
+                conversation: Some("while away".into()),
+                ..Default::default()
+            },
+        )
+        .attr("offline", "1");
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            peer.send_many(&[
+                failure,
+                waited,
+                BinaryNode::new("ib").with_content(NodeContent::Children(vec![
+                    BinaryNode::new("offline").attr("count", "2"),
+                ])),
+            ])
+            .await;
+            loop {
+                let n = peer.read().await;
+                if n.tag == "iq" {
+                    peer.result(&n).await;
+                }
+                if n.tag == "receipt" && n.attrs["id"] == "WAITED" {
+                    break;
+                }
+            }
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, auth).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let mut order = vec![];
+        while order.len() < 2 {
+            match events.recv().await.unwrap() {
+                Event::PendingNotifications => order.push("caught up".to_owned()),
+                Event::MessagesUpserted(upsert)
+                    if upsert
+                        .messages
+                        .iter()
+                        .any(|m| m.key.as_ref().unwrap().id.as_deref() == Some("WAITED")) =>
+                {
+                    order.push("WAITED".to_owned());
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(order, ["WAITED", "caught up"]);
+        socket.close().await.unwrap();
+        server.await.unwrap();
     })
     .await
     .unwrap();

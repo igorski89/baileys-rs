@@ -189,7 +189,7 @@ pub(super) struct Task {
     pub(super) receipts: Option<queue::Sender<dispatch::OnlineNode>>,
     pub(super) messages: Option<queue::Sender<dispatch::OnlineNode>>,
     pub(super) notifications: Option<queue::Sender<dispatch::OnlineNode>>,
-    pub(super) offline: mpsc::UnboundedSender<BinaryNode>,
+    pub(super) offline: mpsc::UnboundedSender<(BinaryNode, u64)>,
     pub(super) calls: Option<queue::Sender<dispatch::OnlineNode>>,
     pub(super) inner: std::sync::Weak<Inner>,
     pub(super) shared: Arc<Shared>,
@@ -720,7 +720,7 @@ impl Command {
     pub(super) fn fail(self, error: Error) {
         let code = error.disconnect_code();
         match self {
-            Command::WorkerPanicked { .. } => {}
+            Command::WorkerPanicked { .. } | Command::OfflineDrained { .. } => {}
             Command::Connect { reply } => {
                 let _ = reply.send(Err(Error::Closed(code)));
             }

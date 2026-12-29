@@ -66,7 +66,7 @@ pub(super) fn spawn_worker(
         // The last task of each call id; it drops its sender when done.
         let mut tails: HashMap<String, oneshot::Receiver<()>> = HashMap::new();
         while let Some(online) = receiver.recv().await {
-            let super::dispatch::OnlineNode { node, scope } = online;
+            let super::dispatch::OnlineNode { node, scope, .. } = online;
             let Some(inner) = weak.upgrade() else { break };
             tails.retain(|_, tail| matches!(tail.try_recv(), Err(TryRecvError::Empty)));
             let (finished, next) = oneshot::channel::<()>();
