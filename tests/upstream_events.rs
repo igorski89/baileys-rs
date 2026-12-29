@@ -132,6 +132,7 @@ fn events() -> Vec<Event> {
         Event::Connection(ConnectionState::Closed {
             code: 401,
             message: "Stream Errored (conflict)".into(),
+            initiated_by: None,
         }),
         Event::Online(true),
         Event::Qr("ref,key".into()),
@@ -351,11 +352,40 @@ fn payloads_follow_json_stringify_of_the_upstream_values() {
     let closed = single(Event::Connection(ConnectionState::Closed {
         code: 401,
         message: "Stream Errored (conflict)".into(),
+        initiated_by: None,
     }));
     assert_eq!(
         closed["lastDisconnect"]["error"]["output"]["payload"],
         json!({"statusCode":401,"error":"Unauthorized","message":"Stream Errored (conflict)"})
     );
+    // Upstream 7.3.1 leaves `initiatedBy` out unless the close names one
+    // (`autoConnect: false` sockets and `disconnect()`), and then sends
+    // `local`, `server` or `transport`.
+    assert_eq!(
+        closed["lastDisconnect"]
+            .as_object()
+            .unwrap()
+            .keys()
+            .collect::<Vec<_>>(),
+        ["error", "date"]
+    );
+    for (initiator, name) in [
+        (baileys_rs::reconnect::Initiator::Local, "local"),
+        (baileys_rs::reconnect::Initiator::Server, "server"),
+        (baileys_rs::reconnect::Initiator::Transport, "transport"),
+    ] {
+        let closed = single(Event::Connection(ConnectionState::Closed {
+            code: 428,
+            message: "Disconnected".into(),
+            initiated_by: Some(initiator),
+        }));
+        assert_eq!(closed["connection"], "close");
+        assert_eq!(closed["lastDisconnect"]["initiatedBy"], name);
+        assert_eq!(
+            closed["lastDisconnect"]["error"]["output"]["statusCode"],
+            428
+        );
+    }
     assert_eq!(single(Event::Qr("ref".into())), json!({"qr":"ref"}));
     assert_eq!(
         find("presence.update"),

@@ -522,6 +522,7 @@ mod tests {
             .send(Event::Connection(super::super::ConnectionState::Closed {
                 code: 428,
                 message: "Connection Closed".into(),
+                initiated_by: None,
             }))
             .unwrap();
         receiver.try_recv().unwrap();
@@ -532,6 +533,7 @@ mod tests {
             .send(Event::Connection(super::super::ConnectionState::Closed {
                 code: 428,
                 message: "Connection Closed".into(),
+                initiated_by: None,
             }))
             .unwrap();
         receiver.try_recv().unwrap();

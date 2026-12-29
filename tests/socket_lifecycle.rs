@@ -126,6 +126,17 @@ fn closed(code: u16, message: &str) -> ConnectionState {
     ConnectionState::Closed {
         code,
         message: message.into(),
+        initiated_by: None,
+    }
+}
+
+/// A close event naming who ended the connection, as upstream 7.3.1's
+/// `lastDisconnect.initiatedBy`.
+fn closed_by(code: u16, message: &str, initiator: Initiator) -> ConnectionState {
+    ConnectionState::Closed {
+        code,
+        message: message.into(),
+        initiated_by: Some(initiator),
     }
 }
 
@@ -295,7 +306,7 @@ async fn disconnect_keeps_a_default_socket_and_a_later_drop_still_destroys_it() 
             [
                 ConnectionState::Connecting,
                 ConnectionState::Open,
-                closed(428, "Disconnected"),
+                closed_by(428, "Disconnected", Initiator::Local),
                 ConnectionState::Connecting,
                 ConnectionState::Open,
                 closed(428, "Connection Terminated"),
@@ -380,7 +391,7 @@ async fn disconnect_keeps_the_socket_and_open_connects_it_again_with_the_same_re
             [
                 ConnectionState::Connecting,
                 ConnectionState::Open,
-                closed(428, "Disconnected"),
+                closed_by(428, "Disconnected", Initiator::Local),
                 ConnectionState::Connecting,
                 ConnectionState::Open,
             ]
@@ -434,7 +445,7 @@ async fn a_new_socket_reconnects_at_once_after_the_restart_that_follows_pairing(
         assert_eq!(connection(&mut events).await, ConnectionState::Connecting);
         assert_eq!(
             connection(&mut events).await,
-            closed(515, "Stream Errored (restart required)")
+            closed_by(515, "Stream Errored (restart required)", Initiator::Server)
         );
         assert_eq!(connection(&mut events).await, ConnectionState::Connecting);
         assert_eq!(connection(&mut events).await, ConnectionState::Open);
@@ -559,7 +570,7 @@ async fn disconnect_cancels_a_scheduled_reconnect_without_a_close_event() {
         assert_eq!(connection(&mut events).await, ConnectionState::Open);
         assert_eq!(
             connection(&mut events).await,
-            closed(428, "Connection Terminated")
+            closed_by(428, "Connection Terminated", Initiator::Transport)
         );
         no_connection(&mut events);
         // open() reconnects at once, with the count started again.
@@ -637,7 +648,7 @@ async fn destroy_releases_the_socket_for_good() {
         assert_eq!(connection(&mut events).await, ConnectionState::Open);
         assert_eq!(
             connection(&mut events).await,
-            closed(428, "Socket destroyed")
+            closed_by(428, "Socket destroyed", Initiator::Local)
         );
         // What it kept across connections is released.
         assert!(
@@ -1096,7 +1107,10 @@ async fn disconnect_and_destroy_cancel_a_handshake() {
             disconnect(428, "Disconnected", Some(Initiator::Local))
         );
         assert_eq!(connection(&mut events).await, ConnectionState::Connecting);
-        assert_eq!(connection(&mut events).await, closed(428, "Disconnected"));
+        assert_eq!(
+            connection(&mut events).await,
+            closed_by(428, "Disconnected", Initiator::Local)
+        );
         // No reconnect follows.
         assert!(
             timeout(Duration::from_millis(200), streams.recv())
@@ -1117,7 +1131,7 @@ async fn disconnect_and_destroy_cancel_a_handshake() {
         assert_eq!(connection(&mut events).await, ConnectionState::Connecting);
         assert_eq!(
             connection(&mut events).await,
-            closed(428, "Socket destroyed")
+            closed_by(428, "Socket destroyed", Initiator::Local)
         );
         assert!(
             timeout(Duration::from_millis(200), streams.recv())

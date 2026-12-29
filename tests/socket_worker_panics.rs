@@ -42,8 +42,11 @@ async fn setup() -> (TcpListener, Config, SqliteAuthStore) {
 
 async fn closed(events: &mut broadcast::Receiver<Event>) -> (u16, String) {
     loop {
-        if let Event::Connection(ConnectionState::Closed { code, message }) =
-            events.recv().await.unwrap()
+        if let Event::Connection(ConnectionState::Closed {
+            code,
+            message,
+            initiated_by: None,
+        }) = events.recv().await.unwrap()
         {
             return (code, message);
         }

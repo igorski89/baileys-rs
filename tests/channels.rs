@@ -44,6 +44,13 @@ impl Decryptor for Plain {
     }
 }
 
+/// Channel posts go out as upstream 7.3.1 sends them unless the caller
+/// turns `Config::channel_posts` off (on by default since 2026-12-29).
+#[test]
+fn channel_posts_are_on_by_default() {
+    assert!(baileys_rs::socket::Config::default().channel_posts);
+}
+
 /// Received channel posts, edits, deletes and reactions decode as upstream
 /// 7.3.1's `decryptMessageNode` decodes them: the key (with `server_id`),
 /// the content, and the "absent" stub for a stanza without plaintext (a

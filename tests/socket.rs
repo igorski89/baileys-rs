@@ -735,7 +735,7 @@ async fn encrypted_login_queries_errors_and_shutdown() {
             Err(Error::Closed(515))
         ));
         event(&mut events, |e| {
-            matches!(e, Event::Connection(ConnectionState::Closed { code: 515, message }) if message == "Stream Errored (restart required)")
+            matches!(e, Event::Connection(ConnectionState::Closed { code: 515, message, initiated_by: None }) if message == "Stream Errored (restart required)")
         })
         .await;
         assert_eq!(
@@ -781,7 +781,7 @@ async fn transport_ending_without_close_frame_is_connection_terminated() {
         let (socket, mut events) = Socket::connect(config, store).await.unwrap();
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
         event(&mut events, |e| {
-            matches!(e, Event::Connection(ConnectionState::Closed { code: 428, message }) if message == "Connection Terminated")
+            matches!(e, Event::Connection(ConnectionState::Closed { code: 428, message, initiated_by: None }) if message == "Connection Terminated")
         })
         .await;
         server.await.unwrap();
@@ -860,7 +860,8 @@ async fn prekeys_are_uploaded_and_acknowledged_before_open() {
             socket.state(),
             ConnectionState::Closed {
                 code: 428,
-                message: "Connection Closed".into()
+                message: "Connection Closed".into(),
+                initiated_by: None,
             }
         );
         server.await.unwrap();
@@ -997,7 +998,7 @@ async fn qr_pairing_persistence_and_reconnect_routing() {
         assert!(!format!("{:?}", Event::Qr(qr)).contains("ref,"));
         event(&mut events, |e| matches!(e, Event::PairingComplete)).await;
         event(&mut events, |e| {
-            matches!(e, Event::Connection(ConnectionState::Closed { code: 515, message }) if message == "Stream Errored (restart required)")
+            matches!(e, Event::Connection(ConnectionState::Closed { code: 515, message, initiated_by: None }) if message == "Stream Errored (restart required)")
         })
         .await;
         let creds = store.load_credentials().unwrap();
@@ -1048,7 +1049,7 @@ async fn qr_rotation_and_expiry_are_terminal() {
             assert!(qr.contains(&format!("#{reference}")));
         }
         event(&mut events, |e| {
-            matches!(e, Event::Connection(ConnectionState::Closed { code: 408, message }) if message == "QR refs attempts ended")
+            matches!(e, Event::Connection(ConnectionState::Closed { code: 408, message, initiated_by: None }) if message == "QR refs attempts ended")
         })
         .await;
         assert!(matches!(
@@ -1080,7 +1081,7 @@ async fn dropping_last_handle_stops_actor_and_keepalive_pings() {
         event(&mut events, |e| matches!(e,Event::Node(n) if n.tag=="iq")).await;
         drop(socket);
         event(&mut events, |e| {
-            matches!(e, Event::Connection(ConnectionState::Closed { code: 428, message }) if message == "Connection Closed")
+            matches!(e, Event::Connection(ConnectionState::Closed { code: 428, message, initiated_by: None }) if message == "Connection Closed")
         })
         .await;
         server.await.unwrap();
@@ -2088,8 +2089,11 @@ async fn an_unanswered_ping_closes_the_connection_while_other_frames_arrive() {
         let (_socket, mut events) = Socket::connect(config, store).await.unwrap();
         timeout(Duration::from_secs(8), async {
             loop {
-                if let Event::Connection(ConnectionState::Closed { code, message }) =
-                    events.recv().await.unwrap()
+                if let Event::Connection(ConnectionState::Closed {
+                    code,
+                    message,
+                    initiated_by: None,
+                }) = events.recv().await.unwrap()
                 {
                     assert_eq!((code, message.as_str()), (408, "Connection was lost"));
                     break;
