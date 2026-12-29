@@ -919,3 +919,96 @@ fn missing_one_time_pre_key_matches_upstream_7_3_1() {
         }
     }
 }
+
+/// Upstream master #3563: a group stanza whose group part decrypts to real
+/// content is delivered when every failed part was only an already used
+/// pairwise key (a redelivery after the handshake was read); any other
+/// failure, or a group part without content, keeps the stub.
+#[test]
+fn a_group_message_whose_group_part_was_read_is_delivered() {
+    use baileys_rs::signal::Error as Signal;
+    struct Parts(fn() -> Signal, proto::Message);
+    impl Decryptor for Parts {
+        fn decrypt_direct(
+            &self,
+            _: &str,
+            _: direct::MessageType,
+            _: &[u8],
+        ) -> Result<Vec<u8>, Error> {
+            Err((self.0)().into())
+        }
+        fn decrypt_group(&self, _: &str, _: &str, _: &[u8]) -> Result<Vec<u8>, Error> {
+            Ok(messages::encode(&self.1).unwrap())
+        }
+        fn process_distribution(
+            &self,
+            _: &str,
+            _: &proto::message::SenderKeyDistributionMessage,
+        ) -> Result<(), Error> {
+            Ok(())
+        }
+    }
+    let node = BinaryNode::new("message")
+        .attr("id", "READ")
+        .attr("from", "120363000000000001@g.us")
+        .attr("participant", "222:5@lid")
+        .attr("t", "1700000000")
+        .with_content(NodeContent::Children(
+            ["pkmsg", "skmsg"]
+                .iter()
+                .map(|kind| {
+                    BinaryNode::new("enc")
+                        .attr("type", *kind)
+                        .with_content(NodeContent::Bytes(b"ct".to_vec()))
+                })
+                .collect(),
+        ));
+    let text = proto::Message {
+        conversation: Some("read once".into()),
+        ..Default::default()
+    };
+    let keys_only = proto::Message {
+        sender_key_distribution_message: Some(proto::message::SenderKeyDistributionMessage {
+            group_id: Some("120363000000000001@g.us".into()),
+            axolotl_sender_key_distribution_message: Some(vec![1]),
+        }),
+        message_context_info: Some(Default::default()),
+        ..Default::default()
+    };
+    let decrypt = |pairwise: fn() -> Signal, group: &proto::Message| {
+        messages::decrypt_node(
+            &node,
+            "200@s.whatsapp.net",
+            "800@lid",
+            &Parts(pairwise, group.clone()),
+        )
+        .unwrap()
+    };
+    let read = decrypt(|| Signal::Replay, &text);
+    assert_eq!(read.envelope.message.message_stub_type, None);
+    assert!(read.envelope.message.message_stub_parameters.is_empty());
+    assert_eq!(
+        read.envelope
+            .message
+            .message
+            .as_ref()
+            .and_then(|m| m.conversation.as_deref()),
+        Some("read once")
+    );
+    assert!(!matches!(
+        messages::incoming::plan(&read.envelope, &node, true, 0),
+        messages::incoming::Plan::Drop { .. }
+    ));
+    for (pairwise, group) in [
+        ((|| Signal::Replay) as fn() -> Signal, &keys_only),
+        (|| Signal::Mac, &text),
+        (|| Signal::NoSession, &text),
+    ] {
+        let failed = decrypt(pairwise, group);
+        assert!(
+            failed.envelope.message.message_stub_type.is_some(),
+            "{:?}",
+            pairwise()
+        );
+    }
+}
