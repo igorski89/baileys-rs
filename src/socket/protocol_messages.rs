@@ -119,9 +119,24 @@ impl Socket {
                 let peer_data_request_session_id =
                     notification.peer_data_request_session_id.clone();
                 let sync_type = notification.sync_type;
-                let (data, raw) = downloader
-                    .download_and_process_raw(notification, self.inner.emit_history_payloads)
-                    .await?;
+                let state = self.inner.state.clone();
+                let (data, raw) = match downloader
+                    .download_and_process_retrying(
+                        notification,
+                        self.inner.emit_history_payloads,
+                        || matches!(*state.borrow(), super::ConnectionState::Open),
+                    )
+                    .await
+                {
+                    Ok(done) => done,
+                    Err((error, failure)) => {
+                        let _ = self
+                            .inner
+                            .events
+                            .send(Event::MessagingHistoryError(failure));
+                        return Err(error.into());
+                    }
+                };
                 if let Some(bytes) = raw {
                     let _ = self.inner.events.send(Event::HistorySyncPayload(
                         crate::history::Payload {

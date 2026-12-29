@@ -700,6 +700,9 @@ pub enum Event {
     EventResponsesUpdated(Vec<crate::messages::EventResponseUpdate>),
     MessagingHistorySet(crate::history::Set),
     MessagingHistoryStatus(crate::history::StatusUpdate),
+    /// Upstream master's `messaging-history.error` (#3399): a history chunk
+    /// could not be downloaded or decoded.
+    MessagingHistoryError(crate::history::DownloadFailure),
     /// The inflated protobuf of a processed history notification, sent only
     /// with `Config::emit_history_payloads`. Not upstream; never buffered and
     /// without an upstream JSON form.
@@ -712,6 +715,10 @@ pub enum Event {
 impl std::fmt::Debug for Event {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::MessagingHistoryError(failure) => f
+                .debug_tuple("MessagingHistoryError")
+                .field(failure)
+                .finish(),
             Self::MessagingHistoryStatus(status) => f
                 .debug_tuple("MessagingHistoryStatus")
                 .field(status)

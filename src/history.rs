@@ -357,6 +357,64 @@ pub struct Payload {
     pub peer_data_request_session_id: Option<String>,
     pub bytes: Arc<Vec<u8>>,
 }
+/// Upstream master's `messaging-history.error` (#3399, c9bf1ae8): a history
+/// chunk could not be downloaded or decoded, and nothing of it was imported.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DownloadFailure {
+    pub sync_type: Option<i32>,
+    pub chunk_order: Option<u32>,
+    /// For history asked for with `fetch_message_history`, the ID it returned,
+    /// when the phone included it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub peer_data_request_session_id: Option<String>,
+    /// Whether the failure looks like a temporary network error.
+    pub retriable: bool,
+    /// Attempts, the first download included.
+    pub attempts: u32,
+}
+/// Upstream's `isHistoryNetworkError` after 2b428445: a connection refused or
+/// reset, a name or route that can't be reached, or a socket that broke off;
+/// not a timeout, an HTTP status or a bad MAC.
+pub fn is_network_error(error: &Error) -> bool {
+    // `#[error(transparent)]` hands `source()` on to the wrapped error's own
+    // source, so the wrapped error is taken out first.
+    let start: &(dyn std::error::Error + 'static) = match error {
+        Error::Io(error) => error,
+        Error::Media(media::Error::Io(error)) => error,
+        Error::Media(media::Error::Http(error)) => error,
+        _ => return false,
+    };
+    network_error_chain(start)
+}
+fn network_error_chain(start: &(dyn std::error::Error + 'static)) -> bool {
+    use std::io::ErrorKind::*;
+    let mut source = Some(start);
+    while let Some(current) = source {
+        if let Some(error) = current.downcast_ref::<reqwest::Error>()
+            && error.is_connect()
+            && !error.is_timeout()
+        {
+            return true;
+        }
+        if let Some(error) = current.downcast_ref::<std::io::Error>()
+            && matches!(
+                error.kind(),
+                ConnectionRefused
+                    | ConnectionReset
+                    | ConnectionAborted
+                    | NotConnected
+                    | BrokenPipe
+                    | NetworkUnreachable
+                    | HostUnreachable
+            )
+        {
+            return true;
+        }
+        source = current.source();
+    }
+    false
+}
 #[derive(Clone)]
 pub struct Downloader(Arc<Download>, Option<Arc<DownloadRaw>>);
 impl std::fmt::Debug for Downloader {
@@ -444,6 +502,52 @@ impl Downloader {
         notification: proto::message::HistorySyncNotification,
     ) -> Result<proto::HistorySync, Error> {
         (self.0)(notification).await
+    }
+    /// As [`download_and_process_raw`](Self::download_and_process_raw), and
+    /// as upstream master's `readHistoryChunk` (#3399): an initial bootstrap
+    /// that isn't inline is downloaded again after a network error, up to 3
+    /// attempts, 500 ms and then 1 s apart, while `open` says the connection
+    /// is open. A failure that stays is returned with what to report.
+    pub async fn download_and_process_retrying(
+        &self,
+        notification: proto::message::HistorySyncNotification,
+        keep: bool,
+        open: impl Fn() -> bool,
+    ) -> Result<(Processed, Option<Arc<Vec<u8>>>), (Error, DownloadFailure)> {
+        let bootstrap = notification.sync_type == Some(0)
+            && notification.initial_hist_bootstrap_inline_payload.is_none();
+        let mut attempts = 1;
+        loop {
+            let error = match self
+                .download_and_process_raw(notification.clone(), keep)
+                .await
+            {
+                Ok(done) => return Ok(done),
+                Err(error) => error,
+            };
+            let mut retriable = open() && is_network_error(&error);
+            if bootstrap && retriable && attempts < 3 {
+                tokio::time::sleep(std::time::Duration::from_millis(500 * u64::from(attempts)))
+                    .await;
+                if open() {
+                    attempts += 1;
+                    continue;
+                }
+                // The connection ended during the wait: report the failure.
+                retriable = false;
+            }
+            tracing::warn!(?error, attempts, retriable, "history chunk failed");
+            return Err((
+                error,
+                DownloadFailure {
+                    sync_type: notification.sync_type,
+                    chunk_order: notification.chunk_order,
+                    peer_data_request_session_id: notification.peer_data_request_session_id.clone(),
+                    retriable,
+                    attempts,
+                },
+            ));
+        }
     }
     pub async fn download_and_process(
         &self,
