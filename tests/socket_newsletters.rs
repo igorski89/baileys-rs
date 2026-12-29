@@ -294,6 +294,7 @@ async fn newsletter_operations_match_original_requests_over_encrypted_transport(
         });
         let (socket, mut events) = Socket::connect(config, store()).await.unwrap();
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let mut empty_timelocks = 0;
         for case in operations {
             while events.try_recv().is_ok() {}
             let result = execute(&socket, &case).await;
@@ -330,7 +331,21 @@ async fn newsletter_operations_match_original_requests_over_encrypted_transport(
                 json_numbers::canonical(&expected),
                 "{case}"
             );
-            if case["method"] == "fetchAccountReachoutTimelock" {
+            // Upstream #3272: an empty (null) answer is no lifted restriction,
+            // which the 7.3.1 fixture still reports.
+            let empty_timelock = case["method"] == "fetchAccountReachoutTimelock"
+                && case["responses"][0]
+                    .as_str()
+                    .is_some_and(|wire| wire.ends_with("3a6e756c6c7d7d"));
+            if empty_timelock {
+                empty_timelocks += 1;
+                while let Ok(event) = timeout(Duration::from_millis(200), events.recv()).await {
+                    assert!(
+                        !matches!(event, Ok(Event::ReachoutTimelockUpdated(_))),
+                        "{case}"
+                    );
+                }
+            } else if case["method"] == "fetchAccountReachoutTimelock" {
                 let state = loop {
                     if let Event::ReachoutTimelockUpdated(state) = events.recv().await.unwrap() {
                         break state;
@@ -345,6 +360,7 @@ async fn newsletter_operations_match_original_requests_over_encrypted_transport(
                 assert_eq!(case["events"], json!([]));
             }
         }
+        assert_eq!(empty_timelocks, 1);
         socket.close().await.unwrap();
         server.await.unwrap();
     })

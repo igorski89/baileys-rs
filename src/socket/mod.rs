@@ -889,6 +889,9 @@ struct Inner {
     username_session: String,
     processed_messages: group_effects::ProcessedMessages,
     restricted_recoveries: std::sync::Mutex<std::collections::HashSet<String>>,
+    /// Upstream #3272: the reach-out timelock refresh after a 463, at most one
+    /// at a time and one a minute per connection.
+    reachout_refresh: std::sync::Mutex<acks::ReachoutRefresh>,
     identity_debounce: std::sync::Mutex<std::collections::HashMap<String, tokio::time::Instant>>,
     message_lock: tokio::sync::Mutex<()>,
     durable_inbox_max_age: Duration,
@@ -1191,6 +1194,7 @@ impl Socket {
             should_ignore_jid: config.should_ignore_jid.clone(),
             processed_messages: Default::default(),
             restricted_recoveries: Default::default(),
+            reachout_refresh: Default::default(),
             identity_debounce: Default::default(),
             message_lock: tokio::sync::Mutex::new(()),
             durable_inbox_max_age: config.durable_inbox_max_age,

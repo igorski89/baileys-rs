@@ -29,6 +29,32 @@ pub fn bad_ack_update(node: &BinaryNode) -> Option<own::Update> {
         runtime_fields: Default::default(),
     })
 }
+/// Upstream #3272's `refreshReachoutTimelockOn463` state.
+#[derive(Debug, Default)]
+pub(super) struct ReachoutRefresh {
+    in_flight: bool,
+    last: Option<std::time::Instant>,
+}
+impl ReachoutRefresh {
+    const COOLDOWN: std::time::Duration = std::time::Duration::from_secs(60);
+    /// Whether a refresh starts now; it is then in flight.
+    fn begin(&mut self, now: std::time::Instant) -> bool {
+        if self.in_flight
+            || self
+                .last
+                .is_some_and(|last| now.duration_since(last) < Self::COOLDOWN)
+        {
+            return false;
+        }
+        self.in_flight = true;
+        self.last = Some(now);
+        true
+    }
+    /// A new connection may refresh at once.
+    pub(super) fn connection_ended(&mut self) {
+        self.last = None;
+    }
+}
 struct Recovering {
     socket: Socket,
     jid: String,
@@ -73,6 +99,7 @@ impl Socket {
                 from = ?node.attrs.get("from"),
                 "error 463: account restricted or missing tctoken for contact"
             );
+            self.refresh_reachout_timelock_on_463();
             if let Some(from) = node.attrs.get("from").filter(|s| !s.is_empty())
                 && self
                     .inner
@@ -106,6 +133,28 @@ impl Socket {
             .send(Event::MessageUpdates(vec![update]))?;
         Ok(true)
     }
+    /// Upstream #3272: a 463 can be the reach-out timelock, so its state is
+    /// fetched again (as WA Web checks it rather than resending), at most
+    /// once a minute and one fetch at a time.
+    fn refresh_reachout_timelock_on_463(&self) {
+        let started = self
+            .inner
+            .reachout_refresh
+            .lock()
+            .is_ok_and(|mut refresh| refresh.begin(std::time::Instant::now()));
+        if !started {
+            return;
+        }
+        let socket = self.clone();
+        super::supervisor::detach("reach-out timelock refresh", async move {
+            if let Err(error) = socket.fetch_account_reachout_timelock().await {
+                tracing::warn!(?error, "failed to fetch reachout timelock");
+            }
+            if let Ok(mut refresh) = socket.inner.reachout_refresh.lock() {
+                refresh.in_flight = false;
+            }
+        });
+    }
     async fn recover_privacy_token(&self, from: &str) -> Result<(), Error> {
         let repo = crate::privacy::Repository::with_mappings(
             self.inner.store.clone(),
@@ -127,5 +176,25 @@ impl Socket {
             .await
             .map_err(|_| Error::Task)??;
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::time::{Duration, Instant};
+
+    #[test]
+    fn a_timelock_refresh_runs_once_a_minute_and_one_at_a_time() {
+        let mut refresh = super::ReachoutRefresh::default();
+        let start = Instant::now();
+        assert!(refresh.begin(start));
+        // Still in flight.
+        assert!(!refresh.begin(start + Duration::from_secs(61)));
+        refresh.in_flight = false;
+        assert!(!refresh.begin(start + Duration::from_secs(59)));
+        assert!(refresh.begin(start + Duration::from_secs(60)));
+        refresh.in_flight = false;
+        refresh.connection_ended();
+        assert!(refresh.begin(start + Duration::from_secs(61)));
     }
 }

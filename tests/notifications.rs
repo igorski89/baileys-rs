@@ -85,14 +85,26 @@ fn group_picture_and_account_notifications_match_original_handler() {
     let fixture: Value = serde_json::from_str(include_str!("fixtures/notifications.json")).unwrap();
     let cases = fixture["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 553);
+    let mut hash_only = 0;
     for case in cases {
         let input = node(&case["node"]);
         let result = notifications::process(&input, fixture["me"].as_str().unwrap());
         assert_eq!(result.is_err(), case["error"].as_bool().unwrap(), "{case}");
         let Ok(result) = result else { continue };
+        // Upstream #3535: a picture child with a hash and no jid is no
+        // change of the sender's picture, and one naming nobody is dropped;
+        // the 7.3.1 fixture still reports both.
+        let mut expected_events = case["events"].clone();
+        if hash_only_picture(&input) {
+            hash_only += 1;
+            expected_events
+                .as_array_mut()
+                .unwrap()
+                .retain(|event| event["name"] != "contacts.update");
+        }
         assert_eq!(
             json_numbers::canonical(&json!(events(&result.effects))),
-            json_numbers::canonical(&case["events"]),
+            json_numbers::canonical(&expected_events),
             "{case}"
         );
         let expected: Vec<_> = case["upserts"]
@@ -111,6 +123,50 @@ fn group_picture_and_account_notifications_match_original_handler() {
             "{case}"
         );
     }
+    assert_eq!(hash_only, 44);
+}
+fn hash_only_picture(node: &BinaryNode) -> bool {
+    node.attrs.get("type").is_some_and(|t| t == "picture")
+        && node
+            .child("set")
+            .or(node.child("delete"))
+            .is_some_and(|change| {
+                change.attrs.get("jid").is_none_or(|j| j.is_empty())
+                    && (change.attrs.get("hash").is_some_and(|h| !h.is_empty())
+                        || node.attrs.get("from").is_none_or(|f| f.is_empty()))
+            })
+}
+/// Upstream #3535: a hash-only child reports nothing; one with neither a jid
+/// nor a hash still names the sender.
+#[test]
+fn a_hash_only_picture_change_is_not_the_senders() {
+    let picture = |child: BinaryNode| {
+        let node = BinaryNode::new("notification")
+            .attr("from", "200@lid")
+            .attr("type", "picture")
+            .attr("id", "N")
+            .attr("t", "1")
+            .with_content(NodeContent::Children(vec![child]));
+        events(
+            &notifications::process(&node, "100@s.whatsapp.net")
+                .unwrap()
+                .effects,
+        )
+    };
+    assert!(picture(BinaryNode::new("set").attr("hash", "H").attr("id", "1")).is_empty());
+    assert!(picture(BinaryNode::new("delete").attr("hash", "H")).is_empty());
+    assert_eq!(
+        picture(BinaryNode::new("set").attr("id", "1"))[0]["data"][0]["id"],
+        "200@lid"
+    );
+    assert_eq!(
+        picture(
+            BinaryNode::new("set")
+                .attr("jid", "300@lid")
+                .attr("hash", "H")
+        )[0]["data"][0]["id"],
+        "300@lid"
+    );
 }
 #[tokio::test]
 async fn device_list_notifications_match_original_cache_and_session_effects() {

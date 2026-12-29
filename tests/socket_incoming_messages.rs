@@ -387,7 +387,9 @@ async fn manual_dispatch_and_self_pushname_updates_use_persistent_actor_credenti
             },
         )
         .attr("recipient", "200@s.whatsapp.net")
-        .attr("sender_lid", "2000@lid")
+        // Upstream #3267: in our own message the recipient's LID comes from
+        // `peer_recipient_lid`; `sender_lid` would be ours.
+        .attr("peer_recipient_lid", "2000@lid")
         .attr("notify", "New Name");
         let device = from.clone();
         let server = tokio::spawn(async move {
@@ -998,4 +1000,69 @@ async fn a_lid_learned_from_a_message_is_stored_after_the_move() {
         .await
         .unwrap();
     }
+}
+
+/// Upstream #3116: a redelivered stanza is answered as before but reaches no
+/// caller; the same id in another chat is another message. Its kept row
+/// goes too.
+#[tokio::test]
+async fn a_redelivered_message_is_answered_but_not_upserted_again() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let auth = store(&temp);
+        let (listener, config) = listener().await;
+        let text = || proto::Message {
+            conversation: Some("once".into()),
+            ..Default::default()
+        };
+        let nodes = vec![
+            stanza("DUP1", "200@s.whatsapp.net", text()),
+            stanza("DUP1", "200@s.whatsapp.net", text()),
+            stanza("DUP1", "300@s.whatsapp.net", text()),
+            stanza("DUP2", "200@s.whatsapp.net", text()),
+        ];
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            peer.send_many(&nodes).await;
+            let mut answered = vec![];
+            while answered.len() < 4 {
+                let node = peer.read().await;
+                if node.tag == "receipt" {
+                    answered.push(node.attrs["id"].clone());
+                }
+            }
+            assert_eq!(answered, ["DUP1", "DUP1", "DUP1", "DUP2"]);
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let mut received = vec![];
+        while let Ok(upsert) = timeout(Duration::from_millis(1500), upsert(&mut events)).await {
+            let key = upsert.messages[0].key.clone().unwrap();
+            received.push((key.id.unwrap(), key.remote_jid.unwrap()));
+        }
+        let ids: Vec<_> = received
+            .iter()
+            .map(|(id, chat)| format!("{id} {chat}"))
+            .collect();
+        assert_eq!(
+            ids,
+            [
+                "DUP1 200@s.whatsapp.net",
+                "DUP1 300@s.whatsapp.net",
+                "DUP2 200@s.whatsapp.net",
+            ]
+        );
+        drop(events);
+        socket.close().await.unwrap();
+        server.await.unwrap();
+        let rows: i64 = rusqlite::Connection::open(auth.path().unwrap())
+            .unwrap()
+            .query_row("SELECT count(*) FROM inbox", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(rows, 0);
+    })
+    .await
+    .unwrap();
 }

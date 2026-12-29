@@ -308,6 +308,9 @@ pub(super) async fn run(
     }
     if let Some(inner) = socket_inner.upgrade() {
         inner.active_receipts.store(false, Ordering::Relaxed);
+        if let Ok(mut refresh) = inner.reachout_refresh.lock() {
+            refresh.connection_ended();
+        }
         // Upstream clears them at every `connection: 'close'`.
         if let Some(sync) = inner.app_state_sync.get() {
             sync.take_blocked_collections().await;

@@ -12,9 +12,12 @@ use std::{
     time::{Duration, Instant},
 };
 use tokio::sync::oneshot;
-/// Messages whose effects were applied in the last ten minutes, by id and
-/// author: upstream 7.1.0's idempotency cache (M8) with 7.2.0's exemption for
-/// messages that could not be decrypted (#3028). It lives as long as the socket, as
+/// Messages whose effects were applied in the last ten minutes, by id, chat
+/// and author: upstream 7.1.0's idempotency cache (M8) with 7.2.0's exemption
+/// for messages that could not be decrypted (#3028). Since upstream master
+/// #3116 a received stanza claims its key before `messages.upsert`, so a
+/// redelivered copy reaches no caller; a sender can reuse an id in another
+/// chat, so the chat is part of the key. It lives as long as the socket, as
 /// upstream's `processedMessageCache`.
 #[derive(Default)]
 pub(super) struct ProcessedMessages(Mutex<HashMap<String, Instant>>);
@@ -22,7 +25,7 @@ impl ProcessedMessages {
     const TTL: Duration = Duration::from_secs(600);
     /// `None` when the message was processed before; otherwise the key now
     /// marked, if any.
-    fn begin(
+    pub(super) fn begin(
         &self,
         message: &proto::WebMessageInfo,
         metadata: Option<&KeyMetadata>,
@@ -37,7 +40,12 @@ impl ProcessedMessages {
             return Some(None);
         };
         let author = messages::key_author(message.key.as_ref(), metadata, me);
-        let key = format!("{id}:{author}");
+        let chat = message
+            .key
+            .as_ref()
+            .and_then(|key| key.remote_jid.as_deref())
+            .unwrap_or("");
+        let key = format!("{id}:{chat}:{author}");
         let now = Instant::now();
         let mut seen = self.0.lock().expect("processed messages");
         seen.retain(|_, marked| now.duration_since(*marked) < Self::TTL);
@@ -54,7 +62,7 @@ impl ProcessedMessages {
         Some(Some(key))
     }
     /// Lets a redelivery of a message whose processing failed try again.
-    fn forget(&self, key: &str) {
+    pub(super) fn forget(&self, key: &str) {
         self.0.lock().expect("processed messages").remove(key);
     }
     fn clear(&self) {
@@ -134,9 +142,51 @@ impl Socket {
         receipt: own::Receipt,
     ) -> Result<(), Error> {
         self.with_buffered_events(Box::pin(
-            self.publish_message_inner(message, metadata, kind, replay, receipt),
+            self.publish_message_inner(message, metadata, kind, replay, receipt, None),
         ))
         .await
+    }
+    /// Upstream master #3116's `upsertInboundMessage`: a message from a
+    /// received stanza claims its key first, and a redelivered copy is
+    /// neither upserted nor processed again (`Ok(false)`). A stub without
+    /// content is never claimed, nor a decrypt-failure stub, whose resent
+    /// copy must still go through. The claim is released when the publish
+    /// fails, so a redelivery can try again.
+    pub(super) async fn publish_inbound_as(
+        &self,
+        message: &proto::WebMessageInfo,
+        metadata: Option<messages::EnvelopeMetadata>,
+        kind: own::UpsertKind,
+        receipt: own::Receipt,
+    ) -> Result<bool, Error> {
+        let claimed = if message.message.is_some() {
+            let me = super::load_credentials(self.inner.store.clone())
+                .await?
+                .me_id()?
+                .to_owned();
+            match self.inner.processed_messages.begin(
+                message,
+                metadata.as_ref().map(|m| &m.key_metadata),
+                &me,
+            ) {
+                Some(key) => Some(key),
+                None => return Ok(false),
+            }
+        } else {
+            None
+        };
+        let key = claimed.clone().flatten();
+        let result = self
+            .with_buffered_events(Box::pin(
+                self.publish_message_inner(message, metadata, kind, false, receipt, claimed),
+            ))
+            .await;
+        if result.is_err()
+            && let Some(key) = key
+        {
+            self.inner.processed_messages.forget(&key);
+        }
+        result.map(|()| true)
     }
     async fn publish_message_inner(
         &self,
@@ -145,6 +195,7 @@ impl Socket {
         kind: own::UpsertKind,
         replay: bool,
         receipt: own::Receipt,
+        claimed: Option<Option<String>>,
     ) -> Result<(), Error> {
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
         let upsert = own::Upsert {
@@ -216,6 +267,7 @@ impl Socket {
             let process_message = message.clone();
             let process_metadata = metadata.clone();
             let process_credentials = credentials.clone();
+            let process_claimed = claimed.clone();
             let mut processing = tokio::spawn(async move {
                 process_socket
                     .process_published_message(
@@ -224,6 +276,7 @@ impl Socket {
                         &process_credentials,
                         history_eligible,
                         kind,
+                        process_claimed,
                     )
                     .await
             });
@@ -240,6 +293,7 @@ impl Socket {
                 &credentials,
                 history_eligible,
                 kind,
+                claimed,
             )
             .await?;
         }
@@ -255,8 +309,9 @@ impl Socket {
         }
         Ok(())
     }
-    /// Applies a message's effects once; a redelivered one is still upserted,
-    /// as upstream, but changes nothing else.
+    /// Applies a message's effects once. A message not from a received
+    /// stanza (history, notifications, our own sends) that comes again is
+    /// still upserted, as upstream, but changes nothing else.
     async fn process_published_message(
         &self,
         message: &proto::WebMessageInfo,
@@ -264,14 +319,20 @@ impl Socket {
         credentials: &Credentials,
         history_eligible: bool,
         kind: own::UpsertKind,
+        claimed: Option<Option<String>>,
     ) -> Result<(), Error> {
         let processed = &self.inner.processed_messages;
-        let Some(marked) = processed.begin(
-            message,
-            metadata.map(|m| &m.key_metadata),
-            credentials.me_id()?,
-        ) else {
-            return Ok(());
+        // A key the inbound publish claimed is this message's already.
+        let marked = match claimed {
+            Some(marked) => marked,
+            None => match processed.begin(
+                message,
+                metadata.map(|m| &m.key_metadata),
+                credentials.me_id()?,
+            ) {
+                Some(marked) => marked,
+                None => return Ok(()),
+            },
         };
         let result = self
             .process_message_once(message, metadata, credentials, history_eligible, kind)

@@ -439,21 +439,24 @@ impl Socket {
             None => own::Receipt::default(),
         };
         let held = receipt.hold();
-        let published = self
-            .publish_message_as(
-                &envelope.message,
-                Some(messages::EnvelopeMetadata::from(&*envelope)),
-                if node.attrs.get("offline").is_some_and(|s| !s.is_empty()) {
-                    own::UpsertKind::Append
-                } else {
-                    own::UpsertKind::Notify
-                },
-                replay,
-                receipt,
-            )
-            .await;
+        let kind = if node.attrs.get("offline").is_some_and(|s| !s.is_empty()) {
+            own::UpsertKind::Append
+        } else {
+            own::UpsertKind::Notify
+        };
+        let metadata = Some(messages::EnvelopeMetadata::from(&*envelope));
+        // A replay from the durable inbox is this message's own first
+        // delivery to a caller, so it is never dropped as a redelivery.
+        let published = if replay {
+            self.publish_message_as(&envelope.message, metadata, kind, true, receipt)
+                .await
+                .map(|()| true)
+        } else {
+            self.publish_inbound_as(&envelope.message, metadata, kind, receipt)
+                .await
+        };
         match &published {
-            Ok(()) => {
+            Ok(true) => {
                 held.confirm();
                 if let Some(seq) = inbox_seq {
                     self.published_from_inbox(seq).await;
@@ -464,6 +467,14 @@ impl Socket {
                     credentials.me.as_ref().and_then(|m| m.lid.as_deref()),
                 );
             }
+            // Upstream master #3116: a redelivered copy reaches no caller;
+            // its own kept row goes.
+            Ok(false) => {
+                held.confirm();
+                if let Some(seq) = inbox_seq {
+                    self.forget_from_inbox(seq).await;
+                }
+            }
             Err(_) => {
                 drop(held);
                 if let Some(seq) = inbox_seq {
@@ -471,7 +482,7 @@ impl Socket {
                 }
             }
         }
-        published
+        published.map(|_| ())
     }
 }
 pub(super) fn spawn_worker(

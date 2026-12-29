@@ -214,10 +214,14 @@ impl Socket {
             )
             .await?;
         let state = newsletters::parse_reachout_timelock(&result);
-        let _ = self
-            .inner
-            .events
-            .send(Event::ReachoutTimelockUpdated(state.clone()));
+        // Upstream #3272: WA Web treats an empty answer as an error, so it
+        // is not reported as a lifted restriction.
+        if newsletters::truthy(&result) {
+            let _ = self
+                .inner
+                .events
+                .send(Event::ReachoutTimelockUpdated(state.clone()));
+        }
         Ok(state)
     }
     /// Fetch the account's new-chat message quota and usage.

@@ -22,8 +22,10 @@ impl Socket {
                     Ok(Some(message)) => {
                         let socket = self.clone();
                         super::supervisor::detach("call message", async move {
+                            // Upstream master #3116: a redelivered call's
+                            // message reaches no caller.
                             if let Err(error) = socket
-                                .publish_message(
+                                .publish_inbound_as(
                                     &message,
                                     None,
                                     if call.offline {
@@ -31,6 +33,7 @@ impl Socket {
                                     } else {
                                         own::UpsertKind::Notify
                                     },
+                                    own::Receipt::default(),
                                 )
                                 .await
                             {
