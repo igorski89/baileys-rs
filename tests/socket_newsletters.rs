@@ -418,7 +418,8 @@ async fn newsletter_and_mex_notifications_publish_events_store_mappings_and_ack(
                         .attr("message_id", "M1")
                         .attr("t", "1700000000")
                         .with_content(NodeContent::Children(vec![
-                            BinaryNode::new("plaintext").with_content(NodeContent::Bytes(plaintext)),
+                            BinaryNode::new("plaintext")
+                                .with_content(NodeContent::Bytes(plaintext.clone())),
                         ])),
                 ])),
             mex(
@@ -439,6 +440,19 @@ async fn newsletter_and_mex_notifications_publish_events_store_mappings_and_ack(
             .attr("id", "N4"),
             // A malformed payload fails processing but is still acknowledged.
             mex(Value::Null, "NotificationUserReachoutTimelockUpdate").attr("id", "N5"),
+            // Upstream #3116: the same post again reaches no caller.
+            BinaryNode::new("notification")
+                .attr("id", "N6")
+                .attr("from", jid)
+                .attr("type", "newsletter")
+                .with_content(NodeContent::Children(vec![
+                    BinaryNode::new("message")
+                        .attr("message_id", "M1")
+                        .attr("t", "1700000000")
+                        .with_content(NodeContent::Children(vec![
+                            BinaryNode::new("plaintext").with_content(NodeContent::Bytes(plaintext)),
+                        ])),
+                ])),
         ];
         let sent = notifications.clone();
         let (done_tx, done_rx) = tokio::sync::oneshot::channel();
@@ -541,6 +555,10 @@ async fn newsletter_and_mex_notifications_publish_events_store_mappings_and_ack(
             ]
         );
         done_rx.await.unwrap();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        while let Ok(event) = events.try_recv() {
+            assert!(!matches!(event, Event::MessagesUpserted(_)), "{event:?}");
+        }
         let stored = store
             .get(KeyCategory::LidMapping, &["200".to_owned()])
             .unwrap();

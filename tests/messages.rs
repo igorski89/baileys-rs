@@ -22,12 +22,12 @@ fn node(v: &Value) -> BinaryNode {
     binary::decode(&hex(v["wire"].as_str().unwrap())).unwrap()
 }
 /// Envelope 3 (our own message with `sender_lid` and no recipient alternate)
-/// expected our own LID as `remoteJidAlt` in 7.3.1; upstream #3267 leaves it
-/// unset, and the fixture follows.
+/// expects our own LID as `remoteJidAlt` from 7.3.1; upstream #3267 leaves it
+/// unset.
 #[test]
 fn matches_upstream_envelopes_and_addressing_context() {
     let f = fixture();
-    for case in f["envelopes"].as_array().unwrap() {
+    for (index, case) in f["envelopes"].as_array().unwrap().iter().enumerate() {
         let envelope = messages::decode_node(
             &node(case),
             f["me"].as_str().unwrap(),
@@ -42,9 +42,14 @@ fn matches_upstream_envelopes_and_addressing_context() {
             envelope.message.encode_to_vec(),
             hex(case["message"].as_str().unwrap())
         );
+        let mut expected = case["metadata"].clone();
+        if index == 3 {
+            assert_eq!(expected["remoteJidAlt"], "900@lid");
+            expected["remoteJidAlt"] = Value::Null;
+        }
         assert_eq!(
             serde_json::to_value(envelope.key_metadata).unwrap(),
-            case["metadata"]
+            expected
         );
         assert_eq!(envelope.author, case["author"]);
         assert_eq!(envelope.sender, case["sender"]);

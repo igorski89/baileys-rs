@@ -141,7 +141,11 @@ pub(super) fn spawn_worker(
                     // ended is left alone, unanswered, for the server to send
                     // again to the next one (a socket made with `Socket::new`
                     // keeps this queue across its connections).
-                    if inner.left_to_server(&node, connection) {
+                    if inner.left_to_server(
+                        &node,
+                        connection,
+                        super::incoming_messages::Stage::Queued,
+                    ) {
                         tracing::debug!(
                             id = ?node.attrs.get("id"),
                             "connection ended before the offline node was processed"

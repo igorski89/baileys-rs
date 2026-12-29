@@ -51,7 +51,7 @@
       "wire": "00f80d1308fb82abcf06f70002ec331aff05170000000094faedf903fc0a73656e6465725f6c6964faed4c76fc17706565725f726563697069656e745f757365726e616d65fc0673616d706c65",
       "message": "0a1b0a1232303040732e77686174736170702e6e657410011a034142431880e2cfaa062002900100",
       "metadata": {
-        "remoteJidAlt": null,
+        "remoteJidAlt": "900@lid",
         "remoteJidUsername": "sample",
         "participantAlt": null,
         "participantUsername": null,

@@ -52,7 +52,9 @@ impl Socket {
         let _serial = self.inner.message_lock.lock().await;
         // Upstream master #3414: a message whose connection ended before its
         // turn is neither decrypted nor answered, so the server sends it again.
-        if connection.is_some_and(|connection| self.inner.left_to_server(node, connection)) {
+        if connection
+            .is_some_and(|connection| self.inner.left_to_server(node, connection, Stage::Turn))
+        {
             tracing::debug!(
                 msg_id = ?node.attrs.get("id"),
                 "connection ended before the message was processed"
@@ -116,8 +118,9 @@ impl Socket {
         let decrypted = tokio::task::spawn_blocking(move || {
             // Upstream master #3564: no key is used up for a message whose
             // connection ended meanwhile; the server sends it again.
-            if connection.is_some_and(|connection| inner.left_to_server(&message_node, connection))
-            {
+            if connection.is_some_and(|connection| {
+                inner.left_to_server(&message_node, connection, Stage::Decryption)
+            }) {
                 return Ok(None);
             }
             let me = auth.me_id()?;
@@ -585,14 +588,28 @@ pub(super) struct OpenMessages {
 }
 impl OpenMessages {
     pub(super) const MAX_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
+    fn add(&self, connection: u64) {
+        *self
+            .counts
+            .lock()
+            .expect("open messages")
+            .entry(connection)
+            .or_default() += 1;
+    }
+    fn remove(&self, connection: u64) {
+        let mut counts = self.counts.lock().expect("open messages");
+        if let Some(count) = counts.get_mut(&connection) {
+            *count -= 1;
+            if *count == 0 {
+                counts.remove(&connection);
+            }
+        }
+        drop(counts);
+        self.changed.notify_waiters();
+    }
     fn begin(&self, connection: Option<u64>) -> OpenMessage<'_> {
         if let Some(connection) = connection {
-            *self
-                .counts
-                .lock()
-                .expect("open messages")
-                .entry(connection)
-                .or_default() += 1;
+            self.add(connection);
         }
         OpenMessage {
             messages: self,
@@ -626,18 +643,9 @@ pub(super) struct OpenMessage<'a> {
 impl OpenMessage<'_> {
     /// The connection's end needn't wait for this message any more.
     pub(super) fn release(&self) {
-        let Some(connection) = self.connection.lock().expect("open message").take() else {
-            return;
-        };
-        let mut counts = self.messages.counts.lock().expect("open messages");
-        if let Some(count) = counts.get_mut(&connection) {
-            *count -= 1;
-            if *count == 0 {
-                counts.remove(&connection);
-            }
+        if let Some(connection) = self.connection.lock().expect("open message").take() {
+            self.messages.remove(connection);
         }
-        drop(counts);
-        self.messages.changed.notify_waiters();
     }
 }
 impl Drop for OpenMessage<'_> {
@@ -645,20 +653,65 @@ impl Drop for OpenMessage<'_> {
         self.release();
     }
 }
+/// For tests outside the crate: a message held open on the current
+/// connection until dropped, as one being handled is.
+#[doc(hidden)]
+pub struct HeldOpenMessage {
+    inner: Arc<Inner>,
+    connection: u64,
+}
+impl Drop for HeldOpenMessage {
+    fn drop(&mut self) {
+        self.inner.open_messages.remove(self.connection);
+    }
+}
+impl Socket {
+    #[doc(hidden)]
+    pub fn hold_open_message(&self) -> HeldOpenMessage {
+        let connection = self.inner.connection_epoch.load(Ordering::Acquire);
+        self.inner.open_messages.add(connection);
+        HeldOpenMessage {
+            inner: self.inner.clone(),
+            connection,
+        }
+    }
+}
+/// Where a stanza of an ended connection is looked at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Stage {
+    /// Still in the offline queue (upstream's `offlineNodeProcessor.clear`).
+    Queued,
+    /// A message at its turn (upstream master #3414's `isLeftToServer`).
+    Turn,
+    /// A message about to be decrypted (upstream master #3564's
+    /// `isLeftToNextSocket`).
+    Decryption,
+}
 impl Inner {
     /// Upstream master #3414/#3564: whether a stanza that came on
     /// `connection` is left for the server to send again. It is once that
-    /// connection has ended, unless it ended with a logout (the server sends
-    /// nothing again then, so it is read) or the stanza is a channel post (WA
-    /// Web fetches missing posts itself, so the server isn't counted on).
-    pub(super) fn left_to_server(&self, node: &BinaryNode, connection: u64) -> bool {
+    /// connection has ended, but never a channel post (WA Web fetches missing
+    /// posts itself, so the server isn't counted on). After a logout the
+    /// server sends nothing again: the offline queue is still cleared, and a
+    /// message at its turn is left on a socket made with `Socket::connect`
+    /// (upstream's `autoConnect`: the app may be deleting the auth state), but
+    /// read on one made with `Socket::new`; a message about to be decrypted
+    /// is read on both.
+    pub(super) fn left_to_server(&self, node: &BinaryNode, connection: u64, stage: Stage) -> bool {
+        let logged_out = || {
+            i64::try_from(connection)
+                .is_ok_and(|c| c <= self.logged_out_through.load(Ordering::Acquire))
+        };
         connection != self.connection_epoch.load(Ordering::Acquire)
-            && i64::try_from(connection)
-                .is_ok_and(|c| c > self.logged_out_through.load(Ordering::Acquire))
             && !node
                 .attrs
                 .get("from")
                 .is_some_and(|from| from.ends_with("@newsletter"))
+            && match stage {
+                Stage::Queued => true,
+                Stage::Turn => !self.lifecycle.managed || !logged_out(),
+                Stage::Decryption => !logged_out(),
+            }
     }
 }
 

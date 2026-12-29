@@ -953,6 +953,19 @@ async fn a_lid_learned_from_a_message_is_stored_after_the_move() {
             let auth = store(&temp);
             let repository = direct::Repository::new(auth.clone());
             let mapping = repository.lid_mapping();
+            // A session of the number, to move to the LID.
+            let session: serde_json::Value = serde_json::from_str::<serde_json::Value>(
+                include_str!("fixtures/migration.json"),
+            )
+            .unwrap()["cases"][0]["data"]["session"]["100.0"]
+                .clone();
+            if !broken {
+                auth.set(&[
+                    KeyMutation::put("200", KeyValue::DeviceList(vec!["0".into()])),
+                    KeyMutation::put("200.0", KeyValue::Session(session)),
+                ])
+                .unwrap();
+            }
             if broken {
                 rusqlite::Connection::open(auth.path().unwrap())
                     .unwrap()
@@ -994,6 +1007,11 @@ async fn a_lid_learned_from_a_message_is_stored_after_the_move() {
                     "200:0@s.whatsapp.net"
                 };
                 assert_eq!(stored.as_deref(), Some(expected), "{lid}");
+                let sessions = auth
+                    .transaction(|tx| tx.key_ids(KeyCategory::Session))
+                    .unwrap();
+                assert!(!sessions.contains(&"200.0".to_string()), "{lid}: {sessions:?}");
+                assert_eq!(sessions.len(), 1, "{lid}: {sessions:?}");
             }
             socket.close().await.unwrap();
             server.await.unwrap();
@@ -1075,10 +1093,12 @@ async fn a_redelivered_message_is_answered_but_not_upserted_again() {
 
 /// Upstream #3414: messages still waiting for their turn when the connection
 /// ends are left alone (not decrypted, not answered), for the server to send
-/// again; after a logout, which nothing comes again after, they are read.
+/// again. After a logout nothing comes again: a socket made with
+/// `Socket::new` reads them, one made with `Socket::connect` (upstream's
+/// `autoConnect`) still leaves them, as the app may be deleting its state.
 #[tokio::test]
 async fn messages_waiting_at_a_close_are_left_to_the_server() {
-    for logout in [false, true] {
+    for (managed, logout) in [(false, false), (false, true), (true, true)] {
         timeout(Duration::from_secs(10), async {
             let temp = tempfile::tempdir().unwrap();
             let auth = store(&temp);
@@ -1132,7 +1152,13 @@ async fn messages_waiting_at_a_close_are_left_to_the_server() {
                     .await;
                 }
             });
-            let (socket, mut events) = Socket::connect(config, auth).await.unwrap();
+            let (socket, mut events) = if managed {
+                let (socket, events) = Socket::new(config, auth).unwrap();
+                socket.open().await.unwrap();
+                (socket, events)
+            } else {
+                Socket::connect(config, auth).await.unwrap()
+            };
             socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
             server.await.unwrap();
             let mut closed = None;
@@ -1153,10 +1179,10 @@ async fn messages_waiting_at_a_close_are_left_to_the_server() {
                 .iter()
                 .filter(|id| id.starts_with("WAIT"))
                 .collect();
-            if logout {
+            if managed && logout {
                 assert_eq!(read, ["WAIT1", "WAIT2"]);
             } else {
-                assert!(read.is_empty(), "{upserted:?}");
+                assert!(read.is_empty(), "{managed} {logout}: {upserted:?}");
             }
         })
         .await

@@ -1854,3 +1854,78 @@ async fn a_frame_that_cannot_be_read_is_a_transport_close() {
     })
     .await
 }
+
+// ---- upstream master #3414: the close waits for messages being handled ----
+
+/// The close waits for a message being handled, then goes on: at its end,
+/// or two seconds after the connection ended, whichever comes first.
+#[tokio::test]
+async fn a_close_waits_for_the_messages_being_handled_two_seconds_at_most() {
+    run(async {
+        for release_after in [Some(Duration::from_millis(500)), None] {
+            let (mut server, config, store) = setup(true).await;
+            let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+            let mut peer = server.peer().await;
+            login(&mut peer).await;
+            assert_eq!(connection(&mut events).await, ConnectionState::Connecting);
+            assert_eq!(connection(&mut events).await, ConnectionState::Open);
+            let held = socket.hold_open_message();
+            let started = tokio::time::Instant::now();
+            drop(peer);
+            if let Some(after) = release_after {
+                tokio::spawn(async move {
+                    tokio::time::sleep(after).await;
+                    drop(held);
+                });
+            } else {
+                std::mem::forget(held);
+            }
+            assert_eq!(
+                connection(&mut events).await,
+                closed(428, "Connection Terminated")
+            );
+            let waited = started.elapsed();
+            let (least, most) = match release_after {
+                Some(after) => (after, after + Duration::from_millis(700)),
+                None => (Duration::from_millis(1900), Duration::from_millis(2900)),
+            };
+            assert!(
+                waited >= least && waited < most,
+                "{release_after:?}: {waited:?}"
+            );
+        }
+    })
+    .await
+}
+
+/// A destroy asked for while the close waits ends the wait and destroys the
+/// socket, which would otherwise have been kept.
+#[tokio::test]
+async fn a_destroy_during_the_close_wait_still_destroys() {
+    run(async {
+        let (mut server, config, store) = setup(true).await;
+        let (socket, mut events) = Socket::new(config, store).unwrap();
+        let opening = {
+            let socket = socket.clone();
+            tokio::spawn(async move { socket.open().await })
+        };
+        let mut peer = server.peer().await;
+        login(&mut peer).await;
+        opening.await.unwrap().unwrap();
+        let held = socket.hold_open_message();
+        let started = tokio::time::Instant::now();
+        drop(peer);
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        socket.destroy().await.unwrap();
+        status(&socket, SocketStatus::Destroyed).await;
+        assert!(started.elapsed() < Duration::from_millis(1500));
+        loop {
+            if let ConnectionState::Closed { .. } = connection(&mut events).await {
+                break;
+            }
+        }
+        drop(held);
+        server.none(300).await;
+    })
+    .await
+}

@@ -324,6 +324,28 @@ pub(super) async fn run(
                         break;
                     }
                     command = commands.recv() => match command {
+                        // A close the caller asks for now decides what
+                        // becomes of the socket, as it would have just after;
+                        // the wait ends with it.
+                        Some(Command::Close { logout, reply, .. }) => {
+                            actor.ask_during_close(
+                                if logout { Request::Logout } else { Request::End },
+                                reply,
+                            );
+                            break;
+                        }
+                        Some(Command::Disconnect { destroy, reply }) => {
+                            actor.ask_during_close(
+                                if destroy { Request::Destroy } else { Request::Disconnect },
+                                reply,
+                            );
+                            break;
+                        }
+                        Some(Command::WorkerPanicked { worker }) => {
+                            tracing::error!(worker, "a worker panicked while the connection closed");
+                            actor.worker_panicked = true;
+                            break;
+                        }
                         Some(command) => command.fail(Error::Closed(code)),
                         None => break,
                     },
@@ -461,6 +483,25 @@ pub(super) async fn run(
     }
 }
 impl Actor<'_> {
+    /// A close or disconnect asked for while this connection closes: a
+    /// release (end, logout, destroy) wins over keeping the socket.
+    fn ask_during_close(
+        &mut self,
+        request: super::lifecycle::Request,
+        reply: oneshot::Sender<Result<(), Error>>,
+    ) {
+        use super::lifecycle::Request;
+        if self.request.is_none() || !matches!(request, Request::Disconnect) {
+            self.request = Some(request);
+        }
+        match self.close_reply.take() {
+            Some(earlier) => {
+                let _ = earlier.send(Ok(()));
+                self.close_reply = Some(reply);
+            }
+            None => self.close_reply = Some(reply),
+        }
+    }
     fn emit(&self, event: Event) {
         let _ = self.events.send(event);
     }
