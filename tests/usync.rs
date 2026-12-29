@@ -123,7 +123,11 @@ fn rejects_empty_protocols_stanza_errors_and_malformed_keys() {
             BinaryNode::new("user").attr("jid", "200:1@s.whatsapp.net"),
         ])),
     ]));
-    assert!(wire::parse_session_bundles(&malformed).is_err());
+    // A bundle that can't be used is reported like a refused user (upstream
+    // master #3415), so the others in the answer are still used.
+    let (bundles, refused) = wire::parse_session_bundles(&malformed).unwrap();
+    assert!(bundles.is_empty());
+    assert!(refused.is_some());
     let contact = usync::contact_query(&["900@lid".into(), "+100:7@s.whatsapp.net".into()]);
     assert_eq!(contact.users.len(), 1);
     assert_eq!(contact.users[0].phone.as_deref(), Some("+100"));
