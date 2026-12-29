@@ -363,6 +363,7 @@ impl Task {
                     let closed = ConnectionState::Closed {
                         code: supervisor::STATUS,
                         message: supervisor::close_message("connection"),
+                        initiated_by: None,
                     };
                     self.shared.set_last(Disconnect {
                         code: supervisor::STATUS,
@@ -554,15 +555,17 @@ impl Task {
     fn report_close(&self, code: u16, message: &str, initiator: Initiator) {
         let managed = self.shared.managed;
         self.shared.set_status(SocketStatus::Closing);
+        let initiated_by = managed.then_some(initiator);
         self.shared.set_last(Disconnect {
             code,
             message: message.to_owned(),
-            initiated_by: managed.then_some(initiator),
+            initiated_by,
         });
         self.shared.set_status(SocketStatus::Closed);
         let closed = ConnectionState::Closed {
             code,
             message: message.to_owned(),
+            initiated_by,
         };
         self.state.send_replace(closed.clone());
         let _ = self.events.send(Event::Connection(closed));
@@ -640,6 +643,7 @@ impl Task {
                         let closed = ConnectionState::Closed {
                             code: 428,
                             message: "Connection Closed".into(),
+                            initiated_by: None,
                         };
                         self.state.send_replace(closed.clone());
                         let _ = self.events.send(Event::Connection(closed));

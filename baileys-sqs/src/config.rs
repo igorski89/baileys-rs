@@ -170,7 +170,7 @@ pub struct Settings {
     /// resend of a handshake whose one-time pre-key is gone, as upstream
     /// does (`baileys_rs::socket::Config::retry_missing_pre_key`).
     pub retry_missing_pre_key: bool,
-    /// `CHANNEL_POSTS=true` (Rust-only, default off): post to channels as
+    /// `CHANNEL_POSTS` (Rust-only, on unless exactly `false`; default off before 2026-12-29): post to channels as
     /// upstream 7.3.1 does (`baileys_rs::socket::Config::channel_posts`).
     pub channel_posts: bool,
     /// `STATUS_REACTIONS_PAIRWISE=true` (Rust-only, default off): send
@@ -295,7 +295,7 @@ impl Settings {
             group_admin_reports: enabled_unless_false(var("GROUP_ADMIN_REPORTS").as_deref()),
             streaming_sidecar: enabled(var("STREAMING_SIDECAR").as_deref()),
             retry_missing_pre_key: enabled_unless_false(var("RETRY_MISSING_PRE_KEY").as_deref()),
-            channel_posts: enabled(var("CHANNEL_POSTS").as_deref()),
+            channel_posts: enabled_unless_false(var("CHANNEL_POSTS").as_deref()),
             status_reactions_pairwise: enabled(var("STATUS_REACTIONS_PAIRWISE").as_deref()),
             sound_sticker_forwards: enabled(var("SOUND_STICKER_FORWARDS").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),

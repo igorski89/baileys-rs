@@ -483,7 +483,7 @@ impl WhatsAppLoop {
                         pairing_requested = self.pairing_code(whatsapp).await;
                     }
                 }
-                Event::Connection(ConnectionState::Closed { code, message }) => {
+                Event::Connection(ConnectionState::Closed { code, message, .. }) => {
                     return Some((*code, message.clone()));
                 }
                 Event::Connection(ConnectionState::Open) => {

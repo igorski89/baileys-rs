@@ -55,13 +55,22 @@ fn native(event: &Event) -> Result<Vec<(&'static str, Value)>, Error> {
         Event::Connection(ConnectionState::Open) => {
             ("connection.update", json!({"connection":"open"}))
         }
-        Event::Connection(ConnectionState::Closed { code, message }) => (
-            "connection.update",
-            json!({"connection":"close","lastDisconnect":{
+        Event::Connection(ConnectionState::Closed {
+            code,
+            message,
+            initiated_by,
+        }) => {
+            let mut update = json!({"connection":"close","lastDisconnect":{
                 "error":boom(*code, message, Value::Null),
                 "date":iso_date(now_ms()),
-            }}),
-        ),
+            }});
+            // Upstream 7.3.1 sets `initiatedBy` only for `autoConnect: false`
+            // sockets and `disconnect()`; the key is absent otherwise.
+            if let Some(initiator) = initiated_by {
+                update["lastDisconnect"]["initiatedBy"] = json!(initiator.as_str());
+            }
+            ("connection.update", update)
+        }
         Event::Online(online) => ("connection.update", json!({ "isOnline": online })),
         Event::Qr(qr) => ("connection.update", json!({ "qr": qr })),
         Event::PairingComplete => ("connection.update", json!({"isNewLogin":true})),

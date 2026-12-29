@@ -950,6 +950,7 @@ async fn shutdown_publishes_the_queued_events_before_returning() {
                 .send(Event::Connection(ConnectionState::Closed {
                     code: 428,
                     message: "Connection Closed".into(),
+                    initiated_by: None,
                 }))
                 .unwrap();
         })
@@ -1017,6 +1018,7 @@ async fn one_pairing_code_request(refuse_pairing_code: bool) {
             .send(Event::Connection(ConnectionState::Closed {
                 code: 408,
                 message: "QR refs attempts ended".into(),
+                initiated_by: None,
             }))
             .unwrap();
         app.handle_events(fake.as_ref(), receiver, &close).await;
@@ -1295,6 +1297,7 @@ async fn a_kept_scheduled_placeholder_is_revealed_on_request() {
             .send(Event::Connection(ConnectionState::Closed {
                 code: 428,
                 message: "Connection Closed".into(),
+                initiated_by: None,
             }))
             .unwrap();
         published
@@ -1875,6 +1878,7 @@ fn closed(code: u16, message: &str) -> Event {
     Event::Connection(baileys_rs::socket::ConnectionState::Closed {
         code,
         message: message.into(),
+        initiated_by: None,
     })
 }
 
@@ -2476,7 +2480,7 @@ async fn channel_posts_switch_reaches_the_socket() {
     assert!(app(true).config().channel_posts);
     assert!(!app(false).config().channel_posts);
     if std::env::var_os("CHANNEL_POSTS").is_none() {
-        assert!(!Settings::from_env().unwrap().channel_posts);
+        assert!(Settings::from_env().unwrap().channel_posts);
     }
 }
 

@@ -427,9 +427,12 @@ pub struct Config {
     /// acknowledgements tracked: a post's `server_id` comes as a
     /// `messages.update`, edits, deletes and reactions wait for theirs.
     /// `newsletter_react_message` sends a message ID and fails on an error
-    /// acknowledgement. Off by default (Rust-only switch; upstream always
-    /// does it): channel sends go out in 7.0.2's format, as before. The
-    /// connector's `CHANNEL_POSTS`.
+    /// acknowledgement. On by default since 2026-12-29 (off before; upstream
+    /// has no switch and always does it). Off, channel sends go out in
+    /// 7.0.2's format, which the server refuses for images (ack error 479)
+    /// and doesn't show on followers' phones for text; the switch is kept
+    /// only as a way back and is to be removed. The connector's
+    /// `CHANNEL_POSTS`.
     pub channel_posts: bool,
     /// Send reactions to statuses as upstream 7.3.1 does (64e06c65,
     /// WAWebSendStatusReactionAction): pairwise to the status's poster (its
@@ -520,7 +523,7 @@ impl Default for Config {
             group_admin_reports: true,
             streaming_sidecar: false,
             retry_missing_pre_key: true,
-            channel_posts: false,
+            channel_posts: true,
             pairwise_status_reactions: false,
             sound_sticker_forwards: false,
             reconnect: Default::default(),
@@ -591,9 +594,15 @@ pub enum ConnectionState {
     Connecting,
     Open,
     /// `message` is that of upstream's Boom error for the close.
+    /// `initiated_by` is upstream 7.3.1's `lastDisconnect.initiatedBy`: who
+    /// ended the connection, set only for sockets made with [`Socket::new`]
+    /// and closes asked for by [`Socket::disconnect`] (as upstream's
+    /// `autoConnect: false` sockets and `disconnect()`); `None` otherwise, as
+    /// on every close of [`Socket::connect`]'s sockets before 7.3.1.
     Closed {
         code: u16,
         message: String,
+        initiated_by: Option<crate::reconnect::Initiator>,
     },
 }
 #[derive(Clone)]
@@ -1130,6 +1139,7 @@ impl Socket {
             ConnectionState::Closed {
                 code: 428,
                 message: "Connection Closed".into(),
+                initiated_by: None,
             }
         } else {
             ConnectionState::Connecting

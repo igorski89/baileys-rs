@@ -353,10 +353,11 @@ pub(super) async fn run(
             let _ = reply.send(Err(Error::Closed(code)));
         }
     }
+    let initiated_by = keeps_socket.then_some(initiator);
     actor.shared.set_last(super::lifecycle::Disconnect {
         code,
         message: message.clone(),
-        initiated_by: keeps_socket.then_some(initiator),
+        initiated_by,
     });
     actor.shared.set_status(if keeps_socket {
         SocketStatus::Closed
@@ -366,10 +367,12 @@ pub(super) async fn run(
     actor.state.send_replace(ConnectionState::Closed {
         code,
         message: message.clone(),
+        initiated_by,
     });
     actor.emit(Event::Connection(ConnectionState::Closed {
         code,
         message: message.clone(),
+        initiated_by,
     }));
     if request == Some(Request::Destroy) {
         super::lifecycle::release_socket_state(
