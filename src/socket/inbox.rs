@@ -28,6 +28,7 @@ impl Socket {
         crate::messages::own::Receipt(vec![Arc::new(crate::messages::own::ReceiptPart::new(
             seq,
             self.inner.inbox_confirms.clone(),
+            Some(self.inner.store.inbox_delivered_rows()),
         ))])
     }
     /// A kept message went out: a reconnect doesn't deliver it again.

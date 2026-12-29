@@ -22,6 +22,9 @@ pub(crate) struct ReceiptPart {
     confirm: tokio::sync::mpsc::UnboundedSender<i64>,
     taken: std::sync::atomic::AtomicBool,
     vetoed: std::sync::atomic::AtomicBool,
+    /// The store's rows delivered in this process: an event dropped untaken
+    /// takes its row out, so the next connect replays it (early 7.4.0 E1).
+    delivered: Option<crate::auth::DeliveredRows>,
 }
 impl Clone for Receipt {
     fn clone(&self) -> Self {
@@ -32,20 +35,32 @@ impl Clone for Receipt {
     }
 }
 impl ReceiptPart {
-    pub(crate) fn new(seq: i64, confirm: tokio::sync::mpsc::UnboundedSender<i64>) -> Self {
+    pub(crate) fn new(
+        seq: i64,
+        confirm: tokio::sync::mpsc::UnboundedSender<i64>,
+        delivered: Option<crate::auth::DeliveredRows>,
+    ) -> Self {
         Self {
             seq,
             confirm,
             taken: std::sync::atomic::AtomicBool::new(false),
             vetoed: std::sync::atomic::AtomicBool::new(false),
+            delivered,
         }
     }
 }
 impl Drop for ReceiptPart {
     fn drop(&mut self) {
-        if self.taken.load(std::sync::atomic::Ordering::Acquire)
-            && !self.vetoed.load(std::sync::atomic::Ordering::Acquire)
-        {
+        if !self.taken.load(std::sync::atomic::Ordering::Acquire) {
+            // No receiver took the event: it never reached the caller, so
+            // the next connect may deliver it again. Synchronous, so it
+            // doesn't depend on a task that ends with the connection.
+            if let Some(delivered) = &self.delivered
+                && let Ok(mut delivered) = delivered.lock()
+            {
+                delivered.remove(&self.seq);
+            }
+        } else if !self.vetoed.load(std::sync::atomic::Ordering::Acquire) {
             let _ = self.confirm.send(self.seq);
         }
     }
@@ -69,7 +84,7 @@ impl Receipt {
     pub fn detached(seqs: &[i64], confirm: tokio::sync::mpsc::UnboundedSender<i64>) -> Self {
         let receipt = Self(
             seqs.iter()
-                .map(|&seq| std::sync::Arc::new(ReceiptPart::new(seq, confirm.clone())))
+                .map(|&seq| std::sync::Arc::new(ReceiptPart::new(seq, confirm.clone(), None)))
                 .collect(),
         );
         let _taken = receipt.clone();

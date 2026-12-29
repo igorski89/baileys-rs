@@ -230,6 +230,8 @@ pub trait KeyStore: Send + Sync {
     fn clear(&self) -> Result<(), Error>;
 }
 
+/// Durable-inbox rows this process has delivered, shared by a store's clones.
+pub(crate) type DeliveredRows = Arc<Mutex<std::collections::HashSet<i64>>>;
 #[derive(Clone)]
 pub struct SqliteAuthStore {
     connection: Arc<Mutex<Connection>>,
@@ -237,7 +239,7 @@ pub struct SqliteAuthStore {
     /// Set for a store opened with a key (`open_file_with_key`).
     cipher: Option<Arc<StoreCipher>>,
     /// Durable-inbox rows this process has delivered (see `inbox`).
-    delivered: Arc<Mutex<std::collections::HashSet<i64>>>,
+    delivered: DeliveredRows,
     /// Recently used message secrets (see `message_secrets`).
     recent_secrets: Arc<Mutex<message_secrets::Recent>>,
 }
