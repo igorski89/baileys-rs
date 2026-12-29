@@ -802,7 +802,23 @@ fn load_scoped(tx: &mut AuthTransaction<'_>, id: &str, scope: Scope) -> Result<R
         },
         Scope::Status => tx.status_session(id)?,
     };
-    value.map_or_else(|| Ok(Record::default()), Record::from_json)
+    // Upstream 7.3.1 treats a legacy row it can't read as absent, and master
+    // #3364 every operation that can build a session over it: a row that
+    // isn't a readable record no longer blocks the contact. A row the store
+    // can't open (a failed seal) is the store's error above, not this.
+    value.map_or_else(
+        || Ok(Record::default()),
+        |value| {
+            Record::from_json(value).or_else(|error| {
+                tracing::warn!(
+                    id,
+                    ?error,
+                    "stored session is unreadable, treating it as absent"
+                );
+                Ok(Record::default())
+            })
+        },
+    )
 }
 fn save_scoped(
     tx: &mut AuthTransaction<'_>,
