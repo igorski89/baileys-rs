@@ -8,7 +8,7 @@ Method: the PRs were split into four areas (A receive and sessions, B store, pre
 
 Verdicts: PORT-EARLY (message loss, session or store damage, a connection that can't get through, or security), PORT, ALREADY, N/A (the bug can't happen here, path cited), PERF-ONLY (JS speed work, not ported under parity before performance), OUT-OF-SCOPE (standing decisions), PARKED-ALREADY.
 
-Status: proposed. Nothing ported yet.
+Status: the early round (E1-E11) was approved by the user on 2026-12-29; rows say **Ported** as they land. The rest is proposed. Upstream also has a staging branch `7.4.0-build-1` (184 commits past `7f4227f5`, mostly a rewritten auth store with Postgres); each early item is checked against it before porting, and the tag is triaged against both.
 
 ## Proposed early round (before the tag)
 
@@ -25,7 +25,7 @@ Small fixes for loss, delay or stuck state. E2-E11 are upstream 7.3.1 behaviour 
 | E7 | #3562 (with #3520's once-only unread guard): a redelivered copy that can't be decrypted no longer replaces the readable message in the event buffer | events | S-M |
 | E8 | #3415(b-d) + #3285(b): one malformed key bundle no longer costs every device in the answer its session, and a phone-number device with no known LID is still asked for keys; today those devices silently miss the message | send | M |
 | E9 | #3311(b): forwarding a stored group message sends only the content, not the original sender's sender key (lab forward to confirm) | send | S |
-| E10 | #3370: decode nibble 12 as `:` (now a decode error, which ends the connection on that frame) | binary | S |
+| E10 | #3370: decode nibble 12 as `:` (now a decode error, which ends the connection on that frame). **Ported** (branch `early-7.4`) | binary | S |
 | E11 | #3399 (history part): retry an initial history download 3 times on network errors and emit `messaging-history.error`, instead of losing that chunk | history | S-M |
 
 Moved out of the early round: #3310 (answering the server's pings) is cheap but not a loss fix, nobody has seen us dropped for it, and it adds new default traffic; it goes with D1 after the tag. Held for a lab check before deciding early or not: #3267 (our own phone-sent 1:1 messages and `sender_pn`: if such stanzas carry it, our phone number gets mapped to the contact's LID and our session moved; no capture shows it yet). Low: #3307 (media-cache hit carries the previous caption; only with `Config::media_cache`, off by default).

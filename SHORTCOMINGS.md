@@ -13,7 +13,8 @@ Internal structure follows upstream by default, so that each upstream change map
 
 ## Not yet ported
 
-- **Upstream 7.4.0** (not tagged yet): upstream master at `7f4227f5` (211 PRs after 7.3.1) is triaged in `UPSTREAM_7.4.0_TRIAGE.md` (2026-12-29), with a proposed early round of twelve loss and stuck-state fixes (E1-E12) and the rest for after the tag. The "for the 7.4.0 triage" items below each have a row there. Nothing of it is ported yet.
+- **Upstream 7.4.0** (not tagged yet): upstream master at `7f4227f5` (211 PRs after 7.3.1) is triaged in `UPSTREAM_7.4.0_TRIAGE.md` (2026-12-29), with a proposed early round of twelve loss and stuck-state fixes (E1-E12) and the rest for after the tag. The "for the 7.4.0 triage" items below each have a row there. Ported early (approved by the user on 2026-12-29), each with a test that failed before:
+  - E10, #3370 (b577a4ff): a packed string's nibble 12 decodes as `:`, as in receipt IDs and `<participants key>` values that end in `:0`; before, the decoder refused the frame, which ends the connection. The encoder is unchanged, as upstream's.
 - **Upstream 7.1.0** (2026-12-05) is not ported; baileys-rs follows 7.0.2. Ported from it so far, because the server or callers can see them:
   - `deleteSession` resolves a PN to its LID before deleting, so the delete-and-rebuild step of retries reaches a session stored under the LID (`7c556f0`).
   - Privacy tokens from a history sync are read and written, with the index of tracked JIDs, in one transaction (upstream 7.1.0 merges the index on write, `691cb7b`; its history write is still a read followed by a separate set). A token or index entry written meanwhile by another task is no longer lost, and an older history token no longer overwrites a fresher one. As upstream, a failure to read the stored tokens is returned and a later failure is logged.

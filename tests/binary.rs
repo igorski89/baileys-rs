@@ -120,3 +120,40 @@ fn accessors_handle_content_and_stanza_errors() {
         })
     ));
 }
+
+/// Upstream master #3370 (`decode.test.ts`, "NIBBLE_8 strings"): nibble 12
+/// of a packed string is `:`, as in receipt IDs and `<participants key>`
+/// values with a `:0` suffix.
+#[test]
+fn packed_nibble_strings_decode_as_upstream() {
+    fn binary8(value: &str) -> Vec<u8> {
+        let mut out = vec![252, value.len() as u8];
+        out.extend_from_slice(value.as_bytes());
+        out
+    }
+    fn packed(values: &[u8]) -> Vec<u8> {
+        let mut padded = values.to_vec();
+        if padded.len() % 2 == 1 {
+            padded.push(15);
+        }
+        let bytes: Vec<u8> = padded.chunks(2).map(|p| (p[0] << 4) | p[1]).collect();
+        let mut out = vec![
+            255,
+            if values.len() % 2 == 1 { 0x80 } else { 0 } | bytes.len() as u8,
+        ];
+        out.extend(bytes);
+        out
+    }
+    let id = |values: &[u8]| {
+        let mut frame = vec![0, 248, 3];
+        frame.extend(binary8("receipt"));
+        frame.extend(binary8("id"));
+        frame.extend(packed(values));
+        decode(&frame).map(|node| node.attrs.get("id").cloned().unwrap_or_default())
+    };
+    assert_eq!(id(&[1, 2, 10, 3, 11, 4]).unwrap(), "12-3.4");
+    assert_eq!(id(&[3, 5, 7, 0, 1, 2, 9, 12, 0]).unwrap(), "3570129:0");
+    assert_eq!(id(&[1, 2, 12, 0]).unwrap(), "12:0");
+    assert!(id(&[1, 13]).is_err());
+    assert!(id(&[1, 14]).is_err());
+}
