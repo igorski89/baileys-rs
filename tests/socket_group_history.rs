@@ -540,11 +540,15 @@ async fn a_received_bundle_is_upserted_and_imported_once_with_the_flags() {
     assert_eq!(set.data.messages.len(), 2);
     let receipt = rig.next_sent(|n| n.tag == "receipt").await;
     assert_ne!(receipt.attrs.get("type").map(String::as_str), Some("retry"));
-    // a redelivery is upserted again but not imported again
+    // a redelivery is answered, but neither upserted (upstream #3116) nor
+    // imported again
     rig.push.send(stanza(&message, Some(vec![]), now)).unwrap();
-    rig.next_event(|e| matches!(e, Event::MessagesUpserted(_)))
-        .await;
+    let receipt = rig.next_sent(|n| n.tag == "receipt").await;
+    assert_ne!(receipt.attrs.get("type").map(String::as_str), Some("retry"));
     tokio::time::sleep(Duration::from_millis(300)).await;
+    while let Ok(event) = rig.events.try_recv() {
+        assert!(!matches!(event, Event::MessagesUpserted(_)), "{event:?}");
+    }
     assert_eq!(rig.history_sets(), 0);
 }
 

@@ -21,10 +21,13 @@ fn fixture() -> Value {
 fn node(v: &Value) -> BinaryNode {
     binary::decode(&hex(v["wire"].as_str().unwrap())).unwrap()
 }
+/// Envelope 3 (our own message with `sender_lid` and no recipient alternate)
+/// expects our own LID as `remoteJidAlt` from 7.3.1; upstream #3267 leaves it
+/// unset.
 #[test]
 fn matches_upstream_envelopes_and_addressing_context() {
     let f = fixture();
-    for case in f["envelopes"].as_array().unwrap() {
+    for (index, case) in f["envelopes"].as_array().unwrap().iter().enumerate() {
         let envelope = messages::decode_node(
             &node(case),
             f["me"].as_str().unwrap(),
@@ -39,9 +42,14 @@ fn matches_upstream_envelopes_and_addressing_context() {
             envelope.message.encode_to_vec(),
             hex(case["message"].as_str().unwrap())
         );
+        let mut expected = case["metadata"].clone();
+        if index == 3 {
+            assert_eq!(expected["remoteJidAlt"], "900@lid");
+            expected["remoteJidAlt"] = Value::Null;
+        }
         assert_eq!(
             serde_json::to_value(envelope.key_metadata).unwrap(),
-            case["metadata"]
+            expected
         );
         assert_eq!(envelope.author, case["author"]);
         assert_eq!(envelope.sender, case["sender"]);
@@ -1011,4 +1019,120 @@ fn a_group_message_whose_group_part_was_read_is_delivered() {
             pairwise()
         );
     }
+}
+
+/// Upstream #3267: in our own phone-sent message the alternate of the chat
+/// is the recipient's, never our own number from `sender_pn`.
+#[test]
+fn our_own_message_takes_the_recipients_alternate() {
+    let me = "100@s.whatsapp.net";
+    let me_lid = "900@lid";
+    let own = |attrs: &[(&str, &str)]| {
+        let mut node = BinaryNode::new("message")
+            .attr("id", "A")
+            .attr("t", "1")
+            .attr("from", "900:2@lid")
+            .attr("recipient", "300@lid");
+        for (name, value) in attrs {
+            node = node.attr(*name, *value);
+        }
+        messages::decode_node(&node, me, me_lid).unwrap()
+    };
+    let both = own(&[
+        ("sender_pn", "100@s.whatsapp.net"),
+        ("peer_recipient_pn", "300@s.whatsapp.net"),
+    ]);
+    assert_eq!(both.message.key.as_ref().unwrap().from_me, Some(true));
+    assert_eq!(
+        both.key_metadata.remote_jid_alt.as_deref(),
+        Some("300@s.whatsapp.net")
+    );
+    let recipient_pn = own(&[
+        ("sender_pn", "100@s.whatsapp.net"),
+        ("recipient_pn", "300@s.whatsapp.net"),
+    ]);
+    assert_eq!(
+        recipient_pn.key_metadata.remote_jid_alt.as_deref(),
+        Some("300@s.whatsapp.net")
+    );
+    // An empty attribute is no alternate.
+    let empty = own(&[
+        ("peer_recipient_pn", ""),
+        ("recipient_pn", "300@s.whatsapp.net"),
+    ]);
+    assert_eq!(
+        empty.key_metadata.remote_jid_alt.as_deref(),
+        Some("300@s.whatsapp.net")
+    );
+    let none = own(&[("sender_pn", "100@s.whatsapp.net")]);
+    assert_eq!(none.key_metadata.remote_jid_alt, None);
+    // A message someone sent us still names its sender's alternate.
+    let incoming = messages::decode_node(
+        &BinaryNode::new("message")
+            .attr("id", "B")
+            .attr("t", "1")
+            .attr("from", "300@lid")
+            .attr("sender_pn", "300@s.whatsapp.net"),
+        me,
+        me_lid,
+    )
+    .unwrap();
+    assert_eq!(
+        incoming.key_metadata.remote_jid_alt.as_deref(),
+        Some("300@s.whatsapp.net")
+    );
+    let context = messages::addressing_context(
+        &BinaryNode::new("message")
+            .attr("from", "900@lid")
+            .attr("recipient", "300@s.whatsapp.net")
+            .attr("peer_recipient_lid", "300@lid")
+            .attr("peer_recipient_pn", "1@s.whatsapp.net"),
+    );
+    assert_eq!(context.sender_alt, None);
+    assert_eq!(context.recipient_alt.as_deref(), Some("300@lid"));
+}
+
+/// Upstream #3421: a number and a LID with the same digits are different
+/// accounts, so neither makes the other's message ours.
+#[test]
+fn a_number_sharing_our_lids_digits_is_not_us() {
+    let me = "100@s.whatsapp.net";
+    let me_lid = "900@lid";
+    let decode = |from: &str, participant: Option<&str>| {
+        let mut node = BinaryNode::new("message")
+            .attr("id", "A")
+            .attr("t", "1")
+            .attr("from", from);
+        if let Some(participant) = participant {
+            node = node.attr("participant", participant);
+        }
+        let envelope = messages::decode_node(&node, me, me_lid).unwrap();
+        envelope.message.key.unwrap().from_me.unwrap_or(false)
+    };
+    assert!(!decode("900@s.whatsapp.net", None));
+    assert!(!decode("100@lid", None));
+    assert!(!decode("1@g.us", Some("100@lid")));
+    assert!(!decode("1@g.us", Some("900@s.whatsapp.net")));
+    assert!(!decode("status@broadcast", Some("900@s.whatsapp.net")));
+    assert!(!decode("1@broadcast", Some("100@lid")));
+    assert!(decode("100:3@s.whatsapp.net", None));
+    assert!(decode("900:3@lid", None));
+    assert!(decode("1@g.us", Some("900@lid")));
+    assert!(decode("1@g.us", Some("100@s.whatsapp.net")));
+    assert!(
+        !messages::decode_node(
+            &BinaryNode::new("message")
+                .attr("id", "A")
+                .attr("t", "1")
+                .attr("from", "900@lid"),
+            me,
+            ""
+        )
+        .unwrap()
+        .message
+        .key
+        .unwrap()
+        .from_me
+        .unwrap_or(false)
+    );
 }

@@ -42,6 +42,8 @@ enum After {
     /// An upload that outlived its timeout: it runs on, but nothing waits for it.
     Detached,
 }
+/// Upstream master #3577's `MAX_OFFLINE_END_WAIT_MS`.
+const OFFLINE_END_WAIT: Duration = Duration::from_secs(20);
 struct Pending {
     kind: PendingKind,
     deadline: Instant,
@@ -49,10 +51,13 @@ struct Pending {
 struct Actor<'a> {
     calls: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
     socket_inner: std::sync::Weak<super::Inner>,
-    offline: mpsc::UnboundedSender<BinaryNode>,
+    offline: mpsc::UnboundedSender<(BinaryNode, u64)>,
     notifications: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
     receipts: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
     messages: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
+    /// This connection's number (`Inner::connection_epoch` at its start),
+    /// with which its stanzas are tagged.
+    connection: u64,
     ws: &'a mut WebSocket,
     noise: &'a mut NoiseHandler,
     config: Config,
@@ -89,6 +94,9 @@ struct Actor<'a> {
     shared: Arc<super::lifecycle::Shared>,
     opened: bool,
     worker_panicked: bool,
+    /// Upstream master #3577: on a reconnect, the end of the catch-up is
+    /// reported once the offline queue drained, or at this deadline.
+    offline_end_deadline: Option<Instant>,
 }
 /// How the connection task runs this connection.
 pub(super) struct Options {
@@ -115,7 +123,7 @@ pub(super) async fn run(
     receipts: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
     messages: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
     notifications: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
-    offline: mpsc::UnboundedSender<BinaryNode>,
+    offline: mpsc::UnboundedSender<(BinaryNode, u64)>,
     calls: Option<super::queue::Sender<super::dispatch::OnlineNode>>,
     socket_inner: std::sync::Weak<super::Inner>,
     options: Options,
@@ -123,6 +131,9 @@ pub(super) async fn run(
     use super::lifecycle::{Request, SocketStatus};
     use crate::reconnect::Initiator;
     let managed = options.shared.managed;
+    let connection = socket_inner
+        .upgrade()
+        .map_or(0, |inner| inner.connection_epoch.load(Ordering::Acquire));
     let mut actor = Actor {
         calls,
         socket_inner: socket_inner.clone(),
@@ -130,6 +141,7 @@ pub(super) async fn run(
         notifications,
         receipts,
         messages,
+        connection,
         ws,
         noise,
         config,
@@ -159,6 +171,7 @@ pub(super) async fn run(
         shared: options.shared,
         opened: false,
         worker_panicked: false,
+        offline_end_deadline: None,
     };
     if options.emit_connecting {
         actor.emit(Event::Connection(ConnectionState::Connecting));
@@ -278,7 +291,72 @@ pub(super) async fn run(
     // The app-state syncs of this connection stop (upstream's
     // `appStateConnection += 1`).
     if let Some(inner) = socket_inner.upgrade() {
-        inner.connection_epoch.fetch_add(1, Ordering::Relaxed);
+        // Upstream master #3564: after a logout the server sends nothing
+        // again, so what came on this connection is still read.
+        if code == 401 {
+            inner
+                .logged_out_through
+                .fetch_max(actor.connection as i64, Ordering::AcqRel);
+        }
+        inner.connection_epoch.fetch_add(1, Ordering::AcqRel);
+        // Upstream master #3414: the close waits (two seconds at most) for
+        // the messages being handled, so their events come before it. What
+        // they ask of this actor meanwhile fails at once, as a send on
+        // upstream's closed WebSocket does.
+        if inner.open_messages.any(actor.connection) {
+            // The connection is gone: `status()` and `open()` see it closing.
+            actor
+                .shared
+                .set_status(super::lifecycle::SocketStatus::Closing);
+            for (_, pending) in actor
+                .pending
+                .extract_if(|_, p| matches!(p.kind, PendingKind::Query { .. }))
+            {
+                if let PendingKind::Query { reply, .. } = pending.kind {
+                    let _ = reply.send(Err(Error::Closed(code)));
+                }
+            }
+            let finished = inner.open_messages.finished(actor.connection);
+            tokio::pin!(finished);
+            let deadline = tokio::time::sleep(super::incoming_messages::OpenMessages::MAX_WAIT);
+            tokio::pin!(deadline);
+            loop {
+                tokio::select! {
+                    () = &mut finished => break,
+                    () = &mut deadline => {
+                        tracing::warn!("messages took too long to finish before the connection closed");
+                        break;
+                    }
+                    command = commands.recv() => match command {
+                        // A close the caller asks for now decides what
+                        // becomes of the socket, as it would have just after;
+                        // the wait ends with it.
+                        // A logout needs the connection, as between connections.
+                        Some(Command::Close { logout: true, reply, .. }) => {
+                            let _ = reply.send(Err(Error::Closed(code)));
+                        }
+                        Some(Command::Close { reply, .. }) => {
+                            actor.ask_during_close(Request::End, reply);
+                            break;
+                        }
+                        Some(Command::Disconnect { destroy, reply }) => {
+                            actor.ask_during_close(
+                                if destroy { Request::Destroy } else { Request::Disconnect },
+                                reply,
+                            );
+                            break;
+                        }
+                        Some(Command::WorkerPanicked { worker }) => {
+                            tracing::error!(worker, "a worker panicked while the connection closed");
+                            actor.worker_panicked = true;
+                            break;
+                        }
+                        Some(command) => command.fail(Error::Closed(code)),
+                        None => break,
+                    },
+                }
+            }
+        }
     }
     let request = actor.request;
     let worker_panicked = actor.worker_panicked;
@@ -308,6 +386,9 @@ pub(super) async fn run(
     }
     if let Some(inner) = socket_inner.upgrade() {
         inner.active_receipts.store(false, Ordering::Relaxed);
+        if let Ok(mut refresh) = inner.reachout_refresh.lock() {
+            refresh.connection_ended();
+        }
         // Upstream clears them at every `connection: 'close'`.
         if let Some(sync) = inner.app_state_sync.get() {
             sync.take_blocked_collections().await;
@@ -407,6 +488,25 @@ pub(super) async fn run(
     }
 }
 impl Actor<'_> {
+    /// A close or disconnect asked for while this connection closes: a
+    /// release (end, logout, destroy) wins over keeping the socket.
+    fn ask_during_close(
+        &mut self,
+        request: super::lifecycle::Request,
+        reply: oneshot::Sender<Result<(), Error>>,
+    ) {
+        use super::lifecycle::Request;
+        if self.request.is_none() || !matches!(request, Request::Disconnect) {
+            self.request = Some(request);
+        }
+        match self.close_reply.take() {
+            Some(earlier) => {
+                let _ = earlier.send(Ok(()));
+                self.close_reply = Some(reply);
+            }
+            None => self.close_reply = Some(reply),
+        }
+    }
     fn emit(&self, event: Event) {
         let _ = self.events.send(event);
     }
@@ -850,6 +950,11 @@ impl Actor<'_> {
                     }
                 }
             }
+            Command::OfflineDrained { connection } => {
+                if connection == self.connection && self.offline_end_deadline.take().is_some() {
+                    self.report_offline_end();
+                }
+            }
             Command::WorkerPanicked { worker } => {
                 self.initiator = Some(crate::reconnect::Initiator::Local);
                 self.worker_panicked = true;
@@ -967,7 +1072,7 @@ impl Actor<'_> {
                 _ => false,
             };
         if queued {
-            let _ = self.offline.send(node.clone());
+            let _ = self.offline.send((node.clone(), self.connection));
         }
         if !ignored
             && !queued
@@ -977,6 +1082,7 @@ impl Actor<'_> {
             let _ = sender.send(super::dispatch::OnlineNode {
                 node: node.clone(),
                 scope: self.events.node_scope(),
+                connection: self.connection,
             });
         }
         if !ignored
@@ -987,6 +1093,7 @@ impl Actor<'_> {
             let _ = sender.send(super::dispatch::OnlineNode {
                 node: node.clone(),
                 scope: self.events.node_scope(),
+                connection: self.connection,
             });
         }
         if !ignored
@@ -997,6 +1104,7 @@ impl Actor<'_> {
             let _ = sender.send(super::dispatch::OnlineNode {
                 node: node.clone(),
                 scope: self.events.node_scope(),
+                connection: self.connection,
             });
         }
         match node.tag.as_str() {
@@ -1165,6 +1273,7 @@ impl Actor<'_> {
                     let _ = sender.send(super::dispatch::OnlineNode {
                         node: node.clone(),
                         scope: self.events.node_scope(),
+                        connection: self.connection,
                     });
                 }
             }
@@ -1330,7 +1439,20 @@ impl Actor<'_> {
                             self.credentials.account_sync_counter,
                         );
                     }
-                    self.emit(Event::PendingNotifications);
+                    // Upstream master #3577: the first login reports the end
+                    // at once, as the history wait starts with it; a
+                    // reconnect first lets the offline queue drain (20 s at
+                    // most), so the update means "caught up".
+                    if self.credentials.account_sync_counter > 0 {
+                        self.offline_end_deadline = Some(Instant::now() + OFFLINE_END_WAIT);
+                        let marker = BinaryNode::new(super::dispatch::OFFLINE_END);
+                        if self.offline.send((marker, self.connection)).is_err() {
+                            self.offline_end_deadline = None;
+                            self.report_offline_end();
+                        }
+                    } else {
+                        self.emit(Event::PendingNotifications);
+                    }
                 }
             }
             _ => (),
@@ -1780,7 +1902,27 @@ impl Actor<'_> {
         self.qr_deadline = Some(Instant::now() + duration);
         Ok(())
     }
+    /// The end of the catch-up: a live stanza may still hold the events of
+    /// the last waiting message, so they go first (upstream's `flushEvents`).
+    fn report_offline_end(&mut self) {
+        if self.events.is_buffering()
+            && let Err(error) = self.events.flush()
+        {
+            tracing::error!(?error, "flushing events before the end of catch-up failed");
+        }
+        self.emit(Event::PendingNotifications);
+    }
     async fn maintain(&mut self) -> Result<(), Error> {
+        if self
+            .offline_end_deadline
+            .is_some_and(|t| t <= Instant::now())
+        {
+            self.offline_end_deadline = None;
+            tracing::warn!(
+                "waiting messages took too long to finish, reporting the end of catch-up"
+            );
+            self.report_offline_end();
+        }
         if self.offline_batches.due() {
             tracing::debug!(
                 received = self.offline_batches.since_request,

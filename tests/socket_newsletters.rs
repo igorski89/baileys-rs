@@ -294,6 +294,7 @@ async fn newsletter_operations_match_original_requests_over_encrypted_transport(
         });
         let (socket, mut events) = Socket::connect(config, store()).await.unwrap();
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let mut empty_timelocks = 0;
         for case in operations {
             while events.try_recv().is_ok() {}
             let result = execute(&socket, &case).await;
@@ -330,7 +331,21 @@ async fn newsletter_operations_match_original_requests_over_encrypted_transport(
                 json_numbers::canonical(&expected),
                 "{case}"
             );
-            if case["method"] == "fetchAccountReachoutTimelock" {
+            // Upstream #3272: an empty (null) answer is no lifted restriction,
+            // which the 7.3.1 fixture still reports.
+            let empty_timelock = case["method"] == "fetchAccountReachoutTimelock"
+                && case["responses"][0]
+                    .as_str()
+                    .is_some_and(|wire| wire.ends_with("3a6e756c6c7d7d"));
+            if empty_timelock {
+                empty_timelocks += 1;
+                while let Ok(event) = timeout(Duration::from_millis(200), events.recv()).await {
+                    assert!(
+                        !matches!(event, Ok(Event::ReachoutTimelockUpdated(_))),
+                        "{case}"
+                    );
+                }
+            } else if case["method"] == "fetchAccountReachoutTimelock" {
                 let state = loop {
                     if let Event::ReachoutTimelockUpdated(state) = events.recv().await.unwrap() {
                         break state;
@@ -345,6 +360,7 @@ async fn newsletter_operations_match_original_requests_over_encrypted_transport(
                 assert_eq!(case["events"], json!([]));
             }
         }
+        assert_eq!(empty_timelocks, 1);
         socket.close().await.unwrap();
         server.await.unwrap();
     })
@@ -402,7 +418,8 @@ async fn newsletter_and_mex_notifications_publish_events_store_mappings_and_ack(
                         .attr("message_id", "M1")
                         .attr("t", "1700000000")
                         .with_content(NodeContent::Children(vec![
-                            BinaryNode::new("plaintext").with_content(NodeContent::Bytes(plaintext)),
+                            BinaryNode::new("plaintext")
+                                .with_content(NodeContent::Bytes(plaintext.clone())),
                         ])),
                 ])),
             mex(
@@ -423,6 +440,19 @@ async fn newsletter_and_mex_notifications_publish_events_store_mappings_and_ack(
             .attr("id", "N4"),
             // A malformed payload fails processing but is still acknowledged.
             mex(Value::Null, "NotificationUserReachoutTimelockUpdate").attr("id", "N5"),
+            // Upstream #3116: the same post again reaches no caller.
+            BinaryNode::new("notification")
+                .attr("id", "N6")
+                .attr("from", jid)
+                .attr("type", "newsletter")
+                .with_content(NodeContent::Children(vec![
+                    BinaryNode::new("message")
+                        .attr("message_id", "M1")
+                        .attr("t", "1700000000")
+                        .with_content(NodeContent::Children(vec![
+                            BinaryNode::new("plaintext").with_content(NodeContent::Bytes(plaintext)),
+                        ])),
+                ])),
         ];
         let sent = notifications.clone();
         let (done_tx, done_rx) = tokio::sync::oneshot::channel();
@@ -525,6 +555,10 @@ async fn newsletter_and_mex_notifications_publish_events_store_mappings_and_ack(
             ]
         );
         done_rx.await.unwrap();
+        tokio::time::sleep(Duration::from_millis(100)).await;
+        while let Ok(event) = events.try_recv() {
+            assert!(!matches!(event, Event::MessagesUpserted(_)), "{event:?}");
+        }
         let stored = store
             .get(KeyCategory::LidMapping, &["200".to_owned()])
             .unwrap();

@@ -1,12 +1,18 @@
 //! Admission before buffering and a shared queue for supported offline handlers.
-use super::{ConnectionState, Error, Inner, Socket};
+use super::{Command, ConnectionState, Error, Inner, Socket};
 use crate::{auth::Contact, binary::BinaryNode, jid, offline};
 use std::{collections::HashMap, sync::Arc};
 use tokio::sync::mpsc;
 
+/// Rust-only: the marker the actor puts in the offline queue after the
+/// catch-up's last node (upstream master #3577 asks its queue instead).
+pub(super) const OFFLINE_END: &str = "__offline_end";
+
 pub(super) struct OnlineNode {
     pub node: BinaryNode,
     pub scope: super::events::NodeScope,
+    /// The connection it came on (`Inner::connection_epoch` then).
+    pub connection: u64,
 }
 
 /// The handler a stanza belongs to. WhatsApp delivers contacts' status updates as a
@@ -114,24 +120,42 @@ pub(super) fn worker_notification(node: &BinaryNode, config: &super::Config) -> 
             ) || crate::notifications::is_supported(kind))
     }
 }
-pub(super) fn spawn_worker(inner: &Arc<Inner>, mut receiver: mpsc::UnboundedReceiver<BinaryNode>) {
-    let mut handlers: HashMap<String, offline::Handler<Error>> = HashMap::new();
+pub(super) fn spawn_worker(
+    inner: &Arc<Inner>,
+    mut receiver: mpsc::UnboundedReceiver<(BinaryNode, u64)>,
+) {
+    let mut handlers: HashMap<String, offline::TaggedHandler<Error>> = HashMap::new();
     for kind in ["message", "call", "receipt", "notification"] {
         let weak = Arc::downgrade(inner);
         let commands = super::supervisor::commands(inner);
         handlers.insert(
             kind.into(),
-            Arc::new(move |node| {
+            Arc::new(move |node, connection| {
                 let weak = weak.clone();
                 let commands = commands.clone();
                 Box::pin(async move {
                     let Some(inner) = weak.upgrade() else {
                         return Err(Error::Closed(428));
                     };
+                    // Upstream master #3414: what waited for a connection that
+                    // ended is left alone, unanswered, for the server to send
+                    // again to the next one (a socket made with `Socket::new`
+                    // keeps this queue across its connections).
+                    if inner.left_to_server(
+                        &node,
+                        connection,
+                        super::incoming_messages::Stage::Queued,
+                    ) {
+                        tracing::debug!(
+                            id = ?node.attrs.get("id"),
+                            "connection ended before the offline node was processed"
+                        );
+                        return Ok(());
+                    }
                     let socket = Socket { inner };
                     let handled = super::supervisor::guard(&commands, kind, async move {
                         match kind {
-                            "message" => socket.handle_message(&node).await,
+                            "message" => socket.handle_message_from(&node, Some(connection)).await,
                             "call" => socket.handle_call(&node).await,
                             "receipt" => socket.handle_receipt(&node).await,
                             _ if node.attrs.get("type").is_some_and(|t| t == "mediaretry") => {
@@ -158,6 +182,19 @@ pub(super) fn spawn_worker(inner: &Arc<Inner>, mut receiver: mpsc::UnboundedRece
             }),
         );
     }
+    let commands = super::supervisor::commands(inner);
+    handlers.insert(
+        OFFLINE_END.into(),
+        Arc::new(move |_, connection| {
+            let commands = commands.clone();
+            Box::pin(async move {
+                if let Some(commands) = commands.upgrade() {
+                    let _ = commands.send(Command::OfflineDrained { connection }).await;
+                }
+                Ok(())
+            })
+        }),
+    );
     let weak = Arc::downgrade(inner);
     let deps = offline::Dependencies::new(
         move || {
@@ -174,13 +211,13 @@ pub(super) fn spawn_worker(inner: &Arc<Inner>, mut receiver: mpsc::UnboundedRece
             _ => tracing::error!(error = ?failure, "unexpected error in '{context}'"),
         },
     );
-    let processor = offline::Processor::new(handlers, deps);
+    let processor = offline::Processor::tagged(handlers, deps, 10);
     super::supervisor::spawn(
         super::supervisor::commands(inner),
         "offline dispatch",
         async move {
-            while let Some(node) = receiver.recv().await {
-                processor.enqueue(kind(&node).to_owned(), node);
+            while let Some((node, connection)) = receiver.recv().await {
+                processor.enqueue_tagged(kind(&node).to_owned(), node, connection);
             }
         },
     );

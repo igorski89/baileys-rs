@@ -214,10 +214,14 @@ impl Socket {
             )
             .await?;
         let state = newsletters::parse_reachout_timelock(&result);
-        let _ = self
-            .inner
-            .events
-            .send(Event::ReachoutTimelockUpdated(state.clone()));
+        // Upstream #3272: WA Web treats an empty answer as an error, so it
+        // is not reported as a lifted restriction.
+        if newsletters::truthy(&result) {
+            let _ = self
+                .inner
+                .events
+                .send(Event::ReachoutTimelockUpdated(state.clone()));
+        }
         Ok(state)
     }
     /// Fetch the account's new-chat message quota and usage.
@@ -329,11 +333,20 @@ impl Socket {
                         protobuf: true,
                         status: Default::default(),
                     };
-                    // Upstream logs a failed plaintext message without failing the notification.
-                    if let Err(error) = self
-                        .upsert_message(&envelope, messages::own::UpsertKind::Append)
+                    // Upstream logs a failed plaintext message without failing
+                    // the notification; since master #3116 a redelivered one
+                    // reaches no caller.
+                    let published = {
+                        let _serial = self.inner.message_lock.lock().await;
+                        self.publish_inbound_as(
+                            &envelope.message,
+                            Some(messages::EnvelopeMetadata::from(&envelope)),
+                            messages::own::UpsertKind::Append,
+                            messages::own::Receipt::default(),
+                        )
                         .await
-                    {
+                    };
+                    if let Err(error) = published {
                         tracing::error!(?error, "failed to process plaintext newsletter message");
                     }
                     continue;

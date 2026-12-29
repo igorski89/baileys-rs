@@ -421,7 +421,11 @@ impl Socket {
                     let named = [&p.id, &p.lid, &p.phone_number]
                         .into_iter()
                         .flatten()
-                        .any(|jid| recipients.iter().any(|r| jid::are_same_user(r, jid)));
+                        .any(|jid| {
+                            recipients
+                                .iter()
+                                .any(|r| super::group_history_send::same_user(r, jid))
+                        });
                     if named {
                         set.add(p.id.as_deref());
                         set.add(p.lid.as_deref());
@@ -840,7 +844,11 @@ impl Socket {
         // Every receiver needs a device node, or the bundle would name a
         // receiver it never reached; our own devices may all fail.
         if let Some(receivers) = &direct_receivers {
-            let user = |jid: &str| Jid::parse(jid).map(|j| j.user);
+            // Upstream #3567: compared by account, not by the digits alone.
+            let user = |jid: &str| {
+                Some(super::group_history_send::group_direct_account(jid))
+                    .filter(|account| !account.is_empty())
+            };
             let delivered: HashSet<_> = node
                 .child("participants")
                 .map(|p| {

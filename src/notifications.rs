@@ -431,15 +431,22 @@ pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
             // changed is the child's jid, `from` is only the sender, and a
             // <request> or <set_avatar> is not a picture change.
             if let Some(change) = set.or(delete) {
-                effects.push(Effect::Picture {
-                    id: attr(change, "jid")
-                        .map(|jid| crate::jid::normalized_user(&jid))
-                        .filter(|jid| !jid.is_empty())
-                        .or_else(|| Some(from.clone()).filter(|s| !s.is_empty()))
-                        .or_else(|| truthy(change, "hash"))
-                        .unwrap_or_default(),
-                    removed: set.is_none(),
-                });
+                let picture_jid = attr(change, "jid")
+                    .map(|jid| crate::jid::normalized_user(&jid))
+                    .filter(|jid| !jid.is_empty());
+                // Upstream #3535: a child with a hash and no jid names a side
+                // contact that isn't resolved here, and `from` is only the
+                // sender, so no picture change is reported.
+                let hash_only = picture_jid.is_none() && truthy(change, "hash").is_some();
+                if let Some(id) = picture_jid
+                    .or_else(|| Some(from.clone()).filter(|s| !s.is_empty()))
+                    .filter(|_| !hash_only)
+                {
+                    effects.push(Effect::Picture {
+                        id,
+                        removed: set.is_none(),
+                    });
+                }
                 if from.ends_with("@g.us") {
                     msg.stub(
                         StubType::GroupChangeIcon,

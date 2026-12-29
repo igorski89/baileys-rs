@@ -619,7 +619,24 @@ async fn errored_message_acks_mark_messages_failed_and_recover_missing_tokens() 
             // Two restricted acks for one chat start a single token issuance.
             peer.send(ack("RESTRICTED").attr("error", "463")).await;
             peer.send(ack("AGAIN").attr("error", "463")).await;
-            let issue = peer.read().await;
+            // Upstream #3272: a 463 also fetches the reach-out timelock
+            // again, once for both; its empty answer reports nothing.
+            let (mut issue, mut mex) = (peer.read().await, peer.read().await);
+            if issue.attrs["xmlns"] != "privacy" {
+                std::mem::swap(&mut issue, &mut mex);
+            }
+            assert_eq!(mex.attrs["xmlns"], "w:mex");
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", &mex.attrs["id"])
+                    .attr("type", "result")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("result").with_content(NodeContent::Bytes(
+                            br#"{"data":{"xwa2_fetch_account_reachout_timelock":null}}"#.to_vec(),
+                        )),
+                    ])),
+            )
+            .await;
             assert_eq!(issue.attrs["xmlns"], "privacy");
             let token = &issue.child("tokens").unwrap().all_children()[0];
             assert_eq!(token.attrs["jid"], "200@lid");
@@ -645,8 +662,10 @@ async fn errored_message_acks_mark_messages_failed_and_recover_missing_tokens() 
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
         let mut updates = vec![];
         while updates.len() < 3 {
-            if let Event::MessageUpdates(values) = events.recv().await.unwrap() {
-                updates.extend(values);
+            match events.recv().await.unwrap() {
+                Event::MessageUpdates(values) => updates.extend(values),
+                Event::ReachoutTimelockUpdated(state) => panic!("{state:?}"),
+                _ => {}
             }
         }
         updates.sort_by_key(|u| u.key.id.clone());
@@ -684,6 +703,12 @@ async fn errored_message_acks_mark_messages_failed_and_recover_missing_tokens() 
                 break;
             }
             tokio::time::sleep(Duration::from_millis(10)).await;
+        }
+        while let Ok(event) = timeout(Duration::from_millis(200), events.recv()).await {
+            assert!(
+                !matches!(event, Ok(Event::ReachoutTimelockUpdated(_))),
+                "an empty timelock answer is no lifted restriction"
+            );
         }
         socket.close().await.unwrap();
         server.await.unwrap();
@@ -760,8 +785,9 @@ async fn picture_notifications_name_the_changed_chat() {
                 0,
             ),
             (
+                // Upstream #3535: a hash-only child is no change of the sender's.
                 picture("200@lid", "set", &[("hash", "RdSV"), ("id", "1")]),
-                Some(("200@lid", "changed")),
+                None,
                 0,
             ),
             (

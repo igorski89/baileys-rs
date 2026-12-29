@@ -205,9 +205,19 @@ pub(super) fn resolve_receivers(
     }
     result
 }
-/// JavaScript's `areJidsSameUser` (two undecodable JIDs are the same user).
-fn same_user(a: &str, b: &str) -> bool {
-    jid::are_same_user(a, b)
+/// Upstream #3567's `groupDirectAccount`: the account a JID belongs to,
+/// so that a phone number and a LID with the same digits are told apart and a
+/// hosted device belongs to its account. Empty for a JID that doesn't decode.
+pub(super) fn group_direct_account(address: &str) -> String {
+    jid::Jid::parse(address)
+        .map(|j| crate::devices::cache_key(&j.user, &j.server))
+        .unwrap_or_default()
+}
+/// Upstream #3567's `isSameGroupDirectAccount` (two undecodable JIDs are no
+/// match, where 7.3.1's `areJidsSameUser` matched them).
+pub(super) fn same_user(a: &str, b: &str) -> bool {
+    let account = group_direct_account(a);
+    !account.is_empty() && account == group_direct_account(b)
 }
 
 impl Socket {
@@ -499,5 +509,38 @@ impl Socket {
         }
         result.notice = Some(notice);
         Ok(result)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::groups::Participant;
+
+    fn member(id: &str, lid: Option<&str>, pn: Option<&str>) -> Participant {
+        Participant {
+            id: Some(id.into()),
+            lid: lid.map(Into::into),
+            phone_number: pn.map(Into::into),
+            username: None,
+            admin: None,
+        }
+    }
+
+    /// Upstream #3567: a receiver is found by its account, so a phone
+    /// number with a member's LID digits is no member.
+    #[test]
+    fn receivers_are_found_by_account_not_by_digits() {
+        let members = [
+            member("200@lid", None, Some("300@s.whatsapp.net")),
+            member("400@lid", None, None),
+        ];
+        let resolve = |r: &str| super::resolve_receivers(&[r.to_owned()], &members);
+        assert_eq!(resolve("200@s.whatsapp.net"), Vec::<String>::new());
+        assert_eq!(resolve("300@lid"), Vec::<String>::new());
+        assert_eq!(resolve("200:3@lid"), ["200@lid"]);
+        assert_eq!(resolve("200@hosted.lid"), ["200@lid"]);
+        assert_eq!(resolve("300@s.whatsapp.net"), ["200@lid"]);
+        assert_eq!(resolve("not a jid"), Vec::<String>::new());
+        assert!(!super::same_user("x", "y"));
     }
 }

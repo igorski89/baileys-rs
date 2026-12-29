@@ -40,9 +40,33 @@ impl Socket {
     /// Decrypt and process a stanza once. Disable Config::process_messages when
     /// dispatching raw Node events manually; explicit decryption consumes counters.
     pub async fn handle_message(&self, node: &BinaryNode) -> Result<(), Error> {
+        self.handle_message_from(node, None).await
+    }
+    /// [`Self::handle_message`] for a stanza that came on `connection`
+    /// (`None`: handed in by the caller, never left to the server).
+    pub(super) async fn handle_message_from(
+        &self,
+        node: &BinaryNode,
+        connection: Option<u64>,
+    ) -> Result<(), Error> {
         let _serial = self.inner.message_lock.lock().await;
+        // Upstream master #3414: a message whose connection ended before its
+        // turn is neither decrypted nor answered, so the server sends it again.
+        if connection
+            .is_some_and(|connection| self.inner.left_to_server(node, connection, Stage::Turn))
+        {
+            tracing::debug!(
+                msg_id = ?node.attrs.get("id"),
+                "connection ended before the message was processed"
+            );
+            return Ok(());
+        }
+        let open = self.inner.open_messages.begin(connection);
         let mut acked = false;
-        let result = self.incoming_message_work(node, &mut acked).await;
+        let result = self
+            .incoming_message_work(node, &mut acked, &open, connection)
+            .await;
+        drop(open);
         if let Err(error) = &result {
             tracing::error!(?error, "error in handling message");
         }
@@ -59,6 +83,8 @@ impl Socket {
         &self,
         node: &BinaryNode,
         acked: &mut bool,
+        open: &OpenMessage<'_>,
+        connection: Option<u64>,
     ) -> Result<(), Error> {
         // Upstream 7.3.1's `handleStatus`: a `<status>` stanza comes from
         // status@broadcast, a group or a channel, or is refused unread.
@@ -88,7 +114,15 @@ impl Socket {
         let message_node = node.clone();
         let auth = credentials.clone();
         let options = self.inner.decrypt_options();
+        let inner = self.inner.clone();
         let decrypted = tokio::task::spawn_blocking(move || {
+            // Upstream master #3564: no key is used up for a message whose
+            // connection ended meanwhile; the server sends it again.
+            if connection.is_some_and(|connection| {
+                inner.left_to_server(&message_node, connection, Stage::Decryption)
+            }) {
+                return Ok(None);
+            }
             let me = auth.me_id()?;
             let lid = auth
                 .me
@@ -133,13 +167,16 @@ impl Socket {
                     .or(key.remote_jid.as_deref())
                     .ok_or(messages::Error::Envelope("missing mapping address"))?;
                 let mapping = decoder.direct.lid_mapping();
-                if jid::Jid::parse(alt).is_some_and(|j| j.is_lid_user()) {
+                // Upstream #3267: a hosted LID is a LID too, and the pair is
+                // stored only after the move worked, so a redelivery of an
+                // interrupted move tries it again.
+                if messages::is_lid_address(alt) {
                     if mapping.get_pn_for_lid(alt)?.is_none() {
+                        decoder.direct.migrate_session(primary, alt)?;
                         mapping.store_mappings(&[crate::signal::mapping::Mapping {
                             lid: alt.into(),
                             pn: primary.into(),
                         }])?;
-                        decoder.direct.migrate_session(primary, alt)?;
                     }
                 } else {
                     // Upstream master #3547: a failed move of a sender whose
@@ -163,14 +200,20 @@ impl Socket {
                     }
                 }
             }
-            Ok::<_, Error>((
+            Ok::<_, Error>(Some((
                 usernames,
                 messages::decrypt_node_with(&message_node, me, lid, decoder.as_ref(), options),
-            ))
+            )))
         })
         .await
         .map_err(|_| Error::Task)??;
-        let (usernames, decrypted) = decrypted;
+        let Some((usernames, decrypted)) = decrypted else {
+            tracing::debug!(
+                msg_id = ?node.attrs.get("id"),
+                "connection ended before the message was decrypted"
+            );
+            return Ok(());
+        };
         if let Some(usernames) = usernames {
             self.learn_usernames(usernames);
         }
@@ -249,6 +292,9 @@ impl Socket {
                 envelope.key_metadata.unavailable_type = Some(fanout.clone());
             }
             Plan::Retry => {
+                // Nothing was read, so nothing is missed when the server
+                // sends it again: the close needn't wait for this one.
+                open.release();
                 let closed = || {
                     matches!(
                         *self.inner.state.borrow(),
@@ -359,6 +405,10 @@ impl Socket {
                         tracing::error!(?error, "failed to ack message without receipt");
                     }
                 }
+                if history {
+                    // Its download can take long.
+                    open.release();
+                }
                 if history
                     && let Err(error) = self
                         .send_receipt(
@@ -436,21 +486,24 @@ impl Socket {
             None => own::Receipt::default(),
         };
         let held = receipt.hold();
-        let published = self
-            .publish_message_as(
-                &envelope.message,
-                Some(messages::EnvelopeMetadata::from(&*envelope)),
-                if node.attrs.get("offline").is_some_and(|s| !s.is_empty()) {
-                    own::UpsertKind::Append
-                } else {
-                    own::UpsertKind::Notify
-                },
-                replay,
-                receipt,
-            )
-            .await;
+        let kind = if node.attrs.get("offline").is_some_and(|s| !s.is_empty()) {
+            own::UpsertKind::Append
+        } else {
+            own::UpsertKind::Notify
+        };
+        let metadata = Some(messages::EnvelopeMetadata::from(&*envelope));
+        // A replay from the durable inbox is this message's own first
+        // delivery to a caller, so it is never dropped as a redelivery.
+        let published = if replay {
+            self.publish_message_as(&envelope.message, metadata, kind, true, receipt)
+                .await
+                .map(|()| true)
+        } else {
+            self.publish_inbound_as(&envelope.message, metadata, kind, receipt)
+                .await
+        };
         match &published {
-            Ok(()) => {
+            Ok(true) => {
                 held.confirm();
                 if let Some(seq) = inbox_seq {
                     self.published_from_inbox(seq).await;
@@ -461,6 +514,14 @@ impl Socket {
                     credentials.me.as_ref().and_then(|m| m.lid.as_deref()),
                 );
             }
+            // Upstream master #3116: a redelivered copy reaches no caller;
+            // its own kept row goes.
+            Ok(false) => {
+                held.confirm();
+                if let Some(seq) = inbox_seq {
+                    self.forget_from_inbox(seq).await;
+                }
+            }
             Err(_) => {
                 drop(held);
                 if let Some(seq) = inbox_seq {
@@ -468,7 +529,7 @@ impl Socket {
                 }
             }
         }
-        published
+        published.map(|_| ())
     }
 }
 pub(super) fn spawn_worker(
@@ -478,10 +539,17 @@ pub(super) fn spawn_worker(
     let weak = Arc::downgrade(inner);
     super::supervisor::spawn(super::supervisor::commands(inner), "message", async move {
         while let Some(online) = receiver.recv().await {
-            let super::dispatch::OnlineNode { node, scope } = online;
+            let super::dispatch::OnlineNode {
+                node,
+                scope,
+                connection,
+            } = online;
             let _scope = scope;
             let Some(inner) = weak.upgrade() else { break };
-            if let Err(error) = (Socket { inner }).handle_message(&node).await {
+            if let Err(error) = (Socket { inner })
+                .handle_message_from(&node, Some(connection))
+                .await
+            {
                 tracing::debug!(?error, "incoming message handling failed");
             }
         }
@@ -507,5 +575,167 @@ mod same_address_tests {
         assert!(!super::same_address("200@lid", "200@s.whatsapp.net"));
         assert!(!super::same_address("200@lid", "300@lid"));
         assert!(!super::same_address("", "200@lid"));
+    }
+}
+
+/// Upstream master #3414's `openMessages`: messages being handled, by the
+/// connection they came on, so that its end can wait for them (at most two
+/// seconds) and their events reach the caller before the close.
+#[derive(Default)]
+pub(super) struct OpenMessages {
+    counts: std::sync::Mutex<std::collections::HashMap<u64, usize>>,
+    changed: tokio::sync::Notify,
+}
+impl OpenMessages {
+    pub(super) const MAX_WAIT: std::time::Duration = std::time::Duration::from_secs(2);
+    fn add(&self, connection: u64) {
+        *self
+            .counts
+            .lock()
+            .expect("open messages")
+            .entry(connection)
+            .or_default() += 1;
+    }
+    fn remove(&self, connection: u64) {
+        let mut counts = self.counts.lock().expect("open messages");
+        if let Some(count) = counts.get_mut(&connection) {
+            *count -= 1;
+            if *count == 0 {
+                counts.remove(&connection);
+            }
+        }
+        drop(counts);
+        self.changed.notify_waiters();
+    }
+    fn begin(&self, connection: Option<u64>) -> OpenMessage<'_> {
+        if let Some(connection) = connection {
+            self.add(connection);
+        }
+        OpenMessage {
+            messages: self,
+            connection: std::sync::Mutex::new(connection),
+        }
+    }
+    pub(super) fn any(&self, connection: u64) -> bool {
+        self.counts
+            .lock()
+            .expect("open messages")
+            .contains_key(&connection)
+    }
+    /// Until no message of `connection` is open.
+    pub(super) async fn finished(&self, connection: u64) {
+        loop {
+            let changed = self.changed.notified();
+            tokio::pin!(changed);
+            changed.as_mut().enable();
+            if !self.any(connection) {
+                return;
+            }
+            changed.await;
+        }
+    }
+}
+/// One open message; it is closed when released or dropped.
+pub(super) struct OpenMessage<'a> {
+    messages: &'a OpenMessages,
+    connection: std::sync::Mutex<Option<u64>>,
+}
+impl OpenMessage<'_> {
+    /// The connection's end needn't wait for this message any more.
+    pub(super) fn release(&self) {
+        if let Some(connection) = self.connection.lock().expect("open message").take() {
+            self.messages.remove(connection);
+        }
+    }
+}
+impl Drop for OpenMessage<'_> {
+    fn drop(&mut self) {
+        self.release();
+    }
+}
+/// For tests outside the crate: a message held open on the current
+/// connection until dropped, as one being handled is.
+#[doc(hidden)]
+pub struct HeldOpenMessage {
+    inner: Arc<Inner>,
+    connection: u64,
+}
+impl Drop for HeldOpenMessage {
+    fn drop(&mut self) {
+        self.inner.open_messages.remove(self.connection);
+    }
+}
+impl Socket {
+    #[doc(hidden)]
+    pub fn hold_open_message(&self) -> HeldOpenMessage {
+        let connection = self.inner.connection_epoch.load(Ordering::Acquire);
+        self.inner.open_messages.add(connection);
+        HeldOpenMessage {
+            inner: self.inner.clone(),
+            connection,
+        }
+    }
+}
+/// Where a stanza of an ended connection is looked at.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(super) enum Stage {
+    /// Still in the offline queue (upstream's `offlineNodeProcessor.clear`).
+    Queued,
+    /// A message at its turn (upstream master #3414's `isLeftToServer`).
+    Turn,
+    /// A message about to be decrypted (upstream master #3564's
+    /// `isLeftToNextSocket`).
+    Decryption,
+}
+impl Inner {
+    /// Upstream master #3414/#3564: whether a stanza that came on
+    /// `connection` is left for the server to send again. It is once that
+    /// connection has ended, but never a channel post (WA Web fetches missing
+    /// posts itself, so the server isn't counted on). After a logout the
+    /// server sends nothing again: the offline queue is still cleared, and a
+    /// message at its turn is left on a socket made with `Socket::connect`
+    /// (upstream's `autoConnect`: the app may be deleting the auth state), but
+    /// read on one made with `Socket::new`; a message about to be decrypted
+    /// is read on both.
+    pub(super) fn left_to_server(&self, node: &BinaryNode, connection: u64, stage: Stage) -> bool {
+        let logged_out = || {
+            i64::try_from(connection)
+                .is_ok_and(|c| c <= self.logged_out_through.load(Ordering::Acquire))
+        };
+        connection != self.connection_epoch.load(Ordering::Acquire)
+            && !node
+                .attrs
+                .get("from")
+                .is_some_and(|from| from.ends_with("@newsletter"))
+            && match stage {
+                Stage::Queued => true,
+                Stage::Turn => !self.lifecycle.managed || !logged_out(),
+                Stage::Decryption => !logged_out(),
+            }
+    }
+}
+
+#[cfg(test)]
+mod open_messages_tests {
+    use std::time::Duration;
+
+    #[tokio::test(start_paused = true)]
+    async fn a_close_waits_for_the_open_messages_of_its_connection() {
+        let messages = super::OpenMessages::default();
+        let first = messages.begin(Some(1));
+        let second = messages.begin(Some(1));
+        let other = messages.begin(Some(2));
+        let unseen = messages.begin(None);
+        assert!(messages.any(1));
+        let wait = || tokio::time::timeout(Duration::from_millis(10), messages.finished(1));
+        first.release();
+        first.release();
+        assert!(wait().await.is_err());
+        drop(second);
+        assert!(wait().await.is_ok());
+        assert!(!messages.any(1));
+        assert!(messages.any(2));
+        drop((other, unseen));
+        assert!(!messages.any(2));
     }
 }

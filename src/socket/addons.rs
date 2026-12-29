@@ -391,7 +391,8 @@ impl Socket {
             }
         }
         incoming::clean_with_addons(&mut envelope.message, &me, &lid)?;
-        self.publish_message_as(
+        // Upstream master #3116: a redelivered copy reaches no caller.
+        self.publish_inbound_as(
             &envelope.message,
             Some(EnvelopeMetadata::from(&envelope)),
             if node.attrs.get("offline").is_some_and(|s| !s.is_empty()) {
@@ -399,9 +400,9 @@ impl Socket {
             } else {
                 own::UpsertKind::Notify
             },
-            false,
             own::Receipt::default(),
         )
         .await
+        .map(|_| ())
     }
 }
