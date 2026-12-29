@@ -86,7 +86,9 @@ async fn phone_requests_replace_cancel_clear_and_finish_without_holding_state_lo
             Some(Duration::ZERO),
         )
         .unwrap();
-    for (id, finish) in [("cancel", 0), ("success", 1), ("failed", 2)] {
+    // A failed retry no longer cancels it (upstream master #3301, see
+    // `a_failed_retry_keeps_its_phone_request`).
+    for (id, finish) in [("cancel", 0), ("success", 1)] {
         let obsolete = calls.clone();
         let (tx, rx) = tokio::sync::oneshot::channel::<()>();
         manager
@@ -101,8 +103,7 @@ async fn phone_requests_replace_cancel_clear_and_finish_without_holding_state_lo
             .unwrap();
         match finish {
             0 => manager.cancel_pending_phone_request(id).unwrap(),
-            1 => manager.mark_retry_success(id, None).unwrap(),
-            _ => manager.mark_retry_failed(id).unwrap(),
+            _ => manager.mark_retry_success(id, None).unwrap(),
         }
         assert!(timeout(Duration::from_secs(2), rx).await.unwrap().is_err());
     }
@@ -197,4 +198,17 @@ fn retry_counters_and_recreation_history_are_capped_at_ten_thousand() {
         .unwrap();
     assert!(evicted.recreate, "{evicted:?}");
     assert!(!kept.recreate, "{kept:?}");
+}
+
+/// Upstream master #3301: a retry past the limit leaves the phone request
+/// that is waiting, as the phone can still have the message.
+#[tokio::test]
+async fn a_failed_retry_keeps_its_phone_request() {
+    let manager = baileys_rs::retry::Manager::new(1);
+    manager
+        .schedule_phone_request("P", || {}, Some(std::time::Duration::from_millis(20)))
+        .unwrap();
+    manager.mark_retry_failed("P").unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(200)).await;
+    assert_eq!(manager.statistics().unwrap().phone_requests, 1);
 }
