@@ -276,6 +276,10 @@ fn a_failed_copy_of_a_held_message_keeps_the_readable_one() {
         for copy in [
             with(
                 &failed,
+                json!({"key":with(&key, json!({"participant":"987654@lid"}))}),
+            ),
+            with(
+                &failed,
                 json!({"key":with(&key, json!({"isViewOnce":true})),
                        "messageStubParameters":["Message absent from node","view_once"]}),
             ),

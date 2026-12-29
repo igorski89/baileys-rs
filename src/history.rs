@@ -397,8 +397,10 @@ fn network_error_chain(start: &(dyn std::error::Error + 'static)) -> bool {
         {
             return true;
         }
-        if let Some(error) = current.downcast_ref::<std::io::Error>()
-            && matches!(
+        if let Some(error) = current.downcast_ref::<std::io::Error>() {
+            // A connection that broke off mid-body ends in an early EOF
+            // (upstream's UND_ERR_SOCKET).
+            if matches!(
                 error.kind(),
                 ConnectionRefused
                     | ConnectionReset
@@ -407,9 +409,15 @@ fn network_error_chain(start: &(dyn std::error::Error + 'static)) -> bool {
                     | BrokenPipe
                     | NetworkUnreachable
                     | HostUnreachable
-            )
-        {
-            return true;
+                    | UnexpectedEof
+            ) {
+                return true;
+            }
+            // An `io::Error`'s `source()` skips the error it wraps.
+            if let Some(inner) = error.get_ref() {
+                source = Some(inner);
+                continue;
+            }
         }
         source = current.source();
     }
@@ -491,9 +499,24 @@ impl Downloader {
                         .await
                         .map_err(|_| Error::Task)?
                 };
-                let (_, bytes) =
-                    tokio::try_join!(async { download.await.map_err(Error::from) }, inflated)?;
-                Ok(bytes)
+                let (downloaded, bytes) =
+                    tokio::join!(async { download.await.map_err(Error::from) }, inflated);
+                match bytes {
+                    // The stream ended early: the download's own error says
+                    // why (a connection that broke off is a network error,
+                    // upstream's UND_ERR_SOCKET).
+                    Err(Error::Truncated) => {
+                        downloaded?;
+                        Err(Error::Truncated)
+                    }
+                    // Bad data stops the inflater, which makes the download's
+                    // writes fail: the inflater's error is the cause.
+                    Err(error) => Err(error),
+                    Ok(bytes) => {
+                        downloaded?;
+                        Ok(bytes)
+                    }
+                }
             }
         })
     }

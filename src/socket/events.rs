@@ -605,6 +605,28 @@ mod tests {
         emitter.flush().unwrap();
         assert_eq!(first(receiver.try_recv().unwrap()), received);
     }
+    /// Upstream master #3399: `messaging-history.error` isn't buffered.
+    #[tokio::test]
+    async fn a_history_error_passes_the_buffer() {
+        let (emitter, mut receiver) = Emitter::new(8);
+        emitter.buffer();
+        emitter
+            .send(Event::MessagingHistoryError(
+                crate::history::DownloadFailure {
+                    sync_type: Some(0),
+                    chunk_order: Some(1),
+                    peer_data_request_session_id: None,
+                    retriable: false,
+                    attempts: 1,
+                },
+            ))
+            .unwrap();
+        assert!(matches!(
+            receiver.try_recv().unwrap(),
+            Event::MessagingHistoryError(_)
+        ));
+        assert!(emitter.is_buffering());
+    }
     #[tokio::test(start_paused = true)]
     async fn completion_auto_flush_and_last_handle_drop_drive_timers_without_leaks() {
         let (emitter, mut receiver) = Emitter::new(64);
