@@ -247,9 +247,11 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_charge_each_
             assert!(ready.child("ready").is_some());
             peer.result(&ready).await;
             // Upstream 7.2.1 (#3084): each id is charged once per receipt
-            // against its own budget (5 by default), so A and B are resent five
-            // times, the sixth receipt resends nothing, and D, listed behind the
-            // exhausted A, is still resent.
+            // against its own budget (5 by default). Upstream master (#3301,
+            // 6543fed8): the count is about A alone, which is no longer resent
+            // once it reaches WhatsApp Web's limit of 5, while B is resent until
+            // its own budget is used up; D, listed behind the exhausted A, is
+            // still resent. The listed ids carry a count of 1.
             for (attempt, (count, listed)) in [
                 (2u64, "B"),
                 (3, "B"),
@@ -298,7 +300,8 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_charge_each_
                 let ack = baileys_rs::receipts::acknowledgement(&receipt, None, None);
                 peer.send(receipt).await;
                 let resent = match attempt {
-                    0..=4 => vec!["A", "B"],
+                    0..=2 => vec!["A", "B"],
+                    3 | 4 => vec!["B"],
                     5 => vec![],
                     _ => vec!["D"],
                 };
@@ -311,7 +314,11 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_charge_each_
                     let sent = peer.read().await;
                     assert_eq!(sent.attrs["id"], id);
                     assert_eq!(sent.attrs["to"], "800:1@lid");
-                    assert_eq!(sent.child("enc").unwrap().attrs["count"], count.to_string());
+                    let expected_count = if id == "A" { count } else { 1 };
+                    assert_eq!(
+                        sent.child("enc").unwrap().attrs["count"],
+                        expected_count.to_string()
+                    );
                     let payload = encrypted_message(&bob, &me, sent.child("enc").unwrap());
                     let expected = if attempt == 0 && id == "A" {
                         "cached A".to_owned()
@@ -361,7 +368,7 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_charge_each_
                 .statistics()
                 .unwrap()
                 .successful_retries,
-            11
+            9
         );
         socket
             .query(
@@ -374,7 +381,7 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_charge_each_
             .unwrap();
         assert_eq!(
             *lookups.lock().unwrap(),
-            ["B", "A", "B", "A", "B", "A", "B", "A", "B", "D"]
+            ["B", "A", "B", "A", "B", "B", "B", "D"]
         );
         assert!(
             socket
@@ -854,6 +861,175 @@ async fn a_group_retry_forgets_the_sender_key_for_the_requesting_device_only() {
             }
             next_tx.send(()).unwrap();
         }
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3305 (WAWebProcessRetryKeyBundle): the key bundle of an
+/// offline retry receipt may be stale after a reinstall, so it is only used
+/// over a session of the same registration; a session of another one is
+/// deleted instead. An online receipt's bundle is used as before.
+#[tokio::test]
+async fn an_offline_retry_bundle_is_used_only_over_a_matching_session() {
+    timeout(Duration::from_secs(12), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let creds = store.load_credentials().unwrap();
+        let routing = creds.routing_info.clone();
+        let sending = direct::Repository::new(store.clone());
+        let bob_store = SqliteAuthStore::in_memory().unwrap();
+        let mut bob_creds = bob_store.load_credentials().unwrap();
+        bob_creds.account = Some(Default::default());
+        let other = SqliteAuthStore::in_memory()
+            .unwrap()
+            .load_credentials()
+            .unwrap();
+        let bundle_of = |c: &Credentials| direct::Bundle {
+            registration_id: c.registration_id.into(),
+            identity: baileys_rs::crypto::signal_public_key(&c.signed_identity_key.public)
+                .unwrap()
+                .to_vec(),
+            signed: direct::PublicPreKey {
+                id: c.signed_pre_key.key_id,
+                public: baileys_rs::crypto::signal_public_key(&c.signed_pre_key.key_pair.public)
+                    .unwrap()
+                    .to_vec(),
+            },
+            signature: c.signed_pre_key.signature.clone(),
+            pre_key: None,
+        };
+        assert_ne!(other.registration_id, bob_creds.registration_id);
+        let (listener, config) = listener().await;
+        let (step_tx, mut step_rx) = tokio::sync::mpsc::unbounded_channel::<()>();
+        let (go_tx, mut go_rx) = tokio::sync::mpsc::unbounded_channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            assert_eq!(peer.routing, routing);
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            for (n, offline) in [true, true, false].into_iter().enumerate() {
+                go_rx.recv().await.unwrap();
+                let key = KeyPair::generate().unwrap();
+                let incoming = BinaryNode::new("message")
+                    .attr("id", format!("M{n}"))
+                    .attr("from", "800@lid")
+                    .attr("participant", "800:1@lid")
+                    .attr("t", "1700000000");
+                let mut receipt = baileys_rs::retry::request::receipt(
+                    &incoming,
+                    &format!("M{n}"),
+                    2,
+                    &bob_creds,
+                    Some((n as u32 + 1, &key)),
+                    None,
+                )
+                .unwrap();
+                let from = receipt.attrs.shift_remove("to").unwrap();
+                receipt.attrs.insert("from".into(), from);
+                if offline {
+                    receipt.attrs.insert("offline".into(), "1".into());
+                }
+                let ack = baileys_rs::receipts::acknowledgement(&receipt, None, None);
+                peer.send(receipt).await;
+                assert_eq!(peer.read().await, ack);
+                step_tx.send(()).unwrap();
+            }
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        // No session: the offline bundle is skipped.
+        go_tx.send(()).unwrap();
+        step_rx.recv().await.unwrap();
+        assert!(!sending.validate_session("800:1@lid").unwrap());
+        // A session of another registration: deleted, not replaced.
+        sending
+            .inject_session("800:1@lid", &bundle_of(&other))
+            .unwrap();
+        go_tx.send(()).unwrap();
+        step_rx.recv().await.unwrap();
+        assert!(!sending.validate_session("800:1@lid").unwrap());
+        // Online: the bundle makes the session.
+        go_tx.send(()).unwrap();
+        step_rx.recv().await.unwrap();
+        assert!(sending.validate_session("800:1@lid").unwrap());
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3305: without the retry manager, a third request for one
+/// message that still finds the session of the second is answered with a
+/// fresh session, as it is with the manager.
+#[tokio::test]
+async fn a_repeated_base_key_is_caught_without_the_retry_manager() {
+    timeout(Duration::from_secs(12), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let sending = direct::Repository::new(store.clone());
+        let bob_store = SqliteAuthStore::in_memory().unwrap();
+        let mut bob_creds = bob_store.load_credentials().unwrap();
+        bob_creds.account = Some(Default::default());
+        let c = &bob_creds;
+        let bundle = direct::Bundle {
+            registration_id: c.registration_id.into(),
+            identity: baileys_rs::crypto::signal_public_key(&c.signed_identity_key.public)
+                .unwrap()
+                .to_vec(),
+            signed: direct::PublicPreKey {
+                id: c.signed_pre_key.key_id,
+                public: baileys_rs::crypto::signal_public_key(&c.signed_pre_key.key_pair.public)
+                    .unwrap()
+                    .to_vec(),
+            },
+            signature: c.signed_pre_key.signature.clone(),
+            pre_key: None,
+        };
+        sending.inject_session("800:1@lid", &bundle).unwrap();
+        let (listener, mut config) = listener().await;
+        config.enable_recent_message_cache = false;
+        let (step_tx, mut step_rx) = tokio::sync::mpsc::unbounded_channel::<()>();
+        let (go_tx, mut go_rx) = tokio::sync::mpsc::unbounded_channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            for count in [2, 3] {
+                go_rx.recv().await.unwrap();
+                let incoming = BinaryNode::new("message")
+                    .attr("id", "A")
+                    .attr("from", "800@lid")
+                    .attr("participant", "800:1@lid")
+                    .attr("t", "1700000000");
+                let mut receipt = baileys_rs::retry::request::receipt(
+                    &incoming, "A", count, &bob_creds, None, None,
+                )
+                .unwrap();
+                let from = receipt.attrs.shift_remove("to").unwrap();
+                receipt.attrs.insert("from".into(), from);
+                let ack = baileys_rs::receipts::acknowledgement(&receipt, None, None);
+                peer.send(receipt).await;
+                assert_eq!(peer.read().await, ack);
+                step_tx.send(()).unwrap();
+            }
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        assert!(socket.message_retry_manager().is_none());
+        go_tx.send(()).unwrap();
+        step_rx.recv().await.unwrap();
+        assert!(sending.validate_session("800:1@lid").unwrap());
+        go_tx.send(()).unwrap();
+        step_rx.recv().await.unwrap();
+        assert!(!sending.validate_session("800:1@lid").unwrap());
         socket.close().await.unwrap();
         server.await.unwrap();
     })

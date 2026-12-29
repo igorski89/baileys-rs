@@ -261,6 +261,11 @@ pub struct Config {
     pub enable_recent_message_cache: bool,
     pub max_msg_retry_count: u64,
     pub enable_auto_session_recreation: bool,
+    /// Continue a retry receipt's count from the highest `<enc count>` of
+    /// the message when this socket has no count of its own for it, e.g.
+    /// after a restart (upstream master #3301, WAWebHandleMsgSendReceipt).
+    /// Off by default: it changes the `count` our retry receipts carry.
+    pub seed_retry_count_from_message: bool,
     pub process_receipts: bool,
     /// Automatically process incoming calls, including offline calls.
     pub process_calls: bool,
@@ -486,6 +491,7 @@ impl Default for Config {
             enable_recent_message_cache: true,
             max_msg_retry_count: 5,
             enable_auto_session_recreation: true,
+            seed_retry_count_from_message: false,
             process_receipts: true,
             process_calls: true,
             call_offer_cache: None,
@@ -940,8 +946,12 @@ struct Inner {
     retry_requests: Arc<retries::RetryRequests>,
     max_msg_retry_count: u64,
     enable_auto_session_recreation: bool,
+    seed_retry_count_from_message: bool,
     privacy_settings: std::sync::Mutex<Option<crate::privacy_settings::Settings>>,
     retry_manager: Option<crate::retry::Manager>,
+    /// The base keys of resends, kept here when there is no retry manager
+    /// (upstream master #3305's `fallbackBaseKeys`: 15 minutes, 1024).
+    retry_base_keys: crate::retry::Manager,
     patch_message_before_sending: crate::relay::MessagePatch,
     relay_lock: tokio::sync::Mutex<()>,
     relay_state: std::sync::Mutex<relay::RelayState>,
@@ -1045,6 +1055,9 @@ enum Command {
         reason: Option<crate::retry::Reason>,
         /// `class="status"` on a status's retry receipt (upstream 7.3.1).
         status_class: bool,
+        /// The connection the message came on: a later one sends nothing
+        /// (upstream master #3384).
+        connection: u64,
         reply: oneshot::Sender<Result<(), Error>>,
     },
     Query {
@@ -1257,11 +1270,13 @@ impl Socket {
             retry_requests,
             max_msg_retry_count: config.max_msg_retry_count,
             enable_auto_session_recreation: config.enable_auto_session_recreation,
+            seed_retry_count_from_message: config.seed_retry_count_from_message,
             privacy_settings: std::sync::Mutex::new(None),
             known_usernames: Default::default(),
             username_lock: tokio::sync::Mutex::new(()),
             username_session: crate::username::session_id(),
             retry_manager,
+            retry_base_keys: crate::retry::Manager::new(config.max_msg_retry_count),
             patch_message_before_sending: config.patch_message_before_sending.clone(),
             relay_lock: tokio::sync::Mutex::new(()),
             relay_state: std::sync::Mutex::new(Default::default()),

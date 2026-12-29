@@ -1,7 +1,10 @@
 use super::{Command, Error, RelayOptions, Socket, load_credentials};
 use crate::signal::direct::Scope;
 use crate::{jid, messages, proto, relay};
-use std::{sync::Arc, time::Duration};
+use std::{
+    sync::{Arc, atomic::Ordering},
+    time::Duration,
+};
 use tokio::sync::oneshot;
 /// Retry counters and pending placeholder resends. Built-in stores are emptied
 /// when the connection ends; caller-supplied ones are left alone.
@@ -23,7 +26,12 @@ pub(super) struct RetryRequests {
     /// Makes each counter update a read and write no other update interleaves
     /// with (upstream 7.1.0's retry locks, H9).
     count_lock: tokio::sync::Mutex<()>,
+    /// Ids the phone was not asked for because there was no connection
+    /// (upstream master #3549): a later retry of the same message asks, even
+    /// when it is not its first. The last 1024.
+    skipped_placeholders: std::sync::Mutex<std::collections::VecDeque<String>>,
 }
+const SKIPPED_PLACEHOLDERS_MAX: usize = 1024;
 impl RetryRequests {
     pub(super) fn new(
         counts: Option<crate::cache::Cache<u64>>,
@@ -53,7 +61,27 @@ impl RetryRequests {
             pending_placeholders: Default::default(),
             next_placeholder_token: Default::default(),
             count_lock: Default::default(),
+            skipped_placeholders: Default::default(),
         }
+    }
+    fn skipped(&self) -> std::sync::MutexGuard<'_, std::collections::VecDeque<String>> {
+        self.skipped_placeholders
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
+    fn skip_placeholder(&self, id: &str) {
+        let mut skipped = self.skipped();
+        skipped.retain(|s| s != id);
+        skipped.push_back(id.to_owned());
+        while skipped.len() > SKIPPED_PLACEHOLDERS_MAX {
+            skipped.pop_front();
+        }
+    }
+    fn was_skipped(&self, id: &str) -> bool {
+        self.skipped().iter().any(|s| s == id)
+    }
+    fn take_skipped(&self, id: &str) {
+        self.skipped().retain(|s| s != id);
     }
     pub(super) fn clear(&self) {
         if let Some(store) = &self.own_counts {
@@ -98,10 +126,17 @@ impl RetryRequests {
     }
     /// Increments the counter and returns the new count.
     pub(super) async fn increment(&self, key: &str) -> u64 {
+        self.increment_from(key, 0).await.0
+    }
+    /// Increments the counter, continuing from `floor` when it is higher,
+    /// and returns the new count and whether no count was stored before
+    /// (upstream master #3301's `incrementRetryAndGet`).
+    pub(super) async fn increment_from(&self, key: &str, floor: u64) -> (u64, bool) {
         let _lock = self.count_lock.lock().await;
-        let count = self.count(key).await.saturating_add(1);
+        let stored = self.count(key).await;
+        let count = stored.max(floor).saturating_add(1);
         self.counts.set(key, count).await;
-        count
+        (count, stored == 0)
     }
     /// Stores `count`, ordered with the increments.
     pub(super) async fn set_count(&self, key: &str, count: u64) {
@@ -295,7 +330,15 @@ impl Socket {
             tracing::debug!(?key, "message received while resend requested");
             return Ok(Some("RESOLVED".into()));
         }
+        // Upstream master #3549: nothing is encrypted for the phone without
+        // a connection. The request is dropped, and a later retry of the
+        // message asks again.
+        if !self.connection_open() {
+            self.skip_placeholder_resend(&id).await;
+            return Err(self.closed_error());
+        }
         let state = Arc::downgrade(&self.inner.retry_requests);
+        let expiry_id_for_skip = id.clone();
         let expiry_id = id;
         let expiry_key = key.clone();
         super::supervisor::detach("placeholder expiry", async move {
@@ -326,9 +369,27 @@ impl Socket {
             peer_data_operation_request_type:Some(proto::message::PeerDataOperationRequestType::PlaceholderMessageResend as i32),
             placeholder_message_resend_request:vec![proto::message::peer_data_operation_request_message::PlaceholderMessageResendRequest {message_key:Some(phone_key)}],..Default::default()
         };
-        Ok(Some(
-            Box::pin(self.send_peer_data_operation_message(request)).await?,
-        ))
+        match Box::pin(self.send_peer_data_operation_message(request)).await {
+            Ok(request_id) => Ok(Some(request_id)),
+            Err(error) => {
+                if matches!(error, Error::Closed(_)) {
+                    self.skip_placeholder_resend(&expiry_id_for_skip).await;
+                }
+                Err(error)
+            }
+        }
+    }
+    /// Clears a placeholder request that found no connection, and marks
+    /// its id so that a later retry asks the phone again (upstream master
+    /// #3549's `skipIfClosed`).
+    async fn skip_placeholder_resend(&self, id: &str) {
+        let requests = &self.inner.retry_requests;
+        {
+            let _claim = requests.placeholder_claim.lock().await;
+            requests.pending().remove(id);
+            requests.placeholders.del(id).await;
+        }
+        requests.skip_placeholder(id);
     }
     /// Remove a pending placeholder when the original message or PDO response arrives.
     /// The optional metadata is returned for the incoming-processing layer to merge.
@@ -371,7 +432,7 @@ impl Socket {
         force_include_keys: bool,
         reason: Option<crate::retry::Reason>,
     ) -> Result<bool, Error> {
-        self.send_retry_receipt_for(node, force_include_keys, reason, None)
+        self.send_retry_receipt_for(node, force_include_keys, reason, None, None)
             .await
     }
     /// [`Self::send_retry_receipt`] for a stanza whose decryption found it
@@ -383,7 +444,17 @@ impl Socket {
         mut force_include_keys: bool,
         reason: Option<crate::retry::Reason>,
         status_kind: Option<messages::status::StatusKind>,
+        connection: Option<u64>,
     ) -> Result<bool, Error> {
+        // Upstream master #3384: the receipt is for the connection the
+        // message came on, never for a later one, which may by now use the
+        // pre-key IDs this one would take.
+        let connection =
+            connection.unwrap_or_else(|| self.inner.connection_epoch.load(Ordering::Acquire));
+        if !self.connected_on(connection) {
+            tracing::debug!(id = ?node.attrs.get("id"), "Connection closed, skipping retry");
+            return Ok(false);
+        }
         let _serial = self.inner.retry_requests.serial.lock().await;
         let credentials = load_credentials(self.inner.store.clone()).await?;
         let me_lid = credentials
@@ -420,25 +491,40 @@ impl Socket {
             .unwrap_or_default();
         let composite = format!("{id}:{participant}");
         let requests = &self.inner.retry_requests;
-        let count = if let Some(manager) = &self.inner.retry_manager {
+        // Upstream master #3301 (opt-in here): continue from the message's own
+        // `<enc count>` when this socket has no count for it.
+        let floor = if self.inner.seed_retry_count_from_message {
+            incoming_enc_retry_count(node)
+        } else {
+            0
+        };
+        let (count, first) = if let Some(manager) = &self.inner.retry_manager {
             // The stored count outlives the manager's, e.g. across a reconnect
             // (upstream 7.2.2, #3107).
-            manager.restore_retry_count(id, requests.count(&composite).await)?;
+            let stored = requests.count(&composite).await;
+            let first = stored == 0 && manager.get_retry_count(id)? == 0;
+            manager.restore_retry_count(id, stored.max(floor))?;
             let (proceed, count) = manager.try_increment(id)?;
             if !proceed {
                 tracing::debug!(id, count, "reached retry limit with new retry manager");
                 manager.mark_retry_failed(id)?;
+                // The phone may still have a message its sender no longer
+                // resends (upstream master #3301).
+                self.ask_phone_for_retry(&key, node, timestamp, first)
+                    .await?;
                 return Ok(false);
             }
             requests.set_count(&composite, count).await;
-            count
+            (count, first)
         } else {
-            let count = requests.increment(&composite).await;
+            let (count, first) = requests.increment_from(&composite, floor).await;
             if count > self.inner.max_msg_retry_count {
                 tracing::debug!(retry_count = count, id, "reached retry limit");
+                self.ask_phone_for_retry(&key, node, timestamp, first)
+                    .await?;
                 return Ok(false);
             }
-            count
+            (count, first)
         };
         let status_mode = self.inner.status_session_mode;
         if self.inner.enable_auto_session_recreation
@@ -508,45 +594,11 @@ impl Socket {
                 ),
             }
         }
-        // Upstream 7.2.3 (#3142): the phone is asked once, on the first retry, and
-        // never for messages it can't send or that are over 14 days old.
-        let now = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map_or(0, |d| d.as_secs());
-        if messages::incoming::retry_asks_phone(count, node, timestamp, now) {
-            if let Some(manager) = &self.inner.retry_manager {
-                let inner = Arc::downgrade(&self.inner);
-                let key = key.clone();
-                manager.schedule_phone_request(
-                    id,
-                    move || {
-                        if let Some(inner) = inner.upgrade() {
-                            super::supervisor::detach("phone request", async move {
-                                match (Socket { inner })
-                                    .request_placeholder_resend(&key, None)
-                                    .await
-                                {
-                                    Ok(request_id) => tracing::debug!(
-                                        "sendRetryRequest: requested placeholder resend ({request_id:?}) for message {:?} (scheduled)",
-                                        key.id
-                                    ),
-                                    Err(error) => tracing::warn!(
-                                        ?error,
-                                        msg_id = ?key.id,
-                                        "failed to send scheduled phone request"
-                                    ),
-                                }
-                            });
-                        }
-                    },
-                    None,
-                )?;
-            } else {
-                let request_id = Box::pin(self.request_placeholder_resend(&key, None)).await?;
-                tracing::debug!(
-                    "sendRetryRequest: requested placeholder resend for message {request_id:?}"
-                );
-            }
+        self.ask_phone_for_retry(&key, node, timestamp, first)
+            .await?;
+        if !self.connected_on(connection) {
+            tracing::debug!(id, "Connection closed, skipping retry");
+            return Ok(false);
         }
         let (reply, receiver) = oneshot::channel();
         self.inner
@@ -557,6 +609,7 @@ impl Socket {
                 include_keys: count > 1 || force_include_keys,
                 reason,
                 status_class: self.inner.status_stanzas && status_kind.is_some(),
+                connection,
                 reply,
             })
             .await
@@ -571,6 +624,89 @@ impl Socket {
         );
         Ok(true)
     }
+    /// Upstream's `ws.isOpen && connection === endedConnections`: the
+    /// connection that `connection` numbers is still the open one.
+    pub(super) fn connected_on(&self, connection: u64) -> bool {
+        self.connection_open() && self.inner.connection_epoch.load(Ordering::Acquire) == connection
+    }
+    /// Upstream 7.2.3 (#3142): the phone is asked once, on this socket's
+    /// first retry of a message, and never for messages it can't send or
+    /// that are over 14 days old. Upstream master: the first local retry,
+    /// even one past the limit (#3301), or a later one when the first found
+    /// no connection to ask on (#3549).
+    async fn ask_phone_for_retry(
+        &self,
+        key: &proto::MessageKey,
+        node: &crate::binary::BinaryNode,
+        timestamp: u64,
+        first: bool,
+    ) -> Result<(), Error> {
+        let Some(id) = key.id.as_deref() else {
+            return Ok(());
+        };
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map_or(0, |d| d.as_secs());
+        let requests = &self.inner.retry_requests;
+        if !(first || requests.was_skipped(id))
+            || messages::incoming::excluded_placeholder(node)
+            || messages::incoming::placeholder_too_old(timestamp, now)
+        {
+            return Ok(());
+        }
+        requests.take_skipped(id);
+        if let Some(manager) = &self.inner.retry_manager {
+            let inner = Arc::downgrade(&self.inner);
+            let key = key.clone();
+            manager.schedule_phone_request(
+                id,
+                move || {
+                    if let Some(inner) = inner.upgrade() {
+                        super::supervisor::detach("phone request", async move {
+                            match (Socket { inner })
+                                .request_placeholder_resend(&key, None)
+                                .await
+                            {
+                                Ok(request_id) => tracing::debug!(
+                                    "sendRetryRequest: requested placeholder resend ({request_id:?}) for message {:?} (scheduled)",
+                                    key.id
+                                ),
+                                Err(error) => tracing::warn!(
+                                    ?error,
+                                    msg_id = ?key.id,
+                                    "failed to send scheduled phone request"
+                                ),
+                            }
+                        });
+                    }
+                },
+                None,
+            )?;
+        } else {
+            let request_id = Box::pin(self.request_placeholder_resend(&key, None)).await?;
+            tracing::debug!(
+                "sendRetryRequest: requested placeholder resend for message {request_id:?}"
+            );
+        }
+        Ok(())
+    }
+}
+/// The highest whole `count` of the message's `<enc>` children, 0 without one
+/// (upstream master #3301's `getIncomingEncRetryCount`).
+fn incoming_enc_retry_count(node: &crate::binary::BinaryNode) -> u64 {
+    node.children("enc")
+        .filter_map(|enc| enc.attrs.get("count")?.parse::<u64>().ok())
+        .max()
+        .unwrap_or(0)
+}
+/// A retry's session key in the chat scope: the address of the LID when a
+/// phone number's mapping is stored (upstream master #3305's
+/// `resolveCanonicalSessionId`).
+pub(super) fn canonical_retry_address(
+    repository: &crate::signal::direct::Repository,
+    jid: &str,
+) -> Result<String, Error> {
+    retry_session_key(repository, jid, Scope::Chat)
 }
 /// The retry manager's key for a session (upstream 7.3.1): the address of
 /// the account's LID when the PN's mapping is stored (never looked up on the

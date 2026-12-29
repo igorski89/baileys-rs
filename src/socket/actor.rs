@@ -775,11 +775,39 @@ impl Actor<'_> {
                 include_keys,
                 reason,
                 status_class,
+                connection,
                 reply,
             } => {
+                // Upstream master #3384: a socket that replaced the one the
+                // message came on may use the same pre-key IDs by now.
+                if connection != self.connection {
+                    tracing::debug!(id = ?node.attrs.get("id"), "Connection closed, skipping retry");
+                    let _ = reply.send(Err(Error::Closed(428)));
+                    return Ok(());
+                }
                 let store = self.store.clone();
                 let prepared = tokio::task::spawn_blocking(move || {
-                    store.transaction_with_error(|tx| {
+                    let build = |credentials: &Credentials,
+                                 prekey: Option<(u32, &crate::crypto::KeyPair)>|
+                     -> Result<BinaryNode, Error> {
+                        let mut receipt = crate::retry::request::receipt(
+                            &node,
+                            node.attrs.get("id").ok_or(Error::Config)?,
+                            count,
+                            credentials,
+                            prekey,
+                            reason,
+                        )?;
+                        if status_class {
+                            receipt.attrs.insert("class".into(), "status".into());
+                        }
+                        binary::encode(&receipt)?;
+                        Ok(receipt)
+                    };
+                    // Set once the receipt with its key is ready, so a failure
+                    // after it can only be the save of that key.
+                    let mut ready: Option<Credentials> = None;
+                    let result = store.transaction_with_error(|tx| {
                         let credentials = tx.load_credentials()?;
                         // Device identity is required even on the no-key first-attempt path.
                         credentials
@@ -787,7 +815,10 @@ impl Actor<'_> {
                             .as_ref()
                             .ok_or(crate::relay::Error::Identity)?;
                         let prekey = if include_keys {
-                            let batch = tx.allocate_prekeys(1)?;
+                            // Upstream master #3397: always a new key. The
+                            // unconfirmed ones may be in an upload, and a
+                            // one-time key must have one reader.
+                            let batch = tx.allocate_fresh_prekeys(1)?;
                             let id = batch.first_pre_key_id;
                             let values = tx.get(KeyCategory::PreKey, &[id.to_string()])?;
                             let pair = match values.get(&id.to_string()) {
@@ -804,28 +835,34 @@ impl Actor<'_> {
                         } else {
                             None
                         };
-                        let receipt = crate::retry::request::receipt(
-                            &node,
-                            node.attrs.get("id").ok_or(Error::Config)?,
-                            count,
-                            &credentials,
-                            prekey.as_ref().map(|(id, pair)| (*id, pair)),
-                            reason,
-                        )?;
-                        let mut receipt = receipt;
-                        if status_class {
-                            receipt.attrs.insert("class".into(), "status".into());
+                        let receipt =
+                            build(&credentials, prekey.as_ref().map(|(id, pair)| (*id, pair)))?;
+                        ready = Some(credentials.clone());
+                        Ok::<_, Error>((receipt, tx.load_credentials()?, include_keys))
+                    });
+                    match (result, ready) {
+                        (Ok(done), _) => Ok(done),
+                        // Upstream master #3384: the key wasn't saved, so the
+                        // sender couldn't decrypt a message sent with it. It can
+                        // still resend, as it does for a first retry receipt,
+                        // which has no keys.
+                        (Err(error), Some(credentials)) if include_keys => {
+                            tracing::error!(
+                                ?error,
+                                id = ?node.attrs.get("id"),
+                                "failed to save the pre-key, sending the retry receipt without keys"
+                            );
+                            Ok((build(&credentials, None)?, credentials, false))
                         }
-                        binary::encode(&receipt)?;
-                        Ok::<_, Error>((receipt, tx.load_credentials()?))
-                    })
+                        (Err(error), _) => Err(error),
+                    }
                 })
                 .await
                 .map_err(|_| Error::Task);
                 match prepared {
-                    Ok(Ok((receipt, credentials))) => {
+                    Ok(Ok((receipt, credentials, saved_key))) => {
                         self.credentials = credentials;
-                        if include_keys {
+                        if saved_key {
                             self.emit(Event::CredentialsUpdated);
                         }
                         let result = self.send(&receipt).await;
