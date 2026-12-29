@@ -75,6 +75,13 @@ macro_rules! message_fields {
             fn name(self) -> &'static str {
                 match self { $(Self::$variant => $name,)* }
             }
+            fn set_fields(message: &proto::Message) -> Vec<Self> {
+                let mut fields = vec![];
+                $(if message.$field.is_some() {
+                    fields.push(Self::$variant);
+                })*
+                fields
+            }
             fn set_names(message: &proto::Message) -> Vec<&'static str> {
                 let mut names = vec![];
                 $(if message.$field.is_some() {
@@ -173,10 +180,26 @@ pub fn disappearing_setting(expiration: Option<u32>) -> proto::Message {
 /// Normalize wrappers and replace context with only the upstream forwarding metadata.
 pub fn forward(message: &proto::WebMessageInfo, force: bool) -> Result<proto::Message, Error> {
     let original = message.message.as_ref().ok_or(Error::MissingContent)?;
-    let mut content = relay::normalize(Some(original))
-        .ok_or(Error::InvalidContent)?
-        .clone();
-    let mut field = Field::first(&content, false).ok_or(Error::InvalidContent)?;
+    let normalized = relay::normalize(Some(original)).ok_or(Error::InvalidContent)?;
+    // Upstream master #3311 (ecd76b92): the content field alone; the
+    // sender-key distributions and `messageContextInfo` of the stored message
+    // stay behind. Of the rest, the first field is taken, as 7.3.1's
+    // `Object.keys(content)[0]` did (master's `getContentType` also refuses
+    // a message whose only field isn't named like a message, such as `call`).
+    let mut field = Field::set_fields(normalized)
+        .into_iter()
+        .find(|f| {
+            !matches!(
+                f,
+                Field::SenderKeyDistributionMessage
+                    | Field::FastRatchetKeySenderKeyDistributionMessage
+                    | Field::MessageContextInfo
+            )
+        })
+        // Only envelope fields: 7.3.1's choice, the first of them.
+        .or_else(|| Field::first(normalized, false))
+        .ok_or(Error::InvalidContent)?;
+    let mut content = field.isolate(normalized);
     let score = u64::from(
         field
             .context(&content)

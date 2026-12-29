@@ -24,7 +24,7 @@ Small fixes for loss, delay or stuck state. E2-E11 are upstream 7.3.1 behaviour 
 | E6 | #3413: when a key in the not-yet-uploaded range is missing, start a fresh batch instead of failing every later refill with 500 (`src/socket/actor.rs:1556-1558`). **Ported** (branch `early-7.4`) | pre-keys | S |
 | E7 | #3562 (with #3520's once-only unread guard): a redelivered copy that can't be decrypted no longer replaces the readable message in the event buffer. **Ported** (branch `early-7.4`) | events | S-M |
 | E8 | #3415(b-d) + #3285(b): one malformed key bundle no longer costs every device in the answer its session, and a phone-number device with no known LID is still asked for keys; today those devices silently miss the message. **Ported** (branch `early-7.4`; (c) and (d) of #3415 left for after the tag) | send | M |
-| E9 | #3311(b): forwarding a stored group message sends only the content, not the original sender's sender key (lab forward to confirm) | send | S |
+| E9 | #3311(b): forwarding a stored group message sends only the content, not the original sender's sender key (lab forward to confirm). **Ported** (branch `early-7.4`) | send | S |
 | E10 | #3370: decode nibble 12 as `:` (now a decode error, which ends the connection on that frame). **Ported** (branch `early-7.4`) | binary | S |
 | E11 | #3399 (history part): retry an initial history download 3 times on network errors and emit `messaging-history.error`, instead of losing that chunk | history | S-M |
 
