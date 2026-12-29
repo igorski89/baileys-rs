@@ -151,3 +151,7 @@ The sender may see the message as not delivered, because no delivery receipt wen
 - **Redelivered stanza:** nacked, and the row is unchanged.
 - **Encrypted store:** the row's data and key_id are sealed.
 - **Live:** SIGKILL the test container mid-traffic with mimi-app-01 and wa-lab-01, then check that every message arrives.
+
+## Redelivered copies (upstream master #3116, 2026-12-29)
+
+A stanza that decrypts gets its own inbox row, even when it is a redelivered copy of a message already received (rows aren't looked up by message id). A copy that the socket drops as a redelivery (same id, chat and author within ten minutes) deletes only its own row; the first copy's row stays until that copy's event is taken, so a first copy that reached no receiver is still replayed.

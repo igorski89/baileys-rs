@@ -1879,6 +1879,9 @@ async fn a_close_waits_for_the_messages_being_handled_two_seconds_at_most() {
                 });
             } else {
                 std::mem::forget(held);
+                // Meanwhile the socket is closing, not open.
+                tokio::time::sleep(Duration::from_millis(300)).await;
+                assert_eq!(socket.status(), SocketStatus::Closing);
             }
             assert_eq!(
                 connection(&mut events).await,

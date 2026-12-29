@@ -304,6 +304,10 @@ pub(super) async fn run(
         // they ask of this actor meanwhile fails at once, as a send on
         // upstream's closed WebSocket does.
         if inner.open_messages.any(actor.connection) {
+            // The connection is gone: `status()` and `open()` see it closing.
+            actor
+                .shared
+                .set_status(super::lifecycle::SocketStatus::Closing);
             for (_, pending) in actor
                 .pending
                 .extract_if(|_, p| matches!(p.kind, PendingKind::Query { .. }))
@@ -327,11 +331,12 @@ pub(super) async fn run(
                         // A close the caller asks for now decides what
                         // becomes of the socket, as it would have just after;
                         // the wait ends with it.
-                        Some(Command::Close { logout, reply, .. }) => {
-                            actor.ask_during_close(
-                                if logout { Request::Logout } else { Request::End },
-                                reply,
-                            );
+                        // A logout needs the connection, as between connections.
+                        Some(Command::Close { logout: true, reply, .. }) => {
+                            let _ = reply.send(Err(Error::Closed(code)));
+                        }
+                        Some(Command::Close { reply, .. }) => {
+                            actor.ask_during_close(Request::End, reply);
                             break;
                         }
                         Some(Command::Disconnect { destroy, reply }) => {
