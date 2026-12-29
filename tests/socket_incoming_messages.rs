@@ -853,20 +853,22 @@ async fn a_handshake_without_its_pre_key_is_retried_only_when_switched_on() {
 }
 
 /// Upstream master #3547: when moving a sender's sessions to its LID fails
-/// and the sender's LID was already known, the message is still decrypted
-/// and delivered; only for a sender whose mapping is new does the failure
-/// end the message, as before.
+/// and that LID was already stored for the sender's number, the message is
+/// still decrypted and delivered. For a sender whose number is unmapped, or
+/// mapped to another LID, the failure ends the message, and no pair is
+/// stored, so the next message is refused as well.
 #[tokio::test]
 async fn a_failed_session_move_of_a_known_sender_keeps_the_message() {
-    for known in [true, false] {
+    for stored in [Some("2000@lid"), None, Some("3000@lid")] {
         timeout(Duration::from_secs(8), async {
             let temp = tempfile::tempdir().unwrap();
             let auth = store(&temp);
-            if known {
-                direct::Repository::new(auth.clone())
-                    .lid_mapping()
+            let repository = direct::Repository::new(auth.clone());
+            let mapping = repository.lid_mapping();
+            if let Some(lid) = stored {
+                mapping
                     .store_mappings(&[baileys_rs::signal::mapping::Mapping {
-                        lid: "2000@lid".into(),
+                        lid: lid.into(),
                         pn: "200@s.whatsapp.net".into(),
                     }])
                     .unwrap();
@@ -880,35 +882,51 @@ async fn a_failed_session_move_of_a_known_sender_keeps_the_message() {
                 )
                 .unwrap();
             let (listener, config) = listener().await;
-            let node = stanza(
-                "MOVE",
-                "2000@lid",
-                proto::Message {
-                    conversation: Some("still here".into()),
-                    ..Default::default()
-                },
-            )
-            .attr("sender_pn", "200@s.whatsapp.net");
+            let nodes: Vec<_> = ["MOVE1", "MOVE2"]
+                .into_iter()
+                .map(|id| {
+                    stanza(
+                        id,
+                        "2000@lid",
+                        proto::Message {
+                            conversation: Some("still here".into()),
+                            ..Default::default()
+                        },
+                    )
+                    .attr("sender_pn", "200@s.whatsapp.net")
+                })
+                .collect();
             let server = tokio::spawn(async move {
                 let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
                 peer.send(BinaryNode::new("success")).await;
-                peer.send(node).await;
+                for node in nodes {
+                    peer.send(node).await;
+                }
                 peer.closed().await;
             });
             let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
             socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
-            let received = timeout(Duration::from_secs(2), upsert(&mut events)).await;
-            if known {
-                let received = received.expect("the message of a known sender");
-                assert_eq!(
-                    received.messages[0]
-                        .message
+            let mut received = vec![];
+            while let Ok(upsert) = timeout(Duration::from_millis(1500), upsert(&mut events)).await {
+                received.push(
+                    upsert.messages[0]
+                        .key
                         .as_ref()
-                        .and_then(|m| m.conversation.as_deref()),
-                    Some("still here")
+                        .and_then(|k| k.id.clone())
+                        .unwrap_or_default(),
                 );
+            }
+            if stored == Some("2000@lid") {
+                assert_eq!(received, ["MOVE1", "MOVE2"]);
             } else {
-                assert!(received.is_err(), "a new sender's failed move ends it");
+                assert!(received.is_empty(), "{stored:?}: {received:?}");
+                assert_eq!(
+                    mapping
+                        .get_lid_for_pn("200@s.whatsapp.net")
+                        .unwrap()
+                        .as_deref(),
+                    stored
+                );
             }
             socket.close().await.unwrap();
             server.await.unwrap();

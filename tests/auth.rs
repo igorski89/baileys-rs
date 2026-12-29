@@ -266,6 +266,16 @@ fn a_missing_unconfirmed_prekey_leaves_its_range_behind() {
             13
         );
     }
+    // Only the IDs a batch sends again are checked: a missing key past them
+    // leaves the range in place.
+    let store = SqliteAuthStore::in_memory().unwrap();
+    store.transaction(|tx| tx.allocate_prekeys(5)).unwrap();
+    store
+        .set(&[KeyMutation::delete(KeyCategory::PreKey, "5")])
+        .unwrap();
+    let batch = store.transaction(|tx| tx.allocate_prekeys(3)).unwrap();
+    assert_eq!((batch.first_pre_key_id, batch.last_pre_key_id), (1, 3));
+    assert!(batch.new_pre_keys.is_empty());
     // Nothing missing: the unconfirmed keys are sent again, as before.
     let store = SqliteAuthStore::in_memory().unwrap();
     store.transaction(|tx| tx.allocate_prekeys(5)).unwrap();

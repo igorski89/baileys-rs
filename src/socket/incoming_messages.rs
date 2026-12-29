@@ -145,18 +145,21 @@ impl Socket {
                     // Upstream master #3547: a failed move of a sender whose
                     // LID was already known doesn't end the message, as
                     // another device can still have a usable session there.
+                    // As upstream's `moveSender`, the pair is stored only
+                    // after the move worked, so a refused message leaves no
+                    // pair that would make the next one "known".
                     let known = mapping
                         .get_lid_for_pn(alt)?
                         .is_some_and(|lid| same_address(&lid, primary));
-                    mapping.store_mappings(&[crate::signal::mapping::Mapping {
-                        lid: primary.into(),
-                        pn: alt.into(),
-                    }])?;
-                    if let Err(error) = decoder.direct.migrate_session(alt, primary) {
-                        if !known {
-                            return Err(error.into());
+                    match decoder.direct.migrate_session(alt, primary) {
+                        Ok(_) => mapping.store_mappings(&[crate::signal::mapping::Mapping {
+                            lid: primary.into(),
+                            pn: alt.into(),
+                        }])?,
+                        Err(error) if known => {
+                            tracing::warn!(?error, "failed to move sessions of a known sender");
                         }
-                        tracing::warn!(?error, "failed to move sessions of a known sender");
+                        Err(error) => return Err(error.into()),
                     }
                 }
             }
@@ -485,10 +488,12 @@ pub(super) fn spawn_worker(
     });
 }
 
-/// Upstream's `sameAddress`: both LIDs or both not, and the same user.
+/// Upstream's `sameAddress`: both LIDs (hosted ones included, its
+/// `isLidJid`) or both not, and the same user.
 fn same_address(a: &str, b: &str) -> bool {
+    let lid = |j: &jid::Jid| j.is_lid_user() || j.is_hosted_lid_user();
     match (jid::Jid::parse(a), jid::Jid::parse(b)) {
-        (Some(a), Some(b)) => a.is_lid_user() == b.is_lid_user() && a.user == b.user,
+        (Some(a), Some(b)) => lid(&a) == lid(&b) && a.user == b.user,
         _ => false,
     }
 }
