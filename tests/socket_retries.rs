@@ -342,12 +342,22 @@ async fn scheduled_resend_and_resolved_placeholder_and_failed_key_preparation() 
         assert_eq!(request.await.unwrap().as_deref(), Some("RESOLVED"));
         incoming.attrs.insert("id".into(), "BAD".into());
         let before = serde_json::to_value(store.load_credentials().unwrap()).unwrap();
+        // A pre-key row the store can't read fails the key preparation and
+        // changes nothing. (A missing key no longer does: since upstream
+        // #3413 its range is left behind, see tests/auth.rs.)
+        let database = rusqlite::Connection::open(store.path().unwrap()).unwrap();
+        database
+            .execute(
+                "INSERT INTO signal_keys (category,id,data) VALUES ('pre-key','1',x'00')",
+                [],
+            )
+            .unwrap();
         assert!(matches!(
             socket
                 .send_retry_request(&incoming, true)
                 .await
                 .unwrap_err(),
-            baileys_rs::socket::Error::Auth(Error::InvalidCredentials("missing retry prekey"))
+            baileys_rs::socket::Error::Auth(_)
         ));
         socket
             .message_retry_manager()

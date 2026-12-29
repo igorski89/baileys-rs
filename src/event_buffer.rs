@@ -113,6 +113,12 @@ struct Absorbed {
     update: serde_json::Map<String, Value>,
     reactions: Vec<Value>,
     receipts: Vec<Value>,
+    /// Upstream master #3520: a read took the message off the unread count,
+    /// which must happen only once.
+    off_count: bool,
+    /// Upstream master #3562: the held message was kept from a copy that
+    /// failed to decrypt, so whether it was counted or read is not known.
+    kept: bool,
 }
 #[derive(Debug, Default)]
 pub struct Buffer {
@@ -732,6 +738,23 @@ impl Buffer {
                     // the placeholder meanwhile, such as a read status.
                     let scheduled_reveal = existing.is_some_and(scheduled_placeholder)
                         && !scheduled_placeholder(&message);
+                    // Upstream master #3562: a copy that only says it couldn't
+                    // be decrypted doesn't replace the readable one.
+                    let kept = existing
+                        .filter(|existing| !scheduled_reveal && failed_copy_of(existing, &message))
+                        .cloned();
+                    if let Some(existing) = &kept {
+                        message = existing.clone();
+                    }
+                    if existing.is_some() {
+                        self.absorbed(&id).kept = kept.is_some();
+                    }
+                    let existing = self
+                        .data
+                        .message_upserts
+                        .get(&id)
+                        .map(|v| &v["message"])
+                        .or_else(|| self.data.history_messages.get(&id));
                     if let Some(existing) = existing.filter(|_| !scheduled_reveal) {
                         assign_field(
                             &mut message,
@@ -788,10 +811,14 @@ impl Buffer {
                         self.absorbed(&id)
                             .update
                             .extend(object(&update["update"])?.clone());
+                        let changes = self.absorbed(&id);
                         if update["update"]["status"].as_f64() == Some(4.0)
                             && !truth(&key["fromMe"])
+                            && !changes.kept
+                            && !changes.off_count
                         {
-                            self.decrement(&message)?;
+                            let off = self.decrement(&message)?;
+                            self.absorbed(&id).off_count = off;
                         }
                     } else {
                         // A recovered message's unread increment can be undone once.
@@ -908,6 +935,38 @@ impl Buffer {
         }
         Ok(false)
     }
+}
+/// Upstream's `hasContent` on a message's JSON: a truthy field beyond the
+/// ones that only carry keys or context.
+fn json_has_content(message: &Value) -> bool {
+    const WITHOUT_CONTENT: [&str; 6] = [
+        "senderKeyDistributionMessage",
+        "fastRatchetKeySenderKeyDistributionMessage",
+        "groupRootKeyShare",
+        "rootSecretDistributeMessage",
+        "messageContextInfo",
+        "statusLinkPreviewMetadata",
+    ];
+    message.as_object().is_some_and(|fields| {
+        fields
+            .iter()
+            .any(|(k, v)| truth(v) && !WITHOUT_CONTENT.contains(&k.as_str()))
+    })
+}
+/// Upstream master #3562's `isFailedCopyOf`: `copy` only says the message
+/// couldn't be decrypted, while the held one was read or revoked.
+fn failed_copy_of(held: &Value, copy: &Value) -> bool {
+    let key = &copy["key"];
+    let chat = key["remoteJid"].as_str().unwrap_or("");
+    let has_senders = chat.ends_with("@g.us") || chat.ends_with("@broadcast");
+    let error = copy["messageStubParameters"][0].as_str().unwrap_or("");
+    copy["messageStubType"].as_f64() == Some(2.0)
+        && !error.is_empty()
+        && error != crate::messages::incoming::NO_MESSAGE
+        && !truth(&key["isViewOnce"])
+        && !json_has_content(&copy["message"])
+        && (json_has_content(&held["message"]) || held["messageStubType"].as_f64() == Some(1.0))
+        && (!has_senders || held["key"]["participant"] == key["participant"])
 }
 fn single(event: &str, data: Value) -> Batch {
     Batch {

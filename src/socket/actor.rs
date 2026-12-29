@@ -328,8 +328,10 @@ pub(super) async fn run(
             }
         }
     }
-    if keeps_socket && actor.events.is_buffering() {
-        // The offline batch never finished; release what was buffered.
+    if actor.events.is_buffering() {
+        // The offline batch never finished; release what was buffered, before
+        // the close, on every socket (upstream master #3317, 93629ad3): those
+        // stanzas were acked, so the server won't send them again.
         if let Err(error) = actor.events.flush() {
             tracing::error!(?error, "flushing buffered events at the close failed");
         }

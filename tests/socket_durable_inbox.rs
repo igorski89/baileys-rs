@@ -862,3 +862,173 @@ async fn messages_arrive_through_every_connection_of_a_socket_made_with_new() {
     .await
     .unwrap();
 }
+
+/// Upstream master #3317 (93629ad3): events still buffered when a connection
+/// ends (an offline batch cut short) are delivered before the close, on a
+/// `Socket::connect` socket too, with their durable-inbox receipts: the
+/// message comes before `Closed`, and letting it go deletes its kept row.
+#[tokio::test]
+async fn buffered_events_are_delivered_before_the_close() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let (listener, config) = listener().await;
+        let (drop_tx, drop_rx) = tokio::sync::oneshot::channel::<()>();
+        let (send_tx, send_rx) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            send_rx.await.unwrap();
+            // An offline stanza: online ones release the buffer as their
+            // handler ends.
+            let mut node = plaintext("BUFFERED", "held");
+            node.attrs.insert("offline".into(), "1".into());
+            peer.send(node).await;
+            drop_rx.await.unwrap();
+            drop(peer);
+        });
+        let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        // As during an offline batch.
+        socket.buffer_events();
+        send_tx.send(()).unwrap();
+        assert_eq!(kept(&socket, 1).await, 1);
+        assert!(socket.is_buffering_events());
+        drop_tx.send(()).unwrap();
+        server.await.unwrap();
+        let mut order = vec![];
+        timeout(Duration::from_secs(3), async {
+            loop {
+                match events.recv().await.unwrap() {
+                    Event::MessagesUpserted(upsert) => order.push(id(&upsert)),
+                    Event::Connection(baileys_rs::socket::ConnectionState::Closed { .. }) => {
+                        order.push("close".into());
+                        break;
+                    }
+                    _ => {}
+                }
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!(order, ["BUFFERED", "close"]);
+        assert_eq!(kept(&socket, 0).await, 0);
+    })
+    .await
+    .unwrap();
+}
+
+/// Early 7.4.0 E1: a message whose event no receiver took (nobody listened,
+/// or the receiver went away unread) comes back on the next connect in the
+/// same process, not only after a restart; one a receiver took and vetoed
+/// still waits for the restart (see the first test).
+#[tokio::test]
+async fn a_message_no_receiver_took_comes_back_on_the_next_connect() {
+    timeout(Duration::from_secs(20), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        // Nobody listens.
+        let (socket, events, server) =
+            connect(store.clone(), vec![plaintext("UNHEARD", "nobody")]).await;
+        drop(events);
+        assert_eq!(kept(&socket, 1).await, 1);
+        finish(socket, server).await;
+        let (socket, mut events, server) = connect(store.clone(), vec![]).await;
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_secs(3)).await,
+            Some(("UNHEARD".into(), true))
+        );
+        assert_eq!(kept(&socket, 0).await, 0);
+        finish(socket, server).await;
+
+        // A receiver that stops reading at the close and is dropped after.
+        let (socket, events, server) =
+            connect(store.clone(), vec![plaintext("UNREAD", "left")]).await;
+        assert_eq!(kept(&socket, 1).await, 1);
+        finish(socket, server).await;
+        drop(events);
+        let (socket, mut events, server) = connect(store.clone(), vec![]).await;
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_secs(3)).await,
+            Some(("UNREAD".into(), true))
+        );
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Early 7.4.0 E1: a message left unread over several reconnects is replayed
+/// on each and never given up for it; taken on the fifth, it's let go.
+#[tokio::test]
+async fn untaken_replays_are_no_failed_attempts() {
+    timeout(Duration::from_secs(30), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let (socket, events, server) =
+            connect(store.clone(), vec![plaintext("PATIENT", "later")]).await;
+        drop(events);
+        assert_eq!(kept(&socket, 1).await, 1);
+        finish(socket, server).await;
+        for _ in 0..4 {
+            let (socket, events, server) = connect(store.clone(), vec![]).await;
+            drop(events);
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            assert_eq!(socket.kept_messages().await.unwrap(), 1);
+            finish(socket, server).await;
+        }
+        let (socket, mut events, server) = connect(store.clone(), vec![]).await;
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_secs(3)).await,
+            Some(("PATIENT".into(), true))
+        );
+        assert_eq!(kept(&socket, 0).await, 0);
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Early 7.4.0 E1: an event still waiting unread in a receiver of a socket
+/// made with `Socket::new` across `disconnect` and `open` is not replayed:
+/// only an event dropped untaken comes back.
+#[tokio::test]
+async fn an_event_still_waiting_in_a_receiver_is_not_replayed() {
+    timeout(Duration::from_secs(20), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let (listener, mut config) = listener().await;
+        config.reconnect = baileys_rs::reconnect::Reconnect::Off;
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            peer.send(plaintext("WAITING", "unread")).await;
+            peer.closed().await;
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::new(config, store).unwrap();
+        socket.open().await.unwrap();
+        assert_eq!(kept(&socket, 1).await, 1);
+        socket.disconnect().await.unwrap();
+        socket.open().await.unwrap();
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_secs(1)).await,
+            Some(("WAITING".into(), false))
+        );
+        assert_eq!(
+            next_upsert(&mut events, Duration::from_millis(300)).await,
+            None
+        );
+        socket.destroy().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

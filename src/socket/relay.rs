@@ -522,10 +522,17 @@ impl Socket {
             let store = self.inner.store.clone();
             let destination = destination.to_owned();
             let devices = devices.clone();
+            let sender = sender.clone();
             tokio::task::spawn_blocking(move || {
                 let repo = relay::Repository::new(store);
                 repo.transaction(&[], |tx| {
-                    let mut memory = if destination == jid::STORIES_JID {
+                    // Upstream master #3364: a damaged own key is replaced by
+                    // this send, so every member needs a session for the new one.
+                    let mut memory = if destination == jid::STORIES_JID
+                        || tx.own_sender_key_unreadable(&crate::signal::SenderKeyName::new(
+                            &destination,
+                            &sender,
+                        )?)? {
                         Default::default()
                     } else {
                         tx.sender_key_memory(&destination)?

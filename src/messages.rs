@@ -1009,6 +1009,8 @@ pub(crate) fn decrypt_node_with(
     let mut raw = Vec::new();
     let mut first_failure = None;
     let mut failed = false;
+    // Upstream master #3563: the group part decrypted to real content.
+    let mut group_part_read = false;
     let mut inbox_seq = None;
     // Mappings and session migrations first: they commit on their own, and
     // the author's session address depends on them.
@@ -1114,6 +1116,9 @@ pub(crate) fn decrypt_node_with(
                 {
                     distribution_errors.push(error);
                 }
+                if child.attrs.get("type").map(String::as_str) == Some("skmsg") {
+                    group_part_read = has_content(&message);
+                }
                 if let Some(existing) = &mut envelope.message.message {
                     merge_message(existing, message);
                 } else {
@@ -1177,6 +1182,15 @@ pub(crate) fn decrypt_node_with(
                 ciphertext_stub(&mut envelope, reason);
             }
         }
+        // Upstream master #3563: when every failure was an already used
+        // pairwise key and the group part was read, the message is complete
+        // (a redelivery whose handshake was read before). Decided after all
+        // parts, as each failure replaces the stub of the one before.
+        if group_part_read && first_failure.is_none() && failed {
+            envelope.message.message_stub_type = None;
+            envelope.message.message_stub_parameters.clear();
+            failed = false;
+        }
         // The durable inbox keeps a stanza only if it had content and every
         // part of it decrypted.
         // Not `peer` stanzas from our own phone (key shares, history
@@ -1237,6 +1251,18 @@ fn retry_reason(error: &Error) -> Option<Reason> {
         Error::Signal(error) => signal_reason(error),
         _ => None,
     }
+}
+/// Upstream's `hasContent` (master #3563): whether a message says or does
+/// anything, beyond the fields that only carry keys or context.
+fn has_content(message: &proto::Message) -> bool {
+    let mut rest = message.clone();
+    rest.sender_key_distribution_message = None;
+    rest.fast_ratchet_key_sender_key_distribution_message = None;
+    rest.group_root_key_share = None;
+    rest.root_secret_distribute_message = None;
+    rest.message_context_info = None;
+    rest.status_link_preview_metadata = None;
+    rest != proto::Message::default()
 }
 fn ciphertext_stub(envelope: &mut Envelope, error: String) {
     envelope.message.message_stub_type = Some(proto::web_message_info::StubType::Ciphertext as i32);

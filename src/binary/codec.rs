@@ -306,6 +306,9 @@ impl<'a> Reader<'a> {
                             (HEX_8, _) => b'A' + n - 10,
                             (NIBBLE_8, 10) => b'-',
                             (NIBBLE_8, 11) => b'.',
+                            // Upstream master #3370: receipt IDs and
+                            // `<participants key>` values end in `:0`.
+                            (NIBBLE_8, 12) => b':',
                             (NIBBLE_8, 15) => 0,
                             _ => return Err(Error::Invalid("packed nibble")),
                         };

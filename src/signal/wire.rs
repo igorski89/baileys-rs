@@ -56,16 +56,25 @@ pub fn parse_session_bundles(
             first_error.get_or_insert(error.into());
             continue;
         }
-        let jid = user
+        // Upstream master #3415 (55eea4a5, WAWebProcessKeyBundle): a bundle
+        // that can't be used is reported like a refused user, after the others.
+        let parsed = user
             .attrs
             .get("jid")
             .filter(|jid| Jid::parse(jid).is_some())
-            .ok_or(Error::Address)?
-            .clone();
-        bundles.push(SessionBundle {
-            jid,
-            bundle: bundle(user, user)?,
-        });
+            .ok_or(Error::Address)
+            .and_then(|jid| {
+                Ok(SessionBundle {
+                    jid: jid.clone(),
+                    bundle: bundle(user, user)?,
+                })
+            });
+        match parsed {
+            Ok(parsed) => bundles.push(parsed),
+            Err(error) => {
+                first_error.get_or_insert(error);
+            }
+        }
     }
     Ok((bundles, first_error))
 }
@@ -80,10 +89,19 @@ pub fn extract_retry_bundle(receipt: &BinaryNode) -> Option<Bundle> {
 /// Inject every bundle of a pre-key fetch, then return the first refused
 /// user's error, if any (upstream 7.2.1).
 pub fn inject_session_bundles(node: &BinaryNode, repository: &Repository) -> Result<usize, Error> {
-    let (bundles, refused) = parse_session_bundles(node)?;
-    let count = bundles.len();
+    let (bundles, mut refused) = parse_session_bundles(node)?;
+    let mut count = 0;
     for item in bundles {
-        repository.inject_session(&item.jid, &item.bundle)?;
+        match repository.inject_session(&item.jid, &item.bundle) {
+            Ok(()) => count += 1,
+            // A store that can't save stops the setup (upstream 8387dc28).
+            Err(error @ Error::Auth(_)) => return Err(error),
+            // A bundle the session can't be built from leaves the others
+            // (upstream 55eea4a5).
+            Err(error) => {
+                refused.get_or_insert(error);
+            }
+        }
     }
     match refused {
         Some(error) => Err(error),

@@ -226,6 +226,64 @@ fn allocates_and_acknowledges_prekey_batches_atomically() {
     assert!(store.transaction(|tx| tx.allocate_prekeys(0)).is_err());
 }
 
+/// Upstream master #3413 (`prekeys-node-update.test.ts`, "gives no missing
+/// ID a new key"): when a key of the not-yet-confirmed range is gone (its
+/// save failed, or it was sent, used and the upload's answer got lost), the
+/// whole range is left behind and a fresh one starts at `next_pre_key_id`;
+/// a missing ID never gets another key, and a failed upload sends the same
+/// keys again.
+#[test]
+fn a_missing_unconfirmed_prekey_leaves_its_range_behind() {
+    for missing in [vec![1, 2, 3, 4, 5], vec![2]] {
+        let store = SqliteAuthStore::in_memory().unwrap();
+        store.transaction(|tx| tx.allocate_prekeys(5)).unwrap();
+        let deletes: Vec<_> = missing
+            .iter()
+            .map(|id: &u32| KeyMutation::delete(KeyCategory::PreKey, id.to_string()))
+            .collect();
+        store.set(&deletes).unwrap();
+
+        let batch = store.transaction(|tx| tx.allocate_prekeys(7)).unwrap();
+        assert_eq!((batch.first_pre_key_id, batch.last_pre_key_id), (6, 12));
+        assert_eq!(batch.new_pre_keys.len(), 7);
+        let credentials = store.load_credentials().unwrap();
+        assert_eq!(credentials.next_pre_key_id, 13);
+        assert_eq!(credentials.first_unuploaded_pre_key_id, 6);
+        // The upload failed: the next one sends the same keys again.
+        let again = store.transaction(|tx| tx.allocate_prekeys(7)).unwrap();
+        assert_eq!((again.first_pre_key_id, again.last_pre_key_id), (6, 12));
+        assert!(again.new_pre_keys.is_empty());
+        let ids: Vec<_> = missing.iter().map(u32::to_string).collect();
+        assert!(store.get(KeyCategory::PreKey, &ids).unwrap().is_empty());
+        store
+            .transaction(|tx| tx.mark_prekeys_uploaded(12))
+            .unwrap();
+        assert_eq!(
+            store
+                .load_credentials()
+                .unwrap()
+                .first_unuploaded_pre_key_id,
+            13
+        );
+    }
+    // Only the IDs a batch sends again are checked: a missing key past them
+    // leaves the range in place.
+    let store = SqliteAuthStore::in_memory().unwrap();
+    store.transaction(|tx| tx.allocate_prekeys(5)).unwrap();
+    store
+        .set(&[KeyMutation::delete(KeyCategory::PreKey, "5")])
+        .unwrap();
+    let batch = store.transaction(|tx| tx.allocate_prekeys(3)).unwrap();
+    assert_eq!((batch.first_pre_key_id, batch.last_pre_key_id), (1, 3));
+    assert!(batch.new_pre_keys.is_empty());
+    // Nothing missing: the unconfirmed keys are sent again, as before.
+    let store = SqliteAuthStore::in_memory().unwrap();
+    store.transaction(|tx| tx.allocate_prekeys(5)).unwrap();
+    let batch = store.transaction(|tx| tx.allocate_prekeys(7)).unwrap();
+    assert_eq!((batch.first_pre_key_id, batch.last_pre_key_id), (1, 7));
+    assert_eq!(batch.new_pre_keys.len(), 2);
+}
+
 #[test]
 fn independent_database_handles_serialize_concurrent_transactions() {
     let temp = tempfile::tempdir().unwrap();

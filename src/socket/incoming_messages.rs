@@ -142,11 +142,25 @@ impl Socket {
                         decoder.direct.migrate_session(primary, alt)?;
                     }
                 } else {
-                    mapping.store_mappings(&[crate::signal::mapping::Mapping {
-                        lid: primary.into(),
-                        pn: alt.into(),
-                    }])?;
-                    decoder.direct.migrate_session(alt, primary)?;
+                    // Upstream master #3547: a failed move of a sender whose
+                    // LID was already known doesn't end the message, as
+                    // another device can still have a usable session there.
+                    // As upstream's `moveSender`, the pair is stored only
+                    // after the move worked, so a refused message leaves no
+                    // pair that would make the next one "known".
+                    let known = mapping
+                        .get_lid_for_pn(alt)?
+                        .is_some_and(|lid| same_address(&lid, primary));
+                    match decoder.direct.migrate_session(alt, primary) {
+                        Ok(_) => mapping.store_mappings(&[crate::signal::mapping::Mapping {
+                            lid: primary.into(),
+                            pn: alt.into(),
+                        }])?,
+                        Err(error) if known => {
+                            tracing::warn!(?error, "failed to move sessions of a known sender");
+                        }
+                        Err(error) => return Err(error.into()),
+                    }
                 }
             }
             Ok::<_, Error>((
@@ -472,4 +486,26 @@ pub(super) fn spawn_worker(
             }
         }
     });
+}
+
+/// Upstream's `sameAddress`: both LIDs (hosted ones included, its
+/// `isLidJid`) or both not, and the same user.
+fn same_address(a: &str, b: &str) -> bool {
+    let lid = |j: &jid::Jid| j.is_lid_user() || j.is_hosted_lid_user();
+    match (jid::Jid::parse(a), jid::Jid::parse(b)) {
+        (Some(a), Some(b)) => lid(&a) == lid(&b) && a.user == b.user,
+        _ => false,
+    }
+}
+
+#[cfg(test)]
+mod same_address_tests {
+    #[test]
+    fn same_address_tells_a_lid_from_a_number_with_the_same_digits() {
+        assert!(super::same_address("200@lid", "200:3@lid"));
+        assert!(super::same_address("200@hosted.lid", "200@lid"));
+        assert!(!super::same_address("200@lid", "200@s.whatsapp.net"));
+        assert!(!super::same_address("200@lid", "300@lid"));
+        assert!(!super::same_address("", "200@lid"));
+    }
 }

@@ -395,3 +395,98 @@ fn full_history_config_takes_the_full_sync() {
     assert!(config.history_policy.should_process(&full));
     assert!(!Config::default().history_policy.should_process(&full));
 }
+
+/// Upstream master #3399: a bootstrap chunk whose download keeps failing on
+/// the network is tried 3 times on an open connection, then reported as
+/// `messaging-history.error`, and nothing of it is imported.
+#[tokio::test]
+async fn a_failed_bootstrap_chunk_is_retried_and_reported() {
+    timeout(Duration::from_secs(20), async {
+        let store = store(false);
+        let (listener, mut config) = setup().await;
+        let calls = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
+        let counter = calls.clone();
+        config.history_downloader = Some(history::Downloader::new(move |_| {
+            counter.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            async {
+                Err(history::Error::Io(std::io::Error::from(
+                    std::io::ErrorKind::ConnectionReset,
+                )))
+            }
+        }));
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        while events.try_recv().is_ok() {}
+        let message = proto::WebMessageInfo {
+            key: Some(proto::MessageKey {
+                remote_jid: Some("100@s.whatsapp.net".into()),
+                from_me: Some(true),
+                id: Some("HIST".into()),
+                participant: None,
+            }),
+            message: Some(proto::Message {
+                protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                    r#type: Some(5),
+                    history_sync_notification: Some(proto::message::HistorySyncNotification {
+                        sync_type: Some(0),
+                        chunk_order: Some(2),
+                        direct_path: Some("/history".into()),
+                        media_key: Some(vec![9; 32]),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                })),
+                ..Default::default()
+            }),
+            message_timestamp: Some(1_700_000_000),
+            ..Default::default()
+        };
+        let envelope = messages::Envelope {
+            message,
+            key_metadata: Default::default(),
+            category: None,
+            retry_count: None,
+            author: "100@s.whatsapp.net".into(),
+            sender: "100@s.whatsapp.net".into(),
+            protobuf: false,
+            status: Default::default(),
+        };
+        assert!(
+            socket
+                .upsert_message(&envelope, messages::own::UpsertKind::Notify)
+                .await
+                .is_err()
+        );
+        assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 3);
+        let failure = timeout(Duration::from_secs(2), async {
+            loop {
+                match events.recv().await.unwrap() {
+                    Event::MessagingHistoryError(failure) => return failure,
+                    Event::MessagingHistorySet(_) => panic!("nothing is imported"),
+                    _ => {}
+                }
+            }
+        })
+        .await
+        .unwrap();
+        assert_eq!(
+            failure,
+            history::DownloadFailure {
+                sync_type: Some(0),
+                chunk_order: Some(2),
+                peer_data_request_session_id: None,
+                retriable: true,
+                attempts: 3,
+            }
+        );
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

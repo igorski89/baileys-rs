@@ -388,3 +388,189 @@ fn a_refused_user_does_not_keep_the_others_from_being_injected() {
     assert!(repository.validate_session(PRIMARY).unwrap());
     assert!(!repository.validate_session(REMOVED_COMPANION).unwrap());
 }
+
+/// Upstream master #3415 (55eea4a5): a bundle that can't be used (here one
+/// without its signed key, or without a JID) doesn't keep the other users'
+/// bundles from being injected; its error is returned after them.
+#[test]
+fn a_malformed_bundle_does_not_keep_the_others_from_being_injected() {
+    for broken in [BinaryNode::new("user").attr("jid", REMOVED_COMPANION), {
+        let mut user = bundle_user(REMOVED_COMPANION);
+        user.attrs.shift_remove("jid");
+        user
+    }] {
+        let store = SqliteAuthStore::in_memory().unwrap();
+        let repository = direct::Repository::new(store);
+        let reply = BinaryNode::new("iq").with_content(NodeContent::Children(vec![
+            BinaryNode::new("list")
+                .with_content(NodeContent::Children(vec![broken, bundle_user(PRIMARY)])),
+        ]));
+        assert!(baileys_rs::signal::wire::inject_session_bundles(&reply, &repository).is_err());
+        assert!(repository.validate_session(PRIMARY).unwrap());
+        assert!(!repository.validate_session(REMOVED_COMPANION).unwrap());
+    }
+}
+
+/// Upstream master #3285 (7604d413): keys for a PN device with no known LID
+/// (the lookup finds none) are asked for by the PN, and its session is used
+/// under that same address; a mapped device is still asked for by its LID.
+#[tokio::test]
+async fn a_pn_device_without_a_lid_is_asked_for_by_its_number() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        direct::Repository::new(store.clone())
+            .lid_mapping()
+            .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                lid: "400@lid".into(),
+                pn: "400@s.whatsapp.net".into(),
+            }])
+            .unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = Config {
+            fire_init_queries: false,
+            announce_presence_on_connect: false,
+            url: format!("ws://{}", listener.local_addr().unwrap()),
+            noise: baileys_rs::noise::Config {
+                certificate_public_key: KeyPair::from_private(ROOT_PRIVATE).public,
+                ..Default::default()
+            },
+            query_timeout: Duration::from_secs(2),
+            initialize_session: false,
+            ..Default::default()
+        };
+        let (asked_tx, asked_rx) = tokio::sync::oneshot::channel::<Vec<String>>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            let mut asked_tx = Some(asked_tx);
+            loop {
+                let node = peer.read().await;
+                if node.tag != "iq" {
+                    continue;
+                }
+                if node.child("usync").is_some() {
+                    // The LID lookup finds nobody.
+                    peer.send(
+                        BinaryNode::new("iq")
+                            .attr("id", &node.attrs["id"])
+                            .attr("type", "result")
+                            .with_content(NodeContent::Children(vec![
+                                BinaryNode::new("usync").with_content(NodeContent::Children(vec![
+                                    BinaryNode::new("list"),
+                                ])),
+                            ])),
+                    )
+                    .await;
+                } else if node.attrs.get("xmlns").is_some_and(|x| x == "encrypt")
+                    && node.child("key").is_some()
+                {
+                    let mut asked: Vec<_> = node
+                        .child("key")
+                        .unwrap()
+                        .children("user")
+                        .map(|u| u.attrs["jid"].clone())
+                        .collect();
+                    asked.sort();
+                    let users = asked.iter().map(|jid| bundle_user(jid)).collect();
+                    peer.send(
+                        BinaryNode::new("iq")
+                            .attr("id", &node.attrs["id"])
+                            .attr("type", "result")
+                            .with_content(NodeContent::Children(vec![
+                                BinaryNode::new("list").with_content(NodeContent::Children(users)),
+                            ])),
+                    )
+                    .await;
+                    asked_tx.take().unwrap().send(asked).unwrap();
+                    break;
+                } else {
+                    peer.result(&node).await;
+                }
+            }
+            peer.closed().await;
+        });
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        socket
+            .assert_sessions(
+                &["300:2@s.whatsapp.net".into(), "400:3@s.whatsapp.net".into()],
+                false,
+            )
+            .await
+            .unwrap();
+        assert_eq!(
+            asked_rx.await.unwrap(),
+            ["300:2@s.whatsapp.net", "400:3@lid"]
+        );
+        let repository = direct::Repository::new(store);
+        assert!(repository.validate_session("300:2@s.whatsapp.net").unwrap());
+        assert!(repository.validate_session("400:3@s.whatsapp.net").unwrap());
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3415: a bundle a session can't be built from (here a bad
+/// signature on its signed key) leaves the others; a store that can't open a
+/// session row (an encrypted store whose seal fails) stops the setup.
+#[test]
+fn an_unusable_bundle_leaves_the_others_and_a_store_error_stops() {
+    let mut forged = bundle_user(REMOVED_COMPANION);
+    let NodeContent::Children(children) = forged.content.as_mut().unwrap() else {
+        unreachable!()
+    };
+    let skey = children.iter_mut().find(|c| c.tag == "skey").unwrap();
+    let NodeContent::Children(parts) = skey.content.as_mut().unwrap() else {
+        unreachable!()
+    };
+    parts
+        .iter_mut()
+        .find(|c| c.tag == "signature")
+        .unwrap()
+        .content = Some(NodeContent::Bytes(vec![7; 64]));
+    let reply = |first: BinaryNode| {
+        BinaryNode::new("iq").with_content(NodeContent::Children(vec![
+            BinaryNode::new("list")
+                .with_content(NodeContent::Children(vec![first, bundle_user(PRIMARY)])),
+        ]))
+    };
+    let repository = direct::Repository::new(SqliteAuthStore::in_memory().unwrap());
+    assert!(baileys_rs::signal::wire::inject_session_bundles(&reply(forged), &repository).is_err());
+    assert!(repository.validate_session(PRIMARY).unwrap());
+    assert!(!repository.validate_session(REMOVED_COMPANION).unwrap());
+
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("sealed.sqlite3");
+    let sealed = SqliteAuthStore::open_file_with_key(&path, &[7; 32]).unwrap();
+    let repository = direct::Repository::new(sealed.clone());
+    repository
+        .inject_session(REMOVED_COMPANION, &{
+            baileys_rs::signal::wire::parse_session_bundles(&reply(bundle_user(REMOVED_COMPANION)))
+                .unwrap()
+                .0
+                .remove(0)
+                .bundle
+        })
+        .unwrap();
+    rusqlite::Connection::open(&path)
+        .unwrap()
+        .execute(
+            "UPDATE signal_keys SET data=x'00' WHERE category='session'",
+            [],
+        )
+        .unwrap();
+    let error = baileys_rs::signal::wire::inject_session_bundles(
+        &reply(bundle_user(REMOVED_COMPANION)),
+        &repository,
+    )
+    .unwrap_err();
+    assert!(
+        matches!(error, baileys_rs::signal::Error::Auth(_)),
+        "{error:?}"
+    );
+    assert!(!repository.validate_session(PRIMARY).unwrap());
+}

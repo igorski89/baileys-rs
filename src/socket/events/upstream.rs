@@ -315,6 +315,7 @@ fn native(event: &Event) -> Result<Vec<(&'static str, Value)>, Error> {
             return Ok(effects.iter().map(group_event).collect());
         }
         Event::MessagingHistoryStatus(status) => ("messaging-history.status", serialize(status)?),
+        Event::MessagingHistoryError(failure) => ("messaging-history.error", serialize(failure)?),
         // Every other variant is projected before it reaches this function.
         other => {
             return Err(Error::EventProjection(format!(

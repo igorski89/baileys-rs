@@ -346,8 +346,11 @@ async fn device_discovery_cache_and_session_assertions_use_lid_addresses() {
             let request = peer.read().await;
             assert_eq!(request.child("usync").unwrap().attrs["context"], "background");
             peer.send(device_response(&request, "400@s.whatsapp.net", None)).await;
+            // Upstream master #3285 (early 7.4.0 E8): a PN with no LID is
+            // asked for by the PN, not left out.
             let request = peer.read().await;
-            assert!(request.child("key").unwrap().all_children().is_empty());
+            let users = request.child("key").unwrap().all_children();
+            assert_eq!(users.iter().map(|u| u.attrs["jid"].as_str()).collect::<Vec<_>>(), ["400@s.whatsapp.net"]);
             peer.result(&request).await;
             // A LID that changed for a known PN is forced again.
             let request = peer.read().await;

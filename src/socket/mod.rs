@@ -700,6 +700,9 @@ pub enum Event {
     EventResponsesUpdated(Vec<crate::messages::EventResponseUpdate>),
     MessagingHistorySet(crate::history::Set),
     MessagingHistoryStatus(crate::history::StatusUpdate),
+    /// Upstream master's `messaging-history.error` (#3399): a history chunk
+    /// could not be downloaded or decoded.
+    MessagingHistoryError(crate::history::DownloadFailure),
     /// The inflated protobuf of a processed history notification, sent only
     /// with `Config::emit_history_payloads`. Not upstream; never buffered and
     /// without an upstream JSON form.
@@ -712,6 +715,10 @@ pub enum Event {
 impl std::fmt::Debug for Event {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
+            Self::MessagingHistoryError(failure) => f
+                .debug_tuple("MessagingHistoryError")
+                .field(failure)
+                .finish(),
             Self::MessagingHistoryStatus(status) => f
                 .debug_tuple("MessagingHistoryStatus")
                 .field(status)
@@ -1557,7 +1564,8 @@ impl Socket {
         .map_err(|_| Error::Task)??)
     }
     /// Check unique sessions, resolve PN aliases and fetch missing/forced bundles.
-    /// As upstream does, unmapped PNs are omitted from the encrypt IQ.
+    /// A PN device with no known LID is asked for by its PN (upstream master
+    /// #3285, 7604d413); before, it was left out of the encrypt IQ.
     pub async fn assert_sessions(&self, jids: &[String], force: bool) -> Result<bool, Error> {
         let unique = jids.iter().cloned().collect::<indexmap::IndexSet<_>>();
         let mut required = vec![];
@@ -1603,12 +1611,21 @@ impl Socket {
                 crate::jid::Jid::parse(jid).is_some_and(|j| j.is_pn_user() || j.is_hosted_pn_user())
             })
             .collect::<Vec<_>>();
-        wire.extend(
-            self.resolve_lid_mappings(&pns)
-                .await?
-                .into_iter()
-                .map(|p| p.lid),
-        );
+        // Upstream master #3285 (7604d413): the LID when mapped, per device,
+        // otherwise the PN itself.
+        let device_of =
+            |jid: &str| crate::jid::Jid::parse(jid).map(|j| (j.user, j.device.unwrap_or(0)));
+        let mapped: std::collections::HashMap<_, _> = self
+            .resolve_lid_mappings(&pns)
+            .await?
+            .into_iter()
+            .filter_map(|p| Some((device_of(&p.pn)?, p.lid)))
+            .collect();
+        wire.extend(pns.into_iter().map(|pn| {
+            device_of(&pn)
+                .and_then(|device| mapped.get(&device).cloned())
+                .unwrap_or(pn)
+        }));
         let result = self
             .query(
                 crate::signal::wire::session_query_with_reason(&wire, force)?,

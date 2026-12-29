@@ -147,6 +147,11 @@ impl SqliteAuthStore {
             )
         })
     }
+    /// The rows this process has delivered, for a receipt that takes its row
+    /// out when its event is dropped untaken (early 7.4.0 E1).
+    pub(crate) fn inbox_delivered_rows(&self) -> super::DeliveredRows {
+        self.delivered.clone()
+    }
     /// Note that this process has delivered a row, so a reconnect on this
     /// store doesn't deliver it again.
     pub(crate) fn inbox_mark_delivered(&self, seq: i64) -> Result<(), Error> {

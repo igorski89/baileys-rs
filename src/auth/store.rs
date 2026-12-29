@@ -230,6 +230,8 @@ pub trait KeyStore: Send + Sync {
     fn clear(&self) -> Result<(), Error>;
 }
 
+/// Durable-inbox rows this process has delivered, shared by a store's clones.
+pub(crate) type DeliveredRows = Arc<Mutex<std::collections::HashSet<i64>>>;
 #[derive(Clone)]
 pub struct SqliteAuthStore {
     connection: Arc<Mutex<Connection>>,
@@ -237,7 +239,7 @@ pub struct SqliteAuthStore {
     /// Set for a store opened with a key (`open_file_with_key`).
     cipher: Option<Arc<StoreCipher>>,
     /// Durable-inbox rows this process has delivered (see `inbox`).
-    delivered: Arc<Mutex<std::collections::HashSet<i64>>>,
+    delivered: DeliveredRows,
     /// Recently used message secrets (see `message_secrets`).
     recent_secrets: Arc<Mutex<message_secrets::Recent>>,
 }
@@ -1055,6 +1057,23 @@ impl AuthTransaction<'_> {
     /// Persist newly allocated prekeys and advance their allocation counter together.
     pub fn allocate_prekeys(&mut self, count: u32) -> Result<super::PreKeyBatch, Error> {
         let mut credentials = self.load_credentials()?;
+        // Upstream master #3413: a key of the unconfirmed range that is gone
+        // was either never saved or sent, used and its upload's answer lost.
+        // Both look the same here, and an ID that was sent must not get
+        // another key, so the whole range is left behind.
+        let reused_end = credentials.next_pre_key_id.min(
+            credentials
+                .first_unuploaded_pre_key_id
+                .saturating_add(count),
+        );
+        if credentials.first_unuploaded_pre_key_id < reused_end {
+            let ids: Vec<_> = (credentials.first_unuploaded_pre_key_id..reused_end)
+                .map(|id| id.to_string())
+                .collect();
+            if self.get(KeyCategory::PreKey, &ids)?.len() != ids.len() {
+                credentials.first_unuploaded_pre_key_id = credentials.next_pre_key_id;
+            }
+        }
         let batch = credentials.generate_or_get_prekeys(count)?;
         let mutations: Vec<_> = batch
             .new_pre_keys

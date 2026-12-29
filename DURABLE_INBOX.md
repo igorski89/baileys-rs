@@ -82,7 +82,7 @@ The inbox is always on; there is no switch and no `confirm_messages` call.
 
 - **Every kept message's event carries a receipt.** `Upsert::receipt` holds one part per kept row, by `seq`. It is empty for messages that were never kept.
 - **Automatic confirmation:** once a receiver has taken the event and the last copy is gone, the rows are deleted.
-  - Every broadcast `recv` clones the event, and cloning a receipt marks it taken. An event no receiver took keeps its rows: it lagged out of the channel, nobody was subscribed, or it was left in the buffer. Those rows come back after the next restart. A plain app that handles each event and drops it confirms without calling anything.
+  - Every broadcast `recv` clones the event, and cloning a receipt marks it taken. An event no receiver took keeps its rows: it lagged out of the channel, nobody was subscribed, or it was left in the buffer. Since 2026-12-29 (early 7.4.0 E1) its rows also leave the in-memory delivered set (below) the moment the event is dropped untaken, so they come back on the next connect in this process, not only after a restart. That happens in the receipt's drop, so it doesn't depend on the task that ends with the connection. A plain app that handles each event and drops it confirms without calling anything.
   - tokio's broadcast channel keeps an event in its slot until every receiver that existed when it was sent has read it.
   - So a receiver that is alive but doesn't read delays the confirmation. It lasts until the receiver reads the event, is dropped, or falls `Config::event_capacity` events behind and the slot is overwritten.
   - In the overwritten case the event counts as lost for that receiver. The confirmation goes ahead only if another receiver took it, since the mark doesn't say which receiver. On an idle socket, a receiver that never reads holds it until it is dropped. The age cap still applies.
@@ -95,7 +95,7 @@ The inbox is always on; there is no switch and no `confirm_messages` call.
 - **The event buffer** turns events into JSON and merges them, so receipts can't travel inside it.
   - While buffering, the emitter takes an upsert's receipt and files each part under its message's key (`remoteJid|participant|id|fromMe`).
   - When a `messages.upsert` leaves the buffer, the parts for its messages' keys are attached.
-  - Parts left over once the buffer stops buffering, because their message was merged away or a batch failed to decode, are dropped untaken, so their rows stay for the next restart.
+  - Parts left over once the buffer stops buffering, because their message was merged away or a batch failed to decode, are dropped untaken, so their rows stay and come back on the next connect (a merged-away message can then arrive twice; at-least-once allows it).
 - **Messages that are never published delete their own row, by its `seq`**, never by key, at the end of `incoming_message_work`:
   - `Plan::Drop` (also the fan-out stub);
   - `Plan::Newsletter`.
@@ -109,7 +109,8 @@ The inbox is always on; there is no switch and no `confirm_messages` call.
 
 - **A reconnect is not a crash.** The store handle keeps an in-memory set of the `seq`s it has delivered, shared by every connection that uses it.
 - On connect, once the connection opens, only rows outside that set are replayed, oldest first. After a restart the set is empty, so everything unconfirmed comes back.
-- Rows the process delivered but the caller never confirmed are not re-emitted while the process lives. The caller retries those from its own memory; the connector does this for a failed SQS send.
+- Rows the process delivered and a receiver took, but the caller never confirmed (a `Held` dropped unconfirmed), are not re-emitted while the process lives. The caller retries those from its own memory; the connector does this for a failed SQS send.
+- Rows whose event no receiver took (the receiver was gone, lagged or never read before it was dropped) are taken out of the set when the event is dropped, so the next connect replays them. An event still waiting unread in a live receiver (a `Socket::new` socket across `disconnect` and `open`) stays in the set and is not replayed. A replay that is published counts no failed attempt, so a message left unread over many reconnects is never given up for it. A receiver dropped only after the next connect's replay has run delays the message to the connect after that.
 - chalet-chat must reuse one store handle across connects, as the connector does. To be checked.
 
 ## Redelivery after a crash
@@ -145,7 +146,7 @@ The sender may see the message as not delivered, because no delivery receipt wen
 
 - **Atomic write:** make the row write fail, and the same ciphertext decrypts again. Mutant: write the row outside the transaction.
 - **Crash window:** a message held and dropped unconfirmed is not replayed on a reconnect, is replayed after a restart, and is gone once its replay is let go.
-- **Receipts:** held until confirmed, from another task; a second receiver that hasn't read delays deletion; a lagged receiver's and a receiver-less message stay kept; group, offline and hosted-JID messages keep their receipt through the buffer.
+- **Receipts:** held until confirmed, from another task; a second receiver that hasn't read delays deletion; a lagged receiver's and a receiver-less message stay kept; one no receiver took comes back on the next connect, also after several untaken reconnects, and one still waiting in a receiver does not; group, offline and hosted-JID messages keep their receipt through the buffer.
 - **Paths that never publish:** each leaves no row.
 - **Redelivered stanza:** nacked, and the row is unchanged.
 - **Encrypted store:** the row's data and key_id are sealed.

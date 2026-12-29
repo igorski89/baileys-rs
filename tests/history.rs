@@ -562,3 +562,92 @@ async fn an_inline_history_past_256_mib_is_refused() {
         .await;
     assert!(matches!(result, Err(baileys_rs::history::Error::TooLarge)));
 }
+
+/// Upstream master #3399 (2b428445): over the real HTTP downloader, a closed
+/// port and a body that breaks off are network errors, which a bootstrap
+/// chunk is downloaded again for; an HTTP status is not.
+#[tokio::test]
+async fn real_download_failures_are_told_apart_as_upstream_does() {
+    tokio::time::timeout(std::time::Duration::from_secs(20), async {
+        use tokio_rustls::{
+            TlsAcceptor,
+            rustls::{
+                self,
+                pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer},
+            },
+        };
+        let cert = include_bytes!("fixtures/media-test-tls-cert.der");
+        let key = include_bytes!("fixtures/media-test-tls-key.der");
+        let tls = Arc::new(
+            rustls::ServerConfig::builder_with_provider(Arc::new(
+                rustls::crypto::ring::default_provider(),
+            ))
+            .with_safe_default_protocol_versions()
+            .unwrap()
+            .with_no_client_auth()
+            .with_single_cert(
+                vec![CertificateDer::from(cert.to_vec())],
+                PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(key.to_vec())),
+            )
+            .unwrap(),
+        );
+        let client = reqwest::Client::builder()
+            .add_root_certificate(reqwest::Certificate::from_der(cert).unwrap())
+            .build()
+            .unwrap();
+        // Answers every request with `reply`, then closes.
+        let serve = |reply: &'static [u8]| {
+            let tls = tls.clone();
+            async move {
+                let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+                let host = format!("localhost:{}", listener.local_addr().unwrap().port());
+                tokio::spawn(async move {
+                    while let Ok((socket, _)) = listener.accept().await {
+                        let Ok(mut socket) = TlsAcceptor::from(tls.clone()).accept(socket).await
+                        else {
+                            continue;
+                        };
+                        let mut header = Vec::new();
+                        while !header.ends_with(b"\r\n\r\n") {
+                            match socket.read_u8().await {
+                                Ok(byte) => header.push(byte),
+                                Err(_) => break,
+                            }
+                        }
+                        let _ = socket.write_all(reply).await;
+                        let _ = socket.flush().await;
+                        drop(socket);
+                    }
+                });
+                host
+            }
+        };
+        let closed = {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+            format!("localhost:{}", listener.local_addr().unwrap().port())
+        };
+        let missing = serve(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n").await;
+        let cut = serve(b"HTTP/1.1 200 OK\r\nContent-Length: 100000\r\nConnection: close\r\n\r\nonly a few bytes").await;
+        for (host, network) in [(closed, true), (missing, false), (cut, true)] {
+            let downloader = Downloader::from_http(
+                media::HttpClient::with_clients(client.clone(), client.clone()),
+                media::DownloadOptions {
+                    host: Some(host.clone()),
+                    ..Default::default()
+                },
+            );
+            let error = downloader
+                .download(proto::message::HistorySyncNotification {
+                    media_key: Some(vec![9; 32]),
+                    direct_path: Some("/history".into()),
+                    sync_type: Some(0),
+                    ..Default::default()
+                })
+                .await
+                .unwrap_err();
+            assert_eq!(is_network_error(&error), network, "{host}: {error:?}");
+        }
+    })
+    .await
+    .unwrap();
+}

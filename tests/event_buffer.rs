@@ -174,3 +174,194 @@ fn native_condition_sidecars_and_error_boundaries_are_retained() {
     assert!(buffer.data().message_upserts.is_empty());
     assert_eq!(buffer.next_deadline(), None);
 }
+
+/// Upstream master #3562 (with #3520's once-only unread guard): a copy of a
+/// held message that only says it couldn't be decrypted doesn't replace the
+/// readable (or revoked) one; a copy of another participant, a view-once or
+/// "absent" marker, a partly read copy and a readable copy still do.
+#[test]
+fn a_failed_copy_of_a_held_message_keeps_the_readable_one() {
+    const GROUP: &str = "120363000000000001@g.us";
+    let key = json!({"id":"ONE","remoteJid":GROUP,"participant":"123456@lid","fromMe":false});
+    let failed = json!({"key":key,"messageStubType":2,"messageStubParameters":["bad mac"]});
+    let with = |base: &Value, extra: Value| {
+        let mut out = base.clone();
+        for (k, v) in extra.as_object().unwrap() {
+            out[k] = v.clone();
+        }
+        out
+    };
+    // The message `ONE` once everything went out, and the chats' updates.
+    let run = |history: bool, first: Value, steps: Vec<(&str, Value)>| {
+        let mut buffer = Buffer::new();
+        buffer.buffer(Duration::ZERO);
+        let held = with(
+            &json!({"key":key,"message":{"conversation":"first"},"messageTimestamp":100}),
+            first,
+        );
+        if history {
+            buffer
+                .emit(
+                    "messaging-history.set",
+                    json!({"chats":[],"contacts":[],"messages":[held]}),
+                )
+                .unwrap();
+        } else {
+            buffer
+                .emit(
+                    "messages.upsert",
+                    json!({"type":"append","messages":[held]}),
+                )
+                .unwrap();
+        }
+        for (event, payload) in steps {
+            let payload = if event == "messages.upsert" {
+                json!({"type":"append","messages":[payload]})
+            } else {
+                payload
+            };
+            buffer.emit(event, payload).unwrap();
+        }
+        let (_, batches) = buffer.flush();
+        let mut found = vec![];
+        let mut chats = vec![];
+        for batch in batches {
+            let events = serde_json::to_value(&batch.events).unwrap();
+            for name in ["messages.upsert", "messaging-history.set"] {
+                if let Some(messages) = events[name]["messages"].as_array() {
+                    found.extend(messages.iter().filter(|m| m["key"]["id"] == "ONE").cloned());
+                }
+            }
+            if let Some(updates) = events["chats.update"].as_array() {
+                chats.extend(updates.iter().cloned());
+            }
+        }
+        assert_eq!(found.len(), 1, "{found:?}");
+        (found.remove(0), chats)
+    };
+    for history in [false, true] {
+        let up = |m: Value| ("messages.upsert", m);
+        for copy in [
+            failed.clone(),
+            with(
+                &failed,
+                json!({"message":{"senderKeyDistributionMessage":{"groupId":GROUP}}}),
+            ),
+            with(&failed, json!({"message":{"messageContextInfo":{}}})),
+            with(&failed, json!({"message":{"statusLinkPreviewMetadata":{}}})),
+            with(
+                &failed,
+                json!({"key":with(&key, json!({"participantAlt":"15550000001@s.whatsapp.net"}))}),
+            ),
+        ] {
+            let (message, _) = run(history, json!({}), vec![up(copy.clone())]);
+            assert_eq!(
+                message["message"],
+                json!({"conversation":"first"}),
+                "{copy}"
+            );
+            assert!(
+                message.get("messageStubType").is_none_or(Value::is_null),
+                "{copy}"
+            );
+        }
+        // A revoked held message is kept too.
+        let (message, _) = run(
+            history,
+            json!({"message":null,"messageStubType":1}),
+            vec![up(failed.clone())],
+        );
+        assert_eq!(message["messageStubType"], 1);
+        // What gives way.
+        for copy in [
+            with(
+                &failed,
+                json!({"key":with(&key, json!({"participant":"987654@lid"}))}),
+            ),
+            with(
+                &failed,
+                json!({"key":with(&key, json!({"isViewOnce":true})),
+                       "messageStubParameters":["Message absent from node","view_once"]}),
+            ),
+            with(
+                &failed,
+                json!({"messageStubParameters":["Message absent from node"]}),
+            ),
+            with(
+                &failed,
+                json!({"message":{"conversation":"opened group body"}}),
+            ),
+            with(&failed, json!({"message":{"messageHistoryNotice":{}}})),
+        ] {
+            let (message, _) = run(history, json!({}), vec![up(copy.clone())]);
+            assert_eq!(message["messageStubType"], 2, "{copy}");
+        }
+        let (message, _) = run(
+            history,
+            json!({}),
+            vec![
+                up(failed.clone()),
+                up(json!({"key":key,"message":{"conversation":"second"}})),
+            ],
+        );
+        assert_eq!(message["message"], json!({"conversation":"second"}));
+    }
+    // The unread count goes down once for a read after a failed copy.
+    let read = json!([{"key":key,"update":{"status":4}}]);
+    let (_, chats) = run(
+        false,
+        json!({}),
+        vec![
+            ("chats.update", json!([{"id":GROUP,"unreadCount":1}])),
+            ("messages.update", read.clone()),
+            (
+                "messages.upsert",
+                json!({"key":with(&key, json!({"id":"TWO"})),"message":{"conversation":"second"}}),
+            ),
+            ("chats.update", json!([{"id":GROUP,"unreadCount":1}])),
+            ("messages.upsert", failed.clone()),
+            ("messages.update", read.clone()),
+        ],
+    );
+    assert_eq!(chats.len(), 1, "{chats:?}");
+    assert_eq!(chats[0]["unreadCount"].as_f64(), Some(1.0), "{chats:?}");
+    // Read before: a failed copy then a read leaves a newer message's count.
+    let (_, chats) = run(
+        false,
+        json!({"status":4}),
+        vec![
+            (
+                "messages.upsert",
+                json!({"key":with(&key, json!({"id":"TWO"})),"message":{"conversation":"second"}}),
+            ),
+            ("chats.update", json!([{"id":GROUP,"unreadCount":1}])),
+            ("messages.upsert", failed.clone()),
+            ("messages.update", read.clone()),
+        ],
+    );
+    assert_eq!(chats[0]["unreadCount"].as_f64(), Some(1.0), "{chats:?}");
+    // Two reads of one message lower the count once (#3520).
+    let (_, chats) = run(
+        false,
+        json!({}),
+        vec![
+            ("chats.update", json!([{"id":GROUP,"unreadCount":2}])),
+            ("messages.update", read.clone()),
+            ("messages.update", read.clone()),
+        ],
+    );
+    assert_eq!(chats[0]["unreadCount"].as_f64(), Some(1.0), "{chats:?}");
+    // A view-once copy gives way whatever its error.
+    let (message, _) = run(
+        false,
+        json!({}),
+        vec![(
+            "messages.upsert",
+            with(
+                &failed,
+                json!({"key":with(&key, json!({"isViewOnce":true}))}),
+            ),
+        )],
+    );
+    assert_eq!(message["messageStubType"], 2);
+}

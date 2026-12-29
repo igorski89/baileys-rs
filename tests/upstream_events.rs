@@ -64,6 +64,7 @@ fn expected(event: &Event) -> &'static [&'static str] {
         Event::ChatsUpserted(_) => &["chats.upsert"],
         Event::MessagingHistorySet(_) => &["messaging-history.set"],
         Event::MessagingHistoryStatus(_) => &["messaging-history.status"],
+        Event::MessagingHistoryError(_) => &["messaging-history.error"],
     }
 }
 
@@ -292,6 +293,13 @@ fn events() -> Vec<Event> {
             sync_type: 3,
             status: history::ProgressState::Complete,
             explicit: true,
+        }),
+        Event::MessagingHistoryError(history::DownloadFailure {
+            sync_type: Some(0),
+            chunk_order: Some(1),
+            peer_data_request_session_id: None,
+            retriable: true,
+            attempts: 3,
         }),
     ]
 }

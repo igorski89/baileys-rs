@@ -158,6 +158,11 @@ impl Transaction<'_, '_> {
             data,
         )?)
     }
+    /// Whether our stored key for a group can't be read, so the send replaces
+    /// it and every member needs the new one (upstream master #3364).
+    pub fn own_sender_key_unreadable(&self, name: &SenderKeyName) -> Result<bool, Error> {
+        Ok(group::is_unreadable(&mut self.tx.borrow_mut(), name)?)
+    }
     pub fn sender_key_memory(&self, jid: &str) -> Result<BTreeMap<String, bool>, Error> {
         let mut keys = self
             .tx
@@ -206,12 +211,17 @@ impl Transaction<'_, '_> {
         } else {
             self.sender_key_memory(input.destination)?
         };
-        let stored = memory.clone();
         let bytes = messages::encode(input.message)?;
         let group = self.encrypt_group(
             &SenderKeyName::new(input.destination, input.sender)?,
             &bytes,
         )?;
+        // Upstream master #3364: a replaced own key is held by nobody yet,
+        // so the memory of who had the old one goes, in this same save.
+        if group.sender_key_replaced {
+            memory.clear();
+        }
+        let stored = memory.clone();
         let recipients = sender_key_recipients(input.devices, &mut memory, false);
         let distribution = proto::Message {
             sender_key_distribution_message: Some(proto::message::SenderKeyDistributionMessage {

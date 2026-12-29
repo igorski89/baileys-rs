@@ -1282,6 +1282,108 @@ async fn a_group_send_leaves_this_socket_out_of_a_cached_device_list() {
     .unwrap();
 }
 
+/// Upstream master #3364: when our stored sender key for a group can't be
+/// read, the send replaces it, so every member, also those the memory says
+/// had the old key, gets a session for the new one before it goes out.
+#[tokio::test]
+async fn a_damaged_own_sender_key_asks_keys_for_every_member() {
+    timeout(Duration::from_secs(8), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let (listener, mut config) = listener().await;
+        let device = |jid: &str| {
+            baileys_rs::devices::Device::from(baileys_rs::jid::Jid::parse(jid).unwrap())
+        };
+        config.devices.store = Some(baileys_rs::devices::ExternalStore::new(FixedDevices(
+            [
+                (
+                    "987654@lid".to_owned(),
+                    vec![device("987654:7@lid"), device("987654:2@lid")],
+                ),
+                (
+                    "800@lid".to_owned(),
+                    vec![device("800:1@lid"), device("800:7@lid")],
+                ),
+            ]
+            .into(),
+        )));
+        store
+            .set(&[
+                KeyMutation::put(
+                    "group@g.us",
+                    KeyValue::SenderKeyMemory(
+                        ["800:1@lid", "800:7@lid", "987654:2@lid"]
+                            .into_iter()
+                            .map(|jid| (jid.to_owned(), true))
+                            .collect(),
+                    ),
+                ),
+                KeyMutation::put(
+                    baileys_rs::signal::SenderKeyName::new("group@g.us", "987654:7@lid")
+                        .unwrap()
+                        .to_string(),
+                    KeyValue::SenderKey(b"not a sender key".to_vec()),
+                ),
+            ])
+            .unwrap();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let query = peer.read().await;
+            assert_eq!(
+                query.attrs.get("xmlns").map(String::as_str),
+                Some("encrypt"),
+                "{query:?}"
+            );
+            let mut asked = query
+                .child("key")
+                .unwrap()
+                .children("user")
+                .map(|u| u.attrs["jid"].clone())
+                .collect::<Vec<_>>();
+            asked.sort();
+            assert_eq!(asked, ["800:1@lid", "800:7@lid", "987654:2@lid"]);
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", &query.attrs["id"])
+                    .attr("type", "error")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("error").attr("code", "500"),
+                    ])),
+            )
+            .await;
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let mut metadata = baileys_rs::groups::extract_metadata(&group_query_result(
+            &BinaryNode::new("iq").attr("id", "cached"),
+        ))
+        .unwrap();
+        let mut own = metadata.participants[0].clone();
+        own.id = Some("987654@lid".into());
+        metadata.participants.push(own);
+        let mut group = options("DAMAGED");
+        group.cached_group_metadata = Some(metadata);
+        let _ = socket
+            .relay_message(
+                "group@g.us",
+                proto::Message {
+                    conversation: Some("hello".into()),
+                    ..Default::default()
+                },
+                group,
+            )
+            .await;
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
 /// Upstream 7.2.0's `resetGroupSenderKeyMemory`: only that group's record of
 /// who has its sender key is forgotten.
 #[tokio::test]
