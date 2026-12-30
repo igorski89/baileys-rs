@@ -97,7 +97,7 @@ Behaviour:
 
 ## Switch audit, R11
 
-R10's rule (2026-12-30): a `Config` switch or connector variable only where upstream (`11fdcd7b`) has an option; otherwise upstream's behaviour, always. Deployment settings of the connector may stay, as upstream has no connector. A switch that mimi or chalet sets to a non-default value is kept for now and reported. mimi sets none of these variables; chalet sets `decrypt_addons`, `emit_history_payloads` and `emit_raw_messages` to `true` (and `send_active_receipts`, `receive_group_history`, `retry_missing_pre_key` to their defaults).
+R10's rule (2026-12-30): a `Config` switch or connector variable only where upstream (`11fdcd7b`) has an option; otherwise upstream's behaviour, always. Deployment settings of the connector may stay, as upstream has no connector. A switch that mimi or chalet sets to a non-default value is kept for now and reported. mimi sets none of these variables. chalet (pinned at `e85b060`, `core/src/whatsapp.rs`) sets `decrypt_addons`, `emit_history_payloads` and `emit_raw_messages` to `true`, `auto_import_group_history` to `true`, and `send_active_receipts`, `receive_group_history`, `retry_missing_pre_key` to their defaults (the last three no longer compile after R11); its bot (`server/src/bot/mod.rs`) takes `Config::default()`, so its auto-import turns off with R11 group C.
 
 | # | Switch | Upstream option (11fdcd7b) | Upstream behaviour | Ours before R11 | Verdict |
 |---|---|---|---|---|---|
