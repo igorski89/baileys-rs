@@ -216,11 +216,15 @@ impl Rig {
     }
 }
 
-/// A status marked `session_scope="status"` goes to the status session with
-/// the mode on, leaving the chat session as it was; with it off, it lands on
-/// the chat row, as before.
+/// A status marked `session_scope="status"` goes to the status session in
+/// the default mode (upstream's receiver mode), leaving the chat session as
+/// it was; with the mode disabled, it lands on the chat row.
 #[tokio::test]
-async fn a_scoped_status_uses_the_status_session_only_with_the_mode_on() {
+async fn a_scoped_status_uses_the_status_session_unless_disabled() {
+    assert_eq!(
+        Config::default().status_session_mode,
+        StatusSessionMode::Receiver
+    );
     for on in [true, false] {
         let auth = account();
         let creds = auth.load_credentials().unwrap();
@@ -229,7 +233,7 @@ async fn a_scoped_status_uses_the_status_session_only_with_the_mode_on() {
         let chat = sender(&creds, &identity);
         let status = sender(&creds, &identity);
         let mode = if on {
-            StatusSessionMode::Receiver
+            Config::default().status_session_mode
         } else {
             StatusSessionMode::Disabled
         };
@@ -511,7 +515,9 @@ async fn a_reaction_to_our_status_is_a_reaction_event() {
 
 /// With status sessions, a status that keeps failing recreates the
 /// author's status session, not its chat session (upstream 7.3.1's retry
-/// receipt); before, the check looked at status@broadcast and did nothing.
+/// receipt). With the mode disabled the status was read on the chat
+/// session, and that one is recreated, as upstream's mode 0 does (before
+/// R11 the check looked at status@broadcast and did nothing).
 #[tokio::test]
 async fn a_failing_scoped_status_recreates_only_the_status_session() {
     for on in [true, false] {
@@ -559,9 +565,10 @@ async fn a_failing_scoped_status_recreates_only_the_status_session() {
             assert_eq!(receipt.child("retry").unwrap().attrs["count"], count);
         }
         assert!(!rig.status_row("200.1"), "the status session was recreated");
-        assert!(
+        assert_eq!(
             rig.open_chat_base("200.1").is_some(),
-            "the chat session stays"
+            on,
+            "the chat session stays only with status sessions"
         );
         rig.socket.close().await.unwrap();
     }

@@ -352,9 +352,9 @@ pub struct Config {
     pub decrypt_addons: bool,
     /// Import each received group history bundle that lists us, after its
     /// `messages.upsert`, and emit its messages as `messaging-history.set`
-    /// (upstream's `autoImportGroupHistory`, off by default there; on by
-    /// default here since 2026-12-27, set `false` to turn it off). The
-    /// connector's `GROUP_HISTORY`.
+    /// (upstream's `autoImportGroupHistory`). Off by default, as upstream
+    /// (R11, 2026-12-30; on by default from 2026-12-27 until then). The
+    /// connector's `GROUP_HISTORY` sets it, on unless `false`.
     pub auto_import_group_history: bool,
     /// When a status is decrypted on its own status-scoped Signal session
     /// (upstream 7.3.1, #2904, `getStatusSessionMode`). With `Receiver` (or
@@ -366,13 +366,13 @@ pub struct Config {
     /// go out on the status ratchet (a receive that fails because of this
     /// was not reproduced here). A status handshake built on the chat session
     /// still decrypts with it. `Forced` uses the status session for
-    /// every `status@broadcast` stanza. Also, a retry receipt's session
-    /// recreation then works as 7.3.1's, for every chat: on the author's
-    /// session (the group's or status's sender, not the chat) in the scope
-    /// the stanza was decrypted in, with the cooldown kept per account (a
-    /// PN's LID when the mapping is known). `Disabled` by default (Rust-only
-    /// default; upstream decrypts in `Receiver` mode when the application
-    /// gives no mode). The connector's `STATUS_SESSIONS`.
+    /// every `status@broadcast` stanza. `Receiver` by default, as upstream
+    /// decrypts when the application gives no mode (R11, 2026-12-30;
+    /// `Disabled` by default until then). A retry receipt's session
+    /// recreation works as 7.3.1's in every mode: on the author's session
+    /// (the group's or status's sender, not the chat) in the scope the
+    /// stanza was decrypted in, with the cooldown kept per account (a PN's
+    /// LID when the mapping is known). The connector's `STATUS_SESSIONS`.
     pub status_session_mode: crate::messages::status::StatusSessionMode,
     /// Upstream 7.3.1's `reconnect` option: what a socket made with
     /// [`Socket::new`] (upstream's `autoConnect: false`) does after a
@@ -435,7 +435,7 @@ impl Default for Config {
             emit_history_payloads: false,
             emit_raw_messages: false,
             decrypt_addons: false,
-            auto_import_group_history: true,
+            auto_import_group_history: false,
             status_session_mode: Default::default(),
             reconnect: Default::default(),
         }

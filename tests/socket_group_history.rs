@@ -599,6 +599,12 @@ async fn an_enc_without_content_was_never_decrypted() {
     assert_eq!(upsert.messages[0].message_stub_type, None);
 }
 
+/// Upstream's `autoImportGroupHistory` is off by default (`Types/Socket.ts`).
+#[test]
+fn auto_import_is_off_by_default() {
+    assert!(!Config::default().auto_import_group_history);
+}
+
 #[tokio::test]
 async fn receiving_advertises_group_history_when_pairing() {
     // upstream always sends true (c4c8c2cd); a caller's own history sync

@@ -1538,13 +1538,13 @@ async fn group_history_sets_both_library_switches() {
     assert!(!switches(app(Some(false)).config()));
 }
 
-/// `STATUS_SESSIONS` sets the library's status session mode; off unless
-/// set to exactly `true` (or `forced`).
+/// `STATUS_SESSIONS` sets the library's status session mode: receiver
+/// mode (upstream's default) unless exactly `forced` or `false`.
 #[tokio::test]
 async fn status_switches_set_the_library_config() {
     use baileys_rs::messages::status::StatusSessionMode;
     use baileys_sqs::config::status_session_mode;
-    assert_eq!(status_session_mode(None), StatusSessionMode::Disabled);
+    assert_eq!(status_session_mode(None), StatusSessionMode::Receiver);
     assert_eq!(
         status_session_mode(Some("true")),
         StatusSessionMode::Receiver
@@ -1554,10 +1554,13 @@ async fn status_switches_set_the_library_config() {
         StatusSessionMode::Forced
     );
     assert_eq!(
-        status_session_mode(Some("TRUE")),
+        status_session_mode(Some("false")),
         StatusSessionMode::Disabled
     );
-    assert_eq!(status_session_mode(Some("1")), StatusSessionMode::Disabled);
+    assert_eq!(
+        status_session_mode(Some("FALSE")),
+        StatusSessionMode::Receiver
+    );
     let queues = Queues::start(&[("output", false)]).await;
     let dir = tempfile::tempdir().unwrap();
     let app = |sessions: Option<StatusSessionMode>| {
@@ -1579,7 +1582,7 @@ async fn status_switches_set_the_library_config() {
     };
     let switches = |config: baileys_rs::socket::Config| config.status_session_mode;
     if std::env::var_os("STATUS_SESSIONS").is_none() {
-        assert_eq!(switches(app(None).config()), StatusSessionMode::Disabled);
+        assert_eq!(switches(app(None).config()), StatusSessionMode::Receiver);
     }
     assert_eq!(
         switches(app(Some(StatusSessionMode::Receiver)).config()),

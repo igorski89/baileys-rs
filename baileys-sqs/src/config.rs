@@ -148,11 +148,12 @@ pub struct Settings {
     /// auto_import_group_history`). Receiving bundles is always on, as
     /// upstream; `false` no longer brings back their CIPHERTEXT stub.
     pub group_history: bool,
-    /// `STATUS_SESSIONS` (Rust-only, default off): `true` decrypts statuses
-    /// marked `session_scope="status"` on their own status session, as
-    /// upstream 7.3.1 does by default (receiver mode); `forced` uses the
-    /// status session for every status (`baileys_rs::socket::Config::
-    /// status_session_mode`). Anything else leaves it off.
+    /// `STATUS_SESSIONS` (Rust-only): statuses marked
+    /// `session_scope="status"` are decrypted on their own status session,
+    /// as upstream 7.3.1 does by default (receiver mode, also when unset,
+    /// since R11); `forced` uses the status session for every status, and
+    /// exactly `false` turns status sessions off (`baileys_rs::socket::
+    /// Config::status_session_mode`).
     pub status_sessions: baileys_rs::messages::status::StatusSessionMode,
     /// `RELINK_ON_LOGOUT=true` (Rust-only, default off): when the server logs
     /// the device out (401), forget the pairing (keeping a backup of the old
@@ -178,14 +179,15 @@ pub fn enabled_unless_false(value: Option<&str>) -> bool {
     value != Some("false")
 }
 
-/// `STATUS_SESSIONS`: `true` is upstream's receiver mode, `forced` its
-/// forced mode; anything else (unset included) is off.
+/// `STATUS_SESSIONS`: `forced` is upstream's forced mode, exactly `false`
+/// its disabled mode (0); anything else (unset included) its default,
+/// receiver mode.
 pub fn status_session_mode(value: Option<&str>) -> baileys_rs::messages::status::StatusSessionMode {
     use baileys_rs::messages::status::StatusSessionMode;
     match value {
-        Some("true") => StatusSessionMode::Receiver,
         Some("forced") => StatusSessionMode::Forced,
-        _ => StatusSessionMode::Disabled,
+        Some("false") => StatusSessionMode::Disabled,
+        _ => StatusSessionMode::Receiver,
     }
 }
 

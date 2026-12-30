@@ -31,14 +31,14 @@ impl StatusKind {
 
 /// Upstream's `getStatusSessionMode` (the served `status_infra_1_1_session_split`
 /// value, 0 to 3): when a status is decrypted on the status session.
-/// Upstream decrypts with `Receiver` when the application gives no mode;
-/// here the default is `Disabled`, the behaviour before status sessions.
+/// `Receiver` by default, as upstream decrypts when the application gives
+/// no mode (`decode-wa-message.ts`, `getStatusSessionScope`'s `mode = 1`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum StatusSessionMode {
     /// 0: never; status stanzas are decrypted on the chat session.
-    #[default]
     Disabled,
     /// 1: when the stanza says so (`<meta session_scope="status">`).
+    #[default]
     Receiver,
     /// 2: as `Receiver` on receive (the mode only differs for sending).
     Sender,
@@ -623,7 +623,10 @@ mod tests {
             "100@s.whatsapp.net",
             "900@lid",
             &Plain,
-            DecryptOptions::default(),
+            DecryptOptions {
+                status_mode: StatusSessionMode::Disabled,
+                ..Default::default()
+            },
         )
         .unwrap();
         assert_eq!(
