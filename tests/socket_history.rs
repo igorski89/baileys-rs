@@ -496,3 +496,83 @@ async fn a_failed_bootstrap_chunk_is_retried_and_reported() {
     .await
     .unwrap();
 }
+/// Upstream master #3268: a chunk that isn't a conversation chunk (push names,
+/// non-blocking data, statuses) is not recorded and is never the latest, even
+/// as the first chunk; the first conversation chunk after it is.
+#[tokio::test]
+async fn only_conversation_chunks_are_recorded_and_can_be_the_latest() {
+    timeout(Duration::from_secs(30), async {
+        let cases: Value = serde_json::from_str(include_str!("fixtures/history.json")).unwrap();
+        // the first conversation chunk of a fresh login, sent by us
+        let case = &cases["protocolCases"][28];
+        assert_eq!(case["syncType"], 0);
+        for (sync_type, latest, records) in
+            [(0, true, 1), (4, false, 0), (5, false, 0), (1, false, 0)]
+        {
+            let store = store(false);
+            let (listener, mut config) = setup().await;
+            config.history_policy = history::Policy::new(|_| true);
+            let payload = unhex(case["payload"].as_str().unwrap());
+            config.history_downloader = Some(history::Downloader::new(move |_| {
+                let payload = payload.clone();
+                async move { Ok(proto::HistorySync::decode(payload.as_slice()).unwrap()) }
+            }));
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.closed().await;
+            });
+            let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
+            while events.try_recv().is_ok() {}
+            let mut message =
+                proto::WebMessageInfo::decode(unhex(case["message"].as_str().unwrap()).as_slice())
+                    .unwrap();
+            message
+                .message
+                .as_mut()
+                .unwrap()
+                .protocol_message
+                .as_mut()
+                .unwrap()
+                .history_sync_notification
+                .as_mut()
+                .unwrap()
+                .sync_type = Some(sync_type);
+            let envelope = messages::Envelope {
+                message,
+                key_metadata: Default::default(),
+                category: None,
+                retry_count: None,
+                author: "100@s.whatsapp.net".into(),
+                sender: "100@s.whatsapp.net".into(),
+                protobuf: false,
+                status: Default::default(),
+            };
+            socket.buffer_events();
+            socket
+                .upsert_message(&envelope, messages::own::UpsertKind::Notify)
+                .await
+                .unwrap();
+            socket.flush_events().unwrap();
+            let mut seen = None;
+            while let Ok(event) = events.try_recv() {
+                if let Event::MessagingHistorySet(set) = event {
+                    seen = Some(set.is_latest);
+                }
+            }
+            assert_eq!(seen, Some(Some(latest)), "sync type {sync_type}");
+            assert_eq!(
+                store
+                    .load_credentials()
+                    .unwrap()
+                    .processed_history_messages
+                    .len(),
+                records,
+                "sync type {sync_type}"
+            );
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        }
+    })
+    .await
+    .unwrap();
+}

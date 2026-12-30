@@ -83,21 +83,9 @@ impl Socket {
                     notification.sync_type,
                     Some(6 | crate::history::RECENT_CONVERSATIONS_ON_DEMAND)
                 );
-                let latest = if demand {
-                    None
-                } else {
-                    let (reply, response) = oneshot::channel();
-                    self.inner
-                        .commands
-                        .send(Command::RecordHistory {
-                            key: message.key.clone(),
-                            timestamp: message.message_timestamp,
-                            reply,
-                        })
-                        .await
-                        .map_err(|_| Error::Closed(428))?;
-                    Some(response.await.map_err(|_| Error::Closed(428))??)
-                };
+                // Upstream master #3268: only conversation chunks (initial
+                // bootstrap, full, recent) are recorded and can be the latest.
+                let conversation = matches!(notification.sync_type, Some(0 | 2 | 3));
                 let downloader = self
                     .inner
                     .history_downloader
@@ -177,6 +165,26 @@ impl Socket {
                 })
                 .await
                 .map_err(|_| Error::Task)??;
+                // Upstream master #3268: decided after the chunk was processed,
+                // with the record, so a chunk that failed can't take the flag or
+                // record itself.
+                let latest = if demand {
+                    None
+                } else if conversation {
+                    let (reply, response) = oneshot::channel();
+                    self.inner
+                        .commands
+                        .send(Command::RecordHistory {
+                            key: message.key.clone(),
+                            timestamp: message.message_timestamp,
+                            reply,
+                        })
+                        .await
+                        .map_err(|_| Error::Closed(428))?;
+                    Some(response.await.map_err(|_| Error::Closed(428))??)
+                } else {
+                    Some(false)
+                };
                 // Upstream master #3524: the chats of this part, for the
                 // first-sync settings that wait for them.
                 let seen = data
