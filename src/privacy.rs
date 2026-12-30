@@ -355,8 +355,9 @@ impl Repository {
             Ok(stored)
         })
     }
-    /// History token candidates compare against the pre-batch snapshot, so the
-    /// last duplicate replaces earlier candidates even if its timestamp is older.
+    /// History token candidates compare against the one already chosen in this
+    /// batch for the same storage JID, else the stored one, so the newest token
+    /// wins when two chats map to one JID (upstream master #3367).
     pub fn store_from_history(&self, chats: &[crate::history::Chat]) -> Result<Vec<String>, Error> {
         let mut candidates = vec![];
         for chat in chats {
@@ -378,16 +379,24 @@ impl Repository {
         // the stored tokens is returned; a failure from the index read on is
         // logged and swallowed (the outer `Ok(Err(..))` carries the former).
         let write = self.store.transaction_with_error(|tx| {
-            let ids: Vec<_> = candidates.iter().map(|c| c.0.clone()).collect();
+            let ids: Vec<_> = candidates
+                .iter()
+                .map(|c| c.0.clone())
+                .collect::<indexmap::IndexSet<_>>()
+                .into_iter()
+                .collect();
             let existing = match tx.get(KeyCategory::Tctoken, &ids) {
                 Ok(existing) => existing,
                 Err(error) => return Ok(Err(error)),
             };
             let mut entries = indexmap::IndexMap::new();
             for (jid, token, ts, sender) in candidates {
-                let mut entry = match existing.get(&jid) {
-                    Some(KeyValue::Tctoken(entry)) => entry.clone(),
-                    _ => Default::default(),
+                let mut entry = match entries.get(&jid).or(match existing.get(&jid) {
+                    Some(KeyValue::Tctoken(entry)) => Some(entry),
+                    _ => None,
+                }) {
+                    Some(entry) => entry.clone(),
+                    None => Default::default(),
                 };
                 let old = entry
                     .timestamp

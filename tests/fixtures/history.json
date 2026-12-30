@@ -2618,10 +2618,10 @@
       },
       "expected": {
         "201@lid": {
-          "token": "09",
+          "token": "0102",
           "senderTimestamp": 777,
           "kept": "yes",
-          "timestamp": "150"
+          "timestamp": "200"
         },
         "__index": {
           "token": "5b226f6c6440732e77686174736170702e6e6574222c22323031406c6964222c2234303040732e77686174736170702e6e6574225d"
@@ -2899,10 +2899,10 @@
       },
       "expected": {
         "201@lid": {
-          "token": "09",
+          "token": "0102",
           "senderTimestamp": 777,
           "kept": "yes",
-          "timestamp": "150"
+          "timestamp": "200"
         },
         "__index": {
           "token": "5b226f6c6440732e77686174736170702e6e6574222c22323031406c6964222c2234303040732e77686174736170702e6e6574225d"
@@ -3185,10 +3185,10 @@
       },
       "expected": {
         "201@lid": {
-          "token": "09",
+          "token": "0102",
           "senderTimestamp": 777,
           "kept": "yes",
-          "timestamp": "150"
+          "timestamp": "200"
         },
         "__index": {
           "token": "5b226f6c6440732e77686174736170702e6e6574222c22323031406c6964222c2234303040732e77686174736170702e6e6574225d"
@@ -3469,10 +3469,10 @@
       },
       "expected": {
         "201@lid": {
-          "token": "09",
+          "token": "0102",
           "senderTimestamp": 777,
           "kept": "yes",
-          "timestamp": "150"
+          "timestamp": "200"
         },
         "__index": {
           "token": "5b226f6c6440732e77686174736170702e6e6574222c22323031406c6964222c2234303040732e77686174736170702e6e6574225d"

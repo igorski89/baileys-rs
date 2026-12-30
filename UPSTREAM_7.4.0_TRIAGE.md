@@ -367,7 +367,7 @@ Background, read once:
 | #3456 0fe91d53 | Lists records in pages, so saves work while a list is open (better-sqlite3 refuses changes during an open query) | `key_ids` collects every row before returning, inside the caller's transaction (store.rs:992-1011) | N/A | none |
 | #3479 4ad1fae9 | Creates connection caches lazily | JS memory | PERF-ONLY | none |
 | #3461 a09e1f35 | `maxCommitRetries: 0` still tries once | `Config::transaction` is unused, and each write is one try (SHORTCOMINGS.md:443) | N/A | none |
-| #3367 71c4298a | History tcTokens: when two chats map to one storage JID, the newer token wins | `store_from_history` compares only with the stored entry (privacy.rs:388), not with one already chosen in this batch, so a later, older candidate overwrites a newer one | PORT | low-medium (stale privacy token, possible send errors) |
+| #3367 71c4298a | History tcTokens: when two chats map to one storage JID, the newer token wins | `store_from_history` compares only with the stored entry (privacy.rs:388), not with one already chosen in this batch, so a later, older candidate overwrites a newer one | **Ported (R12)** · PORT | low-medium (stale privacy token, possible send errors) |
 | #3333 6eab8e77 | `useMultiFileAuthState.clear()` keeps `creds.json` backups and temp files | We only import and export the folder (store.rs:470, :582) and never clear one | N/A | none |
 
 Counts: N/A 13, PERF-ONLY 16, PORT 14, PORT-EARLY 4 (#3413, #3562, #3317, #3399a), PARKED-ALREADY 1 (#3226). Total 48. Each mixed PR is counted once, by its main verdict: #3399 as PORT-EARLY, #3309 as PORT, #3444 as PORT.
@@ -392,7 +392,7 @@ Counts: N/A 13, PERF-ONLY 16, PORT 14, PORT-EARLY 4 (#3413, #3562, #3317, #3399a
 | #3275 buffer part: merge `pollUpdates` and `eventResponses` per voter by sender time; history `messageAddOns` → votes and answers | M | no |
 | #3275 hide part: `decrypt-fail="hide"` for `conditionalRevealMessage` and `MESSAGE_UNSCHEDULE` | S | **yes** (wire change to existing sends) |
 | #3268: record history and compute `isLatest` after the download, conversation types only | S | no |
-| #3367: newest tcToken per storage JID within one history chunk | S | no |
+| **Ported (R12)** #3367: newest tcToken per storage JID within one history chunk | S | no |
 
 **Round B3 (first sync and app state)**
 
