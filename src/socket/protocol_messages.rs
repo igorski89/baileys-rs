@@ -203,13 +203,26 @@ impl Socket {
                     );
                     return Ok(());
                 }
-                let new_keys: Vec<_> = {
+                let id_of = |key: &crate::proto::message::AppStateSyncKey| {
                     use base64::{Engine, engine::general_purpose::STANDARD};
-                    keys.iter()
-                        .filter_map(|key| key.key_id.as_ref()?.key_id.as_deref())
+                    key.key_id
+                        .as_ref()
+                        .and_then(|k| k.key_id.as_deref())
                         .map(|id| STANDARD.encode(id))
-                        .collect()
                 };
+                // Upstream master #3289: the phone answers a request for a
+                // key it doesn't have with the id alone; such keys are
+                // skipped, and a share of only those changes nothing.
+                let (keys, skipped): (Vec<_>, Vec<_>) = keys
+                    .into_iter()
+                    .partition(|key| crate::app_state::has_key_data(key.key_data.as_ref()));
+                for key in &skipped {
+                    tracing::info!(key_id = ?id_of(key), "phone does not have the app state sync key");
+                }
+                if keys.is_empty() {
+                    return Ok(());
+                }
+                let new_keys: Vec<_> = keys.iter().filter_map(id_of).collect();
                 let (reply, response) = oneshot::channel();
                 self.inner
                     .commands
@@ -217,11 +230,7 @@ impl Socket {
                     .await
                     .map_err(|_| Error::Closed(428))?;
                 response.await.map_err(|_| Error::Closed(428))??;
-                tracing::info!(
-                    new_app_state_sync_key_id = ?new_keys.last(),
-                    ?new_keys,
-                    "injecting new app state sync keys"
-                );
+                tracing::info!(?new_keys, "injecting new app state sync keys");
                 self.schedule_app_state_retry().await;
             }
             Some(Type::PeerDataOperationRequestResponseMessage) => {

@@ -263,14 +263,21 @@ impl Socket {
             .duration_since(UNIX_EPOCH)
             .map_err(|_| Error::Config)?
             .as_secs();
-        let plan = incoming::plan_statuses(
-            envelope,
-            node,
-            self.inner.active_receipts.load(Ordering::Relaxed),
-            now,
-            false,
-            self.inner.status_stanzas,
-        );
+        let withheld = self
+            .inner
+            .report_withheld_messages
+            .then(|| incoming::withheld_plan(envelope, node))
+            .flatten();
+        let plan = withheld.unwrap_or_else(|| {
+            incoming::plan_statuses(
+                envelope,
+                node,
+                self.inner.active_receipts.load(Ordering::Relaxed),
+                now,
+                false,
+                self.inner.status_stanzas,
+            )
+        });
         match plan {
             Plan::Drop { nack } => {
                 *acked = true;
@@ -331,6 +338,19 @@ impl Socket {
             Plan::SenderDrop(reason) => {
                 envelope.message.message_stub_parameters =
                     vec![incoming::NO_MESSAGE.into(), reason.into()];
+                *acked = true;
+                self.send_message_ack(node, None).await?;
+            }
+            Plan::Stub => {
+                *acked = true;
+                self.send_message_ack(node, None).await?;
+            }
+            Plan::Withheld { reason, view_once } => {
+                if view_once {
+                    envelope.key_metadata.is_view_once = true;
+                }
+                envelope.message.message_stub_parameters =
+                    vec![incoming::NO_MESSAGE.into(), reason];
                 *acked = true;
                 self.send_message_ack(node, None).await?;
             }

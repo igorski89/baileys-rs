@@ -666,6 +666,7 @@ impl Actor<'_> {
                 let prepared = tokio::task::spawn_blocking(move || {
                     store.transaction_with_error(|tx| {
                         use base64::{Engine, engine::general_purpose::STANDARD};
+                        let mut received = vec![];
                         for key in keys {
                             let id = key.key_id.and_then(|k| k.key_id).ok_or(
                                 crate::messages::Error::Envelope("missing app-state key id"),
@@ -679,8 +680,15 @@ impl Actor<'_> {
                                     "app state sync key id shared again with different key data, keeping both"
                                 );
                             }
-                            credentials.my_app_state_key_id = Some(id);
+                            received.push(id);
                         }
+                        // Upstream master #3289: the newest key by epoch, not
+                        // the last one received; the phone can send old keys
+                        // again on request.
+                        credentials.my_app_state_key_id = crate::app_state::newest_sync_key_id(
+                            credentials.my_app_state_key_id.as_deref().filter(|id| !id.is_empty()),
+                            &received,
+                        );
                         tx.save_credentials(&credentials)?;
                         Ok::<_, Error>(credentials)
                     })

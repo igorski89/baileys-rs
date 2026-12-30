@@ -319,6 +319,23 @@ pub struct Config {
     /// `unavailable_type` in the key metadata. Off by default (upstream);
     /// the acknowledgement is unchanged and no resend is requested.
     pub report_view_once_fanout: bool,
+    /// Upsert every message WhatsApp keeps off linked devices (view-once,
+    /// "Restricted chat"/ACP, hosted accounts, bot fanout, or a `<bot>`
+    /// child) as a stub `["Message absent from node", <reason>]`, view-once
+    /// ones with `is_view_once`, acked without asking the phone (upstream
+    /// master #3271). Off by default: without it only `sender_drop` and
+    /// hosted messages get a stub naming the reason, ACP and bot-child ones
+    /// the plain "absent" stub, a `view_once` placeholder is upserted
+    /// without a stub, and the other kinds are acked without an event. Wins over
+    /// `report_view_once_fanout`.
+    pub report_withheld_messages: bool,
+    /// Send receipts to `status@broadcast` as WhatsApp Web does (upstream
+    /// master #3279): `class="status"`, `read-self` for a read of a PSA
+    /// status (user `0`), and `peer_participant_pn` on a read of a LID
+    /// poster's status when its number is known. Off by default: they go
+    /// as before, without these. The group-status half of #3279 (status
+    /// ids remembered for later reads, 799ed303) is not ported.
+    pub status_read_receipts: bool,
     pub retry_request_delay: Duration,
     /// Time allowed for a pre-key upload with its retries before whatever waits
     /// on it moves on; the upload itself is not cancelled.
@@ -534,6 +551,8 @@ impl Default for Config {
             process_messages: true,
             send_active_receipts: false,
             report_view_once_fanout: false,
+            report_withheld_messages: false,
+            status_read_receipts: false,
             retry_request_delay: Duration::from_millis(250),
             pre_key_upload_timeout: defaults::UPLOAD_TIMEOUT,
             process_media_notifications: true,
@@ -971,6 +990,8 @@ struct Inner {
     active_receipts: std::sync::atomic::AtomicBool,
     retry_request_delay: Duration,
     report_view_once_fanout: bool,
+    report_withheld_messages: bool,
+    status_read_receipts: bool,
     media_cache: tokio::sync::Mutex<media::MediaCache>,
     /// The first host of the last `media_conn` answer, for the socket's own
     /// history and app-state downloads; `None` until one arrives.
@@ -978,6 +999,9 @@ struct Inner {
     media_store: Option<crate::cache::Cache<Vec<u8>>>,
     media_http: tokio::sync::OnceCell<crate::media::HttpClient>,
     app_state_sync: tokio::sync::OnceCell<crate::app_state::Synchronizer>,
+    /// Upstream master #3289: the app-state key ids asked of the phone, and
+    /// the connection they were asked on; once per connection.
+    requested_app_state_keys: std::sync::Mutex<(u64, std::collections::HashSet<String>)>,
     app_state_apply_lock: tokio::sync::Mutex<()>,
     app_state_options: crate::app_state::SyncOptions,
     custom_upload_hosts: Vec<crate::media::UploadHost>,
@@ -1057,6 +1081,7 @@ impl Inner {
             status_mode: self.status_session_mode,
             status_stanzas: self.status_stanzas,
             retry_missing_pre_key: self.retry_missing_pre_key,
+            withheld_stubs: self.report_withheld_messages,
         }
     }
 }
@@ -1320,11 +1345,14 @@ impl Socket {
             active_receipts: std::sync::atomic::AtomicBool::new(config.send_active_receipts),
             retry_request_delay: config.retry_request_delay,
             report_view_once_fanout: config.report_view_once_fanout,
+            report_withheld_messages: config.report_withheld_messages,
+            status_read_receipts: config.status_read_receipts,
             media_cache: tokio::sync::Mutex::new(Default::default()),
             media_host: Default::default(),
             media_store: config.media_cache.clone(),
             media_http: tokio::sync::OnceCell::new_with(config.media_http.clone()),
             app_state_sync: tokio::sync::OnceCell::new(),
+            requested_app_state_keys: Default::default(),
             app_state_apply_lock: tokio::sync::Mutex::new(()),
             app_state_options: crate::app_state::SyncOptions {
                 verify_snapshot: config.app_state_mac_verification.snapshot,

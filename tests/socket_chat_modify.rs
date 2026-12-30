@@ -425,7 +425,7 @@ async fn unsynchronized_collection_is_409_and_a_collection_error_fails_the_uploa
             let upload = peer.read().await;
             assert!(collection(&upload).child("patch").is_some());
             assert_eq!(collection(&upload).attrs["version"], "0");
-            peer.send(errored(&upload, Some(("409", "conflict")))).await;
+            peer.send(errored(&upload, Some(("400", "refused")))).await;
             peer.closed().await;
         });
         let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
@@ -447,7 +447,7 @@ async fn unsynchronized_collection_is_409_and_a_collection_error_fails_the_uploa
         assert!(stored());
         let refused = socket.chat_modify(mute(), jid).await.unwrap_err();
         assert_eq!(refused.status_code(), Some(500));
-        assert!(refused.to_string().contains("conflict"), "{refused}");
+        assert!(refused.to_string().contains("refused"), "{refused}");
         assert!(stored());
         socket.close().await.unwrap();
         server.await.unwrap();
@@ -548,6 +548,182 @@ async fn a_dropped_patch_still_finishes_its_upload() {
         })
         .await
         .unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3289: an upload the server refuses with 409 (another
+/// device changed the collection after our sync) is synced and built again,
+/// three tries in all, each signed with the key active at that try
+/// (79928a19). Three conflicts fail with 409.
+#[tokio::test]
+async fn a_conflicting_upload_is_synced_and_sent_again_with_the_active_key() {
+    timeout(Duration::from_secs(10), async {
+        let (listener, config, store) = setup(true).await;
+        let server_store = store.clone();
+        let conflict = |request: &BinaryNode| {
+            BinaryNode::new("iq")
+                .attr("id", &request.attrs["id"])
+                .attr("type", "result")
+                .with_content(NodeContent::Children(vec![
+                    BinaryNode::new("sync").with_content(NodeContent::Children(vec![
+                        BinaryNode::new("collection")
+                            .attr("name", "regular_high")
+                            .attr("type", "error")
+                            .with_content(NodeContent::Children(vec![
+                                BinaryNode::new("error")
+                                    .attr("code", "409")
+                                    .attr("text", "conflict"),
+                            ])),
+                    ])),
+                ]))
+        };
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let mut keys = vec![];
+            for attempt in 0..6 {
+                let resync = peer.read().await;
+                assert!(collection(&resync).child("patch").is_none(), "{attempt}");
+                peer.send(unchanged(&resync, "regular_high")).await;
+                let upload = peer.read().await;
+                let Some(NodeContent::Bytes(bytes)) =
+                    &collection(&upload).child("patch").unwrap().content
+                else {
+                    panic!("patch must be binary")
+                };
+                let patch = proto::SyncdPatch::decode(bytes.as_slice()).unwrap();
+                keys.push(patch.key_id.unwrap().id.unwrap());
+                if attempt == 0 {
+                    // A newer key arrives while the upload is answered.
+                    server_store
+                        .set(&[KeyMutation::put(
+                            "BAUG",
+                            KeyValue::AppStateSyncKey(proto::message::AppStateSyncKeyData {
+                                key_data: Some(vec![9; 32]),
+                                ..Default::default()
+                            }),
+                        )])
+                        .unwrap();
+                    let mut creds = server_store.load_credentials().unwrap();
+                    creds.my_app_state_key_id = Some("BAUG".into());
+                    server_store.save_credentials(&creds).unwrap();
+                }
+                if attempt == 2 {
+                    peer.result(&upload).await;
+                } else {
+                    peer.send(conflict(&upload)).await;
+                }
+            }
+            assert_eq!(keys[0], [1, 2, 3]);
+            assert!(keys[1..].iter().all(|key| key == &[4, 5, 6]), "{keys:?}");
+            peer.closed().await;
+        });
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let jid = "200@s.whatsapp.net";
+        let mute = || ChatModification::Mute(Some(1_900_000_000_000));
+        socket.chat_modify(mute(), jid).await.unwrap();
+        let conflicted = socket.chat_modify(mute(), jid).await.unwrap_err();
+        assert_eq!(conflicted.status_code(), Some(409));
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master (`isContested`): after a 409, a re-sync that brings
+/// another device's pin of the same chat fails the pin with 409 instead of
+/// overwriting that newer decision.
+#[tokio::test]
+async fn a_pin_conflicting_with_another_devices_pin_of_the_chat_is_not_sent_again() {
+    timeout(Duration::from_secs(10), async {
+        let (listener, config, store) = setup(true).await;
+        let server_store = store.clone();
+        let jid = "200@s.whatsapp.net";
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let resync = peer.read().await;
+            peer.send(unchanged(&resync, "regular_low")).await;
+            let upload = peer.read().await;
+            assert!(collection(&upload).child("patch").is_some());
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", &upload.attrs["id"])
+                    .attr("type", "result")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("sync").with_content(NodeContent::Children(vec![
+                            BinaryNode::new("collection")
+                                .attr("name", "regular_low")
+                                .attr("type", "error")
+                                .with_content(NodeContent::Children(vec![
+                                    BinaryNode::new("error")
+                                        .attr("code", "409")
+                                        .attr("text", "conflict"),
+                                ])),
+                        ])),
+                    ])),
+            )
+            .await;
+            // Another device unpinned the chat meanwhile.
+            let provider = KeyProvider::from_store(server_store);
+            let other =
+                app_state::chat_modification_patch(ChatModification::Pin(false), jid, 1).unwrap();
+            let mut encoded =
+                app_state::encode_patch(&other, "AQID", &app_state::new_lthash_state(), &provider)
+                    .await
+                    .unwrap();
+            encoded.patch.version = Some(proto::SyncdVersion { version: Some(1) });
+            let resync = peer.read().await;
+            assert!(collection(&resync).child("patch").is_none());
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", &resync.attrs["id"])
+                    .attr("type", "result")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("sync").with_content(NodeContent::Children(vec![
+                            BinaryNode::new("collection")
+                                .attr("name", "regular_low")
+                                .attr("has_more_patches", "false")
+                                .with_content(NodeContent::Children(vec![
+                                    BinaryNode::new("patch").with_content(NodeContent::Bytes(
+                                        encoded.patch.encode_to_vec(),
+                                    )),
+                                ])),
+                        ])),
+                    ])),
+            )
+            .await;
+            // No second upload: the probe comes next.
+            let probe = peer.read().await;
+            assert_eq!(probe.attrs["xmlns"], "probe", "{probe:?}");
+            peer.result(&probe).await;
+            peer.closed().await;
+        });
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let contested = socket
+            .chat_modify(ChatModification::Pin(true), jid)
+            .await
+            .unwrap_err();
+        assert_eq!(contested.status_code(), Some(409));
+        assert!(contested.to_string().contains("pinned"), "{contested}");
+        socket
+            .query(
+                BinaryNode::new("iq")
+                    .attr("type", "get")
+                    .attr("xmlns", "probe"),
+                None,
+            )
+            .await
+            .unwrap();
         socket.close().await.unwrap();
         server.await.unwrap();
     })

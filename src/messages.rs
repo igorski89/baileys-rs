@@ -988,6 +988,9 @@ pub(crate) struct DecryptOptions {
     /// which the plan retries (`Config::retry_missing_pre_key`); without it
     /// the used-key text, which is NACKed 487.
     pub retry_missing_pre_key: bool,
+    /// A view-once message without content gets the "absent" stub too
+    /// (`Config::report_withheld_messages`, upstream master #3271).
+    pub withheld_stubs: bool,
 }
 /// Upstream 7.2.0 (#3033, 1374b071): a group direct send (a history bundle)
 /// carries an empty `<enc type="skmsg" mediatype="group_history">` next to
@@ -1018,6 +1021,7 @@ pub(crate) fn decrypt_node_with(
         status_mode,
         status_stanzas,
         retry_missing_pre_key,
+        withheld_stubs,
     } = options;
     let mut envelope = decode(node, me, me_lid, false, bot_chat, status_stanzas)?;
     let scope = status::session_scope(node, status_mode);
@@ -1248,7 +1252,7 @@ pub(crate) fn decrypt_node_with(
     if group_stanza && status::has_group_status_wrapper(envelope.message.message.as_ref()) {
         envelope.status.is_group_status = true;
     }
-    if decryptables == 0 && !envelope.key_metadata.is_view_once {
+    if decryptables == 0 && (withheld_stubs || !envelope.key_metadata.is_view_once) {
         ciphertext_stub(&mut envelope, "Message absent from node".into());
     }
     Ok(Decrypted {

@@ -75,6 +75,12 @@ async fn phone_key_share_automatically_resyncs_parked_collections_and_emits_acti
                 verify_request(&request, 0, true);
                 peer.send(response(&request, patch.clone(), false)).await;
             }
+            // Upstream master #3289: the blocked collection asks the phone
+            // for its key (here with no device to encrypt for).
+            let request = peer.read().await;
+            assert_eq!(request.tag, "message", "{request:?}");
+            assert_eq!(request.attrs["category"], "peer");
+            assert_eq!(request.attrs["push_priority"], "high");
             key_ready.await.unwrap();
             let message = proto::Message {
                 protocol_message: Some(Box::new(proto::message::ProtocolMessage {

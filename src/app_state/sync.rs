@@ -120,7 +120,12 @@ pub struct Synchronizer {
     /// keeps only the original three fields. Reused while the stored version
     /// and hash still match.
     last_directory: std::sync::Mutex<Option<LastDirectory>>,
+    /// Told the key id a collection is blocked on (upstream master #3289,
+    /// WAWebSyncdHandleMissingKeys), so it can be asked for.
+    missing_key_listener: Option<MissingKeyListener>,
 }
+/// See [`Synchronizer::with_missing_key_listener`].
+pub type MissingKeyListener = Arc<dyn Fn(String) + Send + Sync>;
 impl Synchronizer {
     pub fn new(
         store: Arc<dyn KeyStore>,
@@ -137,7 +142,15 @@ impl Synchronizer {
             locks: Default::default(),
             assignments: Arc::new(NoAssignmentSource),
             last_directory: Default::default(),
+            missing_key_listener: None,
         }
+    }
+    /// Call `listener` with the key id each time a collection is blocked on
+    /// a missing key (upstream master #3289 asks the phone for it). It runs
+    /// under the collection's lock, so it must not wait on the sync.
+    pub fn with_missing_key_listener(mut self, listener: MissingKeyListener) -> Self {
+        self.missing_key_listener = Some(listener);
+        self
     }
     /// The LID mappings and own contact chat assignments are read with.
     pub fn with_assignment_source(mut self, source: Arc<dyn AssignmentSource>) -> Self {
@@ -530,6 +543,11 @@ impl Synchronizer {
                     let outcome = if error.is_missing_key() {
                         self.blocked().insert(name.to_owned());
                         count(name, "blocked");
+                        if let (Error::MissingKey(id), Some(listener)) =
+                            (&error, &self.missing_key_listener)
+                        {
+                            listener(id.clone());
+                        }
                         Outcome::Blocked
                     } else {
                         count(name, "failed");
