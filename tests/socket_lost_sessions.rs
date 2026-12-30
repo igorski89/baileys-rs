@@ -1,3 +1,4 @@
+#[allow(dead_code)]
 #[path = "support/socket_peer.rs"]
 mod socket_peer;
 use baileys_rs::{

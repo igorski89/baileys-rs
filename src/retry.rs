@@ -327,16 +327,16 @@ impl Manager {
         scope: Option<(&GroupReconnectScope, &[u8])>,
     ) -> Self {
         let group = scope.map(|(scope, identity)| {
-            if let Ok(mut state) = scope.0.lock() {
-                if state.identity.as_deref() != Some(identity) {
-                    if state.identity.is_some() {
-                        tracing::warn!(
-                            "the group reconnect scope was used by another pairing, starting with an empty cache"
-                        );
-                    }
-                    *state = GroupScopeState::new();
-                    state.identity = Some(identity.to_vec());
+            if let Ok(mut state) = scope.0.lock()
+                && state.identity.as_deref() != Some(identity)
+            {
+                if state.identity.is_some() {
+                    tracing::warn!(
+                        "the group reconnect scope was used by another pairing, starting with an empty cache"
+                    );
                 }
+                *state = GroupScopeState::new();
+                state.identity = Some(identity.to_vec());
             }
             scope.0.clone()
         });

@@ -732,6 +732,7 @@ mod tests {
             outcome: watch::channel(None).0,
             waiters: AtomicUsize::new(waiters),
             deadline,
+            missed: Default::default(),
         })
     }
 

@@ -1,3 +1,4 @@
+#[allow(dead_code)]
 #[path = "support/socket_peer.rs"]
 mod socket_peer;
 use baileys_rs::{
@@ -276,13 +277,11 @@ async fn a_phash_ack_sends_the_message_to_the_devices_it_missed() {
                 loop {
                     if let Ok(baileys_rs::socket::Event::MessageUpdates(updates)) =
                         events.recv().await
-                    {
-                        if updates
+                        && updates
                             .iter()
                             .any(|u| u.key.id.as_deref() == Some(id.as_str()))
-                        {
-                            break;
-                        }
+                    {
+                        break;
                     }
                 }
             })
