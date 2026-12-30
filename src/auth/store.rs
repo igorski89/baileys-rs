@@ -1055,6 +1055,15 @@ impl AuthTransaction<'_> {
         self.save_credentials(&credentials)
     }
     /// Persist newly allocated prekeys and advance their allocation counter together.
+    /// [`Self::allocate_prekeys`] past every key generated so far, so none of
+    /// them, which may be in an upload, gets a second reader (upstream master
+    /// #3397's retry-receipt key).
+    pub fn allocate_fresh_prekeys(&mut self, count: u32) -> Result<super::PreKeyBatch, Error> {
+        let mut credentials = self.load_credentials()?;
+        credentials.first_unuploaded_pre_key_id = credentials.next_pre_key_id;
+        self.save_credentials(&credentials)?;
+        self.allocate_prekeys(count)
+    }
     pub fn allocate_prekeys(&mut self, count: u32) -> Result<super::PreKeyBatch, Error> {
         let mut credentials = self.load_credentials()?;
         // Upstream master #3413: a key of the unconfirmed range that is gone

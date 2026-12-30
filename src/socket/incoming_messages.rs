@@ -295,12 +295,12 @@ impl Socket {
                 // Nothing was read, so nothing is missed when the server
                 // sends it again: the close needn't wait for this one.
                 open.release();
-                let closed = || {
-                    matches!(
-                        *self.inner.state.borrow(),
-                        super::ConnectionState::Closed { .. }
-                    )
-                };
+                // Upstream master #3384: the connection the message came on.
+                // Once it has ended, even one that is open again sends no
+                // receipt and no ack, so the server sends the message again.
+                let connection = connection
+                    .unwrap_or_else(|| self.inner.connection_epoch.load(Ordering::Acquire));
+                let closed = || !self.connected_on(connection);
                 let mut sent = false;
                 if !closed() {
                     match Box::pin(self.send_retry_receipt_for(
@@ -308,6 +308,7 @@ impl Socket {
                         node.child("enc").is_none(),
                         decrypted.retry_reason,
                         envelope.status.status_kind,
+                        Some(connection),
                     ))
                     .await
                     {

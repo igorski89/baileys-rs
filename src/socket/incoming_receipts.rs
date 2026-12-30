@@ -49,10 +49,12 @@ impl Socket {
             // Upstream 7.2.1 (#3084): each id of the receipt has its own
             // budget, checked and charged once here. In 7.0.2 the first id's
             // budget gated the receipt and the first id was charged twice.
-            if parsed.key.from_me != Some(true) {
+            if node.child("retry").is_none() {
+                tracing::warn!(key_id = ?parsed.key.id, "recv retry receipt missing <retry> node");
+            } else if parsed.key.from_me != Some(true) {
                 tracing::info!(key_id = ?parsed.key.id, "recv retry for not fromMe message");
             } else if let Some(participant) = parsed.key.participant.clone() {
-                let accepted = self.accept_retry_ids(&parsed.ids, &participant).await;
+                let accepted = self.accept_retry_ids(&parsed.ids, &participant, node).await;
                 if accepted.is_empty() {
                     tracing::info!(
                         key_id = ?parsed.key.id,
@@ -74,14 +76,26 @@ impl Socket {
         Ok(())
     }
     /// The ids of a retry receipt that may be resent, each charged once
-    /// against its own budget (upstream's `acceptRetryIds`).
+    /// against its own budget (upstream's `acceptRetryIds`). Upstream master
+    /// (#3301, 6543fed8): the device's own count still applies when ours was
+    /// lost, e.g. after a restart, so the message it is about isn't resent
+    /// once that count reaches WhatsApp Web's limit of 5.
     async fn accept_retry_ids(
         &self,
         ids: &[Option<String>],
         participant: &str,
+        receipt: &BinaryNode,
     ) -> Vec<Option<String>> {
+        let retry = receipt.child("retry");
+        let exhausted = retry
+            .and_then(|r| r.attrs.get("count"))
+            .is_some_and(|c| crate::privacy::number(c) >= MAX_WIRE_RETRY_COUNT);
+        let retry_id = retry_id(receipt);
         let mut accepted = vec![];
         for id in ids.iter().flatten().filter(|id| !id.is_empty()) {
+            if exhausted && Some(id.as_str()) == retry_id {
+                continue;
+            }
             let counter = format!("{id}:{participant}");
             if self.inner.retry_requests.count(&counter).await < self.inner.max_msg_retry_count {
                 self.inner.retry_requests.increment(&counter).await;
@@ -255,11 +269,25 @@ impl Socket {
             .get("count")
             .map(|s| crate::privacy::number(s))
             .unwrap_or(f64::NAN);
-        let count = if raw_count == 0.0 || raw_count.is_nan() {
-            1.0
-        } else {
-            raw_count
+        // Upstream master #3301: the count is about one message, the one the
+        // `<retry>` names; the others of a batched receipt are asked for the
+        // first time as far as we know. Before, every id got its count.
+        let retry_id = retry_id(node).map(str::to_owned);
+        let count_of = |id: Option<&str>| {
+            if id.is_some() && id == retry_id.as_deref() && raw_count != 0.0 && !raw_count.is_nan()
+            {
+                raw_count
+            } else {
+                1.0
+            }
         };
+        let msg_id = ids
+            .iter()
+            .flatten()
+            .find(|id| Some(id.as_str()) == retry_id.as_deref())
+            .cloned()
+            .or_else(|| ids.first().cloned().flatten());
+        let count = count_of(msg_id.as_deref());
         let broadcast = crate::jid::Jid::parse(remote).is_some_and(|j| j.is_broadcast());
         let mut messages = vec![];
         let mut denied = false;
@@ -312,8 +340,13 @@ impl Socket {
         let repository = self.inner.decryptor.direct.clone();
         let target = participant.to_owned();
         let manager = self.inner.retry_manager.clone();
+        let base_keys = self
+            .inner
+            .retry_manager
+            .clone()
+            .unwrap_or_else(|| self.inner.retry_base_keys.clone());
+        let offline = node.attrs.contains_key("offline");
         let node = node.clone();
-        let msg_id = ids.first().cloned().flatten();
         // Upstream 7.3.0 (42522182, 9cb5a16c): with nothing to resend, no
         // session work beyond the bundle and the base-key check, so a receipt
         // for a message we no longer have doesn't use up a prekey.
@@ -321,17 +354,46 @@ impl Socket {
         let auto = self.inner.enable_auto_session_recreation && has_message;
         let injected = tokio::task::spawn_blocking(move || {
             let injected = if let Some(bundle) = wire::extract_retry_bundle(&node) {
-                match repository.inject_session(&target, &bundle) {
-                    Ok(()) => true,
-                    Err(error) => {
-                        tracing::warn!(
-                            ?error,
-                            participant = %target,
-                            "failed to inject session from retry receipt"
-                        );
-                        false
+                // Upstream master #3305 (WAWebProcessRetryKeyBundle): an
+                // offline retry's bundle may be stale after a reinstall, so
+                // it is only used over a session of the same registration.
+                let allow = if offline {
+                    match repository.session_info(&target)? {
+                        None => {
+                            tracing::debug!(
+                                participant = %target,
+                                retry_count = count,
+                                "skipping offline retry key bundle without local session"
+                            );
+                            false
+                        }
+                        Some((_, stored)) if stored != 0 && stored != bundle.registration_id => {
+                            tracing::info!(
+                                participant = %target,
+                                stored,
+                                received = bundle.registration_id,
+                                "reg id mismatch on offline retry bundle, deleting stale session instead of injecting"
+                            );
+                            repository.delete_sessions(std::slice::from_ref(&target))?;
+                            false
+                        }
+                        Some(_) => true,
                     }
-                }
+                } else {
+                    true
+                };
+                allow
+                    && match repository.inject_session(&target, &bundle) {
+                        Ok(()) => true,
+                        Err(error) => {
+                            tracing::warn!(
+                                ?error,
+                                participant = %target,
+                                "failed to inject session from retry receipt"
+                            );
+                            false
+                        }
+                    }
             } else {
                 false
             };
@@ -352,25 +414,26 @@ impl Socket {
                     repository.delete_sessions(std::slice::from_ref(&target))?;
                 }
             }
-            if let (Some(manager), Some(id)) = (&manager, &msg_id)
-                && let Some((base, _)) = repository.session_info(&target)?
-            {
+            // Upstream master #3305: one key per account, so a phone number
+            // and its LID share it, and kept without the retry manager too.
+            let session_info = repository.session_info(&target)?;
+            let address =
+                super::retries::canonical_retry_address(&repository, &target).unwrap_or(address);
+            if let (Some(id), Some((base, _))) = (&msg_id, session_info) {
                 if count == 2.0 {
-                    manager.save_base_key(&address, id, &base)?;
-                } else if count > 2.0 {
-                    if manager.has_same_base_key(&address, id, &base)? {
-                        tracing::warn!(
-                            participant = %target,
-                            retry_count = count,
-                            "base key collision on retry, forcing fresh session"
-                        );
-                        // Upstream 7.3.1: the chat session only.
-                        repository.delete_sessions_in(
-                            std::slice::from_ref(&target),
-                            crate::signal::direct::Scope::Chat,
-                        )?;
-                    }
-                    manager.delete_base_key(&address, id)?;
+                    base_keys.save_base_key(&address, id, &base)?;
+                } else if count > 2.0 && base_keys.has_same_base_key(&address, id, &base)? {
+                    tracing::warn!(
+                        participant = %target,
+                        retry_count = count,
+                        "base key collision on retry, forcing fresh session"
+                    );
+                    // Upstream 7.3.1: the chat session only.
+                    repository.delete_sessions_in(
+                        std::slice::from_ref(&target),
+                        crate::signal::direct::Scope::Chat,
+                    )?;
+                    base_keys.delete_base_key(&address, id)?;
                 }
             }
             if auto
@@ -380,7 +443,7 @@ impl Socket {
             {
                 let check = (|| {
                     let exists = repository.validate_session(&target)?;
-                    let decision = manager.should_recreate_session(&target, exists, None)?;
+                    let decision = manager.should_recreate_session(&address, exists, None)?;
                     if decision.recreate {
                         repository.delete_sessions_in(
                             std::slice::from_ref(&target),
@@ -413,12 +476,17 @@ impl Socket {
         // Upstream 7.3.0 (9cb5a16c): only the device that asked gets the
         // resend, a primary phone too (WAWebSendRetryMsgJob). Before, a
         // phone's request went out as a new send to every device.
-        if !count.is_finite() || count < 0.0 || count.fract() != 0.0 || count > u32::MAX as f64 {
-            return Err(Error::Config);
-        }
         for (id, message) in ids.iter().zip(messages) {
             // Every id was checked and charged once by `accept_retry_ids`.
             if let (Some(id), Some(message)) = (id.as_deref().filter(|s| !s.is_empty()), message) {
+                let count = count_of(Some(id));
+                if !count.is_finite()
+                    || count < 0.0
+                    || count.fract() != 0.0
+                    || count > u32::MAX as f64
+                {
+                    return Err(Error::Config);
+                }
                 let mut options = RelayOptions {
                     message_id: Some(id.into()),
                     // Upstream 7.3.1 (b98d672e): a group status add-on is
@@ -449,4 +517,16 @@ impl Socket {
         }
         Ok(())
     }
+}
+/// WhatsApp Web's highest retry count (`WAWebPostMessageHighRetryCountMetric.MAX_RETRY`).
+const MAX_WIRE_RETRY_COUNT: f64 = 5.0;
+/// The message a retry receipt's count is about: its `<retry id>`, else the
+/// receipt's own id.
+fn retry_id(receipt: &BinaryNode) -> Option<&str> {
+    receipt
+        .child("retry")
+        .and_then(|r| r.attrs.get("id"))
+        .filter(|id| !id.is_empty())
+        .or_else(|| receipt.attrs.get("id"))
+        .map(String::as_str)
 }

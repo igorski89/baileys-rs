@@ -437,11 +437,12 @@ impl Manager {
         })
     }
     /// The counter stays until it expires, so another delivery of the same
-    /// message does not start over (upstream 7.2.2, #3107).
+    /// message does not start over (upstream 7.2.2, #3107). A pending phone
+    /// request stays too: the phone can still have a message its sender no
+    /// longer resends (upstream master #3301).
     pub fn mark_retry_failed(&self, id: &str) -> Result<(), Error> {
         self.work(|s, _| {
             s.statistics.failed_retries += 1;
-            s.pending.remove(id);
             s.remove_recent(id);
         })
     }

@@ -152,9 +152,36 @@ async fn socket_retry_counts_limits_prekeys_recreation_and_fallback_phone_reques
                         Some("RETRY")
                     );
                 }
+                // Upstream master #3397: a receipt with keys takes a new
+                // pre-key, past every key generated so far (17, then 18),
+                // where 7.3.1 reused the first unconfirmed one.
+                let mut fresh = 17u32;
                 for step in server_case["steps"].as_array().unwrap() {
                     if let Some(wire) = step["wire"].as_str() {
-                        assert_eq!(binary::encode(&peer.read().await).unwrap(), hex(wire));
+                        let mut sent = peer.read().await;
+                        let mut expected = binary::decode(&hex(wire)).unwrap();
+                        if expected.child("keys").is_some() {
+                            let key = sent.child("keys").unwrap().child("key").unwrap();
+                            assert_eq!(key.child_buffer("id"), Some(&fresh.to_be_bytes()[1..]));
+                            fresh += 1;
+                            for node in [&mut sent, &mut expected] {
+                                let Some(binary::NodeContent::Children(children)) =
+                                    &mut node.content
+                                else {
+                                    panic!("receipt without children")
+                                };
+                                let keys = children.iter_mut().find(|c| c.tag == "keys").unwrap();
+                                let Some(binary::NodeContent::Children(parts)) = &mut keys.content
+                                else {
+                                    panic!("keys without children")
+                                };
+                                parts.retain(|part| part.tag != "key");
+                            }
+                        }
+                        assert_eq!(
+                            binary::encode(&sent).unwrap(),
+                            binary::encode(&expected).unwrap()
+                        );
                     }
                 }
                 peer.closed().await;
@@ -168,11 +195,10 @@ async fn socket_retry_counts_limits_prekeys_recreation_and_fallback_phone_reques
                     .await
                     .unwrap();
                 let c = store.load_credentials().unwrap();
-                assert_eq!(
-                    c.first_unuploaded_pre_key_id,
-                    step["first"].as_u64().unwrap() as u32
-                );
-                assert_eq!(c.next_pre_key_id, 17);
+                // Each receipt with keys (the 2nd and 3rd) took a new key.
+                assert_eq!(step["first"], [1, 2, 3, 3, 3][attempt]);
+                assert_eq!(c.next_pre_key_id, [17, 18, 19, 19, 19][attempt]);
+                assert_eq!(c.first_unuploaded_pre_key_id, [1, 18, 19, 19, 19][attempt]);
             }
             if let Some(manager) = socket.message_retry_manager() {
                 let stats = manager.statistics().unwrap();
@@ -252,6 +278,12 @@ async fn scheduled_resend_and_resolved_placeholder_and_failed_key_preparation() 
             peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
                 .await;
             assert!(peer.read().await.child("unified_session").is_some());
+            // Upstream master #3397: the receipt takes a new key, so the
+            // unconfirmed key 1, which the store can't read, is never read.
+            let bad = peer.read().await;
+            assert_eq!(bad.attrs["id"], "BAD");
+            let bad = baileys_rs::signal::wire::extract_retry_bundle(&bad).unwrap();
+            assert_eq!(bad.pre_key.as_ref().unwrap().id, 2);
             let probe = peer.read().await;
             assert!(probe.child("probe").is_some());
             peer.result(&probe).await;
@@ -292,7 +324,7 @@ async fn scheduled_resend_and_resolved_placeholder_and_failed_key_preparation() 
             let fresh = peer.read().await;
             assert_eq!(fresh.attrs["id"], "FRESH");
             let bundle = baileys_rs::signal::wire::extract_retry_bundle(&fresh).unwrap();
-            assert_eq!(bundle.pre_key.as_ref().unwrap().id, 2);
+            assert_eq!(bundle.pre_key.as_ref().unwrap().id, 4);
             phone.inject_session(&me, &bundle).unwrap();
             fresh_tx
                 .send(phone.encrypt(&me, b"generated retry key").unwrap())
@@ -341,10 +373,9 @@ async fn scheduled_resend_and_resolved_placeholder_and_failed_key_preparation() 
         );
         assert_eq!(request.await.unwrap().as_deref(), Some("RESOLVED"));
         incoming.attrs.insert("id".into(), "BAD".into());
-        let before = serde_json::to_value(store.load_credentials().unwrap()).unwrap();
-        // A pre-key row the store can't read fails the key preparation and
-        // changes nothing. (A missing key no longer does: since upstream
-        // #3413 its range is left behind, see tests/auth.rs.)
+        // An unconfirmed pre-key row the store can't read is left alone: the
+        // receipt takes a new key (upstream master #3397). Before, it failed
+        // the key preparation.
         let database = rusqlite::Connection::open(store.path().unwrap()).unwrap();
         database
             .execute(
@@ -352,22 +383,21 @@ async fn scheduled_resend_and_resolved_placeholder_and_failed_key_preparation() 
                 [],
             )
             .unwrap();
-        assert!(matches!(
-            socket
-                .send_retry_request(&incoming, true)
-                .await
-                .unwrap_err(),
-            baileys_rs::socket::Error::Auth(_)
-        ));
+        socket.send_retry_request(&incoming, true).await.unwrap();
         socket
             .message_retry_manager()
             .unwrap()
             .cancel_pending_phone_request("BAD")
             .unwrap();
+        let credentials = store.load_credentials().unwrap();
         assert_eq!(
-            serde_json::to_value(store.load_credentials().unwrap()).unwrap(),
-            before
+            (
+                credentials.first_unuploaded_pre_key_id,
+                credentials.next_pre_key_id
+            ),
+            (3, 3)
         );
+        assert!(store.get(KeyCategory::PreKey, &["1".into()]).is_err());
         socket
             .query(
                 BinaryNode::new("iq").attr("type", "get").with_content(
@@ -393,7 +423,7 @@ async fn scheduled_resend_and_resolved_placeholder_and_failed_key_preparation() 
                 .load_credentials()
                 .unwrap()
                 .first_unuploaded_pre_key_id,
-            2
+            4
         );
         timeout(Duration::from_secs(7), delivered_rx)
             .await
@@ -414,13 +444,13 @@ async fn scheduled_resend_and_resolved_placeholder_and_failed_key_preparation() 
             .cancel_pending_phone_request("FRESH")
             .unwrap();
         let credentials = store.load_credentials().unwrap();
-        assert_eq!(credentials.first_unuploaded_pre_key_id, 3);
-        assert_eq!(credentials.next_pre_key_id, 3);
+        assert_eq!(credentials.first_unuploaded_pre_key_id, 5);
+        assert_eq!(credentials.next_pre_key_id, 5);
         assert!(
             store
-                .get(KeyCategory::PreKey, &["2".into()])
+                .get(KeyCategory::PreKey, &["4".into()])
                 .unwrap()
-                .contains_key("2")
+                .contains_key("4")
         );
         let reply = fresh_rx.await.unwrap();
         assert_eq!(
@@ -431,7 +461,7 @@ async fn scheduled_resend_and_resolved_placeholder_and_failed_key_preparation() 
         );
         assert!(
             store
-                .get(KeyCategory::PreKey, &["2".into()])
+                .get(KeyCategory::PreKey, &["4".into()])
                 .unwrap()
                 .is_empty()
         );
@@ -719,6 +749,286 @@ async fn an_on_demand_history_request_is_privacy_sensitive_and_unwrapped() {
             .unwrap();
         socket.close().await.unwrap();
         server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+fn seeded_config(listener: &TcpListener, seed: bool) -> Config {
+    Config {
+        fire_init_queries: false,
+        announce_presence_on_connect: false,
+        url: format!("ws://{}", listener.local_addr().unwrap()),
+        noise: baileys_rs::noise::Config {
+            certificate_public_key: KeyPair::from_private(ROOT_PRIVATE).public,
+            ..Default::default()
+        },
+        initialize_session: false,
+        enable_recent_message_cache: false,
+        seed_retry_count_from_message: seed,
+        query_timeout: Duration::from_secs(2),
+        ..Default::default()
+    }
+}
+
+fn counted_message(id: &str, t: &str, count: &str) -> BinaryNode {
+    BinaryNode::new("message")
+        .attr("from", "200:1@s.whatsapp.net")
+        .attr("id", id)
+        .attr("t", t)
+        .with_content(binary::NodeContent::Children(vec![
+            BinaryNode::new("enc")
+                .attr("type", "msg")
+                .attr("v", "2")
+                .attr("count", count)
+                .with_content(binary::NodeContent::Bytes(vec![1])),
+        ]))
+}
+
+/// Upstream master #3301, opt-in here (`Config::seed_retry_count_from_message`):
+/// without a count of its own, a retry continues from the message's
+/// `<enc count>`, and a first copy already past the limit asks the phone.
+#[tokio::test]
+async fn a_retry_continues_from_the_messages_own_count_when_asked_to() {
+    timeout(Duration::from_secs(15), async {
+        for seed in [false, true] {
+            let temp = tempfile::tempdir().unwrap();
+            let store = store(&temp);
+            let creds = store.load_credentials().unwrap();
+            let me = creds.me_id().unwrap().to_owned();
+            let own = jid::Jid::parse(&me).unwrap().normalized();
+            let (phone, bundle) = receiver();
+            let sending = direct::Repository::new(store.clone());
+            sending
+                .lid_mapping()
+                .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                    pn: own.clone(),
+                    lid: "987654@lid".into(),
+                }])
+                .unwrap();
+            sending.inject_session("987654@lid", &bundle).unwrap();
+            let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+            let config = seeded_config(&listener, seed);
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                    .await;
+                assert!(peer.read().await.child("unified_session").is_some());
+                // An old message: the phone isn't asked for it.
+                let receipt = peer.read().await;
+                assert_eq!(receipt.attrs["id"], "SEED");
+                let count = &receipt.child("retry").unwrap().attrs["count"];
+                assert_eq!(count, if seed { "3" } else { "1" });
+                assert_eq!(receipt.child("keys").is_some(), seed);
+                if seed {
+                    // Past the limit at once: no receipt, but the phone is
+                    // asked, as this socket never asked it before.
+                    let pdo = peer.read().await;
+                    assert_eq!(pdo.attrs["category"], "peer");
+                    let enc = pdo.child("enc").unwrap();
+                    let Some(binary::NodeContent::Bytes(ciphertext)) = &enc.content else {
+                        panic!()
+                    };
+                    let bytes = phone
+                        .decrypt(&me, direct::MessageType::PreKey, ciphertext)
+                        .unwrap();
+                    let payload = proto::Message::decode(messages::unpad(&bytes).unwrap()).unwrap();
+                    let request = payload
+                        .protocol_message
+                        .unwrap()
+                        .peer_data_operation_request_message
+                        .unwrap();
+                    assert_eq!(
+                        request.placeholder_message_resend_request[0]
+                            .message_key
+                            .as_ref()
+                            .unwrap()
+                            .id
+                            .as_deref(),
+                        Some("CAP")
+                    );
+                } else {
+                    // A first retry asks the phone too, before its receipt.
+                    assert_eq!(peer.read().await.attrs["category"], "peer");
+                    let receipt = peer.read().await;
+                    assert_eq!(receipt.attrs["id"], "CAP");
+                    assert_eq!(receipt.child("retry").unwrap().attrs["count"], "1");
+                }
+                let probe = peer.read().await;
+                assert!(probe.child("probe").is_some());
+                peer.result(&probe).await;
+                peer.closed().await;
+            });
+            let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+            socket
+                .send_retry_request(&counted_message("SEED", "1700000000", "2"), false)
+                .await
+                .unwrap();
+            socket
+                .send_retry_request(&counted_message("CAP", "4000000000", "5"), false)
+                .await
+                .unwrap();
+            socket
+                .query(
+                    BinaryNode::new("iq").attr("type", "get").with_content(
+                        binary::NodeContent::Children(vec![BinaryNode::new("probe")]),
+                    ),
+                    None,
+                )
+                .await
+                .unwrap();
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        }
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3549: without a connection nothing is encrypted for the
+/// phone, and the request is dropped instead of left waiting for an answer.
+#[tokio::test]
+async fn a_placeholder_request_without_a_connection_is_dropped() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = seeded_config(&listener, false);
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            peer.closed().await;
+        });
+        // Our phone's session, which a request encrypted for it would move on.
+        let (_phone, bundle) = receiver();
+        let me = store
+            .load_credentials()
+            .unwrap()
+            .me_id()
+            .unwrap()
+            .to_owned();
+        let sending = direct::Repository::new(store.clone());
+        sending
+            .lid_mapping()
+            .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                pn: jid::Jid::parse(&me).unwrap().normalized(),
+                lid: "987654@lid".into(),
+            }])
+            .unwrap();
+        sending.inject_session("987654@lid", &bundle).unwrap();
+        let sessions = || {
+            let database = rusqlite::Connection::open(store.path().unwrap()).unwrap();
+            let mut rows = database
+                .prepare("SELECT id, data FROM signal_keys WHERE category = 'session' ORDER BY id")
+                .unwrap();
+            rows.query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?))
+            })
+            .unwrap()
+            .map(Result::unwrap)
+            .collect::<Vec<_>>()
+        };
+        let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
+        let before = sessions();
+        assert!(!before.is_empty());
+        let key = proto::MessageKey {
+            remote_jid: Some("200@s.whatsapp.net".into()),
+            from_me: Some(false),
+            id: Some("CLOSED".into()),
+            participant: None,
+        };
+        assert!(matches!(
+            socket.request_placeholder_resend(&key, None).await,
+            Err(baileys_rs::socket::Error::Closed(_))
+        ));
+        assert!(
+            !socket
+                .has_pending_placeholder_resend("CLOSED")
+                .await
+                .unwrap()
+        );
+        assert_eq!(sessions(), before);
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3384: a retry receipt is for the connection its message
+/// came on, and a pre-key that can't be saved leaves the receipt without keys.
+#[tokio::test]
+async fn a_retry_receipt_stays_on_its_connection_and_goes_without_a_key_it_cant_save() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = seeded_config(&listener, false);
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            // Nothing for the ended connection: the next is the keyless one.
+            let receipt = peer.read().await;
+            assert_eq!(receipt.attrs["id"], "NOKEY");
+            assert_eq!(receipt.attrs["type"], "retry");
+            assert!(receipt.child("keys").is_none());
+            let probe = peer.read().await;
+            assert!(probe.child("probe").is_some());
+            peer.result(&probe).await;
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let before = serde_json::to_value(store.load_credentials().unwrap()).unwrap();
+        let stale = socket.connection_number() + 1;
+        assert!(matches!(
+            socket
+                .send_retry_request_on(&counted_message("STALE", "1700000000", "1"), true, stale)
+                .await,
+            Err(baileys_rs::socket::Error::Closed(_))
+        ));
+        assert_eq!(
+            serde_json::to_value(store.load_credentials().unwrap()).unwrap(),
+            before
+        );
+        let database = rusqlite::Connection::open(store.path().unwrap()).unwrap();
+        database
+            .execute_batch(
+                "CREATE TRIGGER no_prekeys BEFORE INSERT ON signal_keys \
+                 WHEN NEW.category = 'pre-key' BEGIN SELECT RAISE(ABORT, 'full'); END;",
+            )
+            .unwrap();
+        socket
+            .send_retry_request(&counted_message("NOKEY", "1700000000", "1"), true)
+            .await
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(store.load_credentials().unwrap()).unwrap(),
+            before
+        );
+        socket
+            .query(
+                BinaryNode::new("iq").attr("type", "get").with_content(
+                    binary::NodeContent::Children(vec![BinaryNode::new("probe")]),
+                ),
+                None,
+            )
+            .await
+            .unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
+        // A closed socket reports that it is closed.
+        assert!(matches!(
+            socket
+                .send_retry_request(&counted_message("LATE", "1700000000", "1"), false)
+                .await,
+            Err(baileys_rs::socket::Error::Closed(_))
+        ));
     })
     .await
     .unwrap();
