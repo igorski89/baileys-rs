@@ -304,7 +304,13 @@ async fn startup_sync_stops_with_the_connection_and_a_key_unblocks_or_resyncs() 
                     if node.tag == "iq" {
                         return node;
                     }
-                    assert!(node.tag == "ack" || node.tag == "receipt", "{}", node.tag);
+                    // A "message" is the key request of a blocked
+                    // collection (upstream master #3289).
+                    assert!(
+                        node.tag == "ack" || node.tag == "receipt" || node.tag == "message",
+                        "{}",
+                        node.tag
+                    );
                 };
                 let name = |request: &BinaryNode| {
                     request

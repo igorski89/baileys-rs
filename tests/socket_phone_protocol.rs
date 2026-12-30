@@ -118,14 +118,20 @@ async fn phone_keys_pdo_restoration_and_lid_sync_match_original_processor() {
             let mut pending=vec![];
             for(id,value)in case["cached"].as_object().unwrap(){let data=cached(value);let key=data.message.key.clone().unwrap();let copy=socket.clone();pending.push(tokio::spawn(async move{copy.request_placeholder_resend(&key,Some(data)).await}));
                 timeout(Duration::from_secs(1),async{while !socket.has_pending_placeholder_resend(id).await.unwrap(){tokio::task::yield_now().await;}}).await.unwrap();}
-            let input=proto::WebMessageInfo::decode(bytes(&case["input"]).as_slice()).unwrap();let node=stanza("PHONE",if case["fromMe"]==true{"100:2@s.whatsapp.net"}else{"300@s.whatsapp.net"},input.message.unwrap());socket.buffer_events();let result=socket.handle_message(&node).await;assert_eq!(result.is_err(),case.get("error").is_some(),"{case}");socket.flush_events().unwrap();
+            let input=proto::WebMessageInfo::decode(bytes(&case["input"]).as_slice()).unwrap();let node=stanza("PHONE",if case["fromMe"]==true{"100:2@s.whatsapp.net"}else{"300@s.whatsapp.net"},input.message.unwrap());socket.buffer_events();let result=socket.handle_message(&node).await;
+            // Upstream master #3289: 7.3.1 failed a share whose later copy of a key had no data; master skips that copy.
+            let redeleted=case["kind"]=="share"&&case["variant"]=="redeleted"&&case["fromMe"]==true;
+            assert_eq!(result.is_err(),case.get("error").is_some()&&!redeleted,"{case}");socket.flush_events().unwrap();
             let mut actual=vec![];while let Ok(event)=events.try_recv(){match event{
                 Event::CredentialsUpdated=>actual.push(json!({"name":"creds.update","data":{"myAppStateKeyId":auth.load_credentials().unwrap().my_app_state_key_id.clone()}})),
                 Event::MessagesUpserted(upsert)=>{let messages:Vec<_>=upsert.messages.iter().enumerate().filter(|(_,m)|m.key.as_ref().and_then(|k|k.id.as_deref())!=Some("PHONE")).map(|(i,m)|{if let Some(metadata)=upsert.metadata_for(i){assert_eq!(metadata.key_metadata.remote_jid_alt.as_deref(),Some("200@s.whatsapp.net"));}wire(m.encode_to_vec())}).collect();if !messages.is_empty(){assert_eq!(upsert.kind,messages::own::UpsertKind::Notify);actual.push(json!({"name":"messages.upsert","messages":messages,"requestId":upsert.request_id,"type":"notify"}));}},
                 // Upstream 7.3.0 (812ddb08): a recovered member tag, after its upsert.
                 event@Event::GroupEffects(_)=>for(name,data)in event.upstream().unwrap(){actual.push(json!({"name":name,"data":data}));},_=>{}
             }}
-            assert_eq!(json!(actual),case["bufferedEvents"],"{case}");
+            // Upstream master #3289: a key shared without data is skipped, so
+            // 7.3.1's "deleted" share keeps the key that has data active.
+            let expected=if case["kind"]=="share"&&case["variant"]=="deleted"&&case["fromMe"]==true{json!([{"name":"creds.update","data":{"myAppStateKeyId":"+/8="}}])}else if redeleted{json!([{"name":"creds.update","data":{"myAppStateKeyId":"AQI="}}])}else{case["bufferedEvents"].clone()};
+            assert_eq!(json!(actual),expected,"{case}");
             for(id,expected)in case["keys"].as_object().unwrap(){let values=auth.get(KeyCategory::AppStateSyncKey,std::slice::from_ref(id)).unwrap();let actual=values.get(id).map(|v|match v{KeyValue::AppStateSyncKey(data)=>wire(data.encode_to_vec()),_=>panic!()});assert_eq!(json!(actual),*expected,"{case}");}
             let repository=direct::Repository::new(auth.clone());for pair in case["maps"].as_array().unwrap(){// Later duplicate PN entries overwrite earlier pairs.
                 let pn=pair["pn"].as_str().unwrap();let expected=case["maps"].as_array().unwrap().iter().rev().find(|p|p["pn"]==pn).unwrap()["lid"].as_str().unwrap();assert_eq!(repository.lid_mapping().get_lid_for_pn(pn).unwrap().as_deref(),Some(expected),"{case}");}
