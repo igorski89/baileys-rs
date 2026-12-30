@@ -452,3 +452,59 @@ async fn an_older_uploads_late_answer_leaves_the_newer_one_pending() {
     .await
     .unwrap();
 }
+/// A repair that waits for an upload past its time limit doesn't hang: the
+/// unanswered upload started a pause, so the repair is left to the later
+/// check, as upstream's `repairPreKeys` does, and the check resolves.
+#[tokio::test]
+async fn a_repair_behind_an_upload_past_its_time_limit_is_left_to_the_later_check() {
+    timeout(Duration::from_secs(10), async {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut config = config(&listener);
+        config.pre_key_upload_timeout = Duration::from_millis(300);
+        let store = store();
+        let (go_tx, go_rx) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let first = peer.read().await;
+            assert_eq!(first.child("list").unwrap().all_children().len(), 5);
+            go_tx.send(()).unwrap();
+            let digest = peer.read().await;
+            assert!(digest.child("digest").is_some());
+            peer.send(digest_reply::not_found(&digest)).await;
+            // No upload follows, before or after the time limit.
+            assert!(
+                timeout(Duration::from_millis(800), peer.read())
+                    .await
+                    .is_err()
+            );
+            peer.closed().await;
+        });
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let upload = {
+            let socket = socket.clone();
+            tokio::spawn(async move { socket.upload_pre_keys(5).await })
+        };
+        go_rx.await.unwrap();
+        timeout(Duration::from_secs(2), socket.digest_key_bundle())
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(upload.await.unwrap().is_err());
+        assert_eq!(
+            store
+                .load_credentials()
+                .unwrap()
+                .last_pre_key_repair_timestamp,
+            None
+        );
+        // Past the server's quiet window.
+        tokio::time::sleep(Duration::from_millis(900)).await;
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
