@@ -25,6 +25,8 @@ struct Shared {
     /// connection that runs it (`None` on other connections). Locked before
     /// the buffer, never after it.
     first_sync: Mutex<Option<crate::first_sync::FirstSync>>,
+    /// Upstream master #3604's `onCaughtUp`: counts `PendingNotifications`.
+    caught_up: tokio::sync::watch::Sender<u64>,
 }
 impl Drop for Shared {
     fn drop(&mut self) {
@@ -174,6 +176,7 @@ impl Emitter {
             counter_command: Mutex::new(None),
             origin: Instant::now(),
             changed: Arc::new(Notify::new()),
+            caught_up: tokio::sync::watch::Sender::new(0),
             receipts: Default::default(),
             first_sync: Mutex::new(None),
         });
@@ -216,6 +219,10 @@ impl Emitter {
         });
         (Self(shared), receiver)
     }
+    /// How many times the catch-up ended (`PendingNotifications`), to wait on.
+    pub fn caught_up(&self) -> tokio::sync::watch::Receiver<u64> {
+        self.0.caught_up.subscribe()
+    }
     pub fn subscribe(&self) -> broadcast::Receiver<Event> {
         self.0.sender.subscribe()
     }
@@ -230,12 +237,14 @@ impl Emitter {
         }
         let mut buffer = self.0.buffer.lock().expect("event buffer mutex");
         match &event {
-            Event::PendingNotifications => self
-                .0
-                .history
-                .lock()
-                .expect("history progress mutex")
-                .pending_notifications(),
+            Event::PendingNotifications => {
+                self.0.caught_up.send_modify(|n| *n += 1);
+                self.0
+                    .history
+                    .lock()
+                    .expect("history progress mutex")
+                    .pending_notifications()
+            }
             Event::Connection(super::ConnectionState::Closed { .. }) => self
                 .0
                 .history
@@ -422,6 +431,16 @@ impl Emitter {
         self.0
             .status(history.observe(notification, eligible, self.0.origin.elapsed()));
         self.0.changed.notify_one();
+    }
+    /// Upstream master #3604's `whenEventSent`, for a history set: whether
+    /// the buffer still holds one.
+    pub fn holds_history(&self) -> bool {
+        self.0
+            .buffer
+            .lock()
+            .expect("event buffer mutex")
+            .data()
+            .history_present
     }
     pub fn is_buffering(&self) -> bool {
         self.0

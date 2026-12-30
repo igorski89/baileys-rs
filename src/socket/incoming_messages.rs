@@ -267,6 +267,7 @@ impl Socket {
                 false,
             )
         });
+        let mut wanted_history = None;
         match plan {
             Plan::Drop { nack } => {
                 *acked = true;
@@ -374,6 +375,11 @@ impl Socket {
                 history,
             } => {
                 self.message_arrived(id, envelope.category.as_deref())?;
+                // Upstream master #3604: before the receipt, after which the
+                // server doesn't send it again.
+                if history {
+                    wanted_history = self.receive_history(envelope).await;
+                }
                 *acked = true;
                 // Upstream 7.2.3 (#3143): a failed receipt never drops a message that
                 // decrypted; the same ciphertext can't be decrypted again.
@@ -408,7 +414,10 @@ impl Socket {
                     // Its download can take long.
                     open.release();
                 }
+                // Upstream master #3604: a chunk that is processed gets this
+                // receipt when it is finished.
                 if history
+                    && wanted_history != Some(true)
                     && let Err(error) = self
                         .send_receipt(
                             &jid::normalized_user(remote),
@@ -422,8 +431,29 @@ impl Socket {
                 }
             }
         }
-        self.deliver(node, envelope, &credentials, inbox_seq, false)
-            .await
+        if wanted_history == Some(true) {
+            let message = envelope.message.clone();
+            return self
+                .process_history(
+                    &message,
+                    false,
+                    self.deliver_published(node, envelope, &credentials, inbox_seq, false),
+                )
+                .await;
+        }
+        // Asked once: an unwanted chunk isn't asked about again.
+        let unwanted = (wanted_history == Some(false))
+            .then(|| self.unwanted_history(&envelope.message))
+            .flatten();
+        let result = self
+            .deliver(node, envelope, &credentials, inbox_seq, false)
+            .await;
+        if let Some(id) = unwanted
+            && let Ok(mut chunks) = self.inner.history_chunks.lock()
+        {
+            chunks.remove(&id);
+        }
+        result
     }
     /// What happens to a received message once it is decrypted and answered:
     /// scheduled-message handling, cleanup, the recent-message cache, then
@@ -436,6 +466,20 @@ impl Socket {
         inbox_seq: Option<i64>,
         replay: bool,
     ) -> Result<(), Error> {
+        self.deliver_published(node, envelope, credentials, inbox_seq, replay)
+            .await
+            .map(|_| ())
+    }
+    /// [`Self::deliver`]; `Ok(false)` for a redelivered copy that reached no
+    /// caller.
+    pub(super) async fn deliver_published(
+        &self,
+        node: &BinaryNode,
+        envelope: &mut messages::Envelope,
+        credentials: &crate::auth::Credentials,
+        inbox_seq: Option<i64>,
+        replay: bool,
+    ) -> Result<bool, Error> {
         let key = envelope
             .message
             .key
@@ -528,7 +572,7 @@ impl Socket {
                 }
             }
         }
-        published.map(|_| ())
+        published
     }
 }
 pub(super) fn spawn_worker(

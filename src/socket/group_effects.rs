@@ -207,11 +207,22 @@ impl Socket {
             runtime_fields: vec![],
             receipt,
         };
-        self.inner.events.send(if replay {
-            Event::MessagesReplayed(upsert)
-        } else {
-            Event::MessagesUpserted(upsert)
-        })?;
+        // Upstream master #3604: a chunk resumed after a login was upserted
+        // by the login that received it.
+        let chunk = self.history_chunk(message);
+        if !chunk.as_ref().is_some_and(|c| c.resumed) {
+            self.inner.events.send(if replay {
+                Event::MessagesReplayed(upsert)
+            } else {
+                Event::MessagesUpserted(upsert)
+            })?;
+        }
+        // Rust-only: a durable-inbox replay of a chunk the credentials keep
+        // or recorded is only published; it claims nothing, so the kept
+        // chunk's resume still processes it (see `pending_history.rs`).
+        if chunk.as_ref().is_some_and(|c| c.publish_only) {
+            return Ok(());
+        }
         if let Some(name) = message.push_name.as_ref().filter(|s| !s.is_empty()) {
             let key = message
                 .key
@@ -246,9 +257,14 @@ impl Socket {
             }
         }
         let history_notification = crate::history::notification(message.message.as_ref());
-        let history_eligible = history_notification
-            .as_ref()
-            .is_some_and(|notification| self.inner.history_policy.should_process(notification));
+        // Upstream master #3604: a received chunk was asked about once,
+        // before its receipt.
+        let history_eligible = history_notification.as_ref().is_some_and(|notification| {
+            chunk.as_ref().map_or_else(
+                || self.inner.history_policy.should_process(notification),
+                |c| c.wanted,
+            )
+        });
         if let Some(notification) = &history_notification {
             self.inner
                 .events

@@ -154,8 +154,47 @@ impl Socket {
                             }));
                 }
             }
-            match Box::pin(self.deliver(&node, &mut envelope, &credentials, Some(seq), true)).await
+            // A chunk the credentials keep (resumed after the catch-up) or
+            // recorded is never processed again here; its message still is
+            // published (upstream master #3604, see `pending_history.rs`).
+            let history_id = crate::history::notification(envelope.message.message.as_ref())
+                .and_then(|_| envelope.message.key.as_ref()?.id.clone());
+            let publish_only = match &history_id {
+                Some(id) => {
+                    let current = super::load_credentials(self.inner.store.clone()).await?;
+                    current
+                        .pending_history_messages
+                        .iter()
+                        .flatten()
+                        .any(|entry| entry.id() == Some(id.as_str()))
+                        || current.processed_history_messages.iter().any(|other| {
+                            other.key.as_ref().and_then(|k| k.id.as_deref()) == Some(id.as_str())
+                        })
+                }
+                None => false,
+            };
+            if let Some(id) = history_id.as_ref().filter(|_| publish_only)
+                && let Ok(mut chunks) = self.inner.history_chunks.lock()
             {
+                chunks.insert(
+                    id.clone(),
+                    super::pending_history::Chunk {
+                        resumed: false,
+                        wanted: false,
+                        publish_only: true,
+                        generation: 0,
+                        reported: None,
+                    },
+                );
+            }
+            let delivered =
+                Box::pin(self.deliver(&node, &mut envelope, &credentials, Some(seq), true)).await;
+            if let Some(id) = history_id.as_ref().filter(|_| publish_only)
+                && let Ok(mut chunks) = self.inner.history_chunks.lock()
+            {
+                chunks.remove(id);
+            }
+            match delivered {
                 Ok(()) => crate::metrics::count("baileys_inbox_replays_total", &[]),
                 Err(error) => {
                     tracing::warn!(?error, seq, "replaying a durable-inbox message failed");

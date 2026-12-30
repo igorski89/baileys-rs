@@ -128,6 +128,26 @@ pub struct MinimalMessage {
     #[serde(default, with = "crate::serialization::optional_u64")]
     pub message_timestamp: Option<u64>,
 }
+/// Upstream master #3604's `PendingHistoryMessage`: the notification of a
+/// history chunk that isn't finished, with what is needed to process the
+/// chunk again after the next login.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PendingHistoryMessage {
+    pub key: Option<proto::MessageKey>,
+    #[serde(default, with = "crate::serialization::optional_u64")]
+    pub message_timestamp: Option<u64>,
+    /// The encoded `HistorySyncNotification`.
+    #[serde(with = "crate::serialization::bytes")]
+    pub notification: Vec<u8>,
+    /// How many times the chunk was started.
+    pub starts: u32,
+}
+impl PendingHistoryMessage {
+    pub fn id(&self) -> Option<&str> {
+        self.key.as_ref().and_then(|k| k.id.as_deref())
+    }
+}
 
 #[derive(Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -171,6 +191,11 @@ pub struct Credentials {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub platform: Option<String>,
     pub processed_history_messages: Vec<MinimalMessage>,
+    /// Upstream master #3604: the history chunks that aren't finished; the
+    /// next login goes on with them. Absent until a chunk is kept, `[]` once
+    /// the list was emptied by a logout.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pending_history_messages: Option<Vec<PendingHistoryMessage>>,
     pub account_sync_counter: u32,
     pub account_settings: AccountSettings,
     pub registered: bool,
@@ -253,6 +278,7 @@ impl Credentials {
             last_pre_key_match: None,
             platform: None,
             processed_history_messages: Vec::new(),
+            pending_history_messages: None,
             account_sync_counter: 0,
             account_settings: AccountSettings::default(),
             registered: false,

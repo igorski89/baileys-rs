@@ -103,6 +103,9 @@ impl Socket {
                         ))
                     })
                     .await?;
+                // Upstream master #3604: set for a chunk whose notification
+                // is kept until it is finished.
+                let chunk = self.history_chunk(message);
                 let chunk_order = notification.chunk_order;
                 let peer_data_request_session_id =
                     notification.peer_data_request_session_id.clone();
@@ -119,6 +122,7 @@ impl Socket {
                     Ok(done) => done,
                     Err(failed) => {
                         let (error, failure) = *failed;
+                        self.assert_history_active(chunk.as_ref())?;
                         let _ = self
                             .inner
                             .events
@@ -137,6 +141,7 @@ impl Socket {
                         },
                     ));
                 }
+                self.assert_history_active(chunk.as_ref())?;
                 let repository = self.inner.decryptor.direct.clone();
                 let mappings = data.lid_pn_mappings.clone();
                 let chats = data.chats.clone();
@@ -168,8 +173,20 @@ impl Socket {
                 // Upstream master #3268: decided after the chunk was processed,
                 // with the record, so a chunk that failed can't take the flag or
                 // record itself.
+                self.assert_history_active(chunk.as_ref())?;
                 let latest = if demand {
                     None
+                } else if chunk.is_some() {
+                    // Upstream master #3604: the chunk is recorded once it is
+                    // finished, so the first one reported takes the flag.
+                    Some(
+                        conversation
+                            && super::load_credentials(self.inner.store.clone())
+                                .await?
+                                .processed_history_messages
+                                .is_empty()
+                            && !self.history_has_reported(),
+                    )
                 } else if conversation {
                     let (reply, response) = oneshot::channel();
                     self.inner
@@ -213,6 +230,7 @@ impl Socket {
                         buffered: false,
                         group_history: false,
                     }));
+                self.history_reported(message, chunk.as_ref(), conversation);
                 let _ = self.inner.events.first_sync_chats(&seen);
             }
             Some(Type::AppStateSyncKeyShare) => {

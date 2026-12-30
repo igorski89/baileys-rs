@@ -254,6 +254,10 @@ pub struct SqliteAuthStore {
     /// rows, so overlapping saves can't leave a cache or the event order out of
     /// step with the rows (upstream master #3578).
     mapping_saves: Arc<Mutex<()>>,
+    /// Upstream master #3604's history session: shared by every socket on
+    /// this store's clones, so a replacement socket never starts a chunk the
+    /// previous one is still processing.
+    history_session: Arc<Mutex<crate::history::Session>>,
 }
 impl SqliteAuthStore {
     /// Create auth.sqlite3 under a private directory, or resume existing state.
@@ -398,6 +402,7 @@ impl SqliteAuthStore {
             recent_secrets: Default::default(),
             mapping_listener: Default::default(),
             mapping_saves: Default::default(),
+            history_session: Default::default(),
         })
     }
     /// Tell `listener` of every pair the mapping store saves from now on,
@@ -417,6 +422,12 @@ impl SqliteAuthStore {
         {
             *slot = None;
         }
+    }
+    /// See `history_session`.
+    pub(crate) fn history_session(&self) -> std::sync::MutexGuard<'_, crate::history::Session> {
+        self.history_session
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
     }
     /// See `mapping_saves`. Never take it inside a transaction of this store:
     /// a save opens one while holding it.

@@ -342,6 +342,18 @@ pub(super) async fn run(
                 .logged_out_through
                 .fetch_max(actor.connection as i64, Ordering::AcqRel);
         }
+    }
+    // Upstream master #3604 (`onConnectionEnd(isLogout)`): after a logout no
+    // history chunk goes on, and none is kept.
+    if code == 401 {
+        actor.store.history_session().end();
+        if super::pending_history::Update::Clear.apply(&mut actor.credentials)
+            && let Err(error) = actor.persist().await
+        {
+            tracing::warn!(?error, "could not clear the kept history chunks");
+        }
+    }
+    if let Some(inner) = socket_inner.upgrade() {
         inner.connection_epoch.fetch_add(1, Ordering::AcqRel);
         // Upstream master #3414: the close waits (two seconds at most) for
         // the messages being handled, so their events come before it. What
@@ -794,6 +806,15 @@ impl Actor<'_> {
                         message_timestamp: timestamp,
                     });
                 let result = self.persist().await.map(|()| latest);
+                let _ = reply.send(result);
+            }
+            Command::PendingHistory { update, reply } => {
+                let changed = update.apply(&mut self.credentials);
+                let result = if changed {
+                    self.persist().await
+                } else {
+                    Ok(())
+                };
                 let _ = reply.send(result);
             }
             Command::IncrementAccountSync { reply } => {

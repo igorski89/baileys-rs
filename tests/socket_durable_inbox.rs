@@ -1035,3 +1035,305 @@ async fn an_event_still_waiting_in_a_receiver_is_not_replayed() {
     .await
     .unwrap();
 }
+
+/// Upstream master #3604 with the durable inbox: a history notification the
+/// caller didn't store comes back, but its chunk, kept in or recorded by the
+/// credentials, is processed only once.
+#[tokio::test]
+async fn a_replayed_history_notification_is_not_processed_again() {
+    timeout(Duration::from_secs(20), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let me = baileys_rs::jid::normalized_user(
+            &store.load_credentials().unwrap().me.clone().unwrap().id,
+        );
+        let history = proto::HistorySync {
+            sync_type: 3,
+            conversations: vec![proto::Conversation {
+                id: "200@s.whatsapp.net".into(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let mut zlib = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+        std::io::Write::write_all(&mut zlib, &history.encode_to_vec()).unwrap();
+        let message = proto::Message {
+            protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                r#type: Some(
+                    proto::message::protocol_message::Type::HistorySyncNotification as i32,
+                ),
+                history_sync_notification: Some(proto::message::HistorySyncNotification {
+                    sync_type: Some(3),
+                    initial_hist_bootstrap_inline_payload: Some(zlib.finish().unwrap()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        let stanza = BinaryNode::new("message")
+            .attr("id", "HISTORY")
+            .attr("from", me.as_str())
+            .attr("t", "1700000000")
+            .with_content(NodeContent::Children(vec![
+                BinaryNode::new("plaintext")
+                    .with_content(NodeContent::Bytes(message.encode_to_vec())),
+            ]));
+        let recorded = |store: &SqliteAuthStore| {
+            store
+                .load_credentials()
+                .unwrap()
+                .processed_history_messages
+                .iter()
+                .filter(|m| m.key.as_ref().and_then(|k| k.id.as_deref()) == Some("HISTORY"))
+                .count()
+        };
+        // Processed and finished, but the caller couldn't store the message.
+        let (socket, mut events, server) = connect(store.clone(), vec![stanza]).await;
+        let mut sets = 0;
+        let mut upserted = false;
+        while !(upserted && sets == 1) {
+            match events.recv().await.unwrap() {
+                Event::MessagesUpserted(u) => {
+                    assert_eq!(id(&u), "HISTORY");
+                    drop(u.receipt.hold());
+                    upserted = true;
+                }
+                Event::MessagingHistorySet(_) => sets += 1,
+                _ => {}
+            }
+        }
+        for _ in 0..40 {
+            if recorded(&store) == 1 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert_eq!(recorded(&store), 1);
+        finish(socket, server).await;
+        // The restart publishes it again, without a second chunk.
+        let store = open(&temp);
+        let (socket, mut events, server) = connect(store.clone(), vec![]).await;
+        let mut replayed = false;
+        let _ = timeout(Duration::from_secs(2), async {
+            loop {
+                match events.recv().await.unwrap() {
+                    Event::MessagesReplayed(u) => {
+                        assert_eq!(id(&u), "HISTORY");
+                        replayed = true;
+                    }
+                    Event::MessagingHistorySet(_) => panic!("the chunk was processed again"),
+                    _ => {}
+                }
+            }
+        })
+        .await;
+        assert!(replayed);
+        assert_eq!(recorded(&store), 1);
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3604 with the durable inbox: a chunk whose connection
+/// ended between its event and its receipt (here: its download finished
+/// after the disconnect) is finished once after the next login. A
+/// replacement connection in the same process records and confirms it
+/// without a second set; after a restart nothing tells whether the caller
+/// got the set, so it comes once more, and the kept message is replayed but
+/// not processed a second time.
+#[tokio::test]
+async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
+    timeout(Duration::from_secs(30), async {
+        for restart in [false, true] {
+            let temp = tempfile::tempdir().unwrap();
+            let store = open(&temp);
+            paired(&store);
+            // Not a first sync, which would hold the resumed set for its app
+            // state.
+            let mut creds = store.load_credentials().unwrap();
+            creds.account_sync_counter = 1;
+            store.save_credentials(&creds).unwrap();
+            let me = baileys_rs::jid::normalized_user(
+                &store.load_credentials().unwrap().me.clone().unwrap().id,
+            );
+            let history = proto::HistorySync {
+                sync_type: 3,
+                conversations: vec![proto::Conversation {
+                    id: "200@s.whatsapp.net".into(),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            };
+            let message = proto::Message {
+                protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                    r#type: Some(
+                        proto::message::protocol_message::Type::HistorySyncNotification as i32,
+                    ),
+                    history_sync_notification: Some(proto::message::HistorySyncNotification {
+                        sync_type: Some(3),
+                        direct_path: Some("/v/history".into()),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                })),
+                ..Default::default()
+            };
+            let stanza = BinaryNode::new("message")
+                .attr("id", "CUT")
+                .attr("from", me.as_str())
+                .attr("t", "1700000000")
+                .with_content(NodeContent::Children(vec![
+                    BinaryNode::new("plaintext")
+                        .with_content(NodeContent::Bytes(message.encode_to_vec())),
+                ]));
+            let gate = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
+            let downloader = {
+                let gate = gate.clone();
+                let history = history.clone();
+                baileys_rs::history::Downloader::new(move |_| {
+                    let gate = gate.clone();
+                    let history = history.clone();
+                    async move {
+                        gate.acquire().await.unwrap().forget();
+                        Ok(history)
+                    }
+                })
+            };
+            let (listener, mut config) = listener().await;
+            config.history_downloader = Some(downloader);
+            let (peers, mut accepted) = tokio::sync::mpsc::unbounded_channel();
+            tokio::spawn(async move {
+                while let Ok((stream, _)) = listener.accept().await {
+                    let _ = peers.send(Peer::accept(stream).await);
+                }
+            });
+            let (socket, mut events) = Socket::new(config.clone(), store.clone()).unwrap();
+            let opening = tokio::spawn({
+                let socket = socket.clone();
+                async move { socket.open().await }
+            });
+            let mut peer = accepted.recv().await.unwrap();
+            peer.send(BinaryNode::new("success")).await;
+            opening.await.unwrap().unwrap();
+            peer.send(stanza.clone()).await;
+            // Kept and answered; its download waits.
+            receipt_for(&mut peer, "CUT").await;
+            socket.disconnect().await.unwrap();
+            drop(peer);
+            // The download ends after the connection did.
+            gate.add_permits(1);
+            let mut sets = 0;
+            let _ = timeout(Duration::from_millis(1500), async {
+                loop {
+                    match events.recv().await {
+                        // The caller couldn't store it: the row stays.
+                        Ok(Event::MessagesUpserted(u)) => {
+                            assert_eq!(id(&u), "CUT");
+                            drop(u.receipt.hold());
+                        }
+                        Ok(Event::MessagingHistorySet(_)) => sets += 1,
+                        _ => {}
+                    }
+                }
+            })
+            .await;
+            assert_eq!(sets, 1);
+            let creds = store.load_credentials().unwrap();
+            assert_eq!(creds.pending_history_messages.as_ref().unwrap().len(), 1);
+            assert!(creds.processed_history_messages.is_empty());
+            // Next login: the same socket, or a new process.
+            let (socket, mut events, store) = if restart {
+                socket.destroy().await.unwrap();
+                drop(events);
+                let store = open(&temp);
+                gate.add_permits(10);
+                let (socket, events) = Socket::new(config, store.clone()).unwrap();
+                (socket, events, store)
+            } else {
+                (socket, events, store)
+            };
+            let opening = tokio::spawn({
+                let socket = socket.clone();
+                async move { socket.open().await }
+            });
+            let mut peer = accepted.recv().await.unwrap();
+            peer.send(BinaryNode::new("success")).await;
+            opening.await.unwrap().unwrap();
+            // Same process: a new conversation chunk before the catch-up
+            // ends. The cut-off chunk isn't recorded yet, but it was reported
+            // in this session, so the new one isn't the latest.
+            if !restart {
+                gate.add_permits(1);
+                peer.send(stanza.clone().attr("id", "SECOND")).await;
+            }
+            peer.send(
+                BinaryNode::new("ib").with_content(NodeContent::Children(vec![
+                    BinaryNode::new("offline").attr("count", "0"),
+                ])),
+            )
+            .await;
+            let mut replayed = 0;
+            let mut sets = 0;
+            let mut latest = vec![];
+            let _ = timeout(Duration::from_secs(5), async {
+                loop {
+                    match events.recv().await {
+                        Ok(Event::MessagesReplayed(u)) => {
+                            assert_eq!(id(&u), "CUT");
+                            replayed += 1;
+                        }
+                        Ok(Event::MessagingHistorySet(set)) => {
+                            sets += 1;
+                            latest.push(set.is_latest);
+                        }
+                        Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+                        Err(_) => return,
+                    }
+                }
+            })
+            .await;
+            // This process delivered the row already; a new one replays it.
+            assert_eq!(replayed, usize::from(restart), "restart={restart}");
+            // After a restart the cut-off chunk comes again, the first of
+            // the new session; in the same process only the new chunk does.
+            assert_eq!(sets, 1, "restart={restart}");
+            assert_eq!(latest, [Some(restart)], "restart={restart}");
+            let mut receipt = false;
+            while let Ok(Some(node)) =
+                timeout(Duration::from_secs(2), async { Some(peer.read().await) }).await
+            {
+                // SECOND's receipt may come first.
+                if node.tag == "receipt"
+                    && node.attrs.get("type").is_some_and(|t| t == "hist_sync")
+                    && node.attrs["id"] == "CUT"
+                {
+                    receipt = true;
+                    break;
+                }
+            }
+            assert!(receipt, "restart={restart}");
+            for _ in 0..40 {
+                if store.load_credentials().unwrap().pending_history_messages == Some(vec![]) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
+            let creds = store.load_credentials().unwrap();
+            assert_eq!(creds.pending_history_messages, Some(vec![]));
+            assert_eq!(
+                creds
+                    .processed_history_messages
+                    .iter()
+                    .filter(|m| m.key.as_ref().and_then(|k| k.id.as_deref()) == Some("CUT"))
+                    .count(),
+                1
+            );
+            socket.destroy().await.unwrap();
+        }
+    })
+    .await
+    .unwrap();
+}

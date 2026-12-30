@@ -799,3 +799,34 @@ pub fn on_demand_request(
         ..Default::default()
     }
 }
+
+/// Upstream master #3604: the largest notification kept in the credentials.
+pub const MAX_KEPT_NOTIFICATION_BYTES: usize = 64 * 1024;
+/// Upstream master #3604: how often a kept chunk is started, the first time
+/// included.
+pub const MAX_STARTS: u32 = 3;
+
+/// Upstream master #3604's history session (`sessions` in
+/// `pending-history.ts`), one per auth store: a logout ends it, and chunks of
+/// an ended session stop at their next step.
+#[derive(Debug, Default)]
+pub struct Session {
+    /// Bumped by a logout; a chunk started under an older one is inactive.
+    pub generation: u64,
+    /// The chunks being processed.
+    pub open: std::collections::HashSet<String>,
+    /// Whether a chunk of a conversation sync was reported in this session.
+    pub reported: bool,
+    /// Rust-only: conversation chunks finished after their connection's
+    /// actor ended, whose record waits for the next login.
+    pub unrecorded: std::collections::HashSet<String>,
+}
+impl Session {
+    /// A logout: what was started stops, and the next login starts afresh.
+    pub fn end(&mut self) {
+        self.generation += 1;
+        self.open.clear();
+        self.reported = false;
+        self.unrecorded.clear();
+    }
+}

@@ -132,6 +132,9 @@ async fn actual_history_notifications_receipt_inline_inflate_and_preserve_latest
             let bytes = bytes.clone();
             let server = tokio::spawn(async move {
                 let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                // Upstream master #3604: a chunk is confirmed by a logged-in
+                // connection.
+                peer.send(BinaryNode::new("success")).await;
                 let message = proto::Message {
                     protocol_message: Some(Box::new(proto::message::ProtocolMessage {
                         r#type: Some(
@@ -160,11 +163,15 @@ async fn actual_history_notifications_receipt_inline_inflate_and_preserve_latest
                 .await;
                 let mut history_receipt = false;
                 let mut delivery_receipt = false;
-                loop {
+                let mut probe = false;
+                // Upstream master #3604: the `hist_sync` receipt comes once the
+                // chunk is finished, after its event, so it may follow the probe.
+                while !(history_receipt && probe) {
                     let node = peer.read().await;
                     if node.tag == "receipt"
                         && node.attrs.get("type").is_some_and(|v| v == "hist_sync")
                     {
+                        assert!(delivery_receipt);
                         history_receipt = true;
                     }
                     if node.tag == "receipt"
@@ -174,9 +181,9 @@ async fn actual_history_notifications_receipt_inline_inflate_and_preserve_latest
                     }
                     if node.tag == "iq" {
                         assert_eq!(node.attrs["xmlns"], "probe");
-                        assert!(history_receipt && delivery_receipt);
+                        assert!(delivery_receipt);
                         peer.result(&node).await;
-                        break;
+                        probe = true;
                     }
                 }
                 peer.closed().await;
@@ -224,6 +231,21 @@ async fn actual_history_notifications_receipt_inline_inflate_and_preserve_latest
                 )
                 .await
                 .unwrap();
+            // Upstream master #3604: finished (receipt sent, recorded) after
+            // its event.
+            let expected = if latest { 1 } else { 2 };
+            for _ in 0..40 {
+                if persistent
+                    .load_credentials()
+                    .unwrap()
+                    .processed_history_messages
+                    .len()
+                    == expected
+                {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
             socket.close().await.unwrap();
             server.await.unwrap();
             assert_eq!(
