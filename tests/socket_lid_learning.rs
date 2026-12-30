@@ -198,6 +198,14 @@ async fn group_metadata_teaches_its_pairs_and_moves_sessions() {
             BinaryNode::new("participant")
                 .attr("jid", "15553@hosted")
                 .attr("lid", "907@hosted.lid"),
+            // one number listed under two LIDs: the last wins, and its
+            // session moves only there
+            BinaryNode::new("participant")
+                .attr("jid", "930@lid")
+                .attr("phone_number", "15580@s.whatsapp.net"),
+            BinaryNode::new("participant")
+                .attr("jid", "931@lid")
+                .attr("phone_number", "15580@s.whatsapp.net"),
         ];
         let mut t = Harness::new(vec![
             group_reply(participants.clone()),
@@ -212,6 +220,7 @@ async fn group_metadata_teaches_its_pairs_and_moves_sessions() {
         );
         // Only the first member has a session under its number.
         seed_session(&t.auth, "15551.0");
+        seed_session(&t.auth, "15580.0");
         let metadata = t.socket.group_metadata("123@g.us").await.unwrap();
         assert_eq!(
             metadata.participants[2].lid.as_deref(),
@@ -225,12 +234,18 @@ async fn group_metadata_teaches_its_pairs_and_moves_sessions() {
             lid_of(&t.auth, "15552@s.whatsapp.net").as_deref(),
             Some("906@lid")
         );
-        assert_eq!(sessions(&t.auth), ["905_1.0"]);
+        assert_eq!(
+            lid_of(&t.auth, "15580@s.whatsapp.net").as_deref(),
+            Some("931@lid")
+        );
+        assert_eq!(sessions(&t.auth), ["905_1.0", "931_1.0"]);
         tokio::time::sleep(Duration::from_millis(50)).await;
         assert_eq!(
             t.take(),
+            // each moved session's pair right after its move, then the rest
             [
                 pair("905@lid", "15551@s.whatsapp.net"),
+                pair("931@lid", "15580@s.whatsapp.net"),
                 pair("906@lid", "15552@s.whatsapp.net"),
                 pair("907@hosted.lid", "15553@hosted"),
             ]
