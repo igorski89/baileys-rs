@@ -160,6 +160,18 @@ impl Store {
             .cache
             .lock()
             .map_err(|_| crate::auth::Error::Poisoned)?;
+        // Drop the old other side, so no half of a replaced pair stays
+        // (upstream master db549a03).
+        if let Some(old) = cache.get(&format!("pn:{pn}"))
+            && old != lid
+        {
+            cache.entries.remove(&format!("lid:{old}"));
+        }
+        if let Some(old) = cache.get(&format!("lid:{lid}"))
+            && old != pn
+        {
+            cache.entries.remove(&format!("pn:{old}"));
+        }
         cache.set(format!("pn:{pn}"), lid.into());
         cache.set(format!("lid:{lid}"), pn.into());
         Ok(())
@@ -171,14 +183,6 @@ impl Store {
             .map_err(|_| crate::auth::Error::Poisoned)?
             .entries
             .clear();
-        Ok(())
-    }
-    fn cache_set(&self, key: String, value: &str) -> Result<(), Error> {
-        self.inner
-            .cache
-            .lock()
-            .map_err(|_| crate::auth::Error::Poisoned)?
-            .set(key, value.into());
         Ok(())
     }
     /// Stores PN-LID pairs as upstream 7.3.0 does: hosted LIDs count as LIDs, a
@@ -251,9 +255,16 @@ impl Store {
                 pending.push((pn, lid));
             }
         }
+        // Pairs cached both ways need no lock, as upstream ("pairs that are
+        // saved already need no lock"), so known pairs never wait.
         if pending.is_empty() {
             return Ok(());
         }
+        // One save at a time per database (upstream master #3578): the rows,
+        // every cache built on them and the order of the events stay in step.
+        // Lock order: this lock, then the store's connection, then the
+        // listener's event buffer; nothing takes them the other way round.
+        let saves = self.inner.store.lock_mapping_saves()?;
         // Both directions, so a remap can delete the entry it replaces.
         let mut keys = vec![];
         for (pn, lid) in &pending {
@@ -263,98 +274,109 @@ impl Store {
                 }
             }
         }
-        let stored: HashMap<String, String> = self
-            .inner
-            .store
-            .get(KeyCategory::LidMapping, &keys)?
-            .into_iter()
-            .filter_map(|(key, value)| match value {
-                KeyValue::LidMapping(value) => Some((key, value)),
-                _ => None,
-            })
-            .collect();
-        let mut updates = IndexMap::new();
-        // Stale key to the value it must still hold for deletion to be safe.
-        let mut deletions = IndexMap::<String, String>::new();
-        let mut evictions = vec![];
-        for (pn, lid) in pending {
-            let reverse = format!("{lid}_reverse");
-            // Cache and store can disagree after a partial failure, so both
-            // are candidates for the entry being replaced.
-            let mut stale_lids = vec![];
-            for user in [self.cached(&format!("pn:{pn}"))?, stored.get(&pn).cloned()]
-                .into_iter()
-                .flatten()
-            {
-                if !user.is_empty() && user != lid && !stale_lids.contains(&user) {
-                    stale_lids.push(user);
-                }
-            }
-            let mut stale_pns = vec![];
-            for user in [
-                self.cached(&format!("lid:{lid}"))?,
-                stored.get(&reverse).cloned(),
-            ]
-            .into_iter()
-            .flatten()
-            {
-                if !user.is_empty() && user != pn && !stale_pns.contains(&user) {
-                    stale_pns.push(user);
-                }
-            }
-            if stored.get(&pn) == Some(&lid) && stale_lids.is_empty() && stale_pns.is_empty() {
-                tracing::debug!(pn, lid, "LID mapping already exists, skipping");
-                self.cache_set(format!("pn:{pn}"), &lid)?;
-                if stored.get(&reverse) == Some(&pn) {
-                    self.cache_set(format!("lid:{lid}"), &pn)?;
-                }
-                continue;
-            }
-            for stale in stale_lids {
-                deletions.insert(format!("{stale}_reverse"), pn.clone());
-                evictions.push(format!("lid:{stale}"));
-            }
-            for stale in stale_pns {
-                deletions.insert(stale.clone(), lid.clone());
-                evictions.push(format!("pn:{stale}"));
-            }
-            updates.insert(pn, lid);
+        // Reads and write in one transaction (upstream #3444), so no other
+        // writer of the file changes the rows in between.
+        let (known, updates, evictions) =
+            self.inner
+                .store
+                .transaction_with_error::<_, Error>(|tx| {
+                    let stored: HashMap<String, String> = tx
+                        .get(KeyCategory::LidMapping, &keys)?
+                        .into_iter()
+                        .filter_map(|(key, value)| match value {
+                            KeyValue::LidMapping(value) => Some((key, value)),
+                            _ => None,
+                        })
+                        .collect();
+                    let mut known = vec![];
+                    let mut updates = IndexMap::new();
+                    // Stale key to the value it must still hold for deletion to be safe.
+                    let mut deletions = IndexMap::<String, String>::new();
+                    let mut evictions = vec![];
+                    for (pn, lid) in pending {
+                        let reverse = format!("{lid}_reverse");
+                        // Cache and store can disagree after a partial failure, so both
+                        // are candidates for the entry being replaced.
+                        let mut stale_lids = vec![];
+                        for user in [self.cached(&format!("pn:{pn}"))?, stored.get(&pn).cloned()]
+                            .into_iter()
+                            .flatten()
+                        {
+                            if !user.is_empty() && user != lid && !stale_lids.contains(&user) {
+                                stale_lids.push(user);
+                            }
+                        }
+                        let mut stale_pns = vec![];
+                        for user in [
+                            self.cached(&format!("lid:{lid}"))?,
+                            stored.get(&reverse).cloned(),
+                        ]
+                        .into_iter()
+                        .flatten()
+                        {
+                            if !user.is_empty() && user != pn && !stale_pns.contains(&user) {
+                                stale_pns.push(user);
+                            }
+                        }
+                        // Both directions must be there (upstream a9be9655): a pair
+                        // with only one is completed, and reported as saved.
+                        if stored.get(&pn) == Some(&lid)
+                            && stored.get(&reverse) == Some(&pn)
+                            && stale_lids.is_empty()
+                            && stale_pns.is_empty()
+                        {
+                            tracing::debug!(pn, lid, "LID mapping already exists, skipping");
+                            known.push((pn, lid));
+                            continue;
+                        }
+                        for stale in stale_lids {
+                            deletions.insert(format!("{stale}_reverse"), pn.clone());
+                            evictions.push(format!("lid:{stale}"));
+                        }
+                        for stale in stale_pns {
+                            deletions.insert(stale.clone(), lid.clone());
+                            evictions.push(format!("pn:{stale}"));
+                        }
+                        updates.insert(pn, lid);
+                    }
+                    if updates.is_empty() {
+                        return Ok((known, updates, evictions));
+                    }
+                    // Only delete a stale entry that still points back at this pair;
+                    // it may already have been reassigned.
+                    if !deletions.is_empty() {
+                        let ids: Vec<String> = deletions.keys().cloned().collect();
+                        let current = tx.get(KeyCategory::LidMapping, &ids)?;
+                        deletions.retain(|key, expected| {
+                            matches!(current.get(key), Some(KeyValue::LidMapping(value)) if value == expected)
+                        });
+                    }
+                    let written: Vec<String> = updates
+                        .values()
+                        .map(|lid| format!("{lid}_reverse"))
+                        .collect();
+                    let mut mutations: Vec<_> = deletions
+                        .keys()
+                        // Never delete a key this same batch writes.
+                        .filter(|key| !updates.contains_key(*key) && !written.contains(key))
+                        .map(|key| KeyMutation::delete(KeyCategory::LidMapping, key.clone()))
+                        .collect();
+                    for (pn, lid) in &updates {
+                        mutations.push(KeyMutation::put(pn, KeyValue::LidMapping(lid.clone())));
+                        mutations.push(KeyMutation::put(
+                            format!("{lid}_reverse"),
+                            KeyValue::LidMapping(pn.clone()),
+                        ));
+                    }
+                    tx.set(&mutations)?;
+                    Ok((known, updates, evictions))
+                })?;
+        for (pn, lid) in known {
+            self.cache_pair(&pn, &lid)?;
         }
         if updates.is_empty() {
             return Ok(());
         }
-        // Only delete a stale entry that still points back at this pair; it may
-        // already have been reassigned.
-        if !deletions.is_empty() {
-            let ids: Vec<String> = deletions.keys().cloned().collect();
-            let current: HashMap<String, KeyValue> = self
-                .inner
-                .store
-                .get(KeyCategory::LidMapping, &ids)?
-                .into_iter()
-                .collect();
-            deletions.retain(|key, expected| {
-                matches!(current.get(key), Some(KeyValue::LidMapping(value)) if value == expected)
-            });
-        }
-        let written: Vec<String> = updates
-            .values()
-            .map(|lid| format!("{lid}_reverse"))
-            .collect();
-        let mut mutations: Vec<_> = deletions
-            .keys()
-            // Never delete a key this same batch writes.
-            .filter(|key| !updates.contains_key(*key) && !written.contains(key))
-            .map(|key| KeyMutation::delete(KeyCategory::LidMapping, key.clone()))
-            .collect();
-        for (pn, lid) in &updates {
-            mutations.push(KeyMutation::put(pn, KeyValue::LidMapping(lid.clone())));
-            mutations.push(KeyMutation::put(
-                format!("{lid}_reverse"),
-                KeyValue::LidMapping(pn.clone()),
-            ));
-        }
-        self.inner.store.transaction(|tx| tx.set(&mutations))?;
         {
             let mut cache = self
                 .inner
@@ -379,9 +401,11 @@ impl Store {
                 });
             }
         }
+        // Still under the lock, so events come in the order the rows changed.
         if !saved.is_empty() {
             self.inner.store.mappings_saved(&saved);
         }
+        drop(saves);
         Ok(())
     }
     /// The LID user already stored for each PN user, from the cache or the
@@ -522,12 +546,21 @@ impl Store {
         let mut users: Vec<_> = pending.iter().map(|(_, j)| j.user.clone()).collect();
         users.sort();
         users.dedup();
+        // A save between this read and the cache fill would be undone in the
+        // cache, so both happen under the save lock (upstream master #3578).
+        let saves = (!users.is_empty())
+            .then(|| self.inner.store.lock_mapping_saves())
+            .transpose()?;
         let stored = self.inner.store.get(KeyCategory::LidMapping, &users)?;
+        #[cfg(test)]
+        tests::after_lookup_read();
         for (pn, value) in &stored {
             if let KeyValue::LidMapping(lid) = value {
                 self.cache_pair(pn, lid)?;
             }
         }
+        // Released before the resolver, whose pairs are saved under it.
+        drop(saves);
         let mut fetch: IndexMap<String, Vec<u16>> = IndexMap::new();
         for (pn, decoded) in pending {
             // With a disabled cache, consume the DB result directly.
@@ -631,7 +664,12 @@ impl Store {
             .collect();
         ids.sort();
         ids.dedup();
+        let _saves = (!ids.is_empty())
+            .then(|| self.inner.store.lock_mapping_saves())
+            .transpose()?;
         let stored = self.inner.store.get(KeyCategory::LidMapping, &ids)?;
+        #[cfg(test)]
+        tests::after_lookup_read();
         for (lid, decoded) in pending {
             let pn = self.cached(&format!("lid:{}", decoded.user))?.or_else(|| {
                 match stored.get(&format!("{}_reverse", decoded.user)) {
@@ -677,4 +715,209 @@ fn count_lookups(direction: &'static str, jids: &[String], found: usize) {
     let labels = |result| [("direction", direction), ("result", result)];
     crate::metrics::add("baileys_lid_lookups_total", &labels("hit"), hits);
     crate::metrics::add("baileys_lid_lookups_total", &labels("miss"), asked - hits);
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::auth::KeyStore;
+    use std::{
+        sync::{Mutex as StdMutex, mpsc},
+        thread,
+        time::Duration,
+    };
+    type Hook = Box<dyn Fn() + Send + Sync>;
+    static AFTER_LOOKUP_READ: StdMutex<Option<Hook>> = StdMutex::new(None);
+    pub(super) fn after_lookup_read() {
+        if let Some(hook) = AFTER_LOOKUP_READ.lock().unwrap().as_ref() {
+            hook();
+        }
+    }
+    fn pair(pn: &str, lid: &str) -> Mapping {
+        Mapping {
+            pn: pn.into(),
+            lid: lid.into(),
+        }
+    }
+    fn row(database: &SqliteAuthStore, key: &str) -> Option<String> {
+        match database
+            .get(KeyCategory::LidMapping, &[key.into()])
+            .unwrap()
+            .remove(key)
+        {
+            Some(KeyValue::LidMapping(value)) => Some(value),
+            _ => None,
+        }
+    }
+    fn put(database: &SqliteAuthStore, key: &str, value: &str) {
+        database
+            .set(&[KeyMutation::put(key, KeyValue::LidMapping(value.into()))])
+            .unwrap();
+    }
+    fn recorder(database: &SqliteAuthStore) -> Arc<StdMutex<Vec<Mapping>>> {
+        let events = Arc::new(StdMutex::new(vec![]));
+        let record = events.clone();
+        database.set_mapping_listener(Arc::new(move |pairs: &[Mapping]| {
+            record.lock().unwrap().extend_from_slice(pairs);
+        }));
+        events
+    }
+
+    // Upstream master a9be9655: a pair stored in one direction only is completed.
+    #[test]
+    fn completes_a_pair_of_which_only_one_direction_was_saved() {
+        for (key, value) in [("1111", "2222"), ("2222_reverse", "1111")] {
+            let database = SqliteAuthStore::in_memory().unwrap();
+            put(&database, key, value);
+            let events = recorder(&database);
+            let store = Store::new(database.clone());
+            store
+                .store_mappings(&[pair("1111@s.whatsapp.net", "2222@lid")])
+                .unwrap();
+            assert_eq!(row(&database, "1111").as_deref(), Some("2222"), "{key}");
+            assert_eq!(
+                row(&database, "2222_reverse").as_deref(),
+                Some("1111"),
+                "{key}"
+            );
+            assert_eq!(
+                *events.lock().unwrap(),
+                vec![pair("1111@s.whatsapp.net", "2222@lid")],
+                "{key}"
+            );
+            // Fully stored now: no second write or event.
+            let fresh = Store::new(database.clone());
+            fresh
+                .store_mappings(&[pair("1111@s.whatsapp.net", "2222@lid")])
+                .unwrap();
+            assert_eq!(events.lock().unwrap().len(), 1, "{key}");
+        }
+    }
+
+    // Upstream master #3578: overlapping saves of one contact report the
+    // pair that ends up stored last. The first save's listener is slow and
+    // the second save starts while it runs.
+    #[test]
+    fn overlapping_saves_report_the_stored_pair_last() {
+        let database = SqliteAuthStore::in_memory().unwrap();
+        let events = Arc::new(StdMutex::new(vec![]));
+        let record = events.clone();
+        let (entered, in_listener) = mpsc::channel();
+        let entered = StdMutex::new(Some(entered));
+        database.set_mapping_listener(Arc::new(move |pairs: &[Mapping]| {
+            // Taken before the sleep, so the second save's listener doesn't
+            // wait on this mutex.
+            let first = entered.lock().unwrap().take();
+            if let Some(entered) = first {
+                entered.send(()).unwrap();
+                thread::sleep(Duration::from_millis(300));
+            }
+            record.lock().unwrap().extend_from_slice(pairs);
+        }));
+        let first = Store::new(database.clone());
+        let second = Store::new(database.clone());
+        let slow = thread::spawn(move || {
+            first
+                .store_mappings(&[pair("1111@s.whatsapp.net", "2222@lid")])
+                .unwrap();
+        });
+        in_listener.recv().unwrap();
+        second
+            .store_mappings(&[pair("1111@s.whatsapp.net", "3333@lid")])
+            .unwrap();
+        slow.join().unwrap();
+        assert_eq!(row(&database, "1111").as_deref(), Some("3333"));
+        assert_eq!(row(&database, "3333_reverse").as_deref(), Some("1111"));
+        assert_eq!(row(&database, "2222_reverse"), None);
+        assert_eq!(
+            *events.lock().unwrap(),
+            vec![
+                pair("1111@s.whatsapp.net", "2222@lid"),
+                pair("1111@s.whatsapp.net", "3333@lid")
+            ]
+        );
+    }
+
+    // Upstream master #3578: a lookup that read the rows before a save
+    // doesn't put the replaced pair back in the cache afterwards.
+    #[test]
+    fn a_lookup_overlapping_a_save_keeps_the_saved_pair() {
+        for forward in [true, false] {
+            let database = SqliteAuthStore::in_memory().unwrap();
+            put(&database, "1111", "2222");
+            put(&database, "2222_reverse", "1111");
+            let store = Store::new(database.clone());
+            let (read, after_read) = mpsc::channel();
+            let lookup = {
+                let store = store.clone();
+                thread::spawn(move || {
+                    let me = thread::current().id();
+                    let read = StdMutex::new(Some(read));
+                    *AFTER_LOOKUP_READ.lock().unwrap() = Some(Box::new(move || {
+                        if thread::current().id() == me
+                            && let Some(read) = read.lock().unwrap().take()
+                        {
+                            read.send(()).unwrap();
+                            thread::sleep(Duration::from_millis(300));
+                        }
+                    }));
+                    if forward {
+                        store.get_lid_for_pn("1111@s.whatsapp.net").unwrap()
+                    } else {
+                        store.get_pn_for_lid("2222@lid").unwrap()
+                    }
+                })
+            };
+            after_read.recv().unwrap();
+            store
+                .store_mappings(&[pair("1111@s.whatsapp.net", "3333@lid")])
+                .unwrap();
+            assert!(lookup.join().unwrap().is_some(), "{forward}");
+            *AFTER_LOOKUP_READ.lock().unwrap() = None;
+            assert_eq!(row(&database, "1111").as_deref(), Some("3333"));
+            assert_eq!(
+                store
+                    .get_lid_for_pn("1111@s.whatsapp.net")
+                    .unwrap()
+                    .as_deref(),
+                Some("3333@lid"),
+                "{forward}"
+            );
+            assert_eq!(store.get_pn_for_lid("2222@lid").unwrap(), None, "{forward}");
+        }
+    }
+
+    // Upstream master db549a03: caching a pair drops the other side of the
+    // pair it replaces, here after another store moved the number on.
+    #[test]
+    fn caching_a_pair_drops_the_replaced_other_side() {
+        let database = SqliteAuthStore::in_memory().unwrap();
+        put(&database, "1111", "2222");
+        put(&database, "2222_reverse", "1111");
+        let reader = Store::new(database.clone());
+        assert_eq!(
+            reader.get_pn_for_lid("2222@lid").unwrap().as_deref(),
+            Some("1111:0@s.whatsapp.net")
+        );
+        Store::new(database.clone())
+            .store_mappings(&[pair("1111@s.whatsapp.net", "3333@lid")])
+            .unwrap();
+        assert_eq!(
+            reader.get_pn_for_lid("3333@lid").unwrap().as_deref(),
+            Some("1111:0@s.whatsapp.net")
+        );
+        assert_eq!(reader.get_pn_for_lid("2222@lid").unwrap(), None);
+        // The other way: the LID moves to another number.
+        Store::new(database.clone())
+            .store_mappings(&[pair("4444@s.whatsapp.net", "3333@lid")])
+            .unwrap();
+        assert_eq!(
+            reader
+                .get_lid_for_pn("4444@s.whatsapp.net")
+                .unwrap()
+                .as_deref(),
+            Some("3333@lid")
+        );
+        assert_eq!(reader.get_lid_for_pn("1111@s.whatsapp.net").unwrap(), None);
+    }
 }

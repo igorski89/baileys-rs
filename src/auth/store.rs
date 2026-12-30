@@ -249,6 +249,11 @@ pub struct SqliteAuthStore {
     recent_secrets: Arc<Mutex<message_secrets::Recent>>,
     /// The socket told of saved LID-PN pairs, with the id it was set under.
     mapping_listener: MappingListenerSlot,
+    /// Held by every `mapping::Store` built on this store's clones while it
+    /// saves pairs (read, write, cache and event) or fills its cache from the
+    /// rows, so overlapping saves can't leave a cache or the event order out of
+    /// step with the rows (upstream master #3578).
+    mapping_saves: Arc<Mutex<()>>,
 }
 impl SqliteAuthStore {
     /// Create auth.sqlite3 under a private directory, or resume existing state.
@@ -392,6 +397,7 @@ impl SqliteAuthStore {
             delivered: Default::default(),
             recent_secrets: Default::default(),
             mapping_listener: Default::default(),
+            mapping_saves: Default::default(),
         })
     }
     /// Tell `listener` of every pair the mapping store saves from now on,
@@ -411,6 +417,11 @@ impl SqliteAuthStore {
         {
             *slot = None;
         }
+    }
+    /// See `mapping_saves`. Never take it inside a transaction of this store:
+    /// a save opens one while holding it.
+    pub(crate) fn lock_mapping_saves(&self) -> Result<std::sync::MutexGuard<'_, ()>, Error> {
+        self.mapping_saves.lock().map_err(|_| Error::Poisoned)
     }
     pub(crate) fn mappings_saved(&self, pairs: &[crate::signal::mapping::Mapping]) {
         let listener = self
