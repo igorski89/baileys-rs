@@ -901,10 +901,41 @@ async fn a_placeholder_request_without_a_connection_is_dropped() {
             assert!(peer.read().await.child("unified_session").is_some());
             peer.closed().await;
         });
-        let (socket, _) = Socket::connect(config, store).await.unwrap();
+        // Our phone's session, which a request encrypted for it would move on.
+        let (_phone, bundle) = receiver();
+        let me = store
+            .load_credentials()
+            .unwrap()
+            .me_id()
+            .unwrap()
+            .to_owned();
+        let sending = direct::Repository::new(store.clone());
+        sending
+            .lid_mapping()
+            .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                pn: jid::Jid::parse(&me).unwrap().normalized(),
+                lid: "987654@lid".into(),
+            }])
+            .unwrap();
+        sending.inject_session("987654@lid", &bundle).unwrap();
+        let sessions = || {
+            let database = rusqlite::Connection::open(store.path().unwrap()).unwrap();
+            let mut rows = database
+                .prepare("SELECT id, data FROM signal_keys WHERE category = 'session' ORDER BY id")
+                .unwrap();
+            rows.query_map([], |row| {
+                Ok((row.get::<_, String>(0)?, row.get::<_, Vec<u8>>(1)?))
+            })
+            .unwrap()
+            .map(Result::unwrap)
+            .collect::<Vec<_>>()
+        };
+        let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
         socket.close().await.unwrap();
         server.await.unwrap();
+        let before = sessions();
+        assert!(!before.is_empty());
         let key = proto::MessageKey {
             remote_jid: Some("200@s.whatsapp.net".into()),
             from_me: Some(false),
@@ -921,6 +952,83 @@ async fn a_placeholder_request_without_a_connection_is_dropped() {
                 .await
                 .unwrap()
         );
+        assert_eq!(sessions(), before);
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3384: a retry receipt is for the connection its message
+/// came on, and a pre-key that can't be saved leaves the receipt without keys.
+#[tokio::test]
+async fn a_retry_receipt_stays_on_its_connection_and_goes_without_a_key_it_cant_save() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = seeded_config(&listener, false);
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            // Nothing for the ended connection: the next is the keyless one.
+            let receipt = peer.read().await;
+            assert_eq!(receipt.attrs["id"], "NOKEY");
+            assert_eq!(receipt.attrs["type"], "retry");
+            assert!(receipt.child("keys").is_none());
+            let probe = peer.read().await;
+            assert!(probe.child("probe").is_some());
+            peer.result(&probe).await;
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let before = serde_json::to_value(store.load_credentials().unwrap()).unwrap();
+        let stale = socket.connection_number() + 1;
+        assert!(matches!(
+            socket
+                .send_retry_request_on(&counted_message("STALE", "1700000000", "1"), true, stale)
+                .await,
+            Err(baileys_rs::socket::Error::Closed(_))
+        ));
+        assert_eq!(
+            serde_json::to_value(store.load_credentials().unwrap()).unwrap(),
+            before
+        );
+        let database = rusqlite::Connection::open(store.path().unwrap()).unwrap();
+        database
+            .execute_batch(
+                "CREATE TRIGGER no_prekeys BEFORE INSERT ON signal_keys \
+                 WHEN NEW.category = 'pre-key' BEGIN SELECT RAISE(ABORT, 'full'); END;",
+            )
+            .unwrap();
+        socket
+            .send_retry_request(&counted_message("NOKEY", "1700000000", "1"), true)
+            .await
+            .unwrap();
+        assert_eq!(
+            serde_json::to_value(store.load_credentials().unwrap()).unwrap(),
+            before
+        );
+        socket
+            .query(
+                BinaryNode::new("iq").attr("type", "get").with_content(
+                    binary::NodeContent::Children(vec![BinaryNode::new("probe")]),
+                ),
+                None,
+            )
+            .await
+            .unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
+        // A closed socket reports that it is closed.
+        assert!(matches!(
+            socket
+                .send_retry_request(&counted_message("LATE", "1700000000", "1"), false)
+                .await,
+            Err(baileys_rs::socket::Error::Closed(_))
+        ));
     })
     .await
     .unwrap();

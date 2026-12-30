@@ -424,6 +424,26 @@ impl Socket {
             .await
             .map(drop)
     }
+    /// [`Self::send_retry_request`] for a message that came on connection
+    /// `connection` ([`Self::connection_number`]): once that connection has
+    /// ended, nothing is sent (upstream master #3384).
+    #[doc(hidden)]
+    pub async fn send_retry_request_on(
+        &self,
+        node: &crate::binary::BinaryNode,
+        force_include_keys: bool,
+        connection: u64,
+    ) -> Result<(), Error> {
+        self.send_retry_receipt_for(node, force_include_keys, None, None, Some(connection))
+            .await
+            .map(drop)
+    }
+    /// The number of the current connection, with which received stanzas
+    /// are tagged.
+    #[doc(hidden)]
+    pub fn connection_number(&self) -> u64 {
+        self.inner.connection_epoch.load(Ordering::Acquire)
+    }
     /// `send_retry_request` with the reason the message could not be decrypted.
     /// `false` when the retry limit was reached and no receipt was sent.
     pub(super) async fn send_retry_receipt(
@@ -453,7 +473,7 @@ impl Socket {
             connection.unwrap_or_else(|| self.inner.connection_epoch.load(Ordering::Acquire));
         if !self.connected_on(connection) {
             tracing::debug!(id = ?node.attrs.get("id"), "Connection closed, skipping retry");
-            return Ok(false);
+            return Err(self.closed_error());
         }
         let _serial = self.inner.retry_requests.serial.lock().await;
         let credentials = load_credentials(self.inner.store.clone()).await?;
@@ -598,7 +618,7 @@ impl Socket {
             .await?;
         if !self.connected_on(connection) {
             tracing::debug!(id, "Connection closed, skipping retry");
-            return Ok(false);
+            return Err(self.closed_error());
         }
         let (reply, receiver) = oneshot::channel();
         self.inner

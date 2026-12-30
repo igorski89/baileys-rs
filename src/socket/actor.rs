@@ -804,8 +804,9 @@ impl Actor<'_> {
                         binary::encode(&receipt)?;
                         Ok(receipt)
                     };
-                    // Set once the receipt with its key is ready, so a failure
-                    // after it can only be the save of that key.
+                    // Set once the credentials are read: a failure after it is
+                    // one of making or saving the key (upstream saves it at the
+                    // commit of its transaction).
                     let mut ready: Option<Credentials> = None;
                     let result = store.transaction_with_error(|tx| {
                         let credentials = tx.load_credentials()?;
@@ -814,6 +815,7 @@ impl Actor<'_> {
                             .account
                             .as_ref()
                             .ok_or(crate::relay::Error::Identity)?;
+                        ready = Some(credentials.clone());
                         let prekey = if include_keys {
                             // Upstream master #3397: always a new key. The
                             // unconfirmed ones may be in an upload, and a
@@ -837,7 +839,6 @@ impl Actor<'_> {
                         };
                         let receipt =
                             build(&credentials, prekey.as_ref().map(|(id, pair)| (*id, pair)))?;
-                        ready = Some(credentials.clone());
                         Ok::<_, Error>((receipt, tx.load_credentials()?, include_keys))
                     });
                     match (result, ready) {
