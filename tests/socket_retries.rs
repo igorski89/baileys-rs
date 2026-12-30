@@ -1033,3 +1033,78 @@ async fn a_retry_receipt_stays_on_its_connection_and_goes_without_a_key_it_cant_
     .await
     .unwrap();
 }
+
+/// Upstream master #3286: `fetch_recent_conversations` asks the phone for its
+/// recent chats with a peer request of its own type; both counts must be above 0.
+#[tokio::test]
+async fn recent_conversations_are_asked_of_the_phone() {
+    timeout(Duration::from_secs(12), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let creds = store.load_credentials().unwrap();
+        let me = creds.me_id().unwrap().to_owned();
+        let own = jid::Jid::parse(&me).unwrap().normalized();
+        let (phone, bundle) = receiver();
+        let sending = direct::Repository::new(store.clone());
+        sending
+            .lid_mapping()
+            .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                pn: own.clone(),
+                lid: "987654@lid".into(),
+            }])
+            .unwrap();
+        sending.inject_session("987654@lid", &bundle).unwrap();
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = seeded_config(&listener, false);
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let pdo = peer.read().await;
+            assert_eq!(pdo.attrs["category"], "peer");
+            let enc = pdo.child("enc").unwrap();
+            let kind = if enc.attrs["type"] == "pkmsg" {
+                direct::MessageType::PreKey
+            } else {
+                direct::MessageType::Signal
+            };
+            let Some(binary::NodeContent::Bytes(ciphertext)) = &enc.content else {
+                panic!("missing cipher bytes")
+            };
+            let bytes = phone.decrypt(&me, kind, ciphertext).unwrap();
+            let payload = proto::Message::decode(messages::unpad(&bytes).unwrap()).unwrap();
+            let request = payload
+                .protocol_message
+                .unwrap()
+                .peer_data_operation_request_message
+                .unwrap();
+            assert_eq!(
+                request.peer_data_operation_request_type,
+                Some(
+                    proto::message::PeerDataOperationRequestType::RecentConversationsOnDemandRequest
+                        as i32
+                )
+            );
+            let recent = request.recent_conversations_on_demand_request.unwrap();
+            assert_eq!(recent.conversation_count, Some(10));
+            assert_eq!(recent.messages_per_conversation, Some(5));
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        assert!(matches!(
+            socket.fetch_recent_conversations(0, 5).await,
+            Err(baileys_rs::socket::Error::Config)
+        ));
+        assert!(matches!(
+            socket.fetch_recent_conversations(10, 0).await,
+            Err(baileys_rs::socket::Error::Config)
+        ));
+        socket.fetch_recent_conversations(10, 5).await.unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

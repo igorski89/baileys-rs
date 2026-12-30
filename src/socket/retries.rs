@@ -221,6 +221,25 @@ impl Socket {
         ))
         .await
     }
+    /// Ask the phone for its most recent chats with their latest messages
+    /// (upstream master #3286's `fetchRecentConversations`; upstream's
+    /// defaults, like WhatsApp Web's, are 10 and 10). The answer arrives as
+    /// `messaging-history.set` with the sync type
+    /// `RECENT_CONVERSATIONS_ON_DEMAND`. Both counts must be above 0.
+    pub async fn fetch_recent_conversations(
+        &self,
+        conversation_count: u32,
+        messages_per_conversation: u32,
+    ) -> Result<String, Error> {
+        if conversation_count == 0 || messages_per_conversation == 0 {
+            return Err(Error::Config);
+        }
+        self.send_peer_data_operation_message(crate::history::recent_conversations_request(
+            conversation_count,
+            messages_per_conversation,
+        ))
+        .await
+    }
     /// [`fetch_message_history`](Self::fetch_message_history), then wait up to
     /// `limit` for the phone's answer. Not upstream API: upstream emits the
     /// answer as `messaging-history.set` and leaves matching it to the caller.

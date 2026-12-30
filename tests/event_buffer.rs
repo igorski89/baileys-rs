@@ -400,3 +400,79 @@ fn buffered_history_sets_keep_their_lid_pn_mappings() {
             .is_none()
     );
 }
+
+/// Upstream master #3286: a recent-conversations snapshot (sync type 9) is
+/// asked for to get the current state, so a chat from an earlier sync goes
+/// out again, and a message is held back only while it waits in
+/// `messages.upsert`.
+#[test]
+fn a_recent_conversations_snapshot_sends_known_chats_again() {
+    let mut buffer = Buffer::new();
+    let set = |sync_type: Option<u8>, chats: Value, messages: Value| {
+        let mut set = json!({"chats": chats, "messages": messages, "contacts": []});
+        if let Some(sync_type) = sync_type {
+            set["syncType"] = json!(sync_type);
+        }
+        set
+    };
+    let key = |id: &str| json!({"remoteJid": "1@s.whatsapp.net", "fromMe": false, "id": id});
+    buffer.buffer(Duration::ZERO);
+    buffer
+        .emit(
+            "messaging-history.set",
+            set(Some(2), json!([{"id": "chat"}]), json!([{"key": key("A")}])),
+        )
+        .unwrap();
+    buffer.flush();
+    for (sync_type, chats, messages) in [(Some(2), 0, 0), (Some(9), 1, 1)] {
+        buffer.buffer(Duration::ZERO);
+        buffer
+            .emit(
+                "messaging-history.set",
+                set(
+                    sync_type,
+                    json!([{"id": "chat"}]),
+                    json!([{"key": key("A")}]),
+                ),
+            )
+            .unwrap();
+        let (_, out) = buffer.flush();
+        let history = &out[0].events["messaging-history.set"];
+        assert_eq!(
+            history["chats"].as_array().unwrap().len(),
+            chats,
+            "{sync_type:?}"
+        );
+        assert_eq!(
+            history["messages"].as_array().unwrap().len(),
+            messages,
+            "{sync_type:?}"
+        );
+    }
+    // a message waiting in messages.upsert is not sent twice
+    buffer.buffer(Duration::ZERO);
+    buffer
+        .emit(
+            "messages.upsert",
+            json!({"messages": [{"key": key("B"), "messageTimestamp": 1}], "type": "notify"}),
+        )
+        .unwrap();
+    buffer
+        .emit(
+            "messaging-history.set",
+            set(
+                Some(9),
+                json!([]),
+                json!([{"key": key("B")}, {"key": key("C")}]),
+            ),
+        )
+        .unwrap();
+    let (_, out) = buffer.flush();
+    let ids: Vec<_> = out[0].events["messaging-history.set"]["messages"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|m| m["key"]["id"].clone())
+        .collect();
+    assert_eq!(ids, [json!("C")]);
+}

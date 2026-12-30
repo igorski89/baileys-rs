@@ -648,6 +648,33 @@ impl Policy {
 
 /// The peer request upstream's fetchMessageHistory sends to the phone for
 /// messages older than the given one.
+/// Upstream master #3286's `fetchRecentConversations` request: the phone's
+/// most recent chats with their latest messages (WhatsApp Web asks for 10
+/// of each). The answer is a set with the sync type
+/// `RECENT_CONVERSATIONS_ON_DEMAND`.
+/// Whether a history notification answers one of our own requests
+/// (`ON_DEMAND` or `RECENT_CONVERSATIONS_ON_DEMAND`).
+pub fn is_on_demand(sync_type: Option<i32>) -> bool {
+    matches!(sync_type, Some(6 | 9))
+}
+pub fn recent_conversations_request(
+    conversation_count: u32,
+    messages_per_conversation: u32,
+) -> proto::message::PeerDataOperationRequestMessage {
+    use proto::message::{PeerDataOperationRequestType, peer_data_operation_request_message};
+    proto::message::PeerDataOperationRequestMessage {
+        peer_data_operation_request_type: Some(
+            PeerDataOperationRequestType::RecentConversationsOnDemandRequest as i32,
+        ),
+        recent_conversations_on_demand_request: Some(
+            peer_data_operation_request_message::RecentConversationsOnDemandRequest {
+                conversation_count: Some(conversation_count),
+                messages_per_conversation: Some(messages_per_conversation),
+            },
+        ),
+        ..Default::default()
+    }
+}
 pub fn on_demand_request(
     count: i32,
     oldest: &proto::MessageKey,

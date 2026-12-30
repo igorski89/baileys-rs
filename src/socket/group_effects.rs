@@ -254,7 +254,12 @@ impl Socket {
                 .events
                 .history_notification(notification, history_eligible);
         }
-        if history_notification.is_some() {
+        // Upstream master #3286: an answer to one of our own requests is not
+        // the initial sync.
+        if history_notification
+            .as_ref()
+            .is_some_and(|n| !crate::history::is_on_demand(n.sync_type))
+        {
             self.inner.events.initial_history(history_eligible)?;
         }
         if history_eligible && self.initial_sync_phase() == super::initial_sync::Phase::Syncing {

@@ -130,6 +130,18 @@ async fn pending_notifications_wait_skip_reconnect_timeout_and_persist_account_c
                 .unwrap();
             } else if mode == "skip" {
                 assert_eq!(socket.initial_sync_phase(), Phase::AwaitingInitialSync);
+                // Upstream master #3286: answers to our own requests (on demand,
+                // recent conversations) are not the initial sync.
+                for on_demand in [6, 9] {
+                    socket
+                        .upsert_message(
+                            &envelope(Some(on_demand)),
+                            messages::own::UpsertKind::Notify,
+                        )
+                        .await
+                        .unwrap();
+                    assert_eq!(socket.initial_sync_phase(), Phase::AwaitingInitialSync);
+                }
                 socket
                     .upsert_message(&envelope(Some(2)), messages::own::UpsertKind::Notify)
                     .await

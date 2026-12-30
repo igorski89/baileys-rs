@@ -494,6 +494,10 @@ impl Buffer {
     fn append(&mut self, event: &str, payload: Value) -> Result<(), Error> {
         match event {
             "messaging-history.set" => {
+                // Upstream master #3286: a recent-conversations snapshot is
+                // asked for to get the current state, so chats and messages
+                // from an earlier sync go out again.
+                let recent_snapshot = payload.get("syncType").and_then(Value::as_f64) == Some(9.0);
                 for chat in array(&payload["chats"])? {
                     object(chat)?;
                     let id = chat
@@ -507,7 +511,7 @@ impl Buffer {
                             "endOfHistoryTransferType",
                             chat.get("endOfHistoryTransferType"),
                         )?;
-                    } else if !self.history_cache.contains(&id) {
+                    } else if recent_snapshot || !self.history_cache.contains(&id) {
                         self.data.history_chats.insert(id.clone(), chat.clone());
                         self.history_cache.insert(id.clone());
                         self.absorb(&id, true)?;
@@ -542,9 +546,14 @@ impl Buffer {
                 }
                 for message in array(&payload["messages"])? {
                     let id = message_key(&message["key"])?;
-                    if !self.data.history_messages.contains_key(&id)
-                        && !self.history_cache.contains(&id)
-                    {
+                    // one waiting in messages.upsert goes out there; a second
+                    // copy would miss its later updates
+                    let seen = if recent_snapshot {
+                        self.data.message_upserts.contains_key(&id)
+                    } else {
+                        self.history_cache.contains(&id)
+                    };
+                    if !self.data.history_messages.contains_key(&id) && !seen {
                         self.data
                             .history_messages
                             .insert(id.clone(), message.clone());
