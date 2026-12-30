@@ -210,6 +210,13 @@ pub(super) async fn run(
         worker_panicked: false,
         offline_end_deadline: None,
     };
+    // Upstream master #3524: each connection of an account whose first sync
+    // isn't counted yet keeps that sync's chat settings until their chat
+    // came (upstream makes this per socket, which is per connection here);
+    // a later connection keeps nothing.
+    actor
+        .events
+        .start_first_sync(actor.credentials.account_sync_counter == 0);
     if options.emit_connecting {
         actor.emit(Event::Connection(ConnectionState::Connecting));
     }
@@ -793,6 +800,9 @@ impl Actor<'_> {
                 let result =
                     if let Some(counter) = self.credentials.account_sync_counter.checked_add(1) {
                         self.credentials.account_sync_counter = counter;
+                        // Upstream master #3524 (`creds.update` with a
+                        // counter): the first sync's settings have all come.
+                        self.events.finish_first_sync();
                         self.persist().await
                     } else {
                         Err(Error::Config)

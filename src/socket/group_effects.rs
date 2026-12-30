@@ -404,7 +404,7 @@ impl Socket {
             self.process_message_addon(message, metadata, credentials, kind)
                 .await?;
             if let Some(update) = effects.chat {
-                self.inner.events.send(Event::ChatsUpdated(vec![update]))?;
+                self.inner.events.send_message_chat(update)?;
             }
             return Ok(());
         }
@@ -415,7 +415,7 @@ impl Socket {
             &mut effects,
         )?;
         if let Some(update) = effects.chat {
-            self.inner.events.send(Event::ChatsUpdated(vec![update]))?;
+            self.inner.events.send_message_chat(update)?;
         }
         Ok(())
     }

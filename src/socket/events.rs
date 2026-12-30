@@ -21,6 +21,10 @@ struct Shared {
     /// (DURABLE_INBOX.md). The buffer holds events as JSON, so receipts wait
     /// here and rejoin their messages when the upsert leaves it.
     receipts: Mutex<std::collections::HashMap<String, crate::messages::own::Receipt>>,
+    /// Upstream master #3524: the chat settings of a first sync, for the
+    /// connection that runs it (`None` on other connections). Locked before
+    /// the buffer, never after it.
+    first_sync: Mutex<Option<crate::first_sync::FirstSync>>,
 }
 impl Drop for Shared {
     fn drop(&mut self) {
@@ -171,6 +175,7 @@ impl Emitter {
             origin: Instant::now(),
             changed: Arc::new(Notify::new()),
             receipts: Default::default(),
+            first_sync: Mutex::new(None),
         });
         let weak = Arc::downgrade(&shared);
         let supervisor = weak.clone();
@@ -215,6 +220,14 @@ impl Emitter {
         self.0.sender.subscribe()
     }
     pub fn send(&self, event: Event) -> Result<usize, Error> {
+        if matches!(
+            event,
+            Event::Connection(super::ConnectionState::Closed { .. })
+        ) {
+            // Upstream master #3524: what waits for a chat ends with the
+            // socket. Taken before the buffer, as everywhere.
+            *self.0.first_sync.lock().expect("first sync mutex") = None;
+        }
         let mut buffer = self.0.buffer.lock().expect("event buffer mutex");
         match &event {
             Event::PendingNotifications => self
@@ -266,6 +279,71 @@ impl Emitter {
         }
         self.0.changed.notify_one();
         Ok(receivers)
+    }
+    /// Upstream master #3524: a connection of an account whose first sync
+    /// hasn't been counted keeps the chat settings of that sync until their
+    /// chat was emitted; any other connection keeps nothing.
+    pub fn start_first_sync(&self, first: bool) {
+        *self.0.first_sync.lock().expect("first sync mutex") =
+            first.then(crate::first_sync::FirstSync::default);
+    }
+    /// The first sync was counted: no more chats are remembered, and what
+    /// waits stays until its chat is there.
+    pub fn finish_first_sync(&self) {
+        if let Some(sync) = self.0.first_sync.lock().expect("first sync mutex").as_mut() {
+            sync.finish();
+        }
+    }
+    /// An event of an app-state change (upstream's `firstSync.sink`): chat
+    /// settings of a first sync wait for their chat.
+    pub fn send_sync_action(&self, event: Event) -> Result<usize, Error> {
+        let mut first_sync = self.0.first_sync.lock().expect("first sync mutex");
+        let Some(sync) = first_sync.as_mut() else {
+            drop(first_sync);
+            return self.send(event);
+        };
+        match event {
+            Event::ChatsUpdated(updates) => {
+                let mut receivers = 0;
+                for updates in sync.chat_updates(updates) {
+                    receivers = self.send(Event::ChatsUpdated(updates))?;
+                }
+                Ok(receivers)
+            }
+            Event::ChatsDeleted(ids) => {
+                sync.delete(ids.iter().flatten().map(String::as_str));
+                self.send(Event::ChatsDeleted(ids))
+            }
+            event => self.send(event),
+        }
+    }
+    /// The chat update of a processed message (upstream's `addLive` after
+    /// processMessage's `chats.update`).
+    pub fn send_message_chat(
+        &self,
+        update: crate::messages::own::ChatUpdate,
+    ) -> Result<usize, Error> {
+        let mut first_sync = self.0.first_sync.lock().expect("first sync mutex");
+        let Some(sync) = first_sync.as_mut() else {
+            drop(first_sync);
+            return self.send(Event::ChatsUpdated(vec![update]));
+        };
+        let result = self.send(Event::ChatsUpdated(vec![update.clone()]));
+        sync.add_live(&update);
+        result
+    }
+    /// Chats that were emitted (a history part, a created group): the
+    /// settings that waited for them follow as one `chats.update`.
+    pub fn first_sync_chats(&self, chats: &[crate::first_sync::SeenChat]) -> Result<usize, Error> {
+        let mut first_sync = self.0.first_sync.lock().expect("first sync mutex");
+        let Some(sync) = first_sync.as_mut() else {
+            return Ok(0);
+        };
+        let updates = sync.add_chats(chats);
+        if updates.is_empty() {
+            return Ok(0);
+        }
+        self.send(Event::ChatsUpdated(updates))
     }
     pub fn buffer(&self) {
         self.0
