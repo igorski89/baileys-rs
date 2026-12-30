@@ -36,6 +36,15 @@ impl Repository {
         recipients: &[String],
         work: impl FnOnce(&Transaction<'_, '_>) -> Result<T, Error>,
     ) -> Result<T, Error> {
+        self.transaction_with(recipients, work)
+    }
+    /// [`Self::transaction`] with the caller's error type; any error rolls
+    /// the whole batch back.
+    pub(crate) fn transaction_with<T, E: From<crate::auth::Error> + std::fmt::Debug>(
+        &self,
+        recipients: &[String],
+        work: impl FnOnce(&Transaction<'_, '_>) -> Result<T, E>,
+    ) -> Result<T, E> {
         let mut addresses = IndexMap::new();
         for jid in recipients {
             if !addresses.contains_key(jid) {

@@ -1822,6 +1822,17 @@ impl Socket {
     /// A PN device with no known LID is asked for by its PN (upstream master
     /// #3285, 7604d413); before, it was left out of the encrypt IQ.
     pub async fn assert_sessions(&self, jids: &[String], force: bool) -> Result<bool, Error> {
+        self.assert_sessions_ready(jids, force, None).await
+    }
+    /// [`Self::assert_sessions`], adding to `ready` the devices that have a
+    /// session now: those that had one and those whose bundle was set up
+    /// (upstream master #3458). A store that fails adds none it fetched.
+    pub(crate) async fn assert_sessions_ready(
+        &self,
+        jids: &[String],
+        force: bool,
+        mut ready: Option<&mut std::collections::HashSet<String>>,
+    ) -> Result<bool, Error> {
         let unique = jids.iter().cloned().collect::<indexmap::IndexSet<_>>();
         let mut required = vec![];
         for jid in unique {
@@ -1844,6 +1855,9 @@ impl Socket {
                     .await
                     .map_err(|_| Error::Task)?
                 {
+                    if let Some(ready) = ready.as_deref_mut() {
+                        ready.insert(jid);
+                    }
                     continue;
                 }
             }
@@ -1852,6 +1866,7 @@ impl Socket {
         if required.is_empty() {
             return Ok(false);
         }
+        let asked = required.clone();
         let mut wire = required
             .iter()
             .filter(|jid| {
@@ -1888,11 +1903,37 @@ impl Socket {
             )
             .await?;
         let repository = self.inner.decryptor.direct.clone();
-        tokio::task::spawn_blocking(move || {
-            crate::signal::wire::inject_session_bundles(&result, &repository)
+        let (injected, set_up) = tokio::task::spawn_blocking(move || {
+            crate::signal::wire::inject_session_bundles_reporting(&result, &repository)
         })
         .await
-        .map_err(|_| Error::Task)??;
+        .map_err(|_| Error::Task)?;
+        if let Some(ready) = ready {
+            // Each asked device by the address it was asked for (`wire`
+            // keeps `asked`'s LIDs first, then its numbers, as built above).
+            let device = |jid: &str| {
+                crate::jid::Jid::parse(jid).map(|j| (j.user, j.device.unwrap_or(0), j.server))
+            };
+            let set_up: std::collections::HashSet<_> =
+                set_up.iter().filter_map(|jid| device(jid)).collect();
+            let kind = |jid: &String, lid: bool| {
+                crate::jid::Jid::parse(jid).is_some_and(|j| {
+                    if lid {
+                        j.is_lid_user() || j.is_hosted_lid_user()
+                    } else {
+                        j.is_pn_user() || j.is_hosted_pn_user()
+                    }
+                })
+            };
+            let lids = asked.iter().filter(|jid| kind(jid, true));
+            let pns = asked.iter().filter(|jid| kind(jid, false));
+            for (jid, asked_as) in lids.chain(pns).zip(&wire) {
+                if device(asked_as).is_some_and(|d| set_up.contains(&d)) {
+                    ready.insert(jid.clone());
+                }
+            }
+        }
+        injected?;
         Ok(true)
     }
     /// Discover relay devices, refresh returned LID sessions, and persist device lists.

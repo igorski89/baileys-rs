@@ -268,7 +268,7 @@ impl Socket {
             .additional_attributes
             .get("category")
             .is_some_and(|s| s == "peer");
-        let mut reporting_message = if !group && !retry {
+        let reporting_message = if !group && !retry {
             let patch = patch.clone();
             let original = message.clone();
             let destination = destination.to_owned();
@@ -553,7 +553,11 @@ impl Socket {
         // fail the send. Devices left without a session fail to encrypt and
         // are dropped; the send fails with the fetch error only when no
         // device is left.
-        let session_error = match self.assert_sessions(&required, false).await {
+        let mut ready = HashSet::new();
+        let session_error = match self
+            .assert_sessions_ready(&required, false, Some(&mut ready))
+            .await
+        {
             Ok(_) => None,
             Err(error) => {
                 tracing::warn!(
@@ -631,215 +635,307 @@ impl Socket {
                 .insert("type".into(), "media".into());
         }
         let (me_owned, me_lid_owned) = (me.clone(), me_lid.clone());
-        let (node, sender_timestamp) = tokio::task::spawn_blocking(move || {
-            repository.transaction(&scope, |tx| {
-                let mut attrs = relay::encrypted_attributes(&message);
-                if let Some(media) = enc_media_type.as_ref().filter(|m| !m.is_empty()) {
-                    attrs.insert("mediatype".into(), media.clone());
-                }
-                let dsm = relay::device_sent_message(&destination_owned, &message);
-                let mut content = vec![];
-                let mut participants = vec![];
-                // Rust-only: a retry resend carries the device identity only
-                // with a pkmsg, as every other send does. Upstream adds it to
-                // every resend; the server acks a `msg` resend with it but never
-                // delivers it (lab check of 2026-12-26).
-                let mut include_identity = false;
-                if sender_key && !retry {
-                    let patched = match patch.apply(&message, None)? {
-                        relay::Patch::Shared(message) => *message,
-                        relay::Patch::PerRecipient(_) => {
-                            return Err(relay::Error::Patch(
-                                "Per-jid patching is not supported in groups".into(),
-                            ));
-                        }
+        // Upstream master #3458: a device whose session was there when the
+        // send looked but is gone at the encryption (deleted meanwhile) gets
+        // it set up again, and the whole fan-out is encrypted once more, so
+        // that device still gets the message. The first try is rolled back,
+        // so nothing it encrypted is kept; the patch hook runs again.
+        let mut ready = Some(std::sync::Arc::new(ready));
+        let mut session_error = session_error;
+        let attempt = loop {
+            let check = ready.take().unwrap_or_default();
+            let (repository, scope, message, enc_media_type, destination_owned) = (
+                repository.clone(),
+                scope.clone(),
+                message.clone(),
+                enc_media_type.clone(),
+                destination_owned.clone(),
+            );
+            let (patch, mut reporting_message, sender, devices, me, me_lid) = (
+                patch.clone(),
+                reporting_message.clone(),
+                sender.clone(),
+                devices.clone(),
+                me.clone(),
+                me_lid.clone(),
+            );
+            let (recipients, options, storage_owned, id_owned, credentials) = (
+                recipients.clone(),
+                options.clone(),
+                storage_owned.clone(),
+                id_owned.clone(),
+                credentials.clone(),
+            );
+            let result = tokio::task::spawn_blocking(move || {
+                repository.transaction_with(&scope, |tx| {
+                    let lost = |failures: &[relay::RecipientFailure]| {
+                        failures
+                            .iter()
+                            .filter(|f| {
+                                matches!(
+                                    f.error,
+                                    relay::Error::Signal(crate::signal::Error::NoSession)
+                                ) && check.contains(&f.jid)
+                            })
+                            .map(|f| f.jid.clone())
+                            .collect::<Vec<_>>()
                     };
-                    reporting_message = Some(patched.clone());
-                    let nodes = tx.group_fanout_patched(
-                        relay::GroupFanout {
-                            destination: &destination_owned,
-                            sender: &sender,
-                            message: &patched,
-                            devices: &devices,
-                            me: &me,
-                            me_lid: me_lid.as_deref(),
-                            extra_attrs: &attrs,
-                        },
-                        |message, recipients| patch.apply(message, Some(recipients)),
-                    )?;
-                    content.push(nodes.encrypted);
-                    include_identity |= nodes.participants.should_include_device_identity;
-                    log_encrypt_failures(
-                        nodes.participants.nodes.len(),
-                        &nodes.participants.failures,
-                    );
-                    participants.extend(nodes.participants.nodes);
-                } else {
-                    // Empty on a retry: the requester is encrypted to below.
-                    // Upstream 7.3.0 (6d0b4a92): a peer control message goes to our
-                    // phone as it is; only an ordinary copy is wrapped.
-                    let own_payload = if peer_category { &message } else { &dsm };
-                    for (targets, payload, override_dsm) in [
-                        (&recipients.own, own_payload, None),
-                        (&recipients.other, &message, Some(&dsm)),
-                    ] {
-                        // Upstream 7.2.2 (#3101): our other devices only get a copy,
-                        // unless they are the destination.
-                        let copy = override_dsm.is_none() && !recipients.other.is_empty();
-                        // An error of the caller's patch hook still fails the send.
-                        let mut patch_failed = false;
-                        let nodes = match relay::create_participant_nodes_patched(
-                            relay::Fanout {
-                                recipients: targets,
-                                message: payload,
-                                me: &me,
-                                me_lid: me_lid.as_deref(),
-                                extra_attrs: &attrs,
-                                device_sent_message: override_dsm,
-                            },
-                            tx,
-                            |message, recipients| {
-                                patch
-                                    .apply(message, Some(recipients))
-                                    .inspect_err(|_| patch_failed = true)
-                            },
-                        ) {
-                            Err(relay::Error::AllEncryptionsFailed { failures })
-                                if copy && !patch_failed =>
-                            {
-                                relay::ParticipantNodes {
-                                    failures,
-                                    ..Default::default()
+                    let mut gone: Vec<String> = vec![];
+                    (|| -> Result<Result<_, Vec<String>>, relay::Error> {
+                        let mut attrs = relay::encrypted_attributes(&message);
+                        if let Some(media) = enc_media_type.as_ref().filter(|m| !m.is_empty()) {
+                            attrs.insert("mediatype".into(), media.clone());
+                        }
+                        let dsm = relay::device_sent_message(&destination_owned, &message);
+                        let mut content = vec![];
+                        let mut participants = vec![];
+                        // Rust-only: a retry resend carries the device identity only
+                        // with a pkmsg, as every other send does. Upstream adds it to
+                        // every resend; the server acks a `msg` resend with it but never
+                        // delivers it (lab check of 2026-12-26).
+                        let mut include_identity = false;
+                        if sender_key && !retry {
+                            let patched = match patch.apply(&message, None)? {
+                                relay::Patch::Shared(message) => *message,
+                                relay::Patch::PerRecipient(_) => {
+                                    return Err(relay::Error::Patch(
+                                        "Per-jid patching is not supported in groups".into(),
+                                    ));
+                                }
+                            };
+                            reporting_message = Some(patched.clone());
+                            let nodes = match tx.group_fanout_patched(
+                                relay::GroupFanout {
+                                    destination: &destination_owned,
+                                    sender: &sender,
+                                    message: &patched,
+                                    devices: &devices,
+                                    me: &me,
+                                    me_lid: me_lid.as_deref(),
+                                    extra_attrs: &attrs,
+                                },
+                                |message, recipients| patch.apply(message, Some(recipients)),
+                            ) {
+                                Err(relay::Error::AllEncryptionsFailed { failures }) => {
+                                    gone.extend(lost(&failures));
+                                    if !gone.is_empty() {
+                                        return Ok(Err(std::mem::take(&mut gone)));
+                                    }
+                                    return Err(relay::Error::AllEncryptionsFailed { failures });
+                                }
+                                other => other?,
+                            };
+                            gone.extend(lost(&nodes.participants.failures));
+                            content.push(nodes.encrypted);
+                            include_identity |= nodes.participants.should_include_device_identity;
+                            log_encrypt_failures(
+                                nodes.participants.nodes.len(),
+                                &nodes.participants.failures,
+                            );
+                            participants.extend(nodes.participants.nodes);
+                        } else {
+                            // Empty on a retry: the requester is encrypted to below.
+                            // Upstream 7.3.0 (6d0b4a92): a peer control message goes to our
+                            // phone as it is; only an ordinary copy is wrapped.
+                            let own_payload = if peer_category { &message } else { &dsm };
+                            for (targets, payload, override_dsm) in [
+                                (&recipients.own, own_payload, None),
+                                (&recipients.other, &message, Some(&dsm)),
+                            ] {
+                                // Upstream 7.2.2 (#3101): our other devices only get a copy,
+                                // unless they are the destination.
+                                let copy = override_dsm.is_none() && !recipients.other.is_empty();
+                                // An error of the caller's patch hook still fails the send.
+                                let mut patch_failed = false;
+                                let result = relay::create_participant_nodes_patched(
+                                    relay::Fanout {
+                                        recipients: targets,
+                                        message: payload,
+                                        me: &me,
+                                        me_lid: me_lid.as_deref(),
+                                        extra_attrs: &attrs,
+                                        device_sent_message: override_dsm,
+                                    },
+                                    tx,
+                                    |message, recipients| {
+                                        patch
+                                            .apply(message, Some(recipients))
+                                            .inspect_err(|_| patch_failed = true)
+                                    },
+                                );
+                                match &result {
+                                    Ok(nodes) => gone.extend(lost(&nodes.failures)),
+                                    Err(relay::Error::AllEncryptionsFailed { failures }) => {
+                                        gone.extend(lost(failures));
+                                    }
+                                    Err(_) => {}
+                                }
+                                if result.is_err() && !gone.is_empty() && !patch_failed {
+                                    return Ok(Err(std::mem::take(&mut gone)));
+                                }
+                                let nodes = match result {
+                                    Err(relay::Error::AllEncryptionsFailed { failures })
+                                        if copy && !patch_failed =>
+                                    {
+                                        relay::ParticipantNodes {
+                                            failures,
+                                            ..Default::default()
+                                        }
+                                    }
+                                    other => other?,
+                                };
+                                include_identity |= nodes.should_include_device_identity;
+                                log_encrypt_failures(nodes.nodes.len(), &nodes.failures);
+                                participants.extend(nodes.nodes);
+                            }
+                            // WAWebSendMsgCreateFanoutStanza / WAWebStatusPublishRequestArgs:
+                            // a pairwise status reaction carries an empty skmsg <enc>.
+                            if !gone.is_empty() {
+                                return Ok(Err(std::mem::take(&mut gone)));
+                            }
+                            if status_reaction && !retry {
+                                content.push(
+                                    BinaryNode::new("enc").attr("v", "2").attr("type", "skmsg"),
+                                );
+                            }
+                            // WAWebSendMsgCreateFanoutStanza adds an empty skmsg <enc>,
+                            // with the message's attributes, to a group direct send.
+                            if direct_send {
+                                let mut enc =
+                                    BinaryNode::new("enc").attr("v", "2").attr("type", "skmsg");
+                                enc.attrs.extend(attrs.clone());
+                                content.push(enc);
+                            }
+                        }
+                        if let Some(participant) = &options.stanza.retry {
+                            // Pairwise sends never carried the sender key, so their
+                            // resends don't either (upstream 7.3.0, 535baf0d).
+                            let pairwise = status_reaction
+                                || relay::retry_is_pairwise(&destination_owned, &message)?;
+                            let distribution = if pairwise {
+                                relay::RetryDistribution {
+                                    bytes: None,
+                                    warning: None,
+                                }
+                            } else {
+                                relay::retry_distribution(
+                                    tx,
+                                    &destination_owned,
+                                    &me,
+                                    me_lid.as_deref(),
+                                )?
+                            };
+                            if let Some(error) = distribution.warning {
+                                tracing::warn!(
+                                    ?error,
+                                    jid = %destination_owned,
+                                    "failed to build SKDM for retry, sending without it"
+                                );
+                            }
+                            let payload = relay::retry_payload_with(
+                                &destination_owned,
+                                &message,
+                                &participant.jid,
+                                &me,
+                                me_lid.as_deref(),
+                                distribution.bytes.as_deref(),
+                                &patch,
+                                pairwise,
+                            )?;
+                            let enc = relay::encrypt_retry(participant, &payload, &attrs, tx)?;
+                            include_identity |= enc.attrs.get("type").is_some_and(|t| t == "pkmsg");
+                            content.push(enc);
+                        }
+                        let (token, sender_timestamp) = if one_to_one {
+                            tx.privacy_token(&storage_owned, timestamp)?
+                        } else {
+                            (None, None)
+                        };
+                        let report_bytes = if !retry
+                            && reporting_message.as_ref().is_some_and(|message| {
+                                message
+                                    .message_context_info
+                                    .as_ref()
+                                    .is_some_and(|context| context.message_secret.is_some())
+                                    && crate::reporting::should_include_token(message)
+                            }) {
+                            match messages::encode(reporting_message.as_ref().unwrap()) {
+                                Ok(bytes) => Some(bytes),
+                                Err(error) => {
+                                    tracing::warn!(
+                                        ?error,
+                                        jid = %destination_owned,
+                                        "failed to attach reporting token"
+                                    );
+                                    None
                                 }
                             }
-                            other => other?,
+                        } else {
+                            None
                         };
-                        include_identity |= nodes.should_include_device_identity;
-                        log_encrypt_failures(nodes.nodes.len(), &nodes.failures);
-                        participants.extend(nodes.nodes);
-                    }
-                    // WAWebSendMsgCreateFanoutStanza / WAWebStatusPublishRequestArgs:
-                    // a pairwise status reaction carries an empty skmsg <enc>.
-                    if status_reaction && !retry {
-                        content.push(BinaryNode::new("enc").attr("v", "2").attr("type", "skmsg"));
-                    }
-                    // WAWebSendMsgCreateFanoutStanza adds an empty skmsg <enc>,
-                    // with the message's attributes, to a group direct send.
-                    if direct_send {
-                        let mut enc = BinaryNode::new("enc").attr("v", "2").attr("type", "skmsg");
-                        enc.attrs.extend(attrs.clone());
-                        content.push(enc);
-                    }
-                }
-                if let Some(participant) = &options.stanza.retry {
-                    // Pairwise sends never carried the sender key, so their
-                    // resends don't either (upstream 7.3.0, 535baf0d).
-                    let pairwise =
-                        status_reaction || relay::retry_is_pairwise(&destination_owned, &message)?;
-                    let distribution = if pairwise {
-                        relay::RetryDistribution {
-                            bytes: None,
-                            warning: None,
+                        let mut assembled = relay::assemble(relay::Stanza {
+                            destination: &destination_owned,
+                            id: &id_owned,
+                            message: &message,
+                            me: &me,
+                            me_lid: me_lid.as_deref(),
+                            options: &options.stanza,
+                            content,
+                            participants,
+                            include_device_identity: include_identity,
+                            account: credentials.account.as_ref(),
+                            reporting: report_bytes
+                                .as_deref()
+                                .map(|b| (reporting_message.as_ref().unwrap(), b)),
+                            privacy_token: token.as_deref(),
+                            privacy_token_on_1_to_1: props.privacy_token_on_1_to_1,
+                        })?;
+                        // Upstream 7.3.1 marks these on the stanza, read from the
+                        // message, so a resend is marked as the first send was.
+                        if let Some(NodeContent::Children(children)) = &mut assembled.node.content {
+                            if let Some(attrs) =
+                                addon_send::poll_add_option_meta_attrs(Some(&message))
+                                    .or_else(|| event_response_meta(&message))
+                            {
+                                addon_send::merge_meta(children, &attrs);
+                            }
+                            if group_status_send {
+                                addon_send::merge_meta(children, &[("is_group_status", "true")]);
+                            }
+                            if status_reaction {
+                                addon_send::merge_meta(children, &[("content_type", "add_on")]);
+                            }
                         }
-                    } else {
-                        relay::retry_distribution(tx, &destination_owned, &me, me_lid.as_deref())?
-                    };
-                    if let Some(error) = distribution.warning {
-                        tracing::warn!(
-                            ?error,
-                            jid = %destination_owned,
-                            "failed to build SKDM for retry, sending without it"
-                        );
-                    }
-                    let payload = relay::retry_payload_with(
-                        &destination_owned,
-                        &message,
-                        &participant.jid,
-                        &me,
-                        me_lid.as_deref(),
-                        distribution.bytes.as_deref(),
-                        &patch,
-                        pairwise,
-                    )?;
-                    let enc = relay::encrypt_retry(participant, &payload, &attrs, tx)?;
-                    include_identity |= enc.attrs.get("type").is_some_and(|t| t == "pkmsg");
-                    content.push(enc);
-                }
-                let (token, sender_timestamp) = if one_to_one {
-                    tx.privacy_token(&storage_owned, timestamp)?
-                } else {
-                    (None, None)
-                };
-                let report_bytes = if !retry
-                    && reporting_message.as_ref().is_some_and(|message| {
-                        message
-                            .message_context_info
-                            .as_ref()
-                            .is_some_and(|context| context.message_secret.is_some())
-                            && crate::reporting::should_include_token(message)
-                    }) {
-                    match messages::encode(reporting_message.as_ref().unwrap()) {
-                        Ok(bytes) => Some(bytes),
-                        Err(error) => {
+                        if let Some(error) = assembled.reporting_error {
                             tracing::warn!(
                                 ?error,
                                 jid = %destination_owned,
                                 "failed to attach reporting token"
                             );
-                            None
                         }
-                    }
-                } else {
-                    None
-                };
-                let mut assembled = relay::assemble(relay::Stanza {
-                    destination: &destination_owned,
-                    id: &id_owned,
-                    message: &message,
-                    me: &me,
-                    me_lid: me_lid.as_deref(),
-                    options: &options.stanza,
-                    content,
-                    participants,
-                    include_device_identity: include_identity,
-                    account: credentials.account.as_ref(),
-                    reporting: report_bytes
-                        .as_deref()
-                        .map(|b| (reporting_message.as_ref().unwrap(), b)),
-                    privacy_token: token.as_deref(),
-                    privacy_token_on_1_to_1: props.privacy_token_on_1_to_1,
-                })?;
-                // Upstream 7.3.1 marks these on the stanza, read from the
-                // message, so a resend is marked as the first send was.
-                if let Some(NodeContent::Children(children)) = &mut assembled.node.content {
-                    if let Some(attrs) = addon_send::poll_add_option_meta_attrs(Some(&message))
-                        .or_else(|| event_response_meta(&message))
-                    {
-                        addon_send::merge_meta(children, &attrs);
-                    }
-                    if group_status_send {
-                        addon_send::merge_meta(children, &[("is_group_status", "true")]);
-                    }
-                    if status_reaction {
-                        addon_send::merge_meta(children, &[("content_type", "add_on")]);
-                    }
-                }
-                if let Some(error) = assembled.reporting_error {
-                    tracing::warn!(
-                        ?error,
-                        jid = %destination_owned,
-                        "failed to attach reporting token"
-                    );
-                }
-                binary::encode(&assembled.node)?;
-                Ok((assembled.node, sender_timestamp))
+                        binary::encode(&assembled.node)?;
+                        Ok(Ok((assembled.node, sender_timestamp)))
+                    })()
+                    .map_err(Attempt::Relay)?
+                    .map_err(Attempt::Gone)
+                })
             })
-        })
-        .await
-        .map_err(|_| Error::Task)?
-        .map_err(|error| match (error, session_error) {
-            (relay::Error::AllEncryptionsFailed { .. }, Some(fetch)) => fetch,
-            (error, _) => error.into(),
+            .await
+            .map_err(|_| Error::Task)?;
+            match result {
+                Err(Attempt::Gone(lost)) => {
+                    tracing::warn!(jids = ?lost, "setting up sessions that are gone");
+                    if let Err(error) = self.assert_sessions(&lost, false).await {
+                        session_error = Some(error);
+                    }
+                }
+                other => break other,
+            }
+        };
+        let (node, sender_timestamp) = attempt.map_err(|error| match (error, session_error) {
+            (Attempt::Relay(relay::Error::AllEncryptionsFailed { .. }), Some(fetch)) => fetch,
+            (Attempt::Relay(error), _) => error.into(),
+            (Attempt::Gone(_), _) => unreachable!("a second try checks no devices"),
         })?;
         // Every receiver needs a device node, or the bundle would name a
         // receiver it never reached; our own devices may all fail.
@@ -989,6 +1085,19 @@ impl Socket {
             manager.delete_recent_message(destination, revoked)?;
         }
         Ok(id)
+    }
+}
+
+/// How one encryption try of a send ended: an error, or the devices whose
+/// session went away after the send looked (upstream master #3458).
+#[derive(Debug)]
+enum Attempt {
+    Relay(relay::Error),
+    Gone(Vec<String>),
+}
+impl From<crate::auth::Error> for Attempt {
+    fn from(error: crate::auth::Error) -> Self {
+        Self::Relay(error.into())
     }
 }
 

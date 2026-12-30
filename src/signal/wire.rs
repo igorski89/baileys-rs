@@ -89,11 +89,35 @@ pub fn extract_retry_bundle(receipt: &BinaryNode) -> Option<Bundle> {
 /// Inject every bundle of a pre-key fetch, then return the first refused
 /// user's error, if any (upstream 7.2.1).
 pub fn inject_session_bundles(node: &BinaryNode, repository: &Repository) -> Result<usize, Error> {
+    inject_session_bundles_reporting(node, repository).0
+}
+/// [`inject_session_bundles`], also naming the devices that got a session.
+/// A store that fails names none (upstream master #3458: then nobody knows
+/// which devices have one).
+pub fn inject_session_bundles_reporting(
+    node: &BinaryNode,
+    repository: &Repository,
+) -> (Result<usize, Error>, Vec<String>) {
+    let mut injected = vec![];
+    let result = inject_reporting(node, repository, &mut injected);
+    if matches!(result, Err(Error::Auth(_))) {
+        injected.clear();
+    }
+    (result, injected)
+}
+fn inject_reporting(
+    node: &BinaryNode,
+    repository: &Repository,
+    injected: &mut Vec<String>,
+) -> Result<usize, Error> {
     let (bundles, mut refused) = parse_session_bundles(node)?;
     let mut count = 0;
     for item in bundles {
         match repository.inject_session(&item.jid, &item.bundle) {
-            Ok(()) => count += 1,
+            Ok(()) => {
+                count += 1;
+                injected.push(item.jid.clone());
+            }
             // A store that can't save stops the setup (upstream 8387dc28).
             Err(error @ Error::Auth(_)) => return Err(error),
             // A bundle the session can't be built from leaves the others
