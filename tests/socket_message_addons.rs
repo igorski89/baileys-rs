@@ -935,7 +935,9 @@ async fn an_event_response_key_is_the_same_on_both_paths() {
             let seen = message_events(&mut events);
             let responses = entries(&seen, "eventResponses");
             assert_eq!(responses.len(), 1, "flag {flag}: {seen:?}");
-            keys.push(responses[0]["update"]["eventResponses"][0]["eventResponseMessageKey"].clone());
+            keys.push(
+                responses[0]["update"]["eventResponses"][0]["eventResponseMessageKey"].clone(),
+            );
             socket.close().await.unwrap();
             server.abort();
         }
