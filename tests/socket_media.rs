@@ -897,10 +897,10 @@ async fn history_and_app_state_downloads_use_the_host_current_at_download_time()
     .unwrap();
 }
 
-/// `Config::streaming_sidecar` turns the sidecar on for the socket's own
-/// preparations (upstream 7.3.0, 1317da6d); off, video goes out without one.
+/// The socket's own preparations always compute the streaming sidecar, as
+/// upstream 7.3.0 does (1317da6d), with or without a media store.
 #[tokio::test]
-async fn the_sidecar_switch_reaches_the_sockets_media_preparation() {
+async fn the_sockets_media_preparation_computes_the_sidecar() {
     use baileys_rs::media::{
         DefaultPrepareHooks, Error as MediaError, Input, MediaType, MediaUploader, Payload,
         PrepareOptions, Request, UploadFunction, UploadOptions, UploadResponse,
@@ -924,10 +924,9 @@ async fn the_sidecar_switch_reaches_the_sockets_media_preparation() {
         }
     }
     // With a media store configured, the options are rebuilt on another path.
-    for (on, store) in [(false, false), (true, false), (true, true), (false, true)] {
+    for store in [false, true] {
         timeout(Duration::from_secs(10), async {
             let (listener, mut config) = setup().await;
-            config.streaming_sidecar = on;
             if store {
                 config.media_cache = Some(baileys_rs::cache::Cache::new(
                     baileys_rs::cache::MemoryStore::new(Duration::from_secs(60)),
@@ -960,11 +959,7 @@ async fn the_sidecar_switch_reaches_the_sockets_media_preparation() {
                 .await
                 .unwrap();
             let sidecar = message.video_message.unwrap().streaming_sidecar;
-            assert_eq!(
-                sidecar.map(|s| s.len()),
-                on.then_some(10),
-                "on={on} store={store}"
-            );
+            assert_eq!(sidecar.map(|s| s.len()), Some(10), "store={store}");
             socket.close().await.unwrap();
             server.abort();
         })

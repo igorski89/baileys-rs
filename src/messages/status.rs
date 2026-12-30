@@ -31,14 +31,14 @@ impl StatusKind {
 
 /// Upstream's `getStatusSessionMode` (the served `status_infra_1_1_session_split`
 /// value, 0 to 3): when a status is decrypted on the status session.
-/// Upstream decrypts with `Receiver` when the application gives no mode;
-/// here the default is `Disabled`, the behaviour before status sessions.
+/// `Receiver` by default, as upstream decrypts when the application gives
+/// no mode (`decode-wa-message.ts`, `getStatusSessionScope`'s `mode = 1`).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]
 pub enum StatusSessionMode {
     /// 0: never; status stanzas are decrypted on the chat session.
-    #[default]
     Disabled,
     /// 1: when the stanza says so (`<meta session_scope="status">`).
+    #[default]
     Receiver,
     /// 2: as `Receiver` on receive (the mode only differs for sending).
     Sender,
@@ -476,7 +476,7 @@ mod tests {
         }
     }
 
-    fn decode_all(status_stanzas: bool) -> Vec<(Value, messages::Envelope)> {
+    fn decode_all() -> Vec<(Value, messages::Envelope)> {
         let f = fixture();
         let (me, lid) = (f["me"].as_str().unwrap(), f["meLid"].as_str().unwrap());
         f["decode"]
@@ -486,7 +486,6 @@ mod tests {
             .map(|case| {
                 let options = DecryptOptions {
                     status_mode: StatusSessionMode::Receiver,
-                    status_stanzas,
                     ..Default::default()
                 };
                 let decrypted =
@@ -498,10 +497,10 @@ mod tests {
     }
 
     /// `statusKind`, `isGroupStatus`, the key and the content of upstream's
-    /// `decryptMessageNode`, with `Config::status_stanzas`.
+    /// `decryptMessageNode`.
     #[test]
     fn decoded_statuses_match_upstream() {
-        for (case, envelope) in decode_all(true) {
+        for (case, envelope) in decode_all() {
             let id = case["key"]["id"].as_str().unwrap();
             let key = envelope.message.key.as_ref().unwrap();
             let meta = &envelope.key_metadata;
@@ -586,44 +585,6 @@ mod tests {
         }
     }
 
-    /// Without `Config::status_stanzas` only the two new fields differ from
-    /// before: a broadcast keeps `remoteJidAlt` and the PN-only `fromMe`.
-    #[test]
-    fn flag_off_keeps_the_old_broadcast_keys() {
-        let f = fixture();
-        let me = f["me"].as_str().unwrap();
-        for ((case, on), (_, off)) in decode_all(true).into_iter().zip(decode_all(false)) {
-            let id = case["key"]["id"].as_str().unwrap();
-            assert_eq!(on.status, off.status, "{id}");
-            assert_eq!(on.message.message, off.message.message, "{id}");
-            let broadcast = case["key"]["remoteJid"] == "status@broadcast";
-            let (key_on, key_off) = (on.message.key.unwrap(), off.message.key.unwrap());
-            if !broadcast {
-                assert_eq!(key_on, key_off, "{id}");
-                assert_eq!(on.key_metadata, off.key_metadata, "{id}");
-                continue;
-            }
-            assert_eq!(off.key_metadata.participant_alt, None, "{id}");
-            assert_eq!(
-                off.key_metadata.remote_jid_alt, on.key_metadata.participant_alt,
-                "{id}"
-            );
-            let participant = key_off.participant.as_deref().unwrap();
-            assert_eq!(
-                key_off.from_me,
-                Some(crate::jid::are_same_user(participant, me)),
-                "{id}"
-            );
-        }
-        // The LID case is the one that differs.
-        let d3 = decode_all(false)
-            .into_iter()
-            .find(|(c, _)| c["key"]["id"] == "D3")
-            .unwrap()
-            .1;
-        assert_eq!(d3.message.key.unwrap().from_me, Some(false));
-    }
-
     /// A decryptor without status sessions stops at the first part that
     /// needs one (upstream's `supportsStatusSessions`), and the stanza is
     /// NACKed 488, not delivered.
@@ -662,7 +623,10 @@ mod tests {
             "100@s.whatsapp.net",
             "900@lid",
             &Plain,
-            DecryptOptions::default(),
+            DecryptOptions {
+                status_mode: StatusSessionMode::Disabled,
+                ..Default::default()
+            },
         )
         .unwrap();
         assert_eq!(

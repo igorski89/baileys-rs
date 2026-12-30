@@ -95,6 +95,33 @@ Behaviour:
 - First sync: pin, mute, archive and read settings wait for their chat and follow as `chats.update`.
 - R10 (always on, no switch): a 1:1 send acked with a `phash` also goes to the devices it missed (`device_fanout="false"`); messages kept off linked devices (view-once, its fanout, Restricted chat, hosted, bot fanout) are upserted as stubs naming the reason and acked without asking the phone; status receipts carry `class="status"`, `read-self` for a PSA status and `peer_participant_pn`; a retry continues from the message's `<enc count>`; channel posts as 7.3.1 sends them.
 
+## Switch audit, R11
+
+R10's rule (2026-12-30): a `Config` switch or connector variable only where upstream (`11fdcd7b`) has an option; otherwise upstream's behaviour, always. Deployment settings of the connector may stay, as upstream has no connector. A switch that mimi or chalet sets to a non-default value is kept for now and reported. mimi sets none of these variables. chalet (pinned at `e85b060`, `core/src/whatsapp.rs`) sets `decrypt_addons`, `emit_history_payloads` and `emit_raw_messages` to `true`, `auto_import_group_history` to `true`, and `send_active_receipts`, `receive_group_history`, `retry_missing_pre_key` to their defaults (the last three no longer compile after R11); its bot (`server/src/bot/mod.rs`) takes `Config::default()`, so its auto-import turns off with R11 group C.
+
+| # | Switch | Upstream option (11fdcd7b) | Upstream behaviour | Ours before R11 | Verdict |
+|---|---|---|---|---|---|
+| 1 | `decrypt_addons` / `DECRYPT_ADDONS` | none | always decrypts (7.3.1) | off | **kept**: user decision; chalet sets it |
+| 2 | durable inbox (`durable_inbox_max_age`; no on/off) | none | n/a | on, 7 days | **kept**: user decision 2026-12-22 |
+| 3 | `Config::reconnect` | `reconnect`, `Types/Socket.ts:147` | `defaultReconnectPolicy` | same | kept |
+| 4 | `RECONNECT_POLICY` | none (the TypeScript connector: 5 s fixed) | n/a | `fixed` | kept: connector deployment setting |
+| 5 | `RELINK_ON_LOGOUT`, `RELINK_WINDOW` | none | n/a | off, 30 min | kept: connector deployment setting |
+| 6 | `media_cache` | `mediaCache`, `Types/Socket.ts:242` | none | none | kept |
+| 7 | `emit_history_payloads` | none | never emitted | off | **kept**: Rust-only output; chalet sets it |
+| 8 | `emit_raw_messages` | none | never emitted | off | **kept**: Rust-only output; chalet sets it |
+| 9 | `receive_group_history` | none | always (`validate-connection.ts:142`, `decode-wa-message.ts:455`) | on | removed (R11, group A) |
+| 10 | `auto_import_group_history` / `GROUP_HISTORY` | `autoImportGroupHistory`, `Types/Socket.ts:192` | off | on | kept; library default to `false` (R11, group C); the connector's `GROUP_HISTORY` stays on by default (coordinator to decide) |
+| 11 | `status_session_mode` / `STATUS_SESSIONS` | `getStatusSessionMode`, `Types/Socket.ts:102` | absent = 1, receiver (`decode-wa-message.ts:405`, `:604`; `messages-recv.ts:3713`) | `Disabled` | kept; default to `Receiver` (R11, group C) |
+| 12 | `status_stanzas` / `STATUS_STANZAS` | none | always (#2904, #3032) | on | removed (group A) |
+| 13 | `group_admin_reports` / `GROUP_ADMIN_REPORTS` | none | always (2b2a63ca) | on | removed (group A) |
+| 14 | `streaming_sidecar` / `STREAMING_SIDECAR` | none | always (`messages-media.ts:882`) | off | removed, always on (group B) |
+| 15 | `retry_missing_pre_key` / `RETRY_MISSING_PRE_KEY` | none | always | on | removed (group A) |
+| 16 | `pairwise_status_reactions` / `STATUS_REACTIONS_PAIRWISE` | none | always (`messages-send.ts:1596`, `:2049`) | off | removed, always on (group B) |
+| 17 | `sound_sticker_forwards` / `SOUND_STICKER_FORWARDS` | none | always (#3105) | off | removed, always on (group B) |
+| 18 | `send_active_receipts` | none (internal state, `messages-recv.ts:655`, `:4444`, `:4509`) | `false` at every connection, then set by presence | `false` | removed (group A); `Socket::set_active_receipts` stays |
+
+Not audited (outside the list; Rust-only, defaults equal upstream's behaviour, embedding hooks): `initialize_session`, `announce_presence_on_connect`, `process_receipts`, `process_calls`, `process_messages`, `process_media_notifications`, `process_app_state_notifications`, `process_notifications`. Upstream options at `11fdcd7b` that we don't have: `reuseUploads` (default on), `enableAutoPlaceholderResend`, `dropNonAdminMessages`, `detectGroupDistributionMismatch`, `recentMessageCache.maxMessages`/`ttlMs`; upstream also builds first-frame and scans sidecars (`messages-media.ts:59`).
+
 ## Not ported: docs, tests, CI, chores, interactive messages, other packages
 
 - #3574 test(bench): fix sign-in waits, timeouts and wrong counts 

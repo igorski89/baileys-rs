@@ -1,7 +1,7 @@
 //! Statuses on the socket (upstream 7.3.1, #2904, #3032): status-scoped
 //! sessions (`Config::status_session_mode`), the receipts and keys of
-//! `Config::status_stanzas`, `statusKind` and `isGroupStatus` in the JSON
-//! either way, and received status reactions.
+//! status stanzas, `statusKind` and `isGroupStatus` in the JSON, and
+//! received status reactions.
 #[allow(dead_code)]
 #[path = "support/socket_peer.rs"]
 mod socket_peer;
@@ -123,7 +123,7 @@ struct Rig {
     push: mpsc::UnboundedSender<BinaryNode>,
     auth: SqliteAuthStore,
 }
-async fn connect(auth: SqliteAuthStore, mode: StatusSessionMode, stanzas: bool) -> Rig {
+async fn connect(auth: SqliteAuthStore, mode: StatusSessionMode) -> Rig {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let config = Config {
         fire_init_queries: false,
@@ -138,7 +138,6 @@ async fn connect(auth: SqliteAuthStore, mode: StatusSessionMode, stanzas: bool) 
         initialize_session: false,
         retry_request_delay: Duration::ZERO,
         status_session_mode: mode,
-        status_stanzas: stanzas,
         ..Default::default()
     };
     let (tx, sent) = mpsc::unbounded_channel();
@@ -217,11 +216,15 @@ impl Rig {
     }
 }
 
-/// A status marked `session_scope="status"` goes to the status session with
-/// the mode on, leaving the chat session as it was; with it off, it lands on
-/// the chat row, as before.
+/// A status marked `session_scope="status"` goes to the status session in
+/// the default mode (upstream's receiver mode), leaving the chat session as
+/// it was; with the mode disabled, it lands on the chat row.
 #[tokio::test]
-async fn a_scoped_status_uses_the_status_session_only_with_the_mode_on() {
+async fn a_scoped_status_uses_the_status_session_unless_disabled() {
+    assert_eq!(
+        Config::default().status_session_mode,
+        StatusSessionMode::Receiver
+    );
     for on in [true, false] {
         let auth = account();
         let creds = auth.load_credentials().unwrap();
@@ -230,11 +233,11 @@ async fn a_scoped_status_uses_the_status_session_only_with_the_mode_on() {
         let chat = sender(&creds, &identity);
         let status = sender(&creds, &identity);
         let mode = if on {
-            StatusSessionMode::Receiver
+            Config::default().status_session_mode
         } else {
             StatusSessionMode::Disabled
         };
-        let mut rig = connect(auth, mode, on).await;
+        let mut rig = connect(auth, mode).await;
         let t = now();
         rig.push
             .send(with(
@@ -263,7 +266,7 @@ async fn a_scoped_status_uses_the_status_session_only_with_the_mode_on() {
         assert_eq!(receipt.tag, "receipt");
         assert_eq!(
             receipt.attrs.get("class").map(String::as_str),
-            on.then_some("status")
+            Some("status")
         );
         assert_eq!(rig.status_row("200.1"), on);
         assert_eq!(
@@ -288,11 +291,11 @@ async fn a_scoped_status_uses_the_status_session_only_with_the_mode_on() {
 }
 
 /// An undecryptable status is answered with a retry receipt of class
-/// `status` with `status_stanzas`, without the class before.
+/// `status`.
 #[tokio::test]
-async fn a_status_retry_receipt_carries_the_status_class_with_the_flag() {
-    for on in [true, false] {
-        let mut rig = connect(account(), StatusSessionMode::Disabled, on).await;
+async fn a_status_retry_receipt_carries_the_status_class() {
+    {
+        let mut rig = connect(account(), StatusSessionMode::Disabled).await;
         let garbage = BinaryNode::new("enc")
             .attr("type", "msg")
             .with_content(NodeContent::Bytes(vec![0x33, 1, 2, 3]));
@@ -312,7 +315,7 @@ async fn a_status_retry_receipt_carries_the_status_class_with_the_flag() {
         assert_eq!(receipt.attrs["type"], "retry");
         assert_eq!(
             receipt.attrs.get("class").map(String::as_str),
-            on.then_some("status")
+            Some("status")
         );
         // Not for other chats.
         let garbage = BinaryNode::new("enc")
@@ -331,12 +334,11 @@ async fn a_status_retry_receipt_carries_the_status_class_with_the_flag() {
     }
 }
 
-/// A `<status>` stanza from a person is NACKed 487 with `status_stanzas`;
-/// before, it was handled as a message.
+/// A `<status>` stanza from a person is NACKed 487.
 #[tokio::test]
-async fn a_status_stanza_from_elsewhere_is_refused_with_the_flag() {
-    for on in [true, false] {
-        let mut rig = connect(account(), StatusSessionMode::Disabled, on).await;
+async fn a_status_stanza_from_elsewhere_is_refused() {
+    {
+        let mut rig = connect(account(), StatusSessionMode::Disabled).await;
         let text = proto::Message {
             conversation: Some("odd".into()),
             ..Default::default()
@@ -348,24 +350,20 @@ async fn a_status_stanza_from_elsewhere_is_refused_with_the_flag() {
             ))
             .unwrap();
         let answer = rig.answer("ODD").await;
-        if on {
-            assert_eq!(answer.tag, "ack");
-            assert_eq!(answer.attrs.get("error").map(String::as_str), Some("487"));
-            assert_eq!(answer.attrs["class"], "status");
-        } else {
-            assert_eq!(answer.tag, "receipt");
-        }
+        assert_eq!(answer.tag, "ack");
+        assert_eq!(answer.attrs.get("error").map(String::as_str), Some("487"));
+        assert_eq!(answer.attrs["class"], "status");
         rig.socket.close().await.unwrap();
     }
 }
 
 /// A reaction to a group status carries `<meta is_group_status>`: it is
-/// `isGroupStatus` either way, and its receipt has class `status` with the
-/// flag. A group status post in a `<status>` stanza is `statusKind: group`.
+/// `isGroupStatus`, and its receipt has class `status`. A group status post
+/// in a `<status>` stanza is `statusKind: group`.
 #[tokio::test]
 async fn group_statuses_are_flagged_and_answered_as_upstream() {
-    for on in [true, false] {
-        let mut rig = connect(account(), StatusSessionMode::Disabled, on).await;
+    {
+        let mut rig = connect(account(), StatusSessionMode::Disabled).await;
         let t = now();
         let post = proto::Message {
             group_status_message_v2: Some(Box::new(proto::message::FutureProofMessage {
@@ -385,7 +383,7 @@ async fn group_statuses_are_flagged_and_answered_as_upstream() {
         let receipt = rig.answer("POST").await;
         assert_eq!(
             receipt.attrs.get("class").map(String::as_str),
-            on.then_some("status")
+            Some("status")
         );
         let (_, json) = rig.upsert("POST").await;
         assert_eq!(
@@ -417,7 +415,7 @@ async fn group_statuses_are_flagged_and_answered_as_upstream() {
         let receipt = rig.answer("REACT").await;
         assert_eq!(
             receipt.attrs.get("class").map(String::as_str),
-            on.then_some("status")
+            Some("status")
         );
         let (_, json) = rig.upsert("REACT").await;
         assert_eq!(json["isGroupStatus"], true);
@@ -440,12 +438,12 @@ async fn group_statuses_are_flagged_and_answered_as_upstream() {
     }
 }
 
-/// An undecryptable group status older than a day is acked without a retry
-/// with the flag, as a personal one always is.
+/// An undecryptable group status older than a day is acked without a retry,
+/// as a personal one is.
 #[tokio::test]
-async fn an_expired_group_status_is_not_retried_with_the_flag() {
-    for on in [true, false] {
-        let mut rig = connect(account(), StatusSessionMode::Disabled, on).await;
+async fn an_expired_group_status_is_not_retried() {
+    {
+        let mut rig = connect(account(), StatusSessionMode::Disabled).await;
         let garbage = BinaryNode::new("enc")
             .attr("type", "skmsg")
             .with_content(NodeContent::Bytes(vec![1, 2, 3]));
@@ -456,12 +454,8 @@ async fn an_expired_group_status_is_not_retried_with_the_flag() {
             ))
             .unwrap();
         let answer = rig.answer("OLD").await;
-        if on {
-            assert_eq!(answer.tag, "ack");
-            assert_eq!(answer.attrs.get("error"), None);
-        } else {
-            assert_eq!(answer.attrs.get("type").map(String::as_str), Some("retry"));
-        }
+        assert_eq!(answer.tag, "ack");
+        assert_eq!(answer.attrs.get("error"), None);
         rig.socket.close().await.unwrap();
     }
 }
@@ -475,7 +469,7 @@ async fn a_reaction_to_our_status_is_a_reaction_event() {
     let auth = account();
     let creds = auth.load_credentials().unwrap();
     let me = creds.me_id().unwrap().to_owned();
-    let mut rig = connect(auth, StatusSessionMode::Disabled, false).await;
+    let mut rig = connect(auth, StatusSessionMode::Disabled).await;
     let reaction = proto::Message {
         reaction_message: Some(proto::message::ReactionMessage {
             key: Some(proto::MessageKey {
@@ -521,7 +515,9 @@ async fn a_reaction_to_our_status_is_a_reaction_event() {
 
 /// With status sessions, a status that keeps failing recreates the
 /// author's status session, not its chat session (upstream 7.3.1's retry
-/// receipt); before, the check looked at status@broadcast and did nothing.
+/// receipt). With the mode disabled the status was read on the chat
+/// session, and that one is recreated, as upstream's mode 0 does (before
+/// R11 the check looked at status@broadcast and did nothing).
 #[tokio::test]
 async fn a_failing_scoped_status_recreates_only_the_status_session() {
     for on in [true, false] {
@@ -536,7 +532,7 @@ async fn a_failing_scoped_status_recreates_only_the_status_session() {
         } else {
             StatusSessionMode::Disabled
         };
-        let mut rig = connect(auth, mode, false).await;
+        let mut rig = connect(auth, mode).await;
         let t = now();
         let scoped = || BinaryNode::new("meta").attr("session_scope", "status");
         rig.push
@@ -569,9 +565,10 @@ async fn a_failing_scoped_status_recreates_only_the_status_session() {
             assert_eq!(receipt.child("retry").unwrap().attrs["count"], count);
         }
         assert!(!rig.status_row("200.1"), "the status session was recreated");
-        assert!(
+        assert_eq!(
             rig.open_chat_base("200.1").is_some(),
-            "the chat session stays"
+            on,
+            "the chat session stays only with status sessions"
         );
         rig.socket.close().await.unwrap();
     }
@@ -587,7 +584,7 @@ async fn chat_and_status_sessions_recreate_on_their_own_cooldowns() {
     let identity = Credentials::generate().unwrap();
     let chat = sender(&creds, &identity);
     let status = sender(&creds, &identity);
-    let mut rig = connect(auth, StatusSessionMode::Receiver, false).await;
+    let mut rig = connect(auth, StatusSessionMode::Receiver).await;
     let t = now();
     let scoped = || BinaryNode::new("meta").attr("session_scope", "status");
     let garbage = || {
@@ -651,7 +648,7 @@ async fn chat_and_status_sessions_recreate_on_their_own_cooldowns() {
 /// receipt too, though the stanza alone doesn't say so.
 #[tokio::test]
 async fn a_partly_decrypted_group_status_post_retries_with_the_status_class() {
-    let mut rig = connect(account(), StatusSessionMode::Disabled, true).await;
+    let mut rig = connect(account(), StatusSessionMode::Disabled).await;
     let post = proto::Message {
         group_status_message_v2: Some(Box::new(proto::message::FutureProofMessage {
             message: Some(Box::new(proto::Message {

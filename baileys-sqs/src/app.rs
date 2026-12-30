@@ -190,15 +190,8 @@ impl WhatsAppLoop {
         config.link_previews.enabled = true;
         config.link_previews.high_quality = true;
         config.decrypt_addons = self.settings.decrypt_addons;
-        config.receive_group_history = self.settings.group_history;
         config.auto_import_group_history = self.settings.group_history;
         config.status_session_mode = self.settings.status_sessions;
-        config.status_stanzas = self.settings.status_stanzas;
-        config.group_admin_reports = self.settings.group_admin_reports;
-        config.streaming_sidecar = self.settings.streaming_sidecar;
-        config.retry_missing_pre_key = self.settings.retry_missing_pre_key;
-        config.pairwise_status_reactions = self.settings.status_reactions_pairwise;
-        config.sound_sticker_forwards = self.settings.sound_sticker_forwards;
         config
     }
 

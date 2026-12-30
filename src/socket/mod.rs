@@ -291,7 +291,6 @@ pub struct Config {
     /// (upstream 7.2.4's `scheduledMessageCache`). Default: in memory, 30 days.
     pub scheduled_message_cache: Option<crate::cache::Cache<crate::scheduled::Entry>>,
     pub process_messages: bool,
-    pub send_active_receipts: bool,
     pub retry_request_delay: Duration,
     /// Time allowed for a pre-key upload with its retries before whatever waits
     /// on it moves on; the upload itself is not cancelled.
@@ -351,24 +350,11 @@ pub struct Config {
     /// default (Rust-only switch): event responses then keep the 7.0.2 path
     /// and nothing else is decrypted.
     pub decrypt_addons: bool,
-    /// Receive group history bundles as upstream 7.3.1 does: a new link
-    /// advertises `supportGroupHistory` (unless `payload.history_sync_config`
-    /// is set), the empty `<enc type="skmsg" mediatype="group_history">` a
-    /// bundle carries beside its pairwise `<enc>` is skipped rather than
-    /// failing as undecryptable, so the bundle arrives as a `messages.upsert`
-    /// (where it was a CIPHERTEXT stub answered with a retry receipt), and a
-    /// change of who may share a group's history is emitted as
-    /// `groups.update` with `memberShareGroupHistoryMode`. On by default, as
-    /// upstream always does it (off before 2026-12-27; set `false` for that). Importing is
-    /// [`Socket::import_group_history_bundle`] or `auto_import_group_history`.
-    pub receive_group_history: bool,
     /// Import each received group history bundle that lists us, after its
     /// `messages.upsert`, and emit its messages as `messaging-history.set`
-    /// (upstream's `autoImportGroupHistory`, off by default there; on by
-    /// default here since 2026-12-27, set `false` to turn it off). Without
-    /// `receive_group_history`, a bundle is a CIPHERTEXT stub that still
-    /// carries the bundle (upstream keeps what did decrypt too), and is
-    /// imported all the same; set both, as the connector's `GROUP_HISTORY`.
+    /// (upstream's `autoImportGroupHistory`). Off by default, as upstream
+    /// (R11, 2026-12-30; on by default from 2026-12-27 until then). The
+    /// connector's `GROUP_HISTORY` sets it, on unless `false`.
     pub auto_import_group_history: bool,
     /// When a status is decrypted on its own status-scoped Signal session
     /// (upstream 7.3.1, #2904, `getStatusSessionMode`). With `Receiver` (or
@@ -380,72 +366,14 @@ pub struct Config {
     /// go out on the status ratchet (a receive that fails because of this
     /// was not reproduced here). A status handshake built on the chat session
     /// still decrypts with it. `Forced` uses the status session for
-    /// every `status@broadcast` stanza. Also, a retry receipt's session
-    /// recreation then works as 7.3.1's, for every chat: on the author's
-    /// session (the group's or status's sender, not the chat) in the scope
-    /// the stanza was decrypted in, with the cooldown kept per account (a
-    /// PN's LID when the mapping is known). `Disabled` by default (Rust-only
-    /// default; upstream decrypts in `Receiver` mode when the application
-    /// gives no mode). The connector's `STATUS_SESSIONS`.
+    /// every `status@broadcast` stanza. `Receiver` by default, as upstream
+    /// decrypts when the application gives no mode (R11, 2026-12-30;
+    /// `Disabled` by default until then). A retry receipt's session
+    /// recreation works as 7.3.1's in every mode: on the author's session
+    /// (the group's or status's sender, not the chat) in the scope the
+    /// stanza was decrypted in, with the cooldown kept per account (a PN's
+    /// LID when the mapping is known). The connector's `STATUS_SESSIONS`.
     pub status_session_mode: crate::messages::status::StatusSessionMode,
-    /// Answer and key status stanzas as upstream 7.3.1 does (#2904, #3032):
-    /// delivery receipts of personal statuses and of group statuses flagged
-    /// on the stanza, and retry receipts of every status, carry
-    /// `class="status"`; a `<status>` stanza from anything but
-    /// `status@broadcast`, a group or a channel is NACKed 487; an
-    /// undecryptable group status older than 24 hours is acked without a
-    /// retry, as a personal one is; and a broadcast's key is `fromMe` also
-    /// when the participant is our LID and carries the sender's other
-    /// address as `participantAlt` instead of `remoteJidAlt`. On by default,
-    /// as upstream always does it (off before 2026-12-27; set `false` for that). `statusKind` and
-    /// `isGroupStatus` are on received messages either way. The connector's
-    /// `STATUS_STANZAS`.
-    pub status_stanzas: bool,
-    /// Emit a group's admin-reports setting change, an
-    /// `allow_admin_reports` or `not_allow_admin_reports` notification, as
-    /// `groups.update` with `allowAdminReports` and the acting admin, as
-    /// upstream 7.3.0 does (2b2a63ca). Without it the notification is acked
-    /// and nothing is emitted, as before. On by default, as upstream always
-    /// does it (off before 2026-12-27; set `false` for that). Fetched metadata carries
-    /// `allow_admin_reports` either way. The connector's
-    /// `GROUP_ADMIN_REPORTS`.
-    pub group_admin_reports: bool,
-    /// Compute the streaming sidecar of the video and audio this socket
-    /// sends, as upstream 7.3.0 does (1317da6d), so receivers can play them
-    /// before the whole file has arrived, and drop one the caller set
-    /// (`media::PrepareOptions::streaming_sidecar`). Off by default
-    /// (Rust-only switch; upstream always does it): video and audio go out
-    /// without one, as before. The connector's `STREAMING_SIDECAR`.
-    pub streaming_sidecar: bool,
-    /// Answer a handshake (`pkmsg`) whose one-time pre-key is gone with a
-    /// retry receipt, and emit its CIPHERTEXT stub (with upstream's
-    /// "decryptPreKey failed: unknown prekey"), as upstream does (7.3.1, and
-    /// 7.0.2 with libsignal's "Invalid PreKey ID"), so the sender can resend
-    /// on a new session. On by default, as upstream (off before 2026-12-27);
-    /// with `false` such a message is NACKed 487 and dropped, without an event. A message key
-    /// that was already used is NACKed 487 either way, as upstream does. The
-    /// connector's `RETRY_MISSING_PRE_KEY`.
-    pub retry_missing_pre_key: bool,
-    /// Send reactions to statuses as upstream 7.3.1 does (64e06c65,
-    /// WAWebSendStatusReactionAction): pairwise to the status's poster (its
-    /// LID when known) and this account's other devices, with an empty
-    /// `skmsg` `<enc>` and `<meta content_type="add_on">`, never by sender
-    /// key to `status_jid_list`; their resends are pairwise too. A reaction
-    /// whose key names no poster, isn't ours and has no `status_jid_list`
-    /// fails with 400. Off by default (Rust-only switch; upstream always does
-    /// it): status reactions go by sender key to `status_jid_list`, as
-    /// before. The connector's `STATUS_REACTIONS_PAIRWISE`.
-    pub pairwise_status_reactions: bool,
-    /// Forward and quote stickers with sound as upstream 7.3.1 does (#3105):
-    /// a forwarded one keeps its `audioStickerMessage` wrapper (and goes
-    /// without its sound to a channel, status or bot), prepared media
-    /// carrying a sticker with a sound is wrapped the same way, and a quoted
-    /// one is quoted without its sound. Off by default (Rust-only switch;
-    /// upstream always does it): such stickers are forwarded unwrapped,
-    /// with their sound, and quoted with it, as before. A new sticker with
-    /// sound (`Content::SoundSticker`) is sent as upstream either way. The
-    /// connector's `SOUND_STICKER_FORWARDS`.
-    pub sound_sticker_forwards: bool,
     /// Upstream 7.3.1's `reconnect` option: what a socket made with
     /// [`Socket::new`] (upstream's `autoConnect: false`) does after a
     /// connection it did not close ends. The default is upstream's
@@ -487,7 +415,6 @@ impl Default for Config {
             placeholder_resend_cache: None,
             scheduled_message_cache: None,
             process_messages: true,
-            send_active_receipts: false,
             retry_request_delay: Duration::from_millis(250),
             pre_key_upload_timeout: defaults::UPLOAD_TIMEOUT,
             process_media_notifications: true,
@@ -508,15 +435,8 @@ impl Default for Config {
             emit_history_payloads: false,
             emit_raw_messages: false,
             decrypt_addons: false,
-            receive_group_history: true,
-            auto_import_group_history: true,
+            auto_import_group_history: false,
             status_session_mode: Default::default(),
-            status_stanzas: true,
-            group_admin_reports: true,
-            streaming_sidecar: false,
-            retry_missing_pre_key: true,
-            pairwise_status_reactions: false,
-            sound_sticker_forwards: false,
             reconnect: Default::default(),
         }
     }
@@ -941,15 +861,8 @@ struct Inner {
     emit_history_payloads: bool,
     emit_raw_messages: bool,
     decrypt_addons: bool,
-    receive_group_history: bool,
     auto_import_group_history: bool,
     status_session_mode: crate::messages::status::StatusSessionMode,
-    status_stanzas: bool,
-    group_admin_reports: bool,
-    streaming_sidecar: bool,
-    retry_missing_pre_key: bool,
-    pairwise_status_reactions: bool,
-    sound_sticker_forwards: bool,
     /// Channel acknowledgements waited for, and the server IDs of posts.
     channel_acks: std::sync::Mutex<channels::Acks>,
     group_history_imports: std::sync::Mutex<group_history::Imports>,
@@ -1004,10 +917,7 @@ impl Inner {
     fn decrypt_options(&self) -> crate::messages::DecryptOptions {
         crate::messages::DecryptOptions {
             bot_chat: self.decrypt_addons,
-            group_history: self.receive_group_history,
             status_mode: self.status_session_mode,
-            status_stanzas: self.status_stanzas,
-            retry_missing_pre_key: self.retry_missing_pre_key,
         }
     }
 }
@@ -1268,7 +1178,7 @@ impl Socket {
                 ))
             }),
             scheduled_lock: tokio::sync::Mutex::new(()),
-            active_receipts: std::sync::atomic::AtomicBool::new(config.send_active_receipts),
+            active_receipts: std::sync::atomic::AtomicBool::new(false),
             retry_request_delay: config.retry_request_delay,
             media_cache: tokio::sync::Mutex::new(Default::default()),
             media_host: Default::default(),
@@ -1287,15 +1197,8 @@ impl Socket {
             emit_history_payloads: config.emit_history_payloads,
             emit_raw_messages: config.emit_raw_messages,
             decrypt_addons: config.decrypt_addons,
-            receive_group_history: config.receive_group_history,
             auto_import_group_history: config.auto_import_group_history,
             status_session_mode: config.status_session_mode,
-            status_stanzas: config.status_stanzas,
-            group_admin_reports: config.group_admin_reports,
-            streaming_sidecar: config.streaming_sidecar,
-            retry_missing_pre_key: config.retry_missing_pre_key,
-            pairwise_status_reactions: config.pairwise_status_reactions,
-            sound_sticker_forwards: config.sound_sticker_forwards,
             channel_acks: Default::default(),
             group_history_imports: Default::default(),
             media_preparation_hooks: config.media_preparation_hooks.clone(),
@@ -2312,8 +2215,8 @@ impl Socket {
 /// configuration before anything connects.
 fn prepare(config: &mut Config) -> Result<(), Error> {
     // Upstream 7.2.0 (c4c8c2cd) always advertises group history support
-    // when pairing; here only with `receive_group_history`.
-    if config.receive_group_history && config.payload.history_sync_config.is_none() {
+    // when pairing.
+    if config.payload.history_sync_config.is_none() {
         config.payload.history_sync_config = Some(proto::device_props::HistorySyncConfig {
             support_group_history: Some(true),
             ..connection::upstream_history_sync_config()

@@ -267,9 +267,8 @@ pub fn is_one_to_one(destination: &str, options: &StanzaOptions) -> Result<bool,
 /// Whether the first send went pairwise (a `<participants>` fan-out) rather
 /// than with the group sender key: always outside groups and status, and for
 /// group history bundles. Upstream 7.3.0 also counts status reactions, which
-/// baileys-rs sends with the sender key like other status messages unless
-/// `socket::Config::pairwise_status_reactions` is on (the socket then passes
-/// that to [`retry_payload_with`]).
+/// this function leaves to the caller: the socket sends them pairwise and
+/// passes that to [`retry_payload_with`].
 pub fn retry_is_pairwise(destination: &str, message: &proto::Message) -> Result<bool, Error> {
     let destination_jid = Jid::parse(destination).ok_or(Error::Recipient)?;
     let group = destination_jid.is_group() || destination == jid::STORIES_JID;

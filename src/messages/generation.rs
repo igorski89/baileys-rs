@@ -251,7 +251,7 @@ pub struct Options {
     /// Quote a sticker with sound without its sound, as upstream 7.3.1 and
     /// WhatsApp Web do (#3105, WAWebStickersGenerateStickerMessageProto).
     /// Without it the quote carries the sticker's `audioMessage`, as before.
-    /// Set by the socket with `socket::Config::sound_sticker_forwards`.
+    /// The socket's sends always set it, as upstream.
     pub sound_sticker_quotes: bool,
 }
 

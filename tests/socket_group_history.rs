@@ -212,37 +212,10 @@ struct Rig {
     auth: SqliteAuthStore,
     paths: mpsc::UnboundedReceiver<String>,
 }
-async fn connect(receive: bool, auto: bool, bodies: Vec<Vec<u8>>) -> Rig {
-    connect_with(account(), receive, auto, bodies).await
+async fn connect(auto: bool, bodies: Vec<Vec<u8>>) -> Rig {
+    connect_with(account(), auto, bodies).await
 }
-/// A store paired from upstream's pairing fixture, which can send retry
-/// receipts (it has the signed device identity they carry).
-fn paired() -> SqliteAuthStore {
-    let hex = |s: &str| -> Vec<u8> {
-        (0..s.len())
-            .step_by(2)
-            .map(|i| u8::from_str_radix(&s[i..i + 2], 16).unwrap())
-            .collect()
-    };
-    let store = SqliteAuthStore::in_memory().unwrap();
-    let auth: serde_json::Value = serde_json::from_str(include_str!("fixtures/auth.json")).unwrap();
-    let mut creds: Credentials = serde_json::from_value(auth["empty"].clone()).unwrap();
-    let connection: serde_json::Value =
-        serde_json::from_str(include_str!("fixtures/connection.json")).unwrap();
-    let node = baileys_rs::binary::decode(&hex(connection["pair"][0]["stanza"].as_str().unwrap()))
-        .unwrap();
-    baileys_rs::connection::configure_successful_pairing(&node, &creds)
-        .unwrap()
-        .apply(&mut creds);
-    store.save_credentials(&creds).unwrap();
-    store
-}
-async fn connect_with(
-    auth: SqliteAuthStore,
-    receive: bool,
-    auto: bool,
-    bodies: Vec<Vec<u8>>,
-) -> Rig {
+async fn connect_with(auth: SqliteAuthStore, auto: bool, bodies: Vec<Vec<u8>>) -> Rig {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let (media, paths) = media_server(bodies).await;
     // The bundle has no host: the default media host is resolved to the
@@ -272,7 +245,6 @@ async fn connect_with(
             client(),
             client(),
         )),
-        receive_group_history: receive,
         auto_import_group_history: auto,
         ..Default::default()
     };
@@ -347,7 +319,7 @@ fn status(error: baileys_rs::socket::Error) -> (Option<u16>, String) {
 async fn an_imported_bundle_is_downloaded_processed_emitted_and_its_secrets_kept() {
     let now = now();
     let (encrypted, bundle) = bundle(&compressed(&history(now)), &["987654321@lid"]);
-    let mut rig = connect(false, false, vec![encrypted]).await;
+    let mut rig = connect(false, vec![encrypted]).await;
     let message = bundle_message(bundle, now - 60);
     let messages = rig
         .socket
@@ -407,7 +379,7 @@ async fn bundles_that_cannot_be_imported_fail_with_upstreams_statuses() {
     let (encrypted, good) = bundle(&history, &["15550001111@s.whatsapp.net"]);
     let mut huge = vec![0u8; 16 * 1024 * 1024 + 64 * 1024];
     huge.extend([0; 10]);
-    let mut rig = connect(false, false, vec![encrypted.clone(), huge]).await;
+    let mut rig = connect(false, vec![encrypted.clone(), huge]).await;
     let import = |message: proto::WebMessageInfo| {
         let socket = rig.socket.clone();
         async move {
@@ -511,7 +483,7 @@ async fn a_received_bundle_is_upserted_and_imported_once_with_the_flags() {
     let now = now();
     let (encrypted, bundle) = bundle(&compressed(&history(now)), &[ME]);
     // a second import would find the bundle too
-    let mut rig = connect(true, true, vec![encrypted.clone(), encrypted]).await;
+    let mut rig = connect(true, vec![encrypted.clone(), encrypted]).await;
     let message = bundle_message(bundle, now);
     rig.push.send(stanza(&message, Some(vec![]), now)).unwrap();
     let Event::MessagesUpserted(upsert) = rig
@@ -556,7 +528,7 @@ async fn a_received_bundle_is_upserted_and_imported_once_with_the_flags() {
 async fn without_auto_import_a_received_bundle_is_only_upserted() {
     let now = now();
     let (encrypted, bundle) = bundle(&compressed(&history(now)), &[ME]);
-    let mut rig = connect(true, false, vec![encrypted]).await;
+    let mut rig = connect(false, vec![encrypted]).await;
     let message = bundle_message(bundle, now);
     rig.push.send(stanza(&message, Some(vec![]), now)).unwrap();
     let Event::MessagesUpserted(upsert) = rig
@@ -585,48 +557,10 @@ async fn without_auto_import_a_received_bundle_is_only_upserted() {
 }
 
 #[tokio::test]
-async fn with_the_flags_off_the_empty_enc_fails_as_before() {
-    let now = now();
-    let (encrypted, bundle) = bundle(&compressed(&history(now)), &[ME]);
-    let mut rig = connect_with(paired(), false, false, vec![encrypted]).await;
-    let message = bundle_message(bundle, now);
-    rig.push.send(stanza(&message, Some(vec![]), now)).unwrap();
-    let Event::MessagesUpserted(upsert) = rig
-        .next_event(|e| matches!(e, Event::MessagesUpserted(_)))
-        .await
-    else {
-        unreachable!()
-    };
-    // the stub keeps what did decrypt: the bundle, as upstream keeps it
-    assert_eq!(
-        upsert.messages[0].message_stub_type,
-        Some(proto::web_message_info::StubType::Ciphertext as i32)
-    );
-    assert!(
-        upsert.messages[0]
-            .message
-            .as_ref()
-            .unwrap()
-            .message_history_bundle
-            .is_some()
-    );
-    // answered with a retry receipt, as any skmsg that fails to decrypt
-    let receipt = rig.next_sent(|n| n.tag == "receipt").await;
-    assert_eq!(receipt.attrs.get("type").map(String::as_str), Some("retry"));
-    assert_eq!(
-        upsert.messages[0].message_stub_parameters,
-        ["invalid Signal message or record"]
-    );
-    tokio::time::sleep(Duration::from_millis(300)).await;
-    assert_eq!(rig.history_sets(), 0);
-    assert!(rig.paths.try_recv().is_err());
-}
-
-#[tokio::test]
 async fn only_an_empty_group_history_enc_is_skipped() {
     let now = now();
     let (_, bundle) = bundle(&compressed(&history(now)), &[ME]);
-    let mut rig = connect(true, false, vec![]).await;
+    let mut rig = connect(false, vec![]).await;
     rig.push
         .send(stanza(
             &bundle_message(bundle, now),
@@ -652,7 +586,7 @@ async fn an_enc_without_content_was_never_decrypted() {
     // upstream skips content that is no Uint8Array.
     let now = now();
     let (_, bundle) = bundle(&compressed(&history(now)), &[ME]);
-    let mut rig = connect(false, false, vec![]).await;
+    let mut rig = connect(false, vec![]).await;
     rig.push
         .send(stanza(&bundle_message(bundle, now), None, now))
         .unwrap();
@@ -665,15 +599,17 @@ async fn an_enc_without_content_was_never_decrypted() {
     assert_eq!(upsert.messages[0].message_stub_type, None);
 }
 
+/// Upstream's `autoImportGroupHistory` is off by default (`Types/Socket.ts`).
+#[test]
+fn auto_import_is_off_by_default() {
+    assert!(!Config::default().auto_import_group_history);
+}
+
 #[tokio::test]
 async fn receiving_advertises_group_history_when_pairing() {
-    // upstream always sends true (c4c8c2cd); here only with the flag, and a
-    // caller's own history sync config is sent as given
-    for (receive, custom, expected) in [
-        (false, false, Some(false)),
-        (true, false, Some(true)),
-        (true, true, Some(false)),
-    ] {
+    // upstream always sends true (c4c8c2cd); a caller's own history sync
+    // config is sent as given
+    for (custom, expected) in [(false, Some(true)), (true, Some(false))] {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let mut config = Config {
             fire_init_queries: false,
@@ -683,7 +619,6 @@ async fn receiving_advertises_group_history_when_pairing() {
                 ..Default::default()
             },
             initialize_session: false,
-            receive_group_history: receive,
             ..Default::default()
         };
         if custom {
@@ -711,7 +646,7 @@ async fn receiving_advertises_group_history_when_pairing() {
         assert_eq!(
             props.history_sync_config.unwrap().support_group_history,
             expected,
-            "{receive} {custom}"
+            "{custom}"
         );
         let _ = socket.close().await;
     }
@@ -744,7 +679,7 @@ fn share_mode_payload(id: serde_json::Value, mode: serde_json::Value) -> serde_j
 
 #[tokio::test]
 async fn a_changed_history_sharing_mode_is_a_groups_update_with_the_flag() {
-    let mut rig = connect(true, false, vec![]).await;
+    let mut rig = connect(false, vec![]).await;
     let notify = |data| {
         let socket = rig.socket.clone();
         async move {
@@ -802,23 +737,6 @@ async fn a_changed_history_sharing_mode_is_a_groups_update_with_the_flag() {
         event.upstream().unwrap()[0].1,
         json!([{"id": GROUP, "memberShareGroupHistoryMode": "admin_share"}])
     );
-}
-
-#[tokio::test]
-async fn without_the_flag_a_changed_history_sharing_mode_is_not_emitted() {
-    let mut rig = connect(false, true, vec![]).await;
-    rig.socket.buffer_events();
-    rig.socket
-        .handle_notification(&share_mode_notification(share_mode_payload(
-            json!(GROUP),
-            json!("ALL_MEMBER_SHARE"),
-        )))
-        .await
-        .unwrap();
-    rig.socket.flush_events().unwrap();
-    while let Ok(event) = rig.events.try_recv() {
-        assert!(!matches!(event, Event::GroupEffects(_)), "{event:?}");
-    }
 }
 
 #[test]

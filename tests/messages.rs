@@ -23,10 +23,12 @@ fn node(v: &Value) -> BinaryNode {
 }
 /// Envelope 3 (our own message with `sender_lid` and no recipient alternate)
 /// expects our own LID as `remoteJidAlt` from 7.3.1; upstream #3267 leaves it
-/// unset.
+/// unset. A status posted under our LID is ours since 7.3.1 (#2904), where
+/// the fixture's 7.0.2 took only our number.
 #[test]
 fn matches_upstream_envelopes_and_addressing_context() {
     let f = fixture();
+    let lid_user = f["lid"].as_str().unwrap().split([':', '@']).next().unwrap();
     for (index, case) in f["envelopes"].as_array().unwrap().iter().enumerate() {
         let envelope = messages::decode_node(
             &node(case),
@@ -38,10 +40,21 @@ fn matches_upstream_envelopes_and_addressing_context() {
             continue;
         }
         let envelope = envelope.unwrap();
-        assert_eq!(
-            envelope.message.encode_to_vec(),
-            hex(case["message"].as_str().unwrap())
-        );
+        let mut message =
+            proto::WebMessageInfo::decode(hex(case["message"].as_str().unwrap()).as_slice())
+                .unwrap();
+        let key = message.key.as_mut().unwrap();
+        if key.remote_jid.as_deref() == Some("status@broadcast")
+            && key
+                .participant
+                .as_deref()
+                .is_some_and(|p| p.starts_with(&format!("{lid_user}:")) && p.ends_with("@lid"))
+        {
+            assert_eq!(key.from_me, Some(false), "{index}");
+            key.from_me = Some(true);
+            message.status = Some(proto::web_message_info::Status::ServerAck as i32);
+        }
+        assert_eq!(envelope.message.encode_to_vec(), message.encode_to_vec());
         let mut expected = case["metadata"].clone();
         if index == 3 {
             assert_eq!(expected["remoteJidAlt"], "900@lid");
@@ -821,10 +834,8 @@ fn a_failed_part_of_a_stanza_undoes_only_its_own_writes() {
 /// decryptMessageNode with its own repository as the receiver
 /// (`scripts/generate-small-batch-fixtures.mjs`): a CIPHERTEXT stub, no
 /// retry reason, and the pre-key stays gone; with the pre-key there the
-/// same handshake decrypts. `decrypt_node` keeps the default
-/// (`Config::retry_missing_pre_key` off): the used-key text, NACKed 487, as
-/// before; upstream's own text (`MISSING_PRE_KEY`, which the socket test
-/// checks with the switch on) is the fixture's.
+/// same handshake decrypts. The stub carries upstream's own text
+/// (`MISSING_PRE_KEY`).
 #[test]
 fn missing_one_time_pre_key_matches_upstream_7_3_1() {
     use baileys_rs::crypto::{KeyPair, SignedKeyPair};
@@ -895,17 +906,15 @@ fn missing_one_time_pre_key_matches_upstream_7_3_1() {
             case["stubType"],
             "{name}"
         );
-        // Upstream's text stands in for ours, which the switch picks.
-        let ours = case["stubParameters"].as_array().map(|parameters| {
+        if let Some(parameters) = case["stubParameters"].as_array() {
             assert_eq!(parameters, &[messages::incoming::MISSING_PRE_KEY]);
-            vec![messages::incoming::MISSING_KEYS]
-        });
+        }
         assert_eq!(
             serde_json::json!(
                 (!message.message_stub_parameters.is_empty())
                     .then_some(&message.message_stub_parameters)
             ),
-            serde_json::json!(ours),
+            case["stubParameters"],
             "{name}"
         );
         assert_eq!(
@@ -929,10 +938,10 @@ fn missing_one_time_pre_key_matches_upstream_7_3_1() {
             "{name}"
         );
         if case["stubParameters"].is_array() {
-            assert!(matches!(
+            assert_eq!(
                 messages::incoming::plan(&result.envelope, &node, true, 1_700_000_000),
-                messages::incoming::Plan::Drop { nack: Some(487) }
-            ));
+                messages::incoming::Plan::Retry
+            );
         }
     }
 }

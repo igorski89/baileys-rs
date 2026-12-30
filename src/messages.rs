@@ -301,25 +301,20 @@ impl std::fmt::Debug for Envelope {
 }
 
 pub fn decode_node(node: &BinaryNode, me: &str, me_lid: &str) -> Result<Envelope, Error> {
-    decode(node, me, me_lid, false, false, false)
+    decode(node, me, me_lid, false, false)
 }
 /// [`decode_node`]; with `bot_chat` (`Config::decrypt_addons`), our own
 /// devices' copies of a message we sent a Meta AI `@bot` belong to the bot's
 /// chat, not to our own, as upstream master's `decodeMessageNode` does
 /// (ddf6a96b, 2026-10-14; not in 7.3.1), and the bot's reply is looked up
-/// under that chat; with
-/// `status_stanzas` (`Config::status_stanzas`), a broadcast's key is built
-/// as upstream 7.3.1 builds it (#2904): `fromMe` also when the participant
-/// is our LID, and the sender's other address as `participantAlt`, not
-/// `remoteJidAlt`.
+/// under that chat.
 pub(crate) fn decode_node_with(
     node: &BinaryNode,
     me: &str,
     me_lid: &str,
     bot_chat: bool,
-    status_stanzas: bool,
 ) -> Result<Envelope, Error> {
-    decode(node, me, me_lid, false, bot_chat, status_stanzas)
+    decode(node, me, me_lid, false, bot_chat)
 }
 /// [`decode_node`] that also takes a 1:1 stanza from a Meta AI `@bot` JID,
 /// as upstream 7.1.0's `decodeMessageNode` does (793d8847). Only the
@@ -330,7 +325,7 @@ pub(crate) fn decode_bot_node(
     me: &str,
     me_lid: &str,
 ) -> Result<Envelope, Error> {
-    decode(node, me, me_lid, true, true, false)
+    decode(node, me, me_lid, true, true)
 }
 fn decode(
     node: &BinaryNode,
@@ -338,7 +333,6 @@ fn decode(
     me_lid: &str,
     meta_ai: bool,
     own_bot_chat: bool,
-    status_stanzas: bool,
 ) -> Result<Envelope, Error> {
     let id = truthy_attr(node, "id").ok_or(Error::Envelope("missing id"))?;
     let from = truthy_attr(node, "from").ok_or(Error::Envelope("missing from"))?;
@@ -378,13 +372,9 @@ fn decode(
             .clone()
             .filter(|s| !s.is_empty())
             .ok_or(Error::Envelope("missing participant"))?;
-        // Broadcast source matching only uses the PN identity, as upstream
-        // did before 7.3.1 (#2904 also takes the LID).
-        let from_me = if jid.is_group() || status_stanzas {
-            is_me(&author)
-        } else {
-            !is_lid_address(&author) && jid::are_same_user(&author, me)
-        };
+        // Upstream 7.3.1 (#2904): a broadcast is ours also when the
+        // participant is our LID.
+        let from_me = is_me(&author);
         (from.clone(), author, from_me, false)
     } else if jid.is_newsletter() {
         (from.clone(), from.clone(), is_me(&from), false)
@@ -404,7 +394,7 @@ fn decode(
     let key_metadata = KeyMetadata {
         // Upstream #3267: our own message to someone takes the recipient's
         // alternate, not ours.
-        remote_jid_alt: (!group && !(status_stanzas && broadcast))
+        remote_jid_alt: (!group && !broadcast)
             .then(|| {
                 if from_me && recipient.as_deref() == Some(chat.as_str()) {
                     context.recipient_alt.clone()
@@ -427,9 +417,7 @@ fn decode(
                 }
             })
             .flatten(),
-        participant_alt: (group || (status_stanzas && broadcast))
-            .then_some(context.sender_alt)
-            .flatten(),
+        participant_alt: (group || broadcast).then_some(context.sender_alt).flatten(),
         participant_username: participant
             .as_ref()
             .filter(|s| !s.is_empty())
@@ -970,16 +958,8 @@ pub fn decrypt_node(
 pub(crate) struct DecryptOptions {
     /// Decode with `bot_chat` (`Config::decrypt_addons`, see [`decode_node_with`]).
     pub bot_chat: bool,
-    /// Skip an empty group history `<enc>` (`Config::receive_group_history`).
-    pub group_history: bool,
     /// When status stanzas use the status session (`Config::status_session_mode`).
     pub status_mode: status::StatusSessionMode,
-    /// Broadcast keys as upstream 7.3.1 (`Config::status_stanzas`).
-    pub status_stanzas: bool,
-    /// Stub a handshake whose one-time pre-key is gone with upstream's text,
-    /// which the plan retries (`Config::retry_missing_pre_key`); without it
-    /// the used-key text, which is NACKed 487.
-    pub retry_missing_pre_key: bool,
 }
 /// Upstream 7.2.0 (#3033, 1374b071): a group direct send (a history bundle)
 /// carries an empty `<enc type="skmsg" mediatype="group_history">` next to
@@ -1006,12 +986,9 @@ pub(crate) fn decrypt_node_with(
 ) -> Result<Decrypted, Error> {
     let DecryptOptions {
         bot_chat,
-        group_history,
         status_mode,
-        status_stanzas,
-        retry_missing_pre_key,
     } = options;
-    let mut envelope = decode(node, me, me_lid, false, bot_chat, status_stanzas)?;
+    let mut envelope = decode(node, me, me_lid, false, bot_chat)?;
     let scope = status::session_scope(node, status_mode);
     if scope == signal::direct::Scope::Status {
         tracing::debug!(
@@ -1044,7 +1021,7 @@ pub(crate) fn decrypt_node_with(
     for child in node.all_children() {
         if matches!(child.content, Some(NodeContent::Bytes(_)))
             && (child.tag == "enc" || child.tag == "plaintext")
-            && !(group_history && empty_group_history_enc(child))
+            && !empty_group_history_enc(child)
         {
             mapping_errors.extend(repository.prepare_envelope(
                 node,
@@ -1088,7 +1065,7 @@ pub(crate) fn decrypt_node_with(
             if child.tag != "enc" && child.tag != "plaintext" {
                 continue;
             }
-            if group_history && empty_group_history_enc(child) {
+            if empty_group_history_enc(child) {
                 continue;
             }
             decryptables += 1;
@@ -1193,13 +1170,10 @@ pub(crate) fn decrypt_node_with(
                     first_failure.get_or_insert(retry_reason(&error));
                 }
                 // A handshake whose one-time pre-key is gone: upstream 7.3.1's
-                // libsignal text, which is retried, only with
-                // `Config::retry_missing_pre_key`; otherwise the used-key
-                // text, which is NACKed 487, as before.
-                let missing_pre_key = matches!(error, Error::Signal(signal::Error::MissingPreKey));
-                let reason = if missing_pre_key && retry_missing_pre_key {
+                // libsignal text, which is retried.
+                let reason = if matches!(error, Error::Signal(signal::Error::MissingPreKey)) {
                     incoming::MISSING_PRE_KEY.into()
-                } else if used_key || missing_pre_key {
+                } else if used_key {
                     incoming::MISSING_KEYS.into()
                 } else {
                     error.to_string()
@@ -1331,7 +1305,7 @@ mod bot_chat_tests {
     #[test]
     fn our_copy_of_a_message_to_a_bot_belongs_to_the_bots_chat() {
         let node = stanza("104596261339233:0@lid", BOT);
-        let envelope = decode_node_with(&node, ME, ME_LID, true, false).unwrap();
+        let envelope = decode_node_with(&node, ME, ME_LID, true).unwrap();
         assert_eq!(chat(&envelope), BOT);
         assert!(envelope.message.key.as_ref().unwrap().from_me.unwrap());
         // 7.3.1, and this crate with the flag off: our own chat.
@@ -1344,7 +1318,7 @@ mod bot_chat_tests {
     #[test]
     fn a_contacts_message_naming_a_bot_stays_in_their_chat() {
         let node = stanza("800:3@lid", BOT);
-        let envelope = decode_node_with(&node, ME, ME_LID, true, false).unwrap();
+        let envelope = decode_node_with(&node, ME, ME_LID, true).unwrap();
         assert_eq!(chat(&envelope), "800:3@lid");
         assert!(!envelope.message.key.as_ref().unwrap().from_me.unwrap());
     }

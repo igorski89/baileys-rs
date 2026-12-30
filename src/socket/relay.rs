@@ -284,10 +284,9 @@ impl Socket {
         let group = target.is_group() || destination == jid::STORIES_JID;
         let retry = options.stanza.retry.is_some();
         let group_direct = group_direct.filter(|_| target.is_group() && !retry);
-        // Upstream 7.3.1 (64e06c65), with `Config::pairwise_status_reactions`:
-        // a status reaction goes pairwise to the poster and our own devices.
-        let status_reaction_key = (destination == jid::STORIES_JID
-            && self.inner.pairwise_status_reactions)
+        // Upstream 7.3.1 (64e06c65): a status reaction goes pairwise to the
+        // poster and our own devices.
+        let status_reaction_key = (destination == jid::STORIES_JID)
             .then(|| super::addon_send::status_reaction_key(&message))
             .flatten();
         let status_reaction = status_reaction_key.is_some();

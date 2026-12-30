@@ -1530,26 +1530,21 @@ async fn group_history_sets_both_library_switches() {
             pairing_code_sent: Default::default(),
         }
     };
-    let switches = |config: baileys_rs::socket::Config| {
-        (
-            config.receive_group_history,
-            config.auto_import_group_history,
-        )
-    };
+    let switches = |config: baileys_rs::socket::Config| config.auto_import_group_history;
     if std::env::var_os("GROUP_HISTORY").is_none() {
-        assert_eq!(switches(app(None).config()), (true, true));
+        assert!(switches(app(None).config()));
     }
-    assert_eq!(switches(app(Some(true)).config()), (true, true));
-    assert_eq!(switches(app(Some(false)).config()), (false, false));
+    assert!(switches(app(Some(true)).config()));
+    assert!(!switches(app(Some(false)).config()));
 }
 
-/// `STATUS_SESSIONS` and `STATUS_STANZAS` set the library's status
-/// switches; off unless set to exactly `true` (or `forced`).
+/// `STATUS_SESSIONS` sets the library's status session mode: receiver
+/// mode (upstream's default) unless exactly `forced` or `false`.
 #[tokio::test]
 async fn status_switches_set_the_library_config() {
     use baileys_rs::messages::status::StatusSessionMode;
     use baileys_sqs::config::status_session_mode;
-    assert_eq!(status_session_mode(None), StatusSessionMode::Disabled);
+    assert_eq!(status_session_mode(None), StatusSessionMode::Receiver);
     assert_eq!(
         status_session_mode(Some("true")),
         StatusSessionMode::Receiver
@@ -1559,19 +1554,19 @@ async fn status_switches_set_the_library_config() {
         StatusSessionMode::Forced
     );
     assert_eq!(
-        status_session_mode(Some("TRUE")),
+        status_session_mode(Some("false")),
         StatusSessionMode::Disabled
     );
-    assert_eq!(status_session_mode(Some("1")), StatusSessionMode::Disabled);
+    assert_eq!(
+        status_session_mode(Some("FALSE")),
+        StatusSessionMode::Receiver
+    );
     let queues = Queues::start(&[("output", false)]).await;
     let dir = tempfile::tempdir().unwrap();
-    let app = |sessions: Option<StatusSessionMode>, stanzas: Option<bool>| {
+    let app = |sessions: Option<StatusSessionMode>| {
         let mut settings = Settings::from_env().unwrap();
         if let Some(mode) = sessions {
             settings.status_sessions = mode;
-        }
-        if let Some(on) = stanzas {
-            settings.status_stanzas = on;
         }
         settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
         WhatsAppLoop {
@@ -1585,22 +1580,17 @@ async fn status_switches_set_the_library_config() {
             pairing_code_sent: Default::default(),
         }
     };
-    let switches =
-        |config: baileys_rs::socket::Config| (config.status_session_mode, config.status_stanzas);
-    if std::env::var_os("STATUS_SESSIONS").is_none() && std::env::var_os("STATUS_STANZAS").is_none()
-    {
-        assert_eq!(
-            switches(app(None, None).config()),
-            (StatusSessionMode::Disabled, true)
-        );
+    let switches = |config: baileys_rs::socket::Config| config.status_session_mode;
+    if std::env::var_os("STATUS_SESSIONS").is_none() {
+        assert_eq!(switches(app(None).config()), StatusSessionMode::Receiver);
     }
     assert_eq!(
-        switches(app(Some(StatusSessionMode::Receiver), Some(true)).config()),
-        (StatusSessionMode::Receiver, true)
+        switches(app(Some(StatusSessionMode::Receiver)).config()),
+        StatusSessionMode::Receiver
     );
     assert_eq!(
-        switches(app(Some(StatusSessionMode::Forced), Some(false)).config()),
-        (StatusSessionMode::Forced, false)
+        switches(app(Some(StatusSessionMode::Forced)).config()),
+        StatusSessionMode::Forced
     );
 }
 
@@ -2406,58 +2396,6 @@ async fn send_group_history_reaches_the_socket() {
     assert!(given.theme_message.is_some());
 }
 
-#[tokio::test]
-async fn group_admin_reports_switch_reaches_the_socket() {
-    let queues = Queues::start(&[("output", false)]).await;
-    let dir = tempfile::tempdir().unwrap();
-    let app = |on: bool| {
-        let mut settings = Settings::from_env().unwrap();
-        settings.group_admin_reports = on;
-        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
-        WhatsAppLoop {
-            settings,
-            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
-            version: [2, 3000, 1],
-            commands: commands(&queues, "output", None, &dir),
-            storage: None,
-            missing: Default::default(),
-            shutdown: tokio::sync::watch::channel(false).1,
-            pairing_code_sent: Default::default(),
-        }
-    };
-    assert!(app(true).config().group_admin_reports);
-    assert!(!app(false).config().group_admin_reports);
-    if std::env::var_os("GROUP_ADMIN_REPORTS").is_none() {
-        assert!(Settings::from_env().unwrap().group_admin_reports);
-    }
-}
-
-#[tokio::test]
-async fn streaming_sidecar_switch_reaches_the_socket() {
-    let queues = Queues::start(&[("output", false)]).await;
-    let dir = tempfile::tempdir().unwrap();
-    let app = |on: bool| {
-        let mut settings = Settings::from_env().unwrap();
-        settings.streaming_sidecar = on;
-        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
-        WhatsAppLoop {
-            settings,
-            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
-            version: [2, 3000, 1],
-            commands: commands(&queues, "output", None, &dir),
-            storage: None,
-            missing: Default::default(),
-            shutdown: tokio::sync::watch::channel(false).1,
-            pairing_code_sent: Default::default(),
-        }
-    };
-    assert!(app(true).config().streaming_sidecar);
-    assert!(!app(false).config().streaming_sidecar);
-    if std::env::var_os("STREAMING_SIDECAR").is_none() {
-        assert!(!Settings::from_env().unwrap().streaming_sidecar);
-    }
-}
-
 /// The variables of the switches removed on 2026-12-30 are reported when
 /// set, so a stale `false` isn't ignored silently.
 #[test]
@@ -2476,60 +2414,8 @@ fn removed_switch_variables_are_reported() {
     );
     assert_eq!(
         baileys_sqs::config::removed_vars_set(set(&baileys_sqs::config::REMOVED_VARS)).len(),
-        7
+        13
     );
-}
-
-#[tokio::test]
-async fn pairwise_status_reactions_switch_reaches_the_socket() {
-    let queues = Queues::start(&[("output", false)]).await;
-    let dir = tempfile::tempdir().unwrap();
-    let app = |on: bool| {
-        let mut settings = Settings::from_env().unwrap();
-        settings.status_reactions_pairwise = on;
-        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
-        WhatsAppLoop {
-            settings,
-            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
-            version: [2, 3000, 1],
-            commands: commands(&queues, "output", None, &dir),
-            storage: None,
-            missing: Default::default(),
-            shutdown: tokio::sync::watch::channel(false).1,
-            pairing_code_sent: Default::default(),
-        }
-    };
-    assert!(app(true).config().pairwise_status_reactions);
-    assert!(!app(false).config().pairwise_status_reactions);
-    if std::env::var_os("STATUS_REACTIONS_PAIRWISE").is_none() {
-        assert!(!Settings::from_env().unwrap().status_reactions_pairwise);
-    }
-}
-
-#[tokio::test]
-async fn sound_sticker_forwards_switch_reaches_the_socket() {
-    let queues = Queues::start(&[("output", false)]).await;
-    let dir = tempfile::tempdir().unwrap();
-    let app = |on: bool| {
-        let mut settings = Settings::from_env().unwrap();
-        settings.sound_sticker_forwards = on;
-        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
-        WhatsAppLoop {
-            settings,
-            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
-            version: [2, 3000, 1],
-            commands: commands(&queues, "output", None, &dir),
-            storage: None,
-            missing: Default::default(),
-            shutdown: tokio::sync::watch::channel(false).1,
-            pairing_code_sent: Default::default(),
-        }
-    };
-    assert!(app(true).config().sound_sticker_forwards);
-    assert!(!app(false).config().sound_sticker_forwards);
-    if std::env::var_os("SOUND_STICKER_FORWARDS").is_none() {
-        assert!(!Settings::from_env().unwrap().sound_sticker_forwards);
-    }
 }
 
 /// A channel post's `server_id` in `message_key` reaches the send as
@@ -2765,32 +2651,6 @@ async fn resetting_a_groups_sender_key_memory_reaches_the_socket() {
         matches!(&calls[..], [Call::ResetSenderKeyMemory(jid)] if jid == "123-456@g.us"),
         "{calls:?}"
     );
-}
-
-#[tokio::test]
-async fn retry_missing_pre_key_switch_reaches_the_socket() {
-    let queues = Queues::start(&[("output", false)]).await;
-    let dir = tempfile::tempdir().unwrap();
-    let app = |on: bool| {
-        let mut settings = Settings::from_env().unwrap();
-        settings.retry_missing_pre_key = on;
-        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
-        WhatsAppLoop {
-            settings,
-            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
-            version: [2, 3000, 1],
-            commands: commands(&queues, "output", None, &dir),
-            storage: None,
-            missing: Default::default(),
-            shutdown: tokio::sync::watch::channel(false).1,
-            pairing_code_sent: Default::default(),
-        }
-    };
-    assert!(app(true).config().retry_missing_pre_key);
-    assert!(!app(false).config().retry_missing_pre_key);
-    if std::env::var_os("RETRY_MISSING_PRE_KEY").is_none() {
-        assert!(Settings::from_env().unwrap().retry_missing_pre_key);
-    }
 }
 
 /// A save of many pairs goes out as one `lid-mapping.update` per pair, as

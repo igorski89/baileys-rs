@@ -145,39 +145,16 @@ pub struct Settings {
     /// messages a member's phone shares when it adds this account to a group,
     /// and publish them as `messaging-history.set`, as upstream 7.3.1 with
     /// `autoImportGroupHistory` does (`baileys_rs::socket::Config::
-    /// receive_group_history` and `auto_import_group_history`).
+    /// auto_import_group_history`). Receiving bundles is always on, as
+    /// upstream; `false` no longer brings back their CIPHERTEXT stub.
     pub group_history: bool,
-    /// `STATUS_SESSIONS` (Rust-only, default off): `true` decrypts statuses
-    /// marked `session_scope="status"` on their own status session, as
-    /// upstream 7.3.1 does by default (receiver mode); `forced` uses the
-    /// status session for every status (`baileys_rs::socket::Config::
-    /// status_session_mode`). Anything else leaves it off.
+    /// `STATUS_SESSIONS` (Rust-only): statuses marked
+    /// `session_scope="status"` are decrypted on their own status session,
+    /// as upstream 7.3.1 does by default (receiver mode, also when unset,
+    /// since R11); `forced` uses the status session for every status, and
+    /// exactly `false` turns status sessions off (`baileys_rs::socket::
+    /// Config::status_session_mode`).
     pub status_sessions: baileys_rs::messages::status::StatusSessionMode,
-    /// `STATUS_STANZAS` (Rust-only, on unless exactly `false`; default off before 2026-12-27): answer and key status
-    /// stanzas as upstream 7.3.1 does (`baileys_rs::socket::Config::
-    /// status_stanzas`).
-    pub status_stanzas: bool,
-    /// `GROUP_ADMIN_REPORTS` (Rust-only, on unless exactly `false`; default off before 2026-12-27): publish a
-    /// group's admin-reports setting change as `groups.update` with
-    /// `allowAdminReports`, as upstream 7.3.0 does
-    /// (`baileys_rs::socket::Config::group_admin_reports`).
-    pub group_admin_reports: bool,
-    /// `STREAMING_SIDECAR=true` (Rust-only, default off): compute the
-    /// streaming sidecar of sent video and audio, as upstream 7.3.0 does
-    /// (`baileys_rs::socket::Config::streaming_sidecar`).
-    pub streaming_sidecar: bool,
-    /// `RETRY_MISSING_PRE_KEY` (Rust-only, on unless exactly `false`; default off before 2026-12-27): ask for a
-    /// resend of a handshake whose one-time pre-key is gone, as upstream
-    /// does (`baileys_rs::socket::Config::retry_missing_pre_key`).
-    pub retry_missing_pre_key: bool,
-    /// `STATUS_REACTIONS_PAIRWISE=true` (Rust-only, default off): send
-    /// reactions to statuses pairwise to the poster, as upstream 7.3.1 does
-    /// (`baileys_rs::socket::Config::pairwise_status_reactions`).
-    pub status_reactions_pairwise: bool,
-    /// `SOUND_STICKER_FORWARDS=true` (Rust-only, default off): forward and
-    /// quote stickers with sound as upstream 7.3.1 does
-    /// (`baileys_rs::socket::Config::sound_sticker_forwards`).
-    pub sound_sticker_forwards: bool,
     /// `RELINK_ON_LOGOUT=true` (Rust-only, default off): when the server logs
     /// the device out (401), forget the pairing (keeping a backup of the old
     /// database and the durable inbox) and link a new device, instead of
@@ -202,20 +179,22 @@ pub fn enabled_unless_false(value: Option<&str>) -> bool {
     value != Some("false")
 }
 
-/// `STATUS_SESSIONS`: `true` is upstream's receiver mode, `forced` its
-/// forced mode; anything else (unset included) is off.
+/// `STATUS_SESSIONS`: `forced` is upstream's forced mode, exactly `false`
+/// its disabled mode (0); anything else (unset included) its default,
+/// receiver mode.
 pub fn status_session_mode(value: Option<&str>) -> baileys_rs::messages::status::StatusSessionMode {
     use baileys_rs::messages::status::StatusSessionMode;
     match value {
-        Some("true") => StatusSessionMode::Receiver,
         Some("forced") => StatusSessionMode::Forced,
-        _ => StatusSessionMode::Disabled,
+        Some("false") => StatusSessionMode::Disabled,
+        _ => StatusSessionMode::Receiver,
     }
 }
 
-/// Variables of switches that were removed on 2026-12-30, when the behaviour
-/// became upstream's fixed default; a value set for one is ignored.
-pub const REMOVED_VARS: [&str; 7] = [
+/// Variables of switches that were removed on 2026-12-30 (R10, R11), when
+/// the behaviour became upstream's fixed default; a value set for one is
+/// ignored.
+pub const REMOVED_VARS: [&str; 13] = [
     "CHANNEL_POSTS",
     "SEND_TO_MISSED_DEVICES",
     "ROTATE_GROUP_SENDER_KEYS",
@@ -223,6 +202,12 @@ pub const REMOVED_VARS: [&str; 7] = [
     "STATUS_READ_RECEIPTS",
     "RECEIPT_FIELDS_BY_STATUS",
     "SEED_RETRY_COUNT_FROM_MESSAGE",
+    "STATUS_STANZAS",
+    "GROUP_ADMIN_REPORTS",
+    "RETRY_MISSING_PRE_KEY",
+    "STREAMING_SIDECAR",
+    "STATUS_REACTIONS_PAIRWISE",
+    "SOUND_STICKER_FORWARDS",
 ];
 
 /// The removed switches' variables that are set, among `REMOVED_VARS`.
@@ -308,12 +293,6 @@ impl Settings {
             decrypt_addons: enabled(var("DECRYPT_ADDONS").as_deref()),
             group_history: enabled_unless_false(var("GROUP_HISTORY").as_deref()),
             status_sessions: status_session_mode(var("STATUS_SESSIONS").as_deref()),
-            status_stanzas: enabled_unless_false(var("STATUS_STANZAS").as_deref()),
-            group_admin_reports: enabled_unless_false(var("GROUP_ADMIN_REPORTS").as_deref()),
-            streaming_sidecar: enabled(var("STREAMING_SIDECAR").as_deref()),
-            retry_missing_pre_key: enabled_unless_false(var("RETRY_MISSING_PRE_KEY").as_deref()),
-            status_reactions_pairwise: enabled(var("STATUS_REACTIONS_PAIRWISE").as_deref()),
-            sound_sticker_forwards: enabled(var("SOUND_STICKER_FORWARDS").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),
             relink_window: relink_window(var("RELINK_WINDOW").as_deref()),
             reconnect_policy: crate::lifecycle::ReconnectPolicy::from_env(

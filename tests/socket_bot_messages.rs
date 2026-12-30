@@ -121,7 +121,6 @@ async fn connect(decrypt_addons: bool, active_receipts: bool) -> Rig {
         query_timeout: Duration::from_secs(3),
         initialize_session: false,
         decrypt_addons,
-        send_active_receipts: active_receipts,
         emit_raw_messages: true,
         get_message: relay::MessageLookup::new(move |key| {
             let lookup = lookup.clone();
@@ -160,6 +159,7 @@ async fn connect(decrypt_addons: bool, active_receipts: bool) -> Rig {
     });
     let (socket, events) = Socket::connect(config, auth.clone()).await.unwrap();
     socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+    socket.set_active_receipts(active_receipts);
     Rig {
         socket,
         events,

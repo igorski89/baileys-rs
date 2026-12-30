@@ -507,7 +507,6 @@ impl Socket {
             credentials.me_id()?,
             me_lid,
             self.inner.decrypt_addons,
-            self.inner.status_stanzas,
         )?;
         let status_kind = status_kind.or(envelope.status.status_kind);
         let author = envelope.author.clone();
@@ -564,7 +563,6 @@ impl Socket {
         let status_mode = self.inner.status_session_mode;
         if self.inner.enable_auto_session_recreation
             && count > 1
-            && status_mode != messages::status::StatusSessionMode::Disabled
             && let Some(manager) = &self.inner.retry_manager
         {
             // Upstream 7.3.1 (#2904): the author's session, in the scope the
@@ -598,36 +596,6 @@ impl Socket {
                     "failed to check session recreation"
                 ),
             }
-        } else if self.inner.enable_auto_session_recreation
-            && count > 1
-            && let Some(manager) = &self.inner.retry_manager
-        {
-            let repository = self.inner.decryptor.direct.clone();
-            let from = node
-                .attrs
-                .get("from")
-                .cloned()
-                .ok_or(messages::Error::Envelope("missing from"))?;
-            let manager = manager.clone();
-            match tokio::task::spawn_blocking(move || {
-                let has_session = repository.validate_session(&from)?;
-                let recreate = manager.should_recreate_session(&from, has_session, None)?;
-                if recreate.recreate {
-                    // Resolves a PN to its LID first, as upstream 7.1.0.
-                    repository.delete_sessions_in(&[from], Scope::Chat)?;
-                }
-                Ok::<_, Error>(recreate.recreate)
-            })
-            .await
-            .map_err(|_| Error::Task)?
-            {
-                Ok(recreate) => force_include_keys |= recreate,
-                Err(error) => tracing::warn!(
-                    ?error,
-                    from_jid = ?node.attrs.get("from"),
-                    "failed to check session recreation"
-                ),
-            }
         }
         self.ask_phone_for_retry(&key, node, timestamp, first)
             .await?;
@@ -643,7 +611,7 @@ impl Socket {
                 count,
                 include_keys: count > 1 || force_include_keys,
                 reason,
-                status_class: self.inner.status_stanzas && status_kind.is_some(),
+                status_class: status_kind.is_some(),
                 connection,
                 reply,
             })

@@ -290,7 +290,6 @@ fn group_result(request: &BinaryNode, group: &Value) -> BinaryNode {
 /// How a case runs besides the fixture's own data.
 #[derive(Default)]
 struct Opts<'a> {
-    pairwise_status_reactions: bool,
     /// That device then asks for the message again; its resend comes last.
     retry_from: Option<&'a str>,
     patch: Option<baileys_rs::relay::MessagePatch>,
@@ -299,9 +298,8 @@ struct Opts<'a> {
     /// `Config::emit_own_events`, as the connector runs.
     own_events: bool,
 }
-fn opts(pairwise_status_reactions: bool, retry_from: Option<&str>) -> Opts<'_> {
+fn opts(retry_from: Option<&str>) -> Opts<'_> {
     Opts {
-        pairwise_status_reactions,
         retry_from,
         ..Default::default()
     }
@@ -314,7 +312,6 @@ async fn run(
     opts: Opts<'_>,
 ) -> (Result<(), (String, Option<u16>)>, Vec<BinaryNode>, World) {
     let Opts {
-        pairwise_status_reactions,
         retry_from,
         patch,
         relay,
@@ -354,7 +351,6 @@ async fn run(
         query_timeout: Duration::from_secs(2),
         initialize_session: false,
         emit_own_events: own_events,
-        pairwise_status_reactions,
         ..Default::default()
     };
     config.generation_hooks = GenerationHooks::new(Fixed);
@@ -613,7 +609,7 @@ fn early_group_status_mediatype(name: &str, stanza: &mut Value) {
     }
 }
 
-async fn check(names: &[&str], pairwise_status_reactions: bool) {
+async fn check(names: &[&str]) {
     let f = fixture();
     let cases: Vec<_> = f["sends"]["cases"]
         .as_array()
@@ -628,7 +624,7 @@ async fn check(names: &[&str], pairwise_status_reactions: bool) {
     assert!(!cases.is_empty());
     for case in cases {
         let name = case["name"].as_str().unwrap();
-        let (result, sent, world) = run(&f, case, opts(pairwise_status_reactions, None)).await;
+        let (result, sent, world) = run(&f, case, opts(None)).await;
         let expected = &case["result"];
         match result {
             Ok(()) => assert!(
@@ -669,35 +665,35 @@ async fn check(names: &[&str], pairwise_status_reactions: bool) {
 
 #[tokio::test]
 async fn votes_are_sent_as_upstream_sends_them() {
-    timeout(Duration::from_secs(60), check(&["vote_"], false))
+    timeout(Duration::from_secs(60), check(&["vote_"]))
         .await
         .unwrap();
 }
 
 #[tokio::test]
 async fn event_answers_and_reminders_are_sent_as_upstream_sends_them() {
-    timeout(Duration::from_secs(60), check(&["event_"], false))
+    timeout(Duration::from_secs(60), check(&["event_"]))
         .await
         .unwrap();
 }
 
 #[tokio::test]
 async fn keeps_are_sent_as_upstream_sends_them() {
-    timeout(Duration::from_secs(60), check(&["keep_", "unkeep_"], false))
+    timeout(Duration::from_secs(60), check(&["keep_", "unkeep_"]))
         .await
         .unwrap();
 }
 
 #[tokio::test]
 async fn poll_options_are_sent_as_upstream_sends_them() {
-    timeout(Duration::from_secs(60), check(&["add_option"], false))
+    timeout(Duration::from_secs(60), check(&["add_option"]))
         .await
         .unwrap();
 }
 
 #[tokio::test]
 async fn group_statuses_are_sent_as_upstream_sends_them() {
-    timeout(Duration::from_secs(60), check(&["group_status_"], false))
+    timeout(Duration::from_secs(60), check(&["group_status_"]))
         .await
         .unwrap();
 }
@@ -706,7 +702,7 @@ async fn group_statuses_are_sent_as_upstream_sends_them() {
 async fn statuses_and_mentions_are_sent_as_upstream_sends_them() {
     timeout(
         Duration::from_secs(60),
-        check(&["status_text", "status_mentions", "status_relay"], false),
+        check(&["status_text", "status_mentions", "status_relay"]),
     )
     .await
     .unwrap();
@@ -714,7 +710,7 @@ async fn statuses_and_mentions_are_sent_as_upstream_sends_them() {
 
 #[tokio::test]
 async fn status_reactions_go_pairwise_with_the_switch() {
-    timeout(Duration::from_secs(60), check(&["status_reaction_"], true))
+    timeout(Duration::from_secs(60), check(&["status_reaction_"]))
         .await
         .unwrap();
 }
@@ -750,7 +746,7 @@ async fn a_pairwise_status_reaction_is_resent_pairwise() {
         let f = fixture();
         let sent = case("status_reaction_pn");
         for device in ["801:3@lid", "987654:2@lid"] {
-            let (result, nodes, world) = run(&f, &sent, opts(true, Some(device))).await;
+            let (result, nodes, world) = run(&f, &sent, opts(Some(device))).await;
             result.unwrap();
             let resend = nodes.last().unwrap();
             assert_eq!(resend.attrs["to"], "status@broadcast");
@@ -781,45 +777,6 @@ async fn a_pairwise_status_reaction_is_resent_pairwise() {
     .unwrap();
 }
 
-/// Without the switch a status reaction goes as before: by sender key to
-/// `status_jid_list`, without the add-on marker, and is resent with the
-/// sender key.
-#[tokio::test]
-async fn without_the_switch_a_status_reaction_goes_by_sender_key() {
-    timeout(Duration::from_secs(20), async {
-        let f = fixture();
-        let mut sent = case("status_reaction_list");
-        // A key without a chat and with the poster's device stays as given.
-        sent["content"]["react"]["key"] =
-            json!({"fromMe": false, "id": "ST3", "participant": "801:3@lid"});
-        // A status reaction goes again only to its poster (60f09cf7).
-        let (result, nodes, world) = run(&f, &sent, opts(false, Some("801:3@lid"))).await;
-        result.unwrap();
-        let first = &nodes[0];
-        let skmsg = first.child("enc").unwrap();
-        assert_eq!(skmsg.attrs["type"], "skmsg");
-        assert!(matches!(&skmsg.content, Some(NodeContent::Bytes(b)) if !b.is_empty()));
-        assert!(meta(first).is_empty(), "{first:?}");
-        let to: Vec<_> = first
-            .child("participants")
-            .unwrap()
-            .all_children()
-            .iter()
-            .map(|p| p.attrs["jid"].clone())
-            .collect();
-        assert_eq!(to, ["802@lid"]);
-        let resend = nodes.last().unwrap();
-        assert!(meta(resend).is_empty(), "{resend:?}");
-        let payload = resend_payload(&world, resend);
-        assert!(payload.sender_key_distribution_message.is_some());
-        let key = payload.reaction_message.unwrap().key.unwrap();
-        assert_eq!(key.remote_jid, None);
-        assert_eq!(key.participant.as_deref(), Some("801:3@lid"));
-    })
-    .await
-    .unwrap();
-}
-
 /// Upstream 7.3.1 (b98d672e): a reaction to a group status is resent marked
 /// `is_group_status` again, from the retry manager's record, and an event
 /// answer keeps its `event_type` marker.
@@ -832,7 +789,7 @@ async fn resends_keep_their_markers() {
             ("event_group", "event_type", "response"),
             ("add_option", "polltype", "add_option"),
         ] {
-            let (result, nodes, world) = run(&f, &case(name), opts(false, Some("801:3@lid"))).await;
+            let (result, nodes, world) = run(&f, &case(name), opts(Some("801:3@lid"))).await;
             result.unwrap();
             let resend = nodes.last().unwrap();
             assert_eq!(resend.attrs["participant"], "801:3@lid", "{name}");
@@ -926,7 +883,6 @@ async fn a_pairwise_status_reaction_resend_is_patched_as_pairwise() {
             &f,
             &case("status_reaction_pn"),
             Opts {
-                pairwise_status_reactions: true,
                 retry_from: Some("987654:2@lid"),
                 patch: Some(patch),
                 ..Default::default()

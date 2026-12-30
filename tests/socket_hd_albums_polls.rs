@@ -284,8 +284,6 @@ async fn session(fixture: &Value, query_timeout: Duration) -> Session {
         connect_timeout: Duration::from_secs(2),
         query_timeout,
         initialize_session: false,
-        // Upstream 7.3.0's sidecars, which 7.3.1 always computes.
-        streaming_sidecar: true,
         ..Default::default()
     };
     config.generation_hooks = GenerationHooks::new(Fixed);
