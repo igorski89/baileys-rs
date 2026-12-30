@@ -567,6 +567,87 @@ fn settings_go_out_with_the_newest_live_timer() {
 }
 
 #[test]
+fn settings_go_out_with_a_live_timer_without_a_time_not_with_the_time_of_an_older_one() {
+    for between in [true, false] {
+        let mut app = app();
+        app.mute(CHAT, 7);
+        app.live_update(ChatUpdate {
+            id: CHAT.into(),
+            ephemeral_expiration: Some(Some(20)),
+            ephemeral_setting_timestamp: Some(20.0),
+            disappearing_mode: Some(Box::default()),
+            ..Default::default()
+        });
+        if between {
+            app.mute(CHAT, 8);
+        }
+        app.live_update(ChatUpdate {
+            id: CHAT.into(),
+            ephemeral_expiration: Some(Some(60)),
+            ..Default::default()
+        });
+        app.flush();
+        app.history(vec![
+            json!({"id": CHAT, "ephemeralExpiration": 30, "ephemeralSettingTimestamp": 30}),
+        ]);
+        assert_eq!(
+            app.events.last().unwrap(),
+            &vec![
+                json!({"id": CHAT, "muteEndTime": if between { 8.0 } else { 7.0 }, "ephemeralExpiration": 60})
+            ],
+            "{between}"
+        );
+    }
+}
+
+#[test]
+fn settings_compare_a_live_timer_without_a_time_by_its_message() {
+    for (time, expected) in [(40.0, 60.0), (20.0, 30.0)] {
+        let mut app = app();
+        app.mute(CHAT, 7);
+        app.add_live(ChatUpdate {
+            id: CHAT.into(),
+            conversation_timestamp: Some(time),
+            ephemeral_expiration: Some(Some(60)),
+            ..Default::default()
+        });
+        app.add_live(ChatUpdate {
+            id: CHAT.into(),
+            conversation_timestamp: Some(50.0),
+            archived: Some(false),
+            ..Default::default()
+        });
+        app.flush();
+        app.history(vec![
+            json!({"id": CHAT, "ephemeralExpiration": 30, "ephemeralSettingTimestamp": 30}),
+        ]);
+        let chat = app.chat(CHAT);
+        assert_eq!(number(chat, "muteEndTime"), 7.0, "{time}");
+        assert!(!truthy(chat, "archived"), "{time}");
+        assert_eq!(number(chat, "ephemeralExpiration"), expected, "{time}");
+        let last = &app.events.last().unwrap()[0];
+        assert!(last.get("conversationTimestamp").is_none(), "{last}");
+    }
+}
+
+/// Rust-only: a live setting after a waiting one stays its own entry, so a
+/// newer message that drops the older setting keeps the live one.
+#[test]
+fn a_live_setting_after_a_waiting_one_outlives_it() {
+    let mut app = app();
+    app.archive(CHAT, true, 20);
+    app.as_live(|app| app.pin(CHAT, true, 5));
+    app.message(CHAT, 30.0, true, true);
+    // the live pin goes out before the chat, which comes with an older pin
+    app.send_now();
+    app.history(vec![json!({"id": CHAT, "pinned": 0})]);
+    app.flush();
+    let chat = app.chat(CHAT);
+    assert_eq!(number(chat, "pinned"), 5.0);
+    assert!(!truthy(chat, "archived"));
+}
+
+#[test]
 fn settings_keep_the_time_of_a_live_timer_that_comes_again_without_one() {
     let mut app = app();
     app.mute(CHAT, 7);
