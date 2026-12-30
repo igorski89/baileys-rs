@@ -114,7 +114,7 @@ async fn withheld_messages_are_upserted_as_stubs_with_their_reason() {
             &'static str,
             bool,
         );
-        let cases: [Case; 8] = [
+        let cases: [Case; 10] = [
             ("VO", vec![("type", "view_once")], false, "view_once", true),
             (
                 "VOF",
@@ -146,6 +146,14 @@ async fn withheld_messages_are_upserted_as_stubs_with_their_reason() {
                 false,
             ),
             ("HTRUE", vec![("hosted", "true")], false, "hosted", false),
+            ("HTYPE", vec![("type", "hosted")], false, "hosted", false),
+            (
+                "BOTO",
+                vec![("type", "other")],
+                true,
+                "bot_unavailable_fanout",
+                false,
+            ),
             (
                 "SD",
                 vec![("type", "sender_drop")],
