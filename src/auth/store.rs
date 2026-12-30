@@ -334,7 +334,7 @@ impl SqliteAuthStore {
         // connections to the file) proceed together; with full
         // synchronization a committed write still survives a power loss.
         // In-memory databases keep their own journal.
-        connection.pragma_update(None, "journal_mode", "WAL")?;
+        enable_wal(&connection)?;
         connection.pragma_update(None, "synchronous", "FULL")?;
         let version: u32 = connection.pragma_query_value(None, "user_version", |r| r.get(0))?;
         if version > 1 {
@@ -1422,4 +1422,26 @@ pub struct UploadRevert {
     pub first_before: u32,
     pub pending_before: Option<crate::prekeys::PendingPreKeyUpload>,
     pub first_sent: u32,
+}
+/// Switches the file to WAL. While another process or connection does the same
+/// to a new file, SQLite reports it as locked at once, without waiting for
+/// `busy_timeout`, so the switch is retried for a while (upstream master #3427,
+/// `enableWal`: every 20 ms for up to 5 s).
+fn enable_wal(connection: &Connection) -> Result<(), rusqlite::Error> {
+    const RETRY: Duration = Duration::from_millis(20);
+    const MAX_WAIT: Duration = Duration::from_secs(5);
+    let deadline = std::time::Instant::now() + MAX_WAIT;
+    loop {
+        match connection.pragma_update(None, "journal_mode", "WAL") {
+            Err(rusqlite::Error::SqliteFailure(e, _))
+                if matches!(
+                    e.code,
+                    rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked
+                ) && std::time::Instant::now() < deadline =>
+            {
+                std::thread::sleep(RETRY);
+            }
+            other => return other,
+        }
+    }
 }

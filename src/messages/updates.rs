@@ -60,8 +60,21 @@ pub fn update_with_reaction(message: &mut proto::WebMessageInfo, mut reaction: p
     message.reactions.push(reaction);
 }
 /// Replace the author's earlier vote; a vote without selected options only removes it.
+/// An older vote arriving after a newer one from the same voter is ignored, when
+/// both have a time (upstream master #3275, WAWebDBPollsUpsertVotes).
 pub fn update_with_poll_update(message: &mut proto::WebMessageInfo, update: proto::PollUpdate) {
     let author = key_author(update.poll_update_message_key.as_ref(), None, "me");
+    let existing = message
+        .poll_updates
+        .iter()
+        .find(|stored| key_author(stored.poll_update_message_key.as_ref(), None, "me") == author);
+    if let (Some(old), Some(new)) = (
+        existing.and_then(|e| e.sender_timestamp_ms),
+        update.sender_timestamp_ms,
+    ) && old > new
+    {
+        return;
+    }
     message
         .poll_updates
         .retain(|stored| key_author(stored.poll_update_message_key.as_ref(), None, "me") != author);
@@ -73,12 +86,32 @@ pub fn update_with_poll_update(message: &mut proto::WebMessageInfo, update: prot
         message.poll_updates.push(update);
     }
 }
-/// Replace the author's earlier event response with this one.
+/// The time of an event response: the response's own, else the entry's.
+fn event_response_ms(entry: &proto::EventResponse) -> Option<i64> {
+    entry
+        .event_response_message
+        .as_ref()
+        .and_then(|r| r.timestamp_ms)
+        .or(entry.timestamp_ms)
+}
+/// Replace the author's earlier event response with this one. An older response
+/// arriving after a newer one is ignored, when both have a time (upstream master
+/// #3275, WAWebPrepareEventResponsesToUpsert).
 pub fn update_with_event_response(
     message: &mut proto::WebMessageInfo,
     update: proto::EventResponse,
 ) {
     let author = key_author(update.event_response_message_key.as_ref(), None, "me");
+    let existing = message.event_responses.iter().find(|stored| {
+        key_author(stored.event_response_message_key.as_ref(), None, "me") == author
+    });
+    if let (Some(old), Some(new)) = (
+        existing.and_then(event_response_ms),
+        event_response_ms(&update),
+    ) && old > new
+    {
+        return;
+    }
     message.event_responses.retain(|stored| {
         key_author(stored.event_response_message_key.as_ref(), None, "me") != author
     });

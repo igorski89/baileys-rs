@@ -409,6 +409,9 @@ fn sealed(plain: &[u8], parent: &str, use_case: UseCase, tamper: bool) -> Vec<u8
     payload
 }
 fn vote(tamper: bool) -> proto::Message {
+    vote_at(tamper, Some(1_700_000_000_123))
+}
+fn vote_at(tamper: bool, sender_timestamp_ms: Option<i64>) -> proto::Message {
     let plain = proto::message::PollVoteMessage {
         selected_options: vec![vec![1; 32]],
     };
@@ -424,7 +427,7 @@ fn vote(tamper: bool) -> proto::Message {
                 )),
                 enc_iv: Some(IV.to_vec()),
             }),
-            sender_timestamp_ms: Some(1_700_000_000_123),
+            sender_timestamp_ms,
             ..Default::default()
         }),
         ..Default::default()
@@ -708,6 +711,35 @@ async fn flag_off_reactions_keep_todays_events() {
         assert_eq!(reactions.len(), 1, "{on:?}");
         assert_eq!(reactions[0]["data"][0]["reaction"]["text"], "👍");
         assert_eq!(reactions[0]["data"][0]["reaction"]["key"]["id"], "REACT");
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3275: a vote whose envelope has no time (0) leaves
+/// `senderTimestampMs` unset, as 0 would read as older than any stored vote.
+#[tokio::test]
+async fn a_vote_without_a_time_has_no_sender_timestamp() {
+    timeout(Duration::from_secs(20), async {
+        for ms in [Some(0), None] {
+            let auth = account();
+            Store::new(auth.clone()).remember(
+                &our_key("POLL"),
+                Some(&our_poll()),
+                Some(now()),
+                None,
+                Some(ME),
+            );
+            let (socket, mut events, _app, server) = connected(auth, true).await;
+            deliver(&socket, &stanza("VOTE", CHAT, &vote_at(false, ms))).await;
+            let seen = message_events(&mut events);
+            let votes = entries(&seen, "pollUpdates");
+            assert_eq!(votes.len(), 1, "{seen:?}");
+            let update = &votes[0]["update"]["pollUpdates"][0];
+            assert!(update.get("senderTimestampMs").is_none(), "{update}");
+            socket.close().await.unwrap();
+            server.abort();
+        }
     })
     .await
     .unwrap();

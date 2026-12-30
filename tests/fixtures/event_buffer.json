@@ -238,7 +238,13 @@
         {
           "buffering": false,
           "result": true,
-          "emitted": []
+          "emitted": [
+            {
+              "chats.delete": [
+                "200@s.whatsapp.net"
+              ]
+            }
+          ]
         }
       ]
     },
@@ -11620,7 +11626,8 @@
           "emitted": [
             {
               "chats.delete": [
-                "g@g.us"
+                "g@g.us",
+                "200@s.whatsapp.net"
               ],
               "messages.reaction": [
                 {
@@ -13502,6 +13509,9 @@
                   "unreadCount": null,
                   "archived": true
                 }
+              ],
+              "chats.delete": [
+                "201@lid"
               ],
               "messages.update": [
                 {
@@ -18045,6 +18055,9 @@
           "result": true,
           "emitted": [
             {
+              "chats.delete": [
+                "g@g.us"
+              ],
               "messages.upsert": {
                 "messages": [
                   {
@@ -26079,7 +26092,7 @@
               "chats.upsert": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "unreadCount": 1,
+                  "unreadCount": 0,
                   "archived": false
                 }
               ],
@@ -29109,7 +29122,7 @@
                   },
                   {
                     "id": "200@s.whatsapp.net",
-                    "unreadCount": 3,
+                    "unreadCount": 0,
                     "lastMessageRecvTimestamp": 14,
                     "archived": true
                   }
@@ -30762,6 +30775,9 @@
           "result": true,
           "emitted": [
             {
+              "chats.delete": [
+                "201@lid"
+              ],
               "messages.reaction": [
                 {
                   "key": {
@@ -42099,7 +42115,7 @@
               "chats.upsert": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "unreadCount": 3,
+                  "unreadCount": 0,
                   "archived": true
                 },
                 {
@@ -67202,7 +67218,8 @@
                 }
               ],
               "chats.delete": [
-                "200@s.whatsapp.net"
+                "200@s.whatsapp.net",
+                "g@g.us"
               ],
               "messages.upsert": {
                 "messages": [
@@ -80891,7 +80908,7 @@
                 "chats": [
                   {
                     "id": "200@s.whatsapp.net",
-                    "unreadCount": 2,
+                    "unreadCount": 0,
                     "lastMessageRecvTimestamp": 13,
                     "archived": true
                   },
@@ -84019,6 +84036,7 @@
                 }
               ],
               "chats.delete": [
+                "201@lid",
                 "200@s.whatsapp.net"
               ],
               "messages.update": [
@@ -87528,6 +87546,9 @@
                 "progress": 41,
                 "isLatest": false
               },
+              "chats.delete": [
+                "g@g.us"
+              ],
               "messages.upsert": {
                 "messages": [
                   {
@@ -96907,7 +96928,7 @@
               "chats.update": [
                 {
                   "id": "201@lid",
-                  "unreadCount": 2,
+                  "unreadCount": 0,
                   "archived": true
                 }
               ],
@@ -115777,7 +115798,7 @@
                 },
                 {
                   "id": "200@s.whatsapp.net",
-                  "unreadCount": 1,
+                  "unreadCount": 0,
                   "archived": true
                 }
               ],
@@ -116858,6 +116879,9 @@
                   "id": "201@lid",
                   "archived": true
                 }
+              ],
+              "chats.delete": [
+                "200@s.whatsapp.net"
               ],
               "messages.upsert": {
                 "messages": [
@@ -118682,6 +118706,9 @@
                 "progress": 10,
                 "isLatest": true
               },
+              "chats.delete": [
+                "g@g.us"
+              ],
               "messages.update": [
                 {
                   "key": {
@@ -124734,6 +124761,9 @@
                   "archived": false
                 }
               ],
+              "chats.delete": [
+                "200@s.whatsapp.net"
+              ],
               "messages.upsert": {
                 "messages": [
                   {
@@ -126540,6 +126570,7 @@
                 }
               ],
               "chats.delete": [
+                "g@g.us",
                 "201@lid"
               ],
               "messages.reaction": [
@@ -134528,7 +134559,7 @@
               "chats.upsert": [
                 {
                   "id": "200@s.whatsapp.net",
-                  "unreadCount": 3,
+                  "unreadCount": 0,
                   "archived": true
                 }
               ],
@@ -135517,6 +135548,7 @@
           "emitted": [
             {
               "chats.delete": [
+                "201@lid",
                 "200@s.whatsapp.net"
               ],
               "messages.update": [
