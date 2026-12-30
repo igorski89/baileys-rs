@@ -340,7 +340,7 @@ impl Buffer {
             let mut off_count = false;
             if let Some(absorbed) = self.absorbed.shift_remove(&key) {
                 off_count = absorbed.off_count;
-                merge(message, &Value::Object(absorbed.update))?;
+                apply_message_update(message, &Value::Object(absorbed.update))?;
                 for reaction in &absorbed.reactions {
                     update_list(message, reaction, true)?;
                 }
@@ -350,7 +350,7 @@ impl Buffer {
             }
             // An update still waiting for the message (e.g. a revoke) is newer.
             if let Some(update) = self.data.message_updates.shift_remove(&key) {
-                merge(message, &update["update"])?;
+                apply_message_update(message, &update["update"])?;
             }
             // The buffered placeholder is superseded. Its unread increment stays,
             // now for the recovered message, so a read of it must still undo
@@ -364,6 +364,16 @@ impl Buffer {
     }
     fn absorbed(&mut self, key: &str) -> &mut Absorbed {
         self.absorbed.entry(key.to_owned()).or_default()
+    }
+    /// Upstream master #3275: an update merged into what reached a held message.
+    fn merge_absorbed(&mut self, key: &str, update: &Value) -> Result<(), Error> {
+        let absorbed = self.absorbed(key);
+        let mut target = Value::Object(std::mem::take(&mut absorbed.update));
+        let result = merge_pending_message_update(&mut target, update);
+        if let Value::Object(map) = target {
+            self.absorbed(key).update = map;
+        }
+        result
     }
     pub fn emit_chat_updates(&mut self, updates: Vec<ChatUpdate>) -> Result<Vec<Batch>, Error> {
         if !self.active {
@@ -864,13 +874,11 @@ impl Buffer {
                         for field in ["message", "key", "messageTimestamp"] {
                             changes.remove(field);
                         }
-                        object_mut(&mut message)?.extend(changes);
+                        apply_message_update(&mut message, &Value::Object(changes))?;
                     }
                     if let Some(update) = self.data.message_updates.shift_remove(&id) {
-                        merge(&mut message, &update["update"])?;
-                        self.absorbed(&id)
-                            .update
-                            .extend(object(&update["update"])?.clone());
+                        apply_message_update(&mut message, &update["update"])?;
+                        self.merge_absorbed(&id, &update["update"])?;
                     }
                     if self.data.history_messages.contains_key(&id) {
                         self.data.history_messages.insert(id, message);
@@ -903,11 +911,9 @@ impl Buffer {
                             .and_then(|v| v.get_mut("message"))
                     });
                     if let Some(existing) = existing {
-                        merge(existing, &update["update"])?;
+                        apply_message_update(existing, &update["update"])?;
                         let message = existing.clone();
-                        self.absorbed(&id)
-                            .update
-                            .extend(object(&update["update"])?.clone());
+                        self.merge_absorbed(&id, &update["update"])?;
                         let changes = self.absorbed(&id);
                         if update["update"]["status"].as_f64() == Some(4.0)
                             && !truth(&key["fromMe"])
@@ -931,7 +937,7 @@ impl Buffer {
                             .message_updates
                             .entry(id)
                             .or_insert_with(|| json!({"key":key,"update":{}}));
-                        merge(&mut prior["update"], &update["update"])?;
+                        merge_pending_message_update(&mut prior["update"], &update["update"])?;
                     }
                 }
             }
@@ -1106,6 +1112,154 @@ fn group_parts(value: &Value) -> Vec<Value> {
         Some(effect) => vec![json!({ "effect": effect })],
         None => vec![json!({ "plain": value })],
     }
+}
+/// Upstream master #3275's `applyMessageUpdate`: the fields of an update go on
+/// the message, but its votes and event responses are merged per voter.
+fn apply_message_update(target: &mut Value, update: &Value) -> Result<(), Error> {
+    let mut rest = object(update)?.clone();
+    let votes = rest.remove("pollUpdates");
+    let responses = rest.remove("eventResponses");
+    object_mut(target)?.extend(rest);
+    for vote in votes
+        .as_ref()
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        update_with_poll_update(target, vote)?;
+    }
+    for response in responses
+        .as_ref()
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        update_with_event_response(target, response)?;
+    }
+    Ok(())
+}
+/// Upstream master #3275's `mergePendingMessageUpdate`: an update merged into
+/// another still waiting for its message. Unlike on the message, an empty vote
+/// stays, as it is how the listener learns the vote was taken back.
+fn merge_pending_message_update(target: &mut Value, update: &Value) -> Result<(), Error> {
+    let mut rest = update.clone();
+    let votes = object_mut(&mut rest)?.remove("pollUpdates");
+    apply_message_update(target, &rest)?;
+    for vote in votes
+        .as_ref()
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let voter = author(&vote["pollUpdateMessageKey"])?;
+        let mut others = vec![];
+        let mut previous = None;
+        for other in target["pollUpdates"].as_array().into_iter().flatten() {
+            if author(&other["pollUpdateMessageKey"])? == voter {
+                previous.get_or_insert(other.clone());
+            } else {
+                others.push(other.clone());
+            }
+        }
+        let time = |v: Option<&Value>| v.map_or(0.0, |v| long_number(v).unwrap_or(0.0));
+        if truth(&vote["senderTimestampMs"])
+            && time(previous.as_ref().map(|p| &p["senderTimestampMs"]))
+                > time(Some(&vote["senderTimestampMs"]))
+        {
+            continue;
+        }
+        others.push(vote.clone());
+        target["pollUpdates"] = Value::Array(others);
+    }
+    Ok(())
+}
+/// A time that may be a JSON number, a numeric string or protobufjs's Long
+/// (`{low, high, unsigned}`); `None` when absent or null.
+fn long_number(v: &Value) -> Option<f64> {
+    match v {
+        Value::Null => None,
+        Value::Object(long) if long.contains_key("low") => {
+            let low = long["low"].as_i64().unwrap_or(0) as u32 as f64;
+            let high = long["high"].as_i64().unwrap_or(0);
+            let high = if truth(&long["unsigned"]) {
+                high as u32 as f64
+            } else {
+                high as i32 as f64
+            };
+            Some(high * 4_294_967_296.0 + low)
+        }
+        other => Some(number(other)),
+    }
+}
+/// Upstream's `updateMessageWithPollUpdate` on JSON, with master #3275's order.
+fn update_with_poll_update(message: &mut Value, update: &Value) -> Result<(), Error> {
+    let voter = author(&update["pollUpdateMessageKey"])?;
+    let mut others = vec![];
+    let mut existing = None;
+    for stored in message["pollUpdates"].as_array().into_iter().flatten() {
+        if author(&stored["pollUpdateMessageKey"])? == voter {
+            existing.get_or_insert(stored.clone());
+        } else {
+            others.push(stored.clone());
+        }
+    }
+    let old = existing
+        .as_ref()
+        .and_then(|e| e.get("senderTimestampMs"))
+        .and_then(long_number);
+    let new = update.get("senderTimestampMs").and_then(long_number);
+    if let (Some(old), Some(new)) = (old, new)
+        && old > new
+    {
+        return Ok(());
+    }
+    if update["vote"]["selectedOptions"]
+        .as_array()
+        .is_some_and(|options| !options.is_empty())
+    {
+        others.push(update.clone());
+    }
+    message["pollUpdates"] = Value::Array(others);
+    Ok(())
+}
+/// The time of an event response entry, as master #3275 reads it.
+fn event_response_ms(entry: &Value) -> Option<f64> {
+    ["senderTimestampMs"]
+        .iter()
+        .map(|f| entry.get(*f))
+        .chain([
+            entry.get("response").and_then(|r| r.get("timestampMs")),
+            entry
+                .get("eventResponseMessage")
+                .and_then(|r| r.get("timestampMs")),
+            entry.get("timestampMs"),
+        ])
+        .flatten()
+        .find(|v| !v.is_null())
+        .and_then(long_number)
+}
+/// Upstream's `updateMessageWithEventResponse` on JSON, with master #3275's order.
+fn update_with_event_response(message: &mut Value, update: &Value) -> Result<(), Error> {
+    let voter = author(&update["eventResponseMessageKey"])?;
+    let mut others = vec![];
+    let mut existing = None;
+    for stored in message["eventResponses"].as_array().into_iter().flatten() {
+        if author(&stored["eventResponseMessageKey"])? == voter {
+            existing.get_or_insert(stored.clone());
+        } else {
+            others.push(stored.clone());
+        }
+    }
+    if let (Some(old), Some(new)) = (
+        existing.as_ref().and_then(event_response_ms),
+        event_response_ms(update),
+    ) && old > new
+    {
+        return Ok(());
+    }
+    others.push(update.clone());
+    message["eventResponses"] = Value::Array(others);
+    Ok(())
 }
 fn merge(a: &mut Value, b: &Value) -> Result<(), Error> {
     let source = object(b)?.clone();
