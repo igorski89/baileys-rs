@@ -212,3 +212,58 @@ async fn a_failed_retry_keeps_its_phone_request() {
     tokio::time::sleep(std::time::Duration::from_millis(200)).await;
     assert_eq!(manager.statistics().unwrap().phone_requests, 1);
 }
+
+/// Upstream master #3125: a group reconnect scope shares group messages,
+/// group-status and group-direct markers between managers of one pairing;
+/// 1:1 messages stay per manager. A cleared manager reads it no more, a
+/// revoke keeps a late add out, and another pairing starts it empty.
+#[test]
+fn a_group_reconnect_scope_shares_group_messages_of_one_pairing() {
+    use baileys_rs::retry::{GroupReconnectScope, Manager};
+    let text = |body: &str| baileys_rs::proto::Message {
+        conversation: Some(body.into()),
+        ..Default::default()
+    };
+    let scope = GroupReconnectScope::new();
+    let first = Manager::with_group_scope(5, &scope, b"pairing");
+    first
+        .add_recent_message("g@g.us", "G1", text("group"))
+        .unwrap();
+    first.mark_group_status("g@g.us", "G1").unwrap();
+    first.mark_group_direct("g@g.us", "G1").unwrap();
+    first
+        .add_recent_message("1@lid", "D1", text("direct"))
+        .unwrap();
+    let second = Manager::with_group_scope(5, &scope, b"pairing");
+    let message = second.get_recent_message("g@g.us", "G1").unwrap().unwrap();
+    assert_eq!(message.message.conversation.as_deref(), Some("group"));
+    assert!(second.is_group_status_message("g@g.us", "G1").unwrap());
+    assert!(second.is_group_direct_message("g@g.us", "G1").unwrap());
+    assert!(second.get_recent_message("1@lid", "D1").unwrap().is_none());
+    // A bare ID names no chat: the shared message stays.
+    second.mark_retry_failed("G1").unwrap();
+    assert!(second.get_recent_message("g@g.us", "G1").unwrap().is_some());
+    first.clear().unwrap();
+    assert!(first.get_recent_message("g@g.us", "G1").unwrap().is_none());
+    assert!(!first.is_group_status_message("g@g.us", "G1").unwrap());
+    assert!(second.get_recent_message("g@g.us", "G1").unwrap().is_some());
+    // A revoke on the later socket; the earlier one's late add stays out.
+    second.delete_recent_message("g@g.us", "G1").unwrap();
+    let third = Manager::with_group_scope(5, &scope, b"pairing");
+    third
+        .add_recent_message("g@g.us", "G1", text("late"))
+        .unwrap();
+    third.mark_group_status("g@g.us", "G1").unwrap();
+    assert!(third.get_recent_message("g@g.us", "G1").unwrap().is_none());
+    assert!(!third.is_group_status_message("g@g.us", "G1").unwrap());
+    third
+        .add_recent_message("g@g.us", "G2", text("other"))
+        .unwrap();
+    // Without a scope, nothing is shared.
+    let alone = Manager::new(5);
+    assert!(alone.get_recent_message("g@g.us", "G2").unwrap().is_none());
+    // Another pairing empties the scope.
+    let other = Manager::with_group_scope(5, &scope, b"another");
+    assert!(other.get_recent_message("g@g.us", "G2").unwrap().is_none());
+    assert!(third.get_recent_message("g@g.us", "G2").unwrap().is_none());
+}

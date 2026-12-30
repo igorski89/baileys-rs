@@ -463,6 +463,65 @@ impl Socket {
                 .collect();
             tracing::info!(?device_jids, "got my own devices");
         }
+        // Upstream master #3483: an `<update>` without devices says only
+        // whose list changed. WhatsApp Web looks it up at once; here the
+        // cached lists are dropped (never the stored rows), and the next
+        // message looks them up.
+        if let Some(child) = node.all_children().first()
+            && child.tag == "update"
+            && child.children("device").next().is_none()
+            && let Some(from) = node.attrs.get("from")
+        {
+            let mut users = vec![];
+            for jid in [
+                Some(from.as_str()),
+                node.attrs.get("lid").map(String::as_str),
+            ]
+            .into_iter()
+            .flatten()
+            {
+                let user = crate::jid::normalized_user(jid);
+                if user.is_empty() || users.contains(&user) {
+                    continue;
+                }
+                let mapping = self.inner.decryptor.direct.lid_mapping().clone();
+                let lookup = user.clone();
+                let alternate =
+                    tokio::task::spawn_blocking(move || match crate::jid::Jid::parse(&lookup) {
+                        Some(j) if j.is_lid_user() || j.is_hosted_lid_user() => {
+                            mapping.get_pn_for_lid(&lookup)
+                        }
+                        Some(j) if j.is_pn_user() => mapping.get_lid_for_pn(&lookup),
+                        _ => Ok(None),
+                    })
+                    .await
+                    .map_err(|_| Error::Task)?
+                    .unwrap_or_else(|error| {
+                        tracing::warn!(?error, jid = %user, "failed to map a device list owner");
+                        None
+                    });
+                users.push(user);
+                if let Some(alternate) = alternate.map(|a| crate::jid::normalized_user(&a))
+                    && !users.contains(&alternate)
+                {
+                    users.push(alternate);
+                }
+            }
+            let _serial = self.inner.devices_lock.lock().await;
+            for user in &users {
+                if let Some(jid) = crate::jid::Jid::parse(user) {
+                    self.inner
+                        .devices
+                        .invalidate_users(&[crate::devices::cache_key(&jid.user, &jid.server)])
+                        .await?;
+                }
+            }
+            if let Some(hash) = child.attrs.get("hash").filter(|h| !h.is_empty()) {
+                self.inner.devices.invalidate_hash(hash).await?;
+            }
+            tracing::debug!(%from, "device list updated, dropped the cached devices");
+            return Ok(());
+        }
         let Some(list) = crate::devices::parse_notification(node) else {
             return Ok(());
         };

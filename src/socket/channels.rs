@@ -47,6 +47,16 @@ pub(super) struct Pending {
     waiters: AtomicUsize,
     /// Upstream's retention, twice the query timeout.
     deadline: Instant,
+    /// With `Config::send_to_missed_devices`: what a `phash` in the ack
+    /// sends again (upstream master #3483's `onOtherDevices`).
+    missed: std::sync::Mutex<Option<super::relay::MissedSend>>,
+}
+impl Pending {
+    pub(super) fn set_missed(&self, send: super::relay::MissedSend) {
+        if let Ok(mut missed) = self.missed.lock() {
+            *missed = Some(send);
+        }
+    }
 }
 #[derive(Clone, Debug)]
 enum Outcome {
@@ -390,6 +400,7 @@ impl Socket {
                 outcome: watch::channel(None).0,
                 waiters: AtomicUsize::new(0),
                 deadline: Instant::now() + self.inner.query_timeout * 2,
+                missed: Default::default(),
             });
             acks.pending.insert(key.clone(), pending.clone());
             pending
@@ -486,6 +497,7 @@ impl Socket {
             outcome: watch::channel(None).0,
             waiters: AtomicUsize::new(0),
             deadline: Instant::now() + self.inner.query_timeout * 2,
+            missed: Default::default(),
         });
         acks.pending.insert(key.clone(), pending.clone());
         Ok(Some((key, pending)))
@@ -508,11 +520,104 @@ impl Socket {
         }
         let key = ack_key(from, id);
         let mut acks = self.channel_acks()?;
-        if let Some(pending) = acks.live(&key) {
-            pending.finish(Outcome::Ack(node.clone()));
-            acks.remove(&key, &pending);
-        }
+        let Some(pending) = acks.live(&key) else {
+            return Ok(());
+        };
+        pending.finish(Outcome::Ack(node.clone()));
+        acks.remove(&key, &pending);
+        drop(acks);
+        self.send_to_missed_on_phash(node, &pending);
         Ok(())
+    }
+    /// Upstream master #3483: an ack without an error that carries a
+    /// `phash` says the server knows devices the send didn't go to. Runs
+    /// once per send, whichever way its ack came.
+    pub(super) fn send_to_missed_on_phash(&self, node: &BinaryNode, pending: &Pending) {
+        let missed = pending.missed.lock().ok().and_then(|mut m| m.take());
+        if let (Some(send), Some(hash)) = (
+            missed,
+            node.attrs.get("phash").filter(|h| !h.is_empty()).cloned(),
+        ) && !node.attrs.contains_key("error")
+            && node.child("error").is_none()
+        {
+            let socket = self.clone();
+            super::supervisor::detach("send to missed devices", async move {
+                if let Err(error) = socket.send_to_missed_devices(send, &hash).await {
+                    tracing::warn!(?error, "could not send to the devices a message missed");
+                }
+            });
+        }
+    }
+    /// Upstream master #3483 (WAWebSendUserMsgJob, WAWebResendUserMsg): looks
+    /// both device lists up again, at most once a minute per chat and hash,
+    /// and sends the message to the devices it missed.
+    pub(super) async fn send_to_missed_devices(
+        &self,
+        send: super::relay::MissedSend,
+        hash: &str,
+    ) -> Result<(), Error> {
+        {
+            let mut refreshes = self.inner.missed_device_refreshes.lock().await;
+            let now = std::time::Instant::now();
+            refreshes.retain(|_, (_, until)| *until > now);
+            // The same hash means the same devices: messages that get it
+            // share a lookup, which isn't repeated while the lists differ.
+            if refreshes
+                .get(&send.destination)
+                .is_none_or(|(known, _)| known != hash)
+            {
+                refreshes.insert(
+                    send.destination.clone(),
+                    (hash.to_owned(), now + std::time::Duration::from_secs(60)),
+                );
+                if let Err(error) = self.get_usync_devices(&send.users, false, false).await {
+                    refreshes.remove(&send.destination);
+                    return Err(error);
+                }
+            }
+        }
+        // Each message has its own missed devices.
+        let mut seen = std::collections::HashSet::new();
+        let missed: Vec<_> = self
+            .get_usync_devices(&send.users, true, false)
+            .await?
+            .into_iter()
+            .filter(|device| seen.insert(device.jid.clone()) && !send.sent_to.contains(&device.jid))
+            .collect();
+        {
+            let mut state = self.inner.relay_state.lock().map_err(|_| Error::Task)?;
+            if missed.is_empty() || state.revoked.contains(&send.id) {
+                return Ok(());
+            }
+            state
+                .sent_to_missed
+                .insert(ack_key(&send.destination, &send.id));
+        }
+        tracing::debug!(
+            jid = %send.destination,
+            devices = ?missed.iter().map(|d| &d.jid).collect::<Vec<_>>(),
+            "sending the message to devices it missed"
+        );
+        Box::pin(self.relay_message_with(
+            &send.destination,
+            send.message,
+            send.options,
+            None,
+            Some(missed),
+        ))
+        .await?;
+        Ok(())
+    }
+    /// Upstream master #3483: an error ack for a message that was sent
+    /// again to devices it missed; the server had accepted it before.
+    pub(super) fn sent_to_missed(&self, node: &BinaryNode) -> bool {
+        let (Some(from), Some(id)) = (node.attrs.get("from"), node.attrs.get("id")) else {
+            return false;
+        };
+        self.inner
+            .relay_state
+            .lock()
+            .is_ok_and(|state| state.sent_to_missed.contains(&ack_key(from, id)))
     }
     /// Upstream 7.3.1: an associated message waits for the ACK of a parent
     /// this socket sent and is still waiting for. It fails when the ACK
@@ -631,6 +736,7 @@ mod tests {
             outcome: watch::channel(None).0,
             waiters: AtomicUsize::new(waiters),
             deadline,
+            missed: Default::default(),
         })
     }
 

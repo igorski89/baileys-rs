@@ -198,6 +198,7 @@ impl WhatsAppLoop {
         config.streaming_sidecar = self.settings.streaming_sidecar;
         config.retry_missing_pre_key = self.settings.retry_missing_pre_key;
         config.channel_posts = self.settings.channel_posts;
+        config.send_to_missed_devices = self.settings.send_to_missed_devices;
         config.pairwise_status_reactions = self.settings.status_reactions_pairwise;
         config.sound_sticker_forwards = self.settings.sound_sticker_forwards;
         config

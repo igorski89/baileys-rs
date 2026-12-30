@@ -138,7 +138,7 @@ pub struct StanzaOptions {
     pub additional_attributes: IndexMap<String, String>,
     pub additional_nodes: Vec<BinaryNode>,
 }
-#[derive(Debug, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DirectRecipients {
     pub all: Vec<String>,
     pub own: Vec<String>,

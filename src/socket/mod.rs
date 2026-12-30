@@ -272,6 +272,19 @@ pub struct Config {
     /// after a restart (upstream master #3301, WAWebHandleMsgSendReceipt).
     /// Off by default: it changes the `count` our retry receipts carry.
     pub seed_retry_count_from_message: bool,
+    /// Upstream master #3125's `recentMessageCache.groupReconnectScope`:
+    /// give the same scope to every socket of one linked account to keep
+    /// recent group messages and group-status markers, which answer retry
+    /// receipts, across reconnects (`Socket::connect` makes a new socket
+    /// each time). Needs `enable_recent_message_cache`. Off (`None`) by
+    /// default.
+    pub group_reconnect_scope: Option<crate::retry::GroupReconnectScope>,
+    /// When the server acks a 1:1 send with a `phash` (it knows devices the
+    /// send didn't go to), look both device lists up again and send the
+    /// message to the devices it missed, with `device_fanout="false"`
+    /// (upstream master #3483, WAWebSendUserMsgJob / WAWebResendUserMsg).
+    /// Off by default: it adds a stanza to existing sends.
+    pub send_to_missed_devices: bool,
     pub process_receipts: bool,
     /// Automatically process incoming calls, including offline calls.
     pub process_calls: bool,
@@ -498,6 +511,8 @@ impl Default for Config {
             max_msg_retry_count: 5,
             enable_auto_session_recreation: true,
             seed_retry_count_from_message: false,
+            group_reconnect_scope: None,
+            send_to_missed_devices: false,
             process_receipts: true,
             process_calls: true,
             call_offer_cache: None,
@@ -983,6 +998,11 @@ struct Inner {
     max_msg_retry_count: u64,
     enable_auto_session_recreation: bool,
     seed_retry_count_from_message: bool,
+    send_to_missed_devices: bool,
+    /// Per 1:1 chat, the `phash` that last caused a fresh device lookup and
+    /// until when it stands (upstream master #3483's `deviceRefreshes`).
+    missed_device_refreshes:
+        tokio::sync::Mutex<std::collections::HashMap<String, (String, std::time::Instant)>>,
     privacy_settings: std::sync::Mutex<Option<crate::privacy_settings::Settings>>,
     retry_manager: Option<crate::retry::Manager>,
     /// The base keys of resends, kept here when there is no retry manager
@@ -1230,9 +1250,22 @@ impl Socket {
             u16::from_be_bytes([random[0], random[1]]),
             u16::from_be_bytes([random[2], random[3]])
         );
-        let retry_manager = config
-            .enable_recent_message_cache
-            .then(|| crate::retry::Manager::new(config.max_msg_retry_count));
+        // The pairing a shared group scope belongs to: its identity key.
+        let store_identity = config
+            .group_reconnect_scope
+            .as_ref()
+            .and_then(|_| store.load_credentials().ok())
+            .map(|creds| creds.signed_identity_key.public.to_vec());
+        let retry_manager = config.enable_recent_message_cache.then(|| {
+            match (&config.group_reconnect_scope, &store_identity) {
+                (Some(scope), Some(identity)) => crate::retry::Manager::with_group_scope(
+                    config.max_msg_retry_count,
+                    scope,
+                    identity,
+                ),
+                _ => crate::retry::Manager::new(config.max_msg_retry_count),
+            }
+        });
         let actor_retry_manager = retry_manager.clone();
         let retry_requests = Arc::new(retries::RetryRequests::new(
             config.msg_retry_counter_cache.clone(),
@@ -1312,6 +1345,8 @@ impl Socket {
             max_msg_retry_count: config.max_msg_retry_count,
             enable_auto_session_recreation: config.enable_auto_session_recreation,
             seed_retry_count_from_message: config.seed_retry_count_from_message,
+            send_to_missed_devices: config.send_to_missed_devices,
+            missed_device_refreshes: Default::default(),
             privacy_settings: std::sync::Mutex::new(None),
             known_usernames: Default::default(),
             username_lock: tokio::sync::Mutex::new(()),
@@ -1822,6 +1857,17 @@ impl Socket {
     /// A PN device with no known LID is asked for by its PN (upstream master
     /// #3285, 7604d413); before, it was left out of the encrypt IQ.
     pub async fn assert_sessions(&self, jids: &[String], force: bool) -> Result<bool, Error> {
+        self.assert_sessions_ready(jids, force, None).await
+    }
+    /// [`Self::assert_sessions`], adding to `ready` the devices that have a
+    /// session now: those that had one and those whose bundle was set up
+    /// (upstream master #3458). A store that fails adds none it fetched.
+    pub(crate) async fn assert_sessions_ready(
+        &self,
+        jids: &[String],
+        force: bool,
+        mut ready: Option<&mut std::collections::HashSet<String>>,
+    ) -> Result<bool, Error> {
         let unique = jids.iter().cloned().collect::<indexmap::IndexSet<_>>();
         let mut required = vec![];
         for jid in unique {
@@ -1844,6 +1890,9 @@ impl Socket {
                     .await
                     .map_err(|_| Error::Task)?
                 {
+                    if let Some(ready) = ready.as_deref_mut() {
+                        ready.insert(jid);
+                    }
                     continue;
                 }
             }
@@ -1852,6 +1901,7 @@ impl Socket {
         if required.is_empty() {
             return Ok(false);
         }
+        let asked = required.clone();
         let mut wire = required
             .iter()
             .filter(|jid| {
@@ -1888,11 +1938,37 @@ impl Socket {
             )
             .await?;
         let repository = self.inner.decryptor.direct.clone();
-        tokio::task::spawn_blocking(move || {
-            crate::signal::wire::inject_session_bundles(&result, &repository)
+        let (injected, set_up) = tokio::task::spawn_blocking(move || {
+            crate::signal::wire::inject_session_bundles_reporting(&result, &repository)
         })
         .await
-        .map_err(|_| Error::Task)??;
+        .map_err(|_| Error::Task)?;
+        if let Some(ready) = ready {
+            // Each asked device by the address it was asked for (`wire`
+            // keeps `asked`'s LIDs first, then its numbers, as built above).
+            let device = |jid: &str| {
+                crate::jid::Jid::parse(jid).map(|j| (j.user, j.device.unwrap_or(0), j.server))
+            };
+            let set_up: std::collections::HashSet<_> =
+                set_up.iter().filter_map(|jid| device(jid)).collect();
+            let kind = |jid: &String, lid: bool| {
+                crate::jid::Jid::parse(jid).is_some_and(|j| {
+                    if lid {
+                        j.is_lid_user() || j.is_hosted_lid_user()
+                    } else {
+                        j.is_pn_user() || j.is_hosted_pn_user()
+                    }
+                })
+            };
+            let lids = asked.iter().filter(|jid| kind(jid, true));
+            let pns = asked.iter().filter(|jid| kind(jid, false));
+            for (jid, asked_as) in lids.chain(pns).zip(&wire) {
+                if device(asked_as).is_some_and(|d| set_up.contains(&d)) {
+                    ready.insert(jid.clone());
+                }
+            }
+        }
+        injected?;
         Ok(true)
     }
     /// Discover relay devices, refresh returned LID sessions, and persist device lists.

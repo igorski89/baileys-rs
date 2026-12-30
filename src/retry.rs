@@ -223,6 +223,74 @@ struct Inner {
     state: Mutex<State>,
     clock: Arc<dyn Fn() -> u64 + Send + Sync>,
     max_retries: u64,
+    /// Upstream master #3125: group messages and group-status markers kept
+    /// in a [`GroupReconnectScope`] that outlives this manager's socket.
+    group: Option<Arc<Mutex<GroupScopeState>>>,
+    /// Set by [`Manager::clear`]: this socket reads the shared scope no
+    /// more, but leaves it to the next one.
+    cleared: std::sync::atomic::AtomicBool,
+}
+struct GroupScopeState {
+    /// The pairing that uses the scope (its identity key).
+    identity: Option<Vec<u8>>,
+    messages: Cache<RecentMessage>,
+    status: Cache<()>,
+    direct: Cache<()>,
+    /// Messages revoked meanwhile: no time limit, as a send of the previous
+    /// socket can stay pending longer than any fixed one.
+    revoked: indexmap::IndexSet<String>,
+}
+impl GroupScopeState {
+    fn new() -> Self {
+        Self {
+            identity: None,
+            messages: Cache::new(RECENT_TTL, Some(512), false),
+            status: Cache::new(RETRY_TTL, Some(1024), false),
+            direct: Cache::new(RETRY_TTL, Some(1024), false),
+            revoked: Default::default(),
+        }
+    }
+    fn purge(&mut self, now: u64) {
+        self.messages.purge(now);
+        self.status.purge(now);
+        self.direct.purge(now);
+    }
+}
+/// Upstream master #3125's `recentMessageCache.groupReconnectScope`: kept by
+/// the caller and given to each socket of one linked account
+/// (`Config::group_reconnect_scope`), it keeps the recent group messages and
+/// group-status markers that answer retry receipts across reconnects. Direct
+/// messages and retry counters stay per socket. A socket of another pairing
+/// (another identity key) empties it first. Use one per account, and drop it
+/// on a logout or re-pairing.
+#[derive(Clone)]
+pub struct GroupReconnectScope(Arc<Mutex<GroupScopeState>>);
+impl Default for GroupReconnectScope {
+    fn default() -> Self {
+        Self(Arc::new(Mutex::new(GroupScopeState::new())))
+    }
+}
+impl GroupReconnectScope {
+    pub fn new() -> Self {
+        Self::default()
+    }
+}
+impl std::fmt::Debug for GroupReconnectScope {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("GroupReconnectScope")
+            .finish_non_exhaustive()
+    }
+}
+fn system_clock() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap_or_default()
+        .as_millis()
+        .try_into()
+        .unwrap_or(u64::MAX)
+}
+fn is_group(to: &str) -> bool {
+    to.ends_with("@g.us")
 }
 /// Cloneable shared state. Expired entries are purged on every operation; no background
 /// cache timer is required. Phone callbacks are cancellable Tokio tasks.
@@ -237,18 +305,44 @@ impl std::fmt::Debug for Manager {
 }
 impl Manager {
     pub fn new(max_retries: u64) -> Self {
-        Self::with_clock(max_retries, || {
-            SystemTime::now()
-                .duration_since(UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_millis()
-                .try_into()
-                .unwrap_or(u64::MAX)
-        })
+        Self::with_clock(max_retries, system_clock)
     }
     /// Inject a millisecond clock, including for deterministic TTL/recreation tests.
     pub fn with_clock(max_retries: u64, clock: impl Fn() -> u64 + Send + Sync + 'static) -> Self {
+        Self::with_clock_and_scope(max_retries, clock, None)
+    }
+    /// A manager whose group messages live in `scope` (upstream master
+    /// #3125). `identity` is the pairing's identity key: a scope another
+    /// pairing used is emptied first.
+    pub fn with_group_scope(
+        max_retries: u64,
+        scope: &GroupReconnectScope,
+        identity: &[u8],
+    ) -> Self {
+        Self::with_clock_and_scope(max_retries, system_clock, Some((scope, identity)))
+    }
+    pub fn with_clock_and_scope(
+        max_retries: u64,
+        clock: impl Fn() -> u64 + Send + Sync + 'static,
+        scope: Option<(&GroupReconnectScope, &[u8])>,
+    ) -> Self {
+        let group = scope.map(|(scope, identity)| {
+            if let Ok(mut state) = scope.0.lock()
+                && state.identity.as_deref() != Some(identity)
+            {
+                if state.identity.is_some() {
+                    tracing::warn!(
+                        "the group reconnect scope was used by another pairing, starting with an empty cache"
+                    );
+                }
+                *state = GroupScopeState::new();
+                state.identity = Some(identity.to_vec());
+            }
+            scope.0.clone()
+        });
         Self(Arc::new(Inner {
+            group,
+            cleared: Default::default(),
             clock: Arc::new(clock),
             max_retries,
             state: Mutex::new(State {
@@ -273,12 +367,45 @@ impl Manager {
         state.purge(now);
         Ok(f(&mut state, now))
     }
+    /// The shared group scope, for a group chat, while this socket uses it.
+    fn group<T>(
+        &self,
+        to: &str,
+        f: impl FnOnce(&mut GroupScopeState, u64) -> T,
+    ) -> Option<Result<T, Error>> {
+        let scope = self.0.group.as_ref().filter(|_| is_group(to))?;
+        let now = (self.0.clock)();
+        Some(scope.lock().map_err(|_| Error::Poisoned).map(|mut state| {
+            state.purge(now);
+            f(&mut state, now)
+        }))
+    }
+    fn cleared(&self) -> bool {
+        self.0.cleared.load(std::sync::atomic::Ordering::Relaxed)
+    }
     pub fn add_recent_message(
         &self,
         to: &str,
         id: &str,
         message: proto::Message,
     ) -> Result<(), Error> {
+        if let Some(result) = self.group(to, |g, now| {
+            let key = format!("{to}\0{id}");
+            // A revoke on a later socket can finish before a delayed send
+            // of the earlier one is recorded.
+            if !g.revoked.contains(&key) {
+                g.messages.set(
+                    key,
+                    RecentMessage {
+                        message: message.clone(),
+                        timestamp: now,
+                    },
+                    now,
+                );
+            }
+        }) {
+            return result;
+        }
         self.work(|s, now| {
             let key = format!("{to}\0{id}");
             let removed = s.recent.set(
@@ -297,6 +424,14 @@ impl Manager {
     /// 7.3.1's `addRecentMessage` with `groupStatus`), for 15 minutes, at
     /// most 1024 of them.
     pub fn mark_group_status(&self, to: &str, id: &str) -> Result<(), Error> {
+        if let Some(result) = self.group(to, |g, now| {
+            let key = format!("{to}\0{id}");
+            if !g.revoked.contains(&key) {
+                g.status.set(key, (), now);
+            }
+        }) {
+            return result;
+        }
         self.work(|s, now| {
             s.group_status.set(format!("{to}\0{id}"), (), now);
         })
@@ -305,17 +440,37 @@ impl Manager {
     /// `isGroupStatusMessage`, keyed by chat and ID since b98d672e), even
     /// after its cached copy is gone.
     pub fn is_group_status_message(&self, to: &str, id: &str) -> Result<bool, Error> {
+        let cleared = self.cleared();
+        if let Some(result) = self.group(to, |g, _| {
+            !cleared && g.status.entries.contains_key(&format!("{to}\0{id}"))
+        }) {
+            return result;
+        }
         self.work(|s, _| s.group_status.entries.contains_key(&format!("{to}\0{id}")))
     }
     /// Record that a message went to `to` as a group direct send (a group
     /// history bundle), for 15 minutes, at most 1024 of them.
     pub fn mark_group_direct(&self, to: &str, id: &str) -> Result<(), Error> {
+        if let Some(result) = self.group(to, |g, now| {
+            let key = format!("{to}\0{id}");
+            if !g.revoked.contains(&key) {
+                g.direct.set(key, (), now);
+            }
+        }) {
+            return result;
+        }
         self.work(|s, now| {
             s.group_direct.set(format!("{to}\0{id}"), (), now);
         })
     }
     /// Whether the message went to `to` as a group direct send.
     pub fn is_group_direct_message(&self, to: &str, id: &str) -> Result<bool, Error> {
+        let cleared = self.cleared();
+        if let Some(result) = self.group(to, |g, _| {
+            !cleared && g.direct.entries.contains_key(&format!("{to}\0{id}"))
+        }) {
+            return result;
+        }
         self.work(|s, _| s.group_direct.entries.contains_key(&format!("{to}\0{id}")))
     }
     // Mirror mutation of the upstream cache's shared payload reference, keeping
@@ -326,6 +481,13 @@ impl Manager {
         id: &str,
         message: proto::Message,
     ) -> Result<(), Error> {
+        if let Some(result) = self.group(to, |g, _| {
+            if let Some(entry) = g.messages.entries.get_mut(&format!("{to}\0{id}")) {
+                entry.value.message = message.clone();
+            }
+        }) {
+            return result;
+        }
         self.work(|s, _| {
             if let Some(entry) = s.recent.entries.get_mut(&format!("{to}\0{id}")) {
                 entry.value.message = message;
@@ -333,6 +495,16 @@ impl Manager {
         })
     }
     pub fn get_recent_message(&self, to: &str, id: &str) -> Result<Option<RecentMessage>, Error> {
+        let cleared = self.cleared();
+        if let Some(result) = self.group(to, |g, now| {
+            if cleared {
+                None
+            } else {
+                g.messages.get(&format!("{to}\0{id}"), now)
+            }
+        }) {
+            return result;
+        }
         self.work(|s, now| s.recent.get(&format!("{to}\0{id}"), now))
     }
     pub fn should_recreate_session(
@@ -420,6 +592,19 @@ impl Manager {
     }
     /// Forgets one chat's copy of a message (upstream's `deleteRecentMessage`).
     pub fn delete_recent_message(&self, to: &str, id: &str) -> Result<(), Error> {
+        if let Some(result) = self.group(to, |g, _| {
+            let key = format!("{to}\0{id}");
+            g.messages.entries.shift_remove(&key);
+            g.status.entries.shift_remove(&key);
+            g.direct.entries.shift_remove(&key);
+            g.revoked.shift_remove(&key);
+            g.revoked.insert(key);
+            if g.revoked.len() > MAX_TRACKED {
+                g.revoked.shift_remove_index(0);
+            }
+        }) {
+            return result;
+        }
         self.work(|s, _| s.delete_recent(to, id))
     }
     /// Upstream 7.2.3 (#3124): with the chat named, a group keeps the message, since
@@ -466,7 +651,12 @@ impl Manager {
     pub fn statistics(&self) -> Result<Statistics, Error> {
         self.work(|s, _| s.statistics.clone())
     }
+    /// Also stops this manager reading a shared group scope, which stays
+    /// for the next socket.
     pub fn clear(&self) -> Result<(), Error> {
+        self.0
+            .cleared
+            .store(true, std::sync::atomic::Ordering::Relaxed);
         self.work(|s, _| {
             s.recent.entries.clear();
             s.index.clear();

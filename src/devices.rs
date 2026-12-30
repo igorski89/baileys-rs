@@ -32,6 +32,13 @@ impl Default for Config {
 /// The key of an account's device list (upstream 7.3.0's `deviceCacheKey`,
 /// c6f6e84f): its JID without a device. Hosted devices share their account's
 /// list, and a phone number and a LID with the same digits are kept apart.
+/// The hash that stands for a contact in some notifications (upstream
+/// master #3483's `contactHash`, WAWebApiContact.getContactHash).
+pub fn contact_hash(user: &str) -> String {
+    use base64::Engine as _;
+    let digest = crate::crypto::md5(format!("{user}WA_ADD_NOTIF").as_bytes());
+    base64::engine::general_purpose::STANDARD.encode(&digest[..3])
+}
 pub fn cache_key(user: &str, server: &str) -> String {
     let server = match server {
         "hosted.lid" => "lid",
@@ -372,6 +379,17 @@ impl Cache {
         } else {
             self.set(user, updated).await
         }
+    }
+    /// Upstream master #3483: drops the cached lists of the accounts whose
+    /// [`contact_hash`] is `hash`. Only this cache can be searched; an
+    /// external store (no key listing here) is left as it is.
+    pub async fn invalidate_hash(&self, hash: &str) -> Result<(), Error> {
+        if self.store.is_none() {
+            self.state()?
+                .entries
+                .retain(|key, _| contact_hash(key.split('@').next().unwrap_or_default()) != hash);
+        }
+        Ok(())
     }
     pub async fn invalidate_users(&self, users: &[String]) -> Result<(), Error> {
         for user in users {

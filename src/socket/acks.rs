@@ -128,6 +128,11 @@ impl Socket {
         } else {
             tracing::warn!(attrs = ?node.attrs, "received error in ack");
         }
+        // Upstream master #3483: WhatsApp accepted the message before it was
+        // sent again, so the other devices have it.
+        if self.sent_to_missed(node) {
+            return Ok(true);
+        }
         self.inner
             .events
             .send(Event::MessageUpdates(vec![update]))?;
