@@ -173,6 +173,10 @@ pub struct Settings {
     /// `CHANNEL_POSTS` (Rust-only, on unless exactly `false`; default off before 2026-12-29): post to channels as
     /// upstream 7.3.1 does (`baileys_rs::socket::Config::channel_posts`).
     pub channel_posts: bool,
+    /// `SEND_TO_MISSED_DEVICES=true` (default off): when the server says a
+    /// 1:1 send missed devices, send it to them too, as upstream master
+    /// #3483 does (`baileys_rs::socket::Config::send_to_missed_devices`).
+    pub send_to_missed_devices: bool,
     /// `STATUS_REACTIONS_PAIRWISE=true` (Rust-only, default off): send
     /// reactions to statuses pairwise to the poster, as upstream 7.3.1 does
     /// (`baileys_rs::socket::Config::pairwise_status_reactions`).
@@ -296,6 +300,7 @@ impl Settings {
             streaming_sidecar: enabled(var("STREAMING_SIDECAR").as_deref()),
             retry_missing_pre_key: enabled_unless_false(var("RETRY_MISSING_PRE_KEY").as_deref()),
             channel_posts: enabled_unless_false(var("CHANNEL_POSTS").as_deref()),
+            send_to_missed_devices: enabled(var("SEND_TO_MISSED_DEVICES").as_deref()),
             status_reactions_pairwise: enabled(var("STATUS_REACTIONS_PAIRWISE").as_deref()),
             sound_sticker_forwards: enabled(var("SOUND_STICKER_FORWARDS").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),

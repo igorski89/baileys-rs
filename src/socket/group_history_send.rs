@@ -447,6 +447,7 @@ impl Socket {
             bundle.message.clone().unwrap_or_default(),
             relay,
             Some(&history_receivers),
+            None,
         ))
         .await?;
         if options.send_notice {

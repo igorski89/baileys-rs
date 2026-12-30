@@ -105,6 +105,40 @@ pub(super) struct RelayState {
     pub props: ServerProps,
     pub in_flight: HashSet<String>,
     pub sent_recipients: super::retry_recipients::SentRecipients,
+    /// Upstream master #3483: 1:1 messages sent again to devices they
+    /// missed, so an error ack of the first send doesn't mark them failed.
+    pub sent_to_missed: Recent<super::channels::Key>,
+    /// IDs of messages we revoked, which are not sent to missed devices.
+    pub revoked: Recent<String>,
+}
+/// The last 1024 entries, as upstream's `OnDemandLRU(1024)`.
+#[derive(Debug, Default)]
+pub(super) struct Recent<T: std::hash::Hash + Eq>(indexmap::IndexSet<T>);
+impl<T: std::hash::Hash + Eq> Recent<T> {
+    pub fn insert(&mut self, value: T) {
+        self.0.shift_remove(&value);
+        self.0.insert(value);
+        if self.0.len() > 1024 {
+            self.0.shift_remove_index(0);
+        }
+    }
+    pub fn contains(&self, value: &T) -> bool {
+        self.0.contains(value)
+    }
+    pub fn remove(&mut self, value: &T) {
+        self.0.shift_remove(value);
+    }
+}
+/// A 1:1 send that the server may answer with a `phash` (upstream master
+/// #3483): what is needed to send it again to the devices it missed.
+#[derive(Debug, Clone)]
+pub(super) struct MissedSend {
+    pub destination: String,
+    pub id: String,
+    pub users: Vec<String>,
+    pub sent_to: HashSet<String>,
+    pub message: proto::Message,
+    pub options: RelayOptions,
 }
 struct Issuing {
     socket: Socket,
@@ -163,7 +197,7 @@ impl Socket {
         options: RelayOptions,
     ) -> Result<String, Error> {
         // Boxed: the send's state is large for a caller's stack.
-        Box::pin(self.relay_message_with(destination, message, options, None)).await
+        Box::pin(self.relay_message_with(destination, message, options, None, None)).await
     }
     /// [`Self::relay_message`], or with `group_direct` a group send to
     /// these receivers (participant IDs) and our other devices only, with
@@ -176,6 +210,7 @@ impl Socket {
         message: proto::Message,
         mut options: RelayOptions,
         group_direct: Option<&[String]>,
+        missed: Option<Vec<Device>>,
     ) -> Result<String, Error> {
         // A phone's vote carries this node; without it the server acks a vote but does not deliver it.
         // Added here, not in send_message, so retry resends carry it too (upstream sends no votes).
@@ -227,7 +262,7 @@ impl Socket {
         }
         // Upstream 7.3.1: kept before the send, so a fast add-on reply (a
         // vote, a bot answer) finds it; a retry resend keeps nothing new.
-        if options.stanza.retry.is_none() {
+        if options.stanza.retry.is_none() && missed.is_none() {
             self.remember_sent_secret(destination, &id, &message).await;
         }
         let patch = self.inner.patch_message_before_sending.clone();
@@ -287,6 +322,8 @@ impl Socket {
         let mut from_caller = false;
         // The members a group direct send went to.
         let mut direct_receivers: Option<Vec<String>> = None;
+        // The users a 1:1 send looked up the devices of (upstream master #3483).
+        let mut missed_users: Option<Vec<String>> = None;
         // Upstream 7.2.1 (#3082, 9e02804b): a retry is encrypted once, in the
         // retry block below (WAWebSendMsgCreateDeviceStanza builds one <enc>).
         // Putting the requester into the fan-out as well encrypted it twice;
@@ -489,7 +526,14 @@ impl Socket {
             } else {
                 "s.whatsapp.net"
             };
-            if options
+            if let Some(missed) = missed.clone() {
+                // Upstream master #3483: only the devices the first send missed.
+                options
+                    .stanza
+                    .additional_attributes
+                    .insert("device_fanout".into(), "false".into());
+                missed
+            } else if options
                 .stanza
                 .additional_attributes
                 .get("category")
@@ -510,15 +554,13 @@ impl Socket {
                 } else {
                     "s.whatsapp.net"
                 };
-                self.get_usync_devices(
-                    &[
-                        jid::encode(&own.user, sender_server, None, None),
-                        destination.into(),
-                    ],
-                    true,
-                    false,
-                )
-                .await?
+                let users = vec![
+                    jid::encode(&own.user, sender_server, None, None),
+                    destination.to_owned(),
+                ];
+                let devices = self.get_usync_devices(&users, true, false).await?;
+                missed_users = Some(users);
+                devices
             }
         };
         let recipients = relay::direct_recipients(&devices, &me, me_lid.as_deref())?;
@@ -605,7 +647,7 @@ impl Socket {
         let enc_media_type = options.enc_media_type.clone();
         let id_owned = id.clone();
         let storage_owned = storage.clone();
-        let recent_message = if !retry && self.inner.retry_manager.is_some() {
+        let recent_message = if !retry && missed.is_none() && self.inner.retry_manager.is_some() {
             Some(message.clone())
         } else {
             None
@@ -624,6 +666,26 @@ impl Socket {
                 .filter(|k| k.id.as_deref().is_some_and(|id| !id.is_empty()))
         };
         let revoked_id = revoked_key.as_ref().and_then(|k| k.id.clone());
+        let missed_send = missed_users
+            .filter(|_| {
+                self.inner.send_to_missed_devices
+                    && one_to_one
+                    && !retry
+                    && !target.is_bot()
+                    && !target.is_meta_ai()
+            })
+            .map(|users| MissedSend {
+                destination: destination.to_owned(),
+                id: id.clone(),
+                users,
+                sent_to: devices.iter().map(|d| d.jid.clone()).collect(),
+                message: message.clone(),
+                options: RelayOptions {
+                    message_id: Some(id.clone()),
+                    await_server_ack: false,
+                    ..options.clone()
+                },
+            });
         let direct_send = direct_receivers.is_some();
         // Upstream 7.3.1 sends a bundle as media (`getMediaType`:
         // `group_history`). Only group direct sends and their resends are
@@ -970,18 +1032,39 @@ impl Socket {
         }
         // Upstream 7.3.1 tracks every first send that is no edit, so that a
         // message associated with it can wait for its ACK.
-        let tracked = if retry || node.attrs.contains_key("edit") {
+        let tracked = if retry || missed.is_some() || node.attrs.contains_key("edit") {
             None
         } else {
             let to = node.attrs.get("to").cloned().unwrap_or_default();
             self.track_chat_send(&to, &id)?
+        };
+        if let (Some((_, pending)), Some(send)) = (&tracked, missed_send) {
+            pending.set_missed(send);
+        }
+        // Upstream master #3483: a revoked message is not sent to devices it
+        // missed; a revoke that fails to go out leaves it to them.
+        if let Some(revoked) = &revoked_id {
+            self.inner
+                .relay_state
+                .lock()
+                .map_err(|_| Error::Task)?
+                .revoked
+                .insert(revoked.clone());
+        }
+        let forget_revoke = |error: Error| {
+            if let Some(revoked) = &revoked_id
+                && let Ok(mut state) = self.inner.relay_state.lock()
+            {
+                state.revoked.remove(revoked);
+            }
+            error
         };
         // A send that failed ends its entry.
         let untrack = |error: Error| {
             if let Some((key, pending)) = &tracked {
                 self.untrack_chat_send(key, pending);
             }
-            error
+            forget_revoke(error)
         };
         if options.await_server_ack {
             // The ack carries the message ID, so it answers a query. Sent in
@@ -996,10 +1079,11 @@ impl Socket {
                 Ok(ack) => ack,
                 Err(error) => return Err(untrack(error)),
             };
-            ack.assert_error_free().map_err(relay::Error::from)?;
+            ack.assert_error_free()
+                .map_err(|e| forget_revoke(relay::Error::from(e).into()))?;
             if let Some(error) = ack.attrs.get("error") {
                 let status = error.parse::<u16>().ok().filter(|s| *s != 0).unwrap_or(502);
-                return Err(relay::Error::Rejected { status }.into());
+                return Err(forget_revoke(relay::Error::Rejected { status }.into()));
             }
         } else if let Err(error) = self.send_node(node).await {
             return Err(untrack(error));
@@ -1066,7 +1150,7 @@ impl Socket {
         }
         {
             let mut state = self.inner.relay_state.lock().map_err(|_| Error::Task)?;
-            if let Some(RecipientSet(users)) = retry_users.filter(|_| !retry) {
+            if let Some(RecipientSet(users)) = retry_users.filter(|_| !retry && missed.is_none()) {
                 state
                     .sent_recipients
                     .record(destination, &id, Recipients { users, from_caller });

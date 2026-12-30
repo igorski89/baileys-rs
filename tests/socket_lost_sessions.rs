@@ -182,7 +182,11 @@ async fn a_session_gone_during_a_send_is_set_up_again() {
                 ("987654@lid".to_owned(), vec![device("987654:7@lid")]),
                 (
                     "800@lid".to_owned(),
-                    vec![device("800:1@lid"), device("800:2@lid"), device("800:3@lid")],
+                    vec![
+                        device("800:1@lid"),
+                        device("800:2@lid"),
+                        device("800:3@lid"),
+                    ],
                 ),
             ]
             .into(),
