@@ -341,6 +341,10 @@ impl Socket {
                 *acked = true;
                 self.send_message_ack(node, None).await?;
             }
+            Plan::Stub => {
+                *acked = true;
+                self.send_message_ack(node, None).await?;
+            }
             Plan::Withheld { reason, view_once } => {
                 if view_once {
                     envelope.key_metadata.is_view_once = true;

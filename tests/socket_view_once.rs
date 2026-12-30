@@ -358,16 +358,33 @@ async fn withheld_messages_are_upserted_as_stubs_with_their_reason() {
     .unwrap();
 }
 
-/// Without `report_withheld_messages`, the new kinds of #3271 are acked
-/// without asking the phone (the phone never answers for them), and nothing
-/// is upserted, as for the other excluded kinds.
+/// Without `report_withheld_messages`: the kinds #3271 adds (ACP, a `<bot>`
+/// child) are upserted with the plain "absent" stub, as 7.3.1 does, but the
+/// phone is no longer asked (it never answers for them); `type="hosted"` is
+/// a hosted account, as 7.3.1 reads it.
 #[tokio::test]
-async fn acp_and_bot_fanout_are_acked_without_asking_the_phone() {
+async fn acp_and_bot_fanout_are_upserted_without_asking_the_phone() {
     timeout(Duration::from_secs(20), async {
-        for (id, kind, bot) in [
-            ("ACP", Some("acp_unavailable_fanout"), false),
-            ("HOSTEDT", Some("hosted"), false),
-            ("BOT", None, true),
+        for (id, kind, bot, stub) in [
+            (
+                "ACP",
+                Some("acp_unavailable_fanout"),
+                false,
+                vec!["Message absent from node"],
+            ),
+            (
+                "HOSTEDT",
+                Some("hosted"),
+                false,
+                vec!["Message absent from node", "hosted"],
+            ),
+            ("BOT", None, true, vec!["Message absent from node"]),
+            (
+                "BOTO",
+                Some("other"),
+                true,
+                vec!["Message absent from node"],
+            ),
         ] {
             let (listener, config, store) = setup().await;
             let server = tokio::spawn(async move {
@@ -395,6 +412,7 @@ async fn acp_and_bot_fanout_are_acked_without_asking_the_phone() {
                     match node.tag.as_str() {
                         "ack" => {
                             assert_eq!(node.attrs["id"], id);
+                            assert!(!node.attrs.contains_key("error"), "{id}");
                             acked = true;
                         }
                         "iq" if node.attrs["xmlns"] == "probe" => probe = Some(node),
@@ -405,6 +423,13 @@ async fn acp_and_bot_fanout_are_acked_without_asking_the_phone() {
                 peer.closed().await;
             });
             let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+            let upsert = loop {
+                if let Event::MessagesUpserted(upsert) = events.recv().await.unwrap() {
+                    break upsert;
+                }
+            };
+            assert_eq!(upsert.messages[0].message_stub_parameters, stub, "{id}");
+            assert!(!upsert.metadata[0].key_metadata.is_view_once, "{id}");
             socket
                 .query(
                     BinaryNode::new("iq")
@@ -418,12 +443,6 @@ async fn acp_and_bot_fanout_are_acked_without_asking_the_phone() {
                 !socket.has_pending_placeholder_resend(id).await.unwrap(),
                 "{id}"
             );
-            while let Ok(event) = events.try_recv() {
-                assert!(
-                    !matches!(event, Event::MessagesUpserted(_)),
-                    "{id}: {event:?}"
-                );
-            }
             socket.close().await.unwrap();
             server.await.unwrap();
         }

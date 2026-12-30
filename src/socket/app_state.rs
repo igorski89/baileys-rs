@@ -163,6 +163,15 @@ impl Socket {
         // collection after our sync; sync again and rebuild the patch, three
         // tries in all, under the one lock.
         let mut uploaded = None;
+        // Upstream master (`isContested`, WAWebSyncdAction.resolveConflicts):
+        // after a conflict, an archive or pin of the same chat that the
+        // re-sync brings is another device's newer decision, which wins.
+        let contestable = matches!(
+            patch.index.first().map(String::as_str),
+            Some("archive" | "pin_v1")
+        );
+        let index = serde_json::json!(patch.index);
+        let mut conflicted = false;
         for _ in 0..APP_PATCH_ATTEMPTS {
             let synced = sync
                 .sync_collection_ensuring(
@@ -174,9 +183,22 @@ impl Socket {
                 .await?;
             self.apply_app_state_mutations(&synced.mutations, false)
                 .await?;
+            let contested = conflicted
+                && contestable
+                && synced
+                    .mutations
+                    .values()
+                    .any(|mutation| mutation.index == index);
             self.publish_assignment_updates(synced.assignment_updates);
             assert_connection()?;
             let initial = synced.state.ok_or(app_state::Error::NotSynchronized)?;
+            if contested {
+                return Err(app_state::Error::Transport {
+                    message: "Another device archived or pinned the chat at the same time".into(),
+                    status_code: Some(409),
+                }
+                .into());
+            }
             let key_id = active_key_id().await?;
             let encoded = app_state::encode_patch(&patch, &key_id, &initial, &provider).await?;
             assert_connection()?;
@@ -202,7 +224,10 @@ impl Socket {
                 Err(Error::AppState(app_state::Error::Transport {
                     status_code: Some(409),
                     ..
-                })) => continue,
+                })) => {
+                    conflicted = true;
+                    continue;
+                }
                 Err(error) => return Err(error),
             }
             assert_connection()?;
@@ -652,6 +677,11 @@ impl Socket {
                 })
             })
             .collect::<Result<Vec<_>, Error>>()?;
+        // As upstream master #3549: nothing is encrypted for the phone
+        // without a connection.
+        if !self.connection_open() {
+            return Err(self.closed_error());
+        }
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
         let me = crate::jid::Jid::parse(credentials.me_id()?)
             .ok_or(crate::relay::Error::Recipient)?

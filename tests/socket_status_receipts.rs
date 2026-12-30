@@ -61,7 +61,7 @@ async fn receipts(flag: bool) -> Vec<BTreeMap<String, String>> {
     let server = tokio::spawn(async move {
         let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
         let mut seen = vec![];
-        for _ in 0..5 {
+        for _ in 0..6 {
             let receipt = peer.read().await;
             assert_eq!(receipt.tag, "receipt");
             let mut attrs: BTreeMap<_, _> = receipt.attrs.clone().into_iter().collect();
@@ -87,6 +87,15 @@ async fn receipts(flag: bool) -> Vec<BTreeMap<String, String>> {
         .unwrap();
     socket
         .send_receipts(&[key(status, Some("300@lid"), "DELIVERED")], None)
+        .await
+        .unwrap();
+    socket
+        .send_receipt(
+            status,
+            Some("300@lid"),
+            &["SINGLE".into()],
+            Some(Type::Read),
+        )
         .await
         .unwrap();
     socket.close().await.unwrap();
@@ -138,6 +147,14 @@ async fn status_receipts_carry_what_whatsapp_web_sends_when_asked_to() {
                     ("to", "status@broadcast"),
                     ("participant", "300@lid"),
                     ("class", "status"),
+                ]),
+                attrs(&[
+                    ("id", "SINGLE"),
+                    ("to", "status@broadcast"),
+                    ("participant", "300@lid"),
+                    ("type", "read"),
+                    ("class", "status"),
+                    ("peer_participant_pn", "301@s.whatsapp.net"),
                 ]),
             ]
         );

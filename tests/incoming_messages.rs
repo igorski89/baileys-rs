@@ -159,6 +159,7 @@ fn incoming_receive_decisions_and_cleaned_upserts_match_original_handler() {
             }
             Plan::Newsletter => expected.push(json!({"kind":"ack","nack":null})),
             Plan::Withheld { .. } => unreachable!("only with report_withheld_messages"),
+            Plan::Stub => expected.push(json!({"kind":"ack","nack":null})),
             Plan::Delivery {
                 kind,
                 participant,

@@ -19,6 +19,9 @@ impl Socket {
             participant: participant.map(str::to_owned),
             message_ids: ids.iter().cloned().map(Some).collect(),
         };
+        if self.inner.status_read_receipts && jid == "status@broadcast" {
+            return self.send_status_receipt_group(&group, kind).await;
+        }
         self.send_receipt_group(&group, kind).await
     }
     /// [`Self::send_receipt`] with the `class` attribute WhatsApp Web puts on

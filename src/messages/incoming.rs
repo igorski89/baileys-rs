@@ -94,6 +94,12 @@ pub enum Plan {
         reason: String,
         view_once: bool,
     },
+    /// A message upstream master #3271 adds to the withheld kinds
+    /// (`acp_unavailable_fanout`, or an `<unavailable>` with a `<bot>`
+    /// child), without `Config::report_withheld_messages`: upserted with its
+    /// "absent" stub as 7.3.1 does, and acked without asking the phone,
+    /// which never answers for it.
+    Stub,
     Retry,
     Newsletter,
     Delivery {
@@ -178,6 +184,23 @@ pub(crate) fn plan_statuses(
             let unavailable = unavailable.and_then(|n| n.attrs.get("type"));
             if unavailable.is_some_and(|kind| kind == SENDER_DROP) {
                 return Plan::SenderDrop(SENDER_DROP);
+            }
+            // 7.3.1 read `type="hosted"` as a hosted account too.
+            if unavailable.is_some_and(|kind| kind == HOSTED) {
+                return Plan::SenderDrop(HOSTED);
+            }
+            if excluded_placeholder(node)
+                && !unavailable.is_some_and(|kind| {
+                    matches!(
+                        kind.as_str(),
+                        "bot_unavailable_fanout"
+                            | "hosted_unavailable_fanout"
+                            | "view_once_unavailable_fanout"
+                            | "view_once"
+                    )
+                })
+            {
+                return Plan::Stub;
             }
             let id = key.and_then(|k| k.id.as_deref());
             if excluded_placeholder(node) {
