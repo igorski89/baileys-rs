@@ -1276,11 +1276,7 @@ impl Actor<'_> {
                     }
                 }
                 if self.config.initialize_session {
-                    self.internal_query(
-                        crate::signal::wire::encrypt_get("count"),
-                        PendingKind::InitCount { later: false },
-                    )
-                    .await?;
+                    self.count_pre_keys(false).await?;
                 } else {
                     self.open().await?;
                 }
@@ -1630,7 +1626,7 @@ impl Actor<'_> {
                         ..
                     })
                 );
-                if busy && seq == self.upload_seq && !matches!(after, After::Detached) {
+                if busy && seq == self.upload_seq {
                     let store = self.store.clone();
                     self.credentials = tokio::task::spawn_blocking(move || {
                         store.transaction(|tx| {
@@ -1644,7 +1640,8 @@ impl Actor<'_> {
                     // A repair of an earlier signed key would send an old bundle.
                     let stale =
                         repair.is_some_and(|id| id != self.credentials.signed_pre_key.key_id);
-                    if !stale {
+                    // No try follows the time limit.
+                    if !stale && !matches!(after, After::Detached) {
                         return self.retry_upload(count, attempt, after, repair).await;
                     }
                 }
@@ -1692,13 +1689,23 @@ impl Actor<'_> {
     /// a low count, a missing current key or an upload the server never
     /// confirmed (fewer than half a batch on the server) uploads a full
     /// batch, unless the pause after an unconfirmed upload still runs.
-    async fn check_pre_key_count(&mut self, count: u32, after: After) -> Result<(), Error> {
+    /// Upstream master's `uploadPreKeysToServerIfRequired` up to its count
+    /// query. Even with enough keys then: a request of the server is ignored
+    /// during the pause, so the keys are looked at again after it, also if
+    /// this check fails.
+    async fn count_pre_keys(&mut self, later: bool) -> Result<(), Error> {
         let now = crate::prekeys::now_seconds();
-        // Even with enough keys now: a request of the server is ignored
-        // during the pause, so the keys are looked at again after it.
         if crate::prekeys::upload_wait(self.credentials.pending_pre_key_upload.as_ref(), now) > 0 {
             self.schedule_pre_key_check();
         }
+        self.internal_query(
+            crate::signal::wire::encrypt_get("count"),
+            PendingKind::InitCount { later },
+        )
+        .await
+    }
+    async fn check_pre_key_count(&mut self, count: u32, after: After) -> Result<(), Error> {
+        let now = crate::prekeys::now_seconds();
         let last = self.credentials.next_pre_key_id.saturating_sub(1);
         tracing::info!("{count} pre-keys found on server");
         let low = count <= crate::defaults::MIN_PREKEY_COUNT;
@@ -2283,11 +2290,7 @@ impl Actor<'_> {
         }
         if self.pre_key_check_at.is_some_and(|t| t <= Instant::now()) {
             self.pre_key_check_at = None;
-            self.internal_query(
-                crate::signal::wire::encrypt_get("count"),
-                PendingKind::InitCount { later: true },
-            )
-            .await?;
+            self.count_pre_keys(true).await?;
         }
         if self.upload_deadline.is_some_and(|t| t <= Instant::now()) {
             self.upload_deadline = None;
@@ -2313,6 +2316,10 @@ impl Actor<'_> {
             self.schedule_pre_key_check();
             for waiter in self.upload_waiters.drain(..) {
                 let _ = waiter.send(Err(Error::PreKeyUploadTimeout));
+            }
+            // Upstream's repair doesn't wait for an upload past its limit.
+            if self.repair_waiting && !self.upload_busy() {
+                self.repair().await?;
             }
             match after {
                 After::Active => {

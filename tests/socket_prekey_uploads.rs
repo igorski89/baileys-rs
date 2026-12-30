@@ -460,3 +460,72 @@ async fn a_new_signed_key_during_the_check_repairs_nothing() {
     .await
     .unwrap();
 }
+
+/// "looks again after the pause": a login during the pause schedules a
+/// later check, which repeats the count, uploads what the server lacks and
+/// compares the keys, without a second `active` or a second open.
+#[tokio::test]
+async fn the_keys_are_looked_at_again_when_the_pause_ends() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = checked_store(&temp);
+        // The pause of this upload ends in about three seconds.
+        let mut creds = store.load_credentials().unwrap();
+        creds.pending_pre_key_upload = Some(PendingPreKeyUpload {
+            since: Some(now() - 597),
+            sent_at: Some(now() - 597),
+        });
+        store.save_credentials(&creds).unwrap();
+        let (listener, config) = listener().await;
+        let seen = store.clone();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            let request = login_until_digest(&mut peer).await;
+            let hash = digest_reply::digest_hash(&creds, &seen, &[1]);
+            peer.send(digest_reply::digest_reply(
+                &request,
+                &creds,
+                &[1],
+                hash.clone(),
+            ))
+            .await;
+            let count = peer.read().await;
+            assert!(count.child("count").is_some(), "{count:?}");
+            peer.send(count_reply(&count, "300")).await;
+            let upload = peer.read().await;
+            assert_eq!(first_id(&upload), 813);
+            peer.result(&upload).await;
+            let digest = peer.read().await;
+            assert!(digest.child("digest").is_some(), "{digest:?}");
+            peer.send(digest_reply::digest_reply(&digest, &creds, &[1], hash))
+                .await;
+            // Nothing else: no second `active`.
+            assert!(
+                timeout(Duration::from_millis(300), peer.read())
+                    .await
+                    .is_err()
+            );
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(5)).await.unwrap();
+        let mut opens = 0;
+        let deadline = tokio::time::Instant::now() + Duration::from_secs(6);
+        while let Ok(Ok(event)) = tokio::time::timeout_at(deadline, events.recv()).await {
+            if matches!(
+                event,
+                baileys_rs::socket::Event::Connection(baileys_rs::socket::ConnectionState::Open)
+            ) {
+                opens += 1;
+            }
+        }
+        assert!(opens <= 1, "{opens} opens");
+        let creds = store.load_credentials().unwrap();
+        assert_eq!(creds.next_pre_key_id, 1625);
+        assert_eq!(creds.pending_pre_key_upload, None);
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

@@ -352,3 +352,103 @@ async fn expired_privacy_tokens_are_pruned_once_when_coming_online() {
     .await
     .unwrap();
 }
+/// Upstream's `repairPreKeys` waits for the upload already on its way, then
+/// sends a batch of its own; and an older upload's late confirmation leaves
+/// a newer one pending.
+#[tokio::test]
+async fn a_repair_waits_for_the_upload_in_flight_and_a_late_answer_changes_nothing() {
+    timeout(Duration::from_secs(10), async {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut config = config(&listener);
+        config.pre_key_upload_timeout = Duration::from_secs(5);
+        let store = store();
+        let (go_tx, go_rx) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let first = peer.read().await;
+            assert_eq!(first.child("list").unwrap().all_children().len(), 5);
+            go_tx.send(()).unwrap();
+            let digest = peer.read().await;
+            assert!(digest.child("digest").is_some());
+            peer.send(digest_reply::not_found(&digest)).await;
+            // The repair waits for the upload in flight.
+            assert!(
+                timeout(Duration::from_millis(300), peer.read())
+                    .await
+                    .is_err()
+            );
+            peer.result(&first).await;
+            let repair = peer.read().await;
+            assert_eq!(repair.child("list").unwrap().all_children().len(), 812);
+            peer.result(&repair).await;
+            peer.closed().await;
+        });
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let upload = {
+            let socket = socket.clone();
+            tokio::spawn(async move { socket.upload_pre_keys(5).await })
+        };
+        go_rx.await.unwrap();
+        socket.digest_key_bundle().await.unwrap();
+        upload.await.unwrap().unwrap();
+        let creds = store.load_credentials().unwrap();
+        assert!(creds.last_pre_key_repair_timestamp.is_some());
+        assert_eq!(creds.pending_pre_key_upload, None);
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+#[tokio::test]
+async fn an_older_uploads_late_answer_leaves_the_newer_one_pending() {
+    timeout(Duration::from_secs(10), async {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let mut config = config(&listener);
+        config.pre_key_upload_timeout = Duration::from_millis(300);
+        let store = store();
+        let (answered_tx, answered_rx) = tokio::sync::oneshot::channel::<()>();
+        let (checked_tx, checked_rx) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let slow = peer.read().await;
+            let next = peer.read().await;
+            peer.result(&slow).await;
+            answered_tx.send(()).unwrap();
+            checked_rx.await.unwrap();
+            peer.result(&next).await;
+            peer.closed().await;
+        });
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        assert!(socket.upload_pre_keys(5).await.is_err());
+        let next = {
+            let socket = socket.clone();
+            tokio::spawn(async move { socket.upload_pre_keys(7).await })
+        };
+        answered_rx.await.unwrap();
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        assert!(
+            store
+                .load_credentials()
+                .unwrap()
+                .pending_pre_key_upload
+                .is_some()
+        );
+        checked_tx.send(()).unwrap();
+        next.await.unwrap().unwrap();
+        assert_eq!(
+            store.load_credentials().unwrap().pending_pre_key_upload,
+            None
+        );
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
