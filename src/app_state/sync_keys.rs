@@ -86,3 +86,40 @@ pub fn store_sync_key(
     tx.set(&writes)?;
     Ok(keep)
 }
+
+/// Whether a shared key carries key data. The phone answers a key request
+/// for a key it doesn't have with the id alone (upstream master #3289), and
+/// such a key is skipped.
+pub fn has_key_data(key: Option<&AppStateSyncKeyData>) -> bool {
+    secret(key).is_some()
+}
+
+/// The key to sign new changes with, after `received` keys came (upstream
+/// master #3289, `newestAppStateSyncKeyId`, WAWebSyncdKeyManagement): the
+/// one with the highest epoch, and the lowest device when two share it.
+/// Starts from `current`; an id that is not 6 bytes (2-byte device, 4-byte
+/// epoch) loses to the one compared with it, so a received one wins.
+pub fn newest_sync_key_id(current: Option<&str>, received: &[String]) -> Option<String> {
+    use base64::{Engine, engine::general_purpose::STANDARD};
+    let parse = |id: &str| {
+        let bytes = STANDARD.decode(id).ok()?;
+        (bytes.len() == 6).then(|| {
+            (
+                u16::from_be_bytes([bytes[0], bytes[1]]),
+                u32::from_be_bytes([bytes[2], bytes[3], bytes[4], bytes[5]]),
+            )
+        })
+    };
+    received
+        .iter()
+        .fold(current.map(str::to_owned), |newest, id| {
+            match (newest.as_deref().and_then(parse), parse(id)) {
+                (Some((device_a, epoch_a)), Some((device_b, epoch_b)))
+                    if epoch_a > epoch_b || (epoch_a == epoch_b && device_a < device_b) =>
+                {
+                    newest
+                }
+                _ => Some(id.clone()),
+            }
+        })
+}

@@ -989,6 +989,9 @@ struct Inner {
     media_store: Option<crate::cache::Cache<Vec<u8>>>,
     media_http: tokio::sync::OnceCell<crate::media::HttpClient>,
     app_state_sync: tokio::sync::OnceCell<crate::app_state::Synchronizer>,
+    /// Upstream master #3289: the app-state key ids asked of the phone, and
+    /// the connection they were asked on; once per connection.
+    requested_app_state_keys: std::sync::Mutex<(u64, std::collections::HashSet<String>)>,
     app_state_apply_lock: tokio::sync::Mutex<()>,
     app_state_options: crate::app_state::SyncOptions,
     custom_upload_hosts: Vec<crate::media::UploadHost>,
@@ -1338,6 +1341,7 @@ impl Socket {
             media_store: config.media_cache.clone(),
             media_http: tokio::sync::OnceCell::new_with(config.media_http.clone()),
             app_state_sync: tokio::sync::OnceCell::new(),
+            requested_app_state_keys: Default::default(),
             app_state_apply_lock: tokio::sync::Mutex::new(()),
             app_state_options: crate::app_state::SyncOptions {
                 verify_snapshot: config.app_state_mac_verification.snapshot,

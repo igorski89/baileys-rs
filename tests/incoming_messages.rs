@@ -236,8 +236,9 @@ fn only_the_first_retry_of_a_recent_sendable_message_asks_the_phone() {
         children.push(BinaryNode::new("bot"));
     }
     assert!(!incoming::retry_asks_phone(1, &bot, now, now));
-    let lone_bot = BinaryNode::new("message").with_content(
-        baileys_rs::binary::NodeContent::Children(vec![BinaryNode::new("bot")]),
-    );
+    let lone_bot =
+        BinaryNode::new("message").with_content(baileys_rs::binary::NodeContent::Children(vec![
+            BinaryNode::new("bot"),
+        ]));
     assert!(incoming::retry_asks_phone(1, &lone_bot, now, now));
 }

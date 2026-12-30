@@ -273,7 +273,13 @@ async fn withheld_messages_are_upserted_as_stubs_with_their_reason() {
                 false,
             ),
             ("HTRUE", vec![("hosted", "true")], false, "hosted", false),
-            ("SD", vec![("type", "sender_drop")], false, "sender_drop", false),
+            (
+                "SD",
+                vec![("type", "sender_drop")],
+                false,
+                "sender_drop",
+                false,
+            ),
         ];
         for (id, attrs, bot, reason, is_view_once) in cases {
             let (listener, mut config, store) = setup().await;
@@ -333,7 +339,10 @@ async fn withheld_messages_are_upserted_as_stubs_with_their_reason() {
                 )
                 .await
                 .unwrap();
-            assert!(!socket.has_pending_placeholder_resend(id).await.unwrap(), "{id}");
+            assert!(
+                !socket.has_pending_placeholder_resend(id).await.unwrap(),
+                "{id}"
+            );
             socket.close().await.unwrap();
             server.await.unwrap();
         }
@@ -398,9 +407,15 @@ async fn acp_and_bot_fanout_are_acked_without_asking_the_phone() {
                 )
                 .await
                 .unwrap();
-            assert!(!socket.has_pending_placeholder_resend(id).await.unwrap(), "{id}");
+            assert!(
+                !socket.has_pending_placeholder_resend(id).await.unwrap(),
+                "{id}"
+            );
             while let Ok(event) = events.try_recv() {
-                assert!(!matches!(event, Event::MessagesUpserted(_)), "{id}: {event:?}");
+                assert!(
+                    !matches!(event, Event::MessagesUpserted(_)),
+                    "{id}: {event:?}"
+                );
             }
             socket.close().await.unwrap();
             server.await.unwrap();

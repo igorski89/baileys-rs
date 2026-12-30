@@ -2,6 +2,9 @@ use super::{Error, Socket};
 use crate::{app_state, media};
 use indexmap::IndexMap;
 
+/// Tries of one patch upload that the server refuses with 409 (upstream
+/// master #3289).
+const APP_PATCH_ATTEMPTS: usize = 3;
 impl Socket {
     pub(super) async fn run_initial_app_state_sync(&self) -> Result<(), Error> {
         if self.initial_sync_phase() != super::initial_sync::Phase::Syncing {
@@ -93,7 +96,15 @@ impl Socket {
                             store: self.inner.store.clone(),
                             mapping: self.inner.decryptor.direct.lid_mapping().clone(),
                         },
-                    )),
+                    ))
+                    .with_missing_key_listener({
+                        let weak = std::sync::Arc::downgrade(&self.inner);
+                        std::sync::Arc::new(move |id| {
+                            if let Some(inner) = weak.upgrade() {
+                                Socket { inner }.request_missing_app_state_key(id);
+                            }
+                        })
+                    }),
                 )
             })
             .await
@@ -119,12 +130,19 @@ impl Socket {
         use crate::binary::{BinaryNode, NodeContent};
         use prost::Message as _;
         let connection = self.app_state_connection();
-        let credentials = super::load_credentials(self.inner.store.clone()).await?;
-        let key_id = credentials
-            .my_app_state_key_id
-            .clone()
-            .filter(|id| !id.is_empty())
-            .ok_or(app_state::Error::Modification("App state key not present!"))?;
+        // Upstream master #3289 (79928a19): the key active at upload signs
+        // the patch; a newer one can arrive while the lock and sync wait.
+        let active_key_id = || async {
+            let credentials = super::load_credentials(self.inner.store.clone()).await?;
+            credentials
+                .my_app_state_key_id
+                .clone()
+                .filter(|id| !id.is_empty())
+                .ok_or(Error::from(app_state::Error::Modification(
+                    "App state key not present!",
+                )))
+        };
+        active_key_id().await?;
         let name = patch.name.clone();
         let provider = app_state::KeyProvider::from_store(self.inner.store.clone());
         let sync = self.app_state_synchronizer().await?;
@@ -141,39 +159,60 @@ impl Socket {
                 patch.index.first().map(String::as_str),
                 Some("agentChatAssignment" | "deviceAgent")
             );
-        let synced = sync
-            .sync_collection_ensuring(
-                &name,
-                &self.inner.app_state_options,
-                &|| self.app_state_connection_active(connection),
-                assignment,
-            )
-            .await?;
-        self.apply_app_state_mutations(&synced.mutations, false)
-            .await?;
-        self.publish_assignment_updates(synced.assignment_updates);
-        assert_connection()?;
-        let initial = synced.state.ok_or(app_state::Error::NotSynchronized)?;
-        let encoded = app_state::encode_patch(&patch, &key_id, &initial, &provider).await?;
-        assert_connection()?;
-        let node = BinaryNode::new("iq")
-            .attr("to", crate::jid::S_WHATSAPP_NET)
-            .attr("type", "set")
-            .attr("xmlns", "w:sync:app:state")
-            .with_content(NodeContent::Children(vec![
-                BinaryNode::new("sync").with_content(NodeContent::Children(vec![
-                    BinaryNode::new("collection")
-                        .attr("name", &name)
-                        .attr("version", initial.version.to_string())
-                        .attr("return_snapshot", "false")
-                        .with_content(NodeContent::Children(vec![
-                            BinaryNode::new("patch")
-                                .with_content(NodeContent::Bytes(encoded.patch.encode_to_vec())),
-                        ])),
-                ])),
-            ]));
-        self.app_state_query(node).await?;
-        assert_connection()?;
+        // Upstream master #3289: a 409 means another device changed the
+        // collection after our sync; sync again and rebuild the patch, three
+        // tries in all, under the one lock.
+        let mut uploaded = None;
+        for _ in 0..APP_PATCH_ATTEMPTS {
+            let synced = sync
+                .sync_collection_ensuring(
+                    &name,
+                    &self.inner.app_state_options,
+                    &|| self.app_state_connection_active(connection),
+                    assignment,
+                )
+                .await?;
+            self.apply_app_state_mutations(&synced.mutations, false)
+                .await?;
+            self.publish_assignment_updates(synced.assignment_updates);
+            assert_connection()?;
+            let initial = synced.state.ok_or(app_state::Error::NotSynchronized)?;
+            let key_id = active_key_id().await?;
+            let encoded = app_state::encode_patch(&patch, &key_id, &initial, &provider).await?;
+            assert_connection()?;
+            let node = BinaryNode::new("iq")
+                .attr("to", crate::jid::S_WHATSAPP_NET)
+                .attr("type", "set")
+                .attr("xmlns", "w:sync:app:state")
+                .with_content(NodeContent::Children(vec![
+                    BinaryNode::new("sync").with_content(NodeContent::Children(vec![
+                        BinaryNode::new("collection")
+                            .attr("name", &name)
+                            .attr("version", initial.version.to_string())
+                            .attr("return_snapshot", "false")
+                            .with_content(NodeContent::Children(vec![
+                                BinaryNode::new("patch").with_content(NodeContent::Bytes(
+                                    encoded.patch.encode_to_vec(),
+                                )),
+                            ])),
+                    ])),
+                ]));
+            match self.app_state_query(node).await {
+                Ok(_) => {}
+                Err(Error::AppState(app_state::Error::Transport {
+                    status_code: Some(409),
+                    ..
+                })) => continue,
+                Err(error) => return Err(error),
+            }
+            assert_connection()?;
+            uploaded = Some((initial, encoded));
+            break;
+        }
+        let (initial, encoded) = uploaded.ok_or(app_state::Error::Transport {
+            message: "conflict".into(),
+            status_code: Some(409),
+        })?;
         // Upstream builds the mutation from the patch, round-tripped through
         // the wire format.
         let index = serde_json::to_vec(&patch.index).map_err(app_state::Error::from)?;
@@ -247,7 +286,12 @@ impl Socket {
                         .get("text")
                         .cloned()
                         .unwrap_or_else(|| "Unknown error".into()),
-                    500,
+                    // Upstream master #3289 tells a conflict (409) apart.
+                    if error.attrs.get("code").is_some_and(|code| code == "409") {
+                        409
+                    } else {
+                        500
+                    },
                 ),
                 None => ("app-state collection request failed".into(), 502),
             };
@@ -548,6 +592,92 @@ impl Socket {
             }
         }
         Ok(())
+    }
+    /// Upstream master #3289 (WAWebSyncdHandleMissingKeys): ask the phone,
+    /// once per connection, for a key a collection is blocked on. The phone
+    /// answers with an app-state key share, which syncs the blocked
+    /// collections again. Sent on its own task: never under a collection's
+    /// lock. A failed request may be asked again on the same connection.
+    fn request_missing_app_state_key(&self, id: String) {
+        let connection = self.app_state_connection();
+        {
+            let mut asked = self
+                .inner
+                .requested_app_state_keys
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            if asked.0 != connection {
+                *asked = (connection, Default::default());
+            }
+            if !asked.1.insert(id.clone()) {
+                return;
+            }
+        }
+        let weak = std::sync::Arc::downgrade(&self.inner);
+        super::supervisor::detach("app state key request", async move {
+            let Some(inner) = weak.upgrade() else { return };
+            let socket = Socket { inner };
+            tracing::info!(key_ids = ?[&id], "asking the phone for missing app state sync keys");
+            if let Err(error) = socket
+                .request_app_state_keys(std::slice::from_ref(&id))
+                .await
+            {
+                tracing::warn!(?error, key_ids = ?[&id], "failed to ask for missing app state sync keys");
+                // A later connection may have asked for the same key already.
+                let mut asked = socket
+                    .inner
+                    .requested_app_state_keys
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                if asked.0 == connection {
+                    asked.1.remove(&id);
+                }
+            }
+        });
+    }
+    /// Ask our phone for app-state sync keys by id (base64), as WhatsApp
+    /// Web's key request (WAWebKeyManagementSendKeyRequestApi, upstream
+    /// master #3289): an `APP_STATE_SYNC_KEY_REQUEST` peer message with
+    /// `push_priority="high"`. The answer is an app-state key share.
+    pub async fn request_app_state_keys(&self, key_ids: &[String]) -> Result<String, Error> {
+        use crate::proto::message;
+        use base64::{Engine, engine::general_purpose::STANDARD};
+        let ids = key_ids
+            .iter()
+            .map(|id| {
+                Ok(message::AppStateSyncKeyId {
+                    key_id: Some(STANDARD.decode(id).map_err(|_| {
+                        app_state::Error::Modification("invalid app state sync key id")
+                    })?),
+                })
+            })
+            .collect::<Result<Vec<_>, Error>>()?;
+        let credentials = super::load_credentials(self.inner.store.clone()).await?;
+        let me = crate::jid::Jid::parse(credentials.me_id()?)
+            .ok_or(crate::relay::Error::Recipient)?
+            .normalized();
+        let message = crate::proto::Message {
+            protocol_message: Some(Box::new(message::ProtocolMessage {
+                r#type: Some(message::protocol_message::Type::AppStateSyncKeyRequest as i32),
+                app_state_sync_key_request: Some(message::AppStateSyncKeyRequest { key_ids: ids }),
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        let mut options = super::RelayOptions::default();
+        options
+            .stanza
+            .additional_attributes
+            .insert("category".into(), "peer".into());
+        options
+            .stanza
+            .additional_attributes
+            .insert("push_priority".into(), "high".into());
+        options
+            .stanza
+            .additional_nodes
+            .push(crate::binary::BinaryNode::new("meta").attr("appdata", "default"));
+        self.relay_message(&me, message, options).await
     }
     pub(super) async fn schedule_app_state_retry(&self) {
         let Some(sync) = self.inner.app_state_sync.get() else {
