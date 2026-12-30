@@ -2485,6 +2485,32 @@ async fn channel_posts_switch_reaches_the_socket() {
 }
 
 #[tokio::test]
+async fn rotate_group_sender_keys_switch_reaches_the_socket() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let app = |on: bool| {
+        let mut settings = Settings::from_env().unwrap();
+        settings.rotate_group_sender_keys = on;
+        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+        WhatsAppLoop {
+            settings,
+            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+            version: [2, 3000, 1],
+            commands: commands(&queues, "output", None, &dir),
+            storage: None,
+            missing: Default::default(),
+            shutdown: tokio::sync::watch::channel(false).1,
+            pairing_code_sent: Default::default(),
+        }
+    };
+    assert!(app(true).config().rotate_group_sender_keys);
+    assert!(!app(false).config().rotate_group_sender_keys);
+    if std::env::var_os("ROTATE_GROUP_SENDER_KEYS").is_none() {
+        assert!(Settings::from_env().unwrap().rotate_group_sender_keys);
+    }
+}
+
+#[tokio::test]
 async fn pairwise_status_reactions_switch_reaches_the_socket() {
     let queues = Queues::start(&[("output", false)]).await;
     let dir = tempfile::tempdir().unwrap();
@@ -2795,4 +2821,83 @@ async fn retry_missing_pre_key_switch_reaches_the_socket() {
     if std::env::var_os("RETRY_MISSING_PRE_KEY").is_none() {
         assert!(Settings::from_env().unwrap().retry_missing_pre_key);
     }
+}
+
+#[tokio::test]
+async fn receipt_fields_switch_reaches_the_socket() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let app = |on: bool| {
+        let mut settings = Settings::from_env().unwrap();
+        settings.receipt_fields_by_status = on;
+        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+        WhatsAppLoop {
+            settings,
+            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+            version: [2, 3000, 1],
+            commands: commands(&queues, "output", None, &dir),
+            storage: None,
+            missing: Default::default(),
+            shutdown: tokio::sync::watch::channel(false).1,
+            pairing_code_sent: Default::default(),
+        }
+    };
+    assert!(app(true).config().receipt_fields_by_status);
+    assert!(!app(false).config().receipt_fields_by_status);
+    if std::env::var_os("RECEIPT_FIELDS_BY_STATUS").is_none() {
+        assert!(!Settings::from_env().unwrap().receipt_fields_by_status);
+    }
+}
+
+/// A save of many pairs goes out as one `lid-mapping.update` per pair, as
+/// upstream emits them, sent ten to a request.
+#[tokio::test]
+async fn saved_lid_pairs_are_published_one_per_pair() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let fake = Arc::new(Fake::default());
+    let mut settings = Settings::from_env().unwrap();
+    settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+    let app = WhatsAppLoop {
+        settings,
+        store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+        version: [2, 3000, 1],
+        commands: commands(&queues, "output", Some(fake.clone()), &dir),
+        storage: None,
+        missing: Default::default(),
+        shutdown: tokio::sync::watch::channel(false).1,
+        pairing_code_sent: Default::default(),
+    };
+    let pairs: Vec<_> = (0..23)
+        .map(|i| baileys_rs::signal::mapping::Mapping {
+            lid: format!("{}@lid", 1000 + i),
+            pn: format!("{}@s.whatsapp.net", 2000 + i),
+        })
+        .collect();
+    app.forward(fake.as_ref(), &Event::LidMappingsSaved(pairs))
+        .await;
+    let events = queues.drain("output", 23).await;
+    assert_eq!(events.len(), 23);
+    let mut seen: Vec<_> = events
+        .iter()
+        .map(|e| {
+            assert_eq!(e["type"], "baileys_event");
+            assert_eq!(e["event"], "lid-mapping.update");
+            assert_eq!(e["meta"], json!({}));
+            (
+                e["payload"]["lid"].as_str().unwrap().to_owned(),
+                e["payload"]["pn"].as_str().unwrap().to_owned(),
+            )
+        })
+        .collect();
+    seen.sort();
+    let expected: Vec<_> = (0..23)
+        .map(|i| {
+            (
+                format!("{}@lid", 1000 + i),
+                format!("{}@s.whatsapp.net", 2000 + i),
+            )
+        })
+        .collect();
+    assert_eq!(seen, expected);
 }

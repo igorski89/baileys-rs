@@ -202,6 +202,7 @@ impl WhatsAppLoop {
         config.rotate_group_sender_keys = self.settings.rotate_group_sender_keys;
         config.report_withheld_messages = self.settings.report_withheld_messages;
         config.status_read_receipts = self.settings.status_read_receipts;
+        config.receipt_fields_by_status = self.settings.receipt_fields_by_status;
         config.pairwise_status_reactions = self.settings.status_reactions_pairwise;
         config.sound_sticker_forwards = self.settings.sound_sticker_forwards;
         config
@@ -576,6 +577,16 @@ impl WhatsAppLoop {
                 return;
             }
         };
+        // One `lid-mapping.update` per pair, as upstream emits them, but sent
+        // ten to a request: a large group's first fetch has one per member.
+        if matches!(event, Event::LidMappingsSaved(_)) {
+            let bodies: Vec<Value> = entries
+                .into_iter()
+                .map(|(name, data)| event_body(name, Map::new(), data))
+                .collect();
+            self.commands.output.send_batch(&bodies).await;
+            return;
+        }
         for (name, mut data) in entries {
             if name == "connection.update" || name == "creds.update" {
                 continue;
@@ -685,20 +696,10 @@ impl WhatsAppLoop {
             if name == "presence.update" {
                 meta.insert("presence".into(), data.clone());
             }
-            let now = std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0, |d| d.as_millis());
-            let random = js::string(&json!(rand::random::<f64>()));
             let sent = self
                 .commands
                 .output
-                .send(&json!({
-                    "id": format!("{name}-{now}-{random}"),
-                    "type": "baileys_event",
-                    "event": name,
-                    "meta": meta,
-                    "payload": data,
-                }))
+                .send(&event_body(name, meta, data))
                 .await;
             if sent
                 && name == "messages.upsert"
@@ -708,6 +709,21 @@ impl WhatsAppLoop {
             }
         }
     }
+}
+
+/// The queue message of one upstream event entry, as index.ts builds it.
+fn event_body(name: &str, meta: Map<String, Value>, data: Value) -> Value {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis());
+    let random = js::string(&json!(rand::random::<f64>()));
+    json!({
+        "id": format!("{name}-{now}-{random}"),
+        "type": "baileys_event",
+        "event": name,
+        "meta": meta,
+        "payload": data,
+    })
 }
 
 /// Count an upserted message; a new incoming one also sets the time of the

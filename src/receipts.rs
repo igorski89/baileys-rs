@@ -188,7 +188,21 @@ pub fn status(kind: Option<&str>) -> Option<proto::web_message_info::Status> {
     }
 }
 /// Incoming events preserve JavaScript number coercion, including non-finite group times.
+/// Group and status receipts keep 7.3.1's fields; see [`incoming_with`].
 pub fn incoming(node: &BinaryNode, me: &str, me_lid: Option<&str>) -> Result<Incoming, Error> {
+    incoming_with(node, me, me_lid, false)
+}
+/// [`incoming`], with `fields_by_status` (`socket::Config::receipt_fields_by_status`):
+/// a group or status receipt names its time by status as upstream master
+/// ad4b9dd9 does (a played receipt is `playedTimestamp`, not 7.3.1's
+/// `readTimestamp`), and a sender receipt or one without a whole positive
+/// time gives no receipt update.
+pub fn incoming_with(
+    node: &BinaryNode,
+    me: &str,
+    me_lid: Option<&str>,
+    fields_by_status: bool,
+) -> Result<Incoming, Error> {
     let from = node.attrs.get("from").ok_or(Error::MissingFrom)?;
     let participant = node.attrs.get("participant").cloned();
     let recipient = node.attrs.get("recipient").cloned();
@@ -261,7 +275,32 @@ pub fn incoming(node: &BinaryNode, me: &str, me_lid: Option<&str>) -> Result<Inc
         let group = remote
             .as_deref()
             .is_some_and(|jid| jid.ends_with("@g.us") || jid == crate::jid::STORIES_JID);
-        if group {
+        if group && !fields_by_status {
+            // 7.3.1: a delivery receipt is `receiptTimestamp`, every other
+            // one `readTimestamp`, with JavaScript's number of the time.
+            if let Some(participant) = result.key.participant.as_deref().filter(|s| !s.is_empty()) {
+                let user = crate::jid::Jid::parse(participant)
+                    .map(|j| j.normalized())
+                    .unwrap_or_default();
+                let timestamp = node
+                    .attrs
+                    .get("t")
+                    .map(|t| crate::privacy::number(t))
+                    .unwrap_or(f64::NAN);
+                let delivery = status == proto::web_message_info::Status::DeliveryAck;
+                for id in &result.ids {
+                    let mut key = result.key.clone();
+                    key.id = id.clone();
+                    result.users.push(UserUpdate {
+                        key,
+                        user_jid: user.clone(),
+                        receipt_timestamp: delivery.then_some(timestamp),
+                        read_timestamp: (!delivery).then_some(timestamp),
+                        played_timestamp: None,
+                    });
+                }
+            }
+        } else if group {
             // Upstream master ad4b9dd9: as for a chat, the field follows the
             // status (a played receipt is `playedTimestamp`), and a receipt
             // without a whole positive time, or a sender receipt, has none.

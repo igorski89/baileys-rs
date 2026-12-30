@@ -305,6 +305,72 @@ impl Output {
     }
 }
 
+impl Output {
+    /// Send bodies ten at a time (SQS `SendMessageBatch`), each as its own
+    /// queue message, as `send` would; for one event that expands to many
+    /// entries (`lid-mapping.update`, one per pair), so a large group's
+    /// pairs don't hold the events behind them for one round trip each.
+    /// Failures are logged. Returns how many the queue took.
+    pub async fn send_batch(&self, bodies: &[Value]) -> usize {
+        let mut taken = 0;
+        for chunk in bodies.chunks(10) {
+            let mut entries = vec![];
+            for (index, body) in chunk.iter().enumerate() {
+                let mut entry = aws_sdk_sqs::types::SendMessageBatchRequestEntry::builder()
+                    .id(index.to_string())
+                    .message_body(js::stringify(body));
+                if self.fifo {
+                    entry = entry
+                        .message_group_id(fifo_group_id(body))
+                        .message_deduplication_id(send_dedup_id(body, now_ms()));
+                }
+                match entry.build() {
+                    Ok(entry) => entries.push(entry),
+                    Err(err) => tracing::error!(%err, "Failed to build a queue message"),
+                }
+            }
+            let kind = chunk
+                .first()
+                .and_then(|b| b.get("event").or(b.get("type")))
+                .map(js::string)
+                .unwrap_or_default();
+            let started = std::time::Instant::now();
+            let sent = self
+                .client
+                .send_message_batch()
+                .queue_url(&self.queue_url)
+                .set_entries(Some(entries))
+                .send()
+                .await;
+            metrics::histogram!("baileys_publish_duration_seconds").record(started.elapsed());
+            match sent {
+                Ok(output) => {
+                    let ok = output.successful().len();
+                    taken += ok;
+                    metrics::counter!("baileys_events_published_total", "event" => kind.clone())
+                        .increment(ok as u64);
+                    for failed in output.failed() {
+                        metrics::counter!("baileys_publish_errors_total", "event" => kind.clone())
+                            .increment(1);
+                        tracing::error!(
+                            code = failed.code(),
+                            message = failed.message().unwrap_or_default(),
+                            "Failed to send message to queue"
+                        );
+                    }
+                    tracing::debug!(kind, count = ok, "Sent messages to queue");
+                }
+                Err(err) => {
+                    metrics::counter!("baileys_publish_errors_total", "event" => kind)
+                        .increment(chunk.len() as u64);
+                    tracing::error!(err = %aws_sdk_sqs::error::DisplayErrorContext(&err), "Failed to send messages to queue");
+                }
+            }
+        }
+        taken
+    }
+}
+
 fn now_ms() -> u128 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
