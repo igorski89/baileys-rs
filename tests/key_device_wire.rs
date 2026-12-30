@@ -2,7 +2,9 @@
 //! that passes such a key back (a reaction, an edit, a delete, a quote) must
 //! send exactly what it sent before: `device` is not part of the protobuf
 //! key, so it never reaches the wire. (Read receipts take `proto::MessageKey`
-//! values, which have no `device` field.)
+//! values, which have no `device` field.) The parsed content is compared,
+//! not bytes: the protobuf key has no `device` field, so equal parsed content
+//! is equal output.
 use baileys_rs::{messages::generation::content_from_json, socket::SendOptions};
 use serde_json::{Value, json};
 
@@ -29,6 +31,9 @@ fn a_received_key_with_its_device_sends_what_it_sent_without() {
             json!({"text": "fixed", "edit": key}),
             json!({"delete": key}),
             json!({"pin": key, "type": 1, "time": 86400}),
+            json!({"pollVote": {"key": key, "selectedOptions": ["A"]}}),
+            json!({"eventResponse": {"key": key, "response": "going"}}),
+            json!({"addPollOption": {"key": key, "optionName": "C"}}),
         ]
     };
     for (with, without) in contents(received_key(true))
