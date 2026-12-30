@@ -420,3 +420,86 @@ async fn what_waits_ends_with_its_connection() {
     assert!(!muted(&updates, 7.0), "{updates:?}");
     socket.destroy().await.unwrap();
 }
+
+#[tokio::test]
+async fn chats_are_forgotten_once_the_first_sync_is_counted() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let mut config = config(&listener);
+    config.history_policy = baileys_rs::history::Policy::new(|_| true);
+    let server = serve(listener);
+    let auth = store(0);
+    // the first sync waits for history (20 s at most)
+    server
+        .send(
+            BinaryNode::new("ib")
+                .with_content(NodeContent::Children(vec![BinaryNode::new("offline")])),
+        )
+        .unwrap();
+    let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
+    timeout(Duration::from_secs(3), async {
+        while !matches!(events.recv().await.unwrap(), Event::PendingNotifications) {}
+    })
+    .await
+    .unwrap();
+    // a chat comes during the first sync
+    server.send(group_created("group@g.us")).unwrap();
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    tokio::time::pause();
+    tokio::time::advance(Duration::from_millis(20_100)).await;
+    tokio::task::yield_now().await;
+    tokio::time::resume();
+    timeout(Duration::from_secs(3), async {
+        loop {
+            if matches!(events.recv().await.unwrap(), Event::CredentialsUpdated)
+                && auth.load_credentials().unwrap().account_sync_counter == 1
+            {
+                break;
+            }
+        }
+    })
+    .await
+    .expect("the counted first sync");
+    // the chat is forgotten: its setting waits for the chat to come again
+    socket
+        .apply_app_state_mutations(&mute("group@g.us", 9), true)
+        .await
+        .unwrap();
+    let after = chat_updates(&mut events, "group@g.us", Duration::from_millis(300)).await;
+    assert!(!muted(&after, 9.0), "{after:?}");
+    socket.close().await.unwrap();
+}
+
+#[tokio::test]
+async fn a_chat_deleted_by_app_state_takes_its_waiting_settings_along() {
+    let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let config = config(&listener);
+    let server = serve(listener);
+    let (socket, mut events) = Socket::connect(config, store(0)).await.unwrap();
+    socket
+        .apply_app_state_mutations(&mute(CHAT, 7), true)
+        .await
+        .unwrap();
+    // a delete is only emitted outside the initial sync
+    socket
+        .apply_app_state_mutations(
+            &mutation(
+                "deleteChat",
+                CHAT,
+                proto::SyncActionValue {
+                    delete_chat_action: Some(Default::default()),
+                    ..Default::default()
+                },
+            ),
+            false,
+        )
+        .await
+        .unwrap();
+    server.send(history("HISTORY", &[CHAT])).unwrap();
+    let mut after = until(&mut events, CHAT, |e| {
+        matches!(e, Event::MessagingHistorySet(_))
+    })
+    .await;
+    after.extend(chat_updates(&mut events, CHAT, Duration::from_millis(300)).await);
+    assert!(!muted(&after, 7.0), "{after:?}");
+    socket.close().await.unwrap();
+}

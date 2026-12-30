@@ -393,6 +393,49 @@ fn settings_do_not_archive_a_chat_again_after_a_message() {
 }
 
 #[test]
+fn settings_are_compared_with_the_newest_message_also_when_an_older_one_comes_later() {
+    for from_me in [true, false] {
+        let mut app = app();
+        app.history(vec![json!({"id": CHAT, "lastMessageRecvTimestamp": 10})]);
+        app.message(CHAT, 30.0, from_me, true);
+        app.message(CHAT, 15.0, from_me, true);
+        app.send_now();
+        app.archive(CHAT, true, 20);
+        app.flush();
+        assert!(!truthy(app.chat(CHAT), "archived"), "{from_me}");
+    }
+}
+
+#[test]
+fn settings_still_mark_a_chat_as_read_when_the_message_is_older() {
+    let mut app = app();
+    app.read(CHAT, true, 20);
+    app.message(CHAT, 15.0, false, true);
+    app.send_now();
+    app.history(vec![json!({"id": CHAT, "unreadCount": 3})]);
+    app.flush();
+    assert_eq!(number(app.chat(CHAT), "unreadCount"), 0.0);
+}
+
+#[test]
+fn settings_mark_a_chat_as_read_unless_a_message_came_after_that() {
+    let mut app = app();
+    app.history(vec![
+        json!({"id": CHAT, "lastMessageRecvTimestamp": 10, "unreadCount": 3}),
+    ]);
+    app.message(CHAT, 30.0, true, true);
+    app.send_now();
+    app.read(CHAT, true, 20);
+    app.send_now();
+    assert_eq!(number(app.chat(CHAT), "unreadCount"), 0.0);
+    app.message(CHAT, 40.0, false, true);
+    app.send_now();
+    app.read(CHAT, true, 30);
+    app.flush();
+    assert_eq!(number(app.chat(CHAT), "unreadCount"), 1.0);
+}
+
+#[test]
 fn settings_are_compared_with_a_message_received_before_the_last_history_part() {
     let mut app = app();
     app.message(CHAT, 30.0, false, true);
@@ -898,12 +941,6 @@ fn run_random_sync(seed: i32, flushed: bool, mixed: bool) -> [usize; 5] {
         let flush_due = random.next() < 0.4;
         let buffer_due = random.next() < 0.5;
         let live = mixed && random.next() < 0.3;
-        if std::env::var("FS_TRACE").is_ok() {
-            eprintln!(
-                "now {now} n {n} kind {kind} range {range} flush {flush_due} buffer {buffer_due} live {live} buffering {}",
-                app.buffer.is_buffering()
-            );
-        }
         let set = |app: &mut App, work: &dyn Fn(&mut App)| {
             if live {
                 app.live = true;
@@ -943,7 +980,7 @@ fn run_random_sync(seed: i32, flushed: bool, mixed: bool) -> [usize; 5] {
                 // "neutralized" count, `unreadCount: undefined`, which an
                 // object spread takes as read but JSON can't carry, so the
                 // count is left open (SHORTCOMINGS.md)
-                chat.count_open |= read && chat.unread_held;
+                chat.count_open |= read && !live && chat.unread_held;
                 chat.unread_held = held && !read;
                 // the count of a chat that comes later doesn't say which
                 // messages were read, and a live read adds to a held one
@@ -983,18 +1020,6 @@ fn run_random_sync(seed: i32, flushed: bool, mixed: bool) -> [usize; 5] {
     }
     app.flush();
     app.buffer.destroy();
-    if std::env::var("FS_TRACE").is_ok() {
-        for (n, chat) in model.iter().enumerate() {
-            eprintln!(
-                "model {n}: unread {} open {} received {} there {}",
-                chat.unread, chat.count_open, chat.received, chat.there
-            );
-            eprintln!("got {n}: {:?}", app.chats[&ids[n]]);
-        }
-        for e in &app.events {
-            eprintln!("event {e:?}");
-        }
-    }
     let mut wrong = [0, 0, 0, 0, app.strays.len()];
     for (n, chat) in model.iter().enumerate() {
         let got = &app.chats[&ids[n]];
@@ -1014,16 +1039,6 @@ fn run_random_sync(seed: i32, flushed: bool, mixed: bool) -> [usize; 5] {
     wrong
 }
 
-#[test]
-fn trace_seed() {
-    if let Ok(seed) = std::env::var("FS_TRACE") {
-        let mut it = seed.split(',');
-        let seed: i32 = it.next().unwrap().parse().unwrap();
-        let flushed = it.next() == Some("1");
-        let mixed = it.next() == Some("1");
-        eprintln!("{:?}", run_random_sync(seed, flushed, mixed));
-    }
-}
 #[test]
 fn settings_end_the_same_in_random_orders() {
     for (flushed, mixed) in [(false, false), (true, false), (false, true), (true, true)] {
