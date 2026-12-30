@@ -37,6 +37,7 @@ fn expected(event: &Event) -> &'static [&'static str] {
         Event::LabelAssociationUpdated(_) => &["labels.association"],
         Event::SettingUpdated(_) => &["settings.update"],
         Event::LidMappingUpdated { .. } => &["lid-mapping.update"],
+        Event::LidMappingsSaved(_) => &["lid-mapping.update", "lid-mapping.update"],
         Event::ChatLocked(_) => &["chats.lock"],
         Event::AgentUpdated(_) => &["agent.update"],
         Event::ChatAssignmentUpdated(_) => &["chat-assignment.update"],
@@ -210,6 +211,16 @@ fn events() -> Vec<Event> {
             lid: Some("201@lid".into()),
             pn: "200@s.whatsapp.net".into(),
         },
+        Event::LidMappingsSaved(vec![
+            baileys_rs::signal::mapping::Mapping {
+                lid: "202@lid".into(),
+                pn: "203@s.whatsapp.net".into(),
+            },
+            baileys_rs::signal::mapping::Mapping {
+                lid: "204@hosted.lid".into(),
+                pn: "205@hosted".into(),
+            },
+        ]),
         Event::ChatLocked(ChatLock {
             id: Some("200@s.whatsapp.net".into()),
             locked: true,
