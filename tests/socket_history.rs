@@ -183,8 +183,8 @@ async fn actual_history_notifications_receipt_inline_inflate_and_preserve_latest
                 }
                 // Upstream master #3282: history pairs are saved silently;
                 // they go out in the set's `lidPnMappings`.
-                if let Event::LidMappingUpdated { lid, .. } = &event {
-                    assert_ne!(lid.as_deref(), Some("201@lid"));
+                if let Event::LidMappingsSaved(pairs) = &event {
+                    assert!(pairs.iter().all(|p| p.lid != "201@lid"));
                 }
                 if let Event::MessagingHistorySet(set) = event {
                     match &payload {

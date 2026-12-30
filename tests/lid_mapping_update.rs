@@ -20,7 +20,7 @@ async fn updates(events: &mut Receiver<Event>) -> Vec<serde_json::Value> {
     let mut found = vec![];
     while let Ok(Ok(event)) = tokio::time::timeout(Duration::from_millis(150), events.recv()).await
     {
-        if let Event::LidMappingUpdated { .. } = &event {
+        if let Event::LidMappingsSaved(_) = &event {
             for (name, value) in event.upstream().unwrap() {
                 assert_eq!(name, "lid-mapping.update");
                 found.push(value);
@@ -114,4 +114,35 @@ async fn a_socket_that_went_is_no_longer_told() {
             .as_deref(),
         Some("900@lid")
     );
+}
+
+/// One save is one event however many pairs it wrote, so the first fetch of
+/// a large group can't overrun the event channel (and drop other events).
+#[tokio::test]
+async fn a_large_save_is_one_event() {
+    let store = SqliteAuthStore::in_memory().unwrap();
+    let config = Config {
+        event_capacity: 16,
+        ..Default::default()
+    };
+    let (_socket, mut events) = Socket::new(config, store.clone()).unwrap();
+    let pairs: Vec<_> = (0..3000)
+        .map(|n| {
+            pair(
+                &format!("{}@lid", 900_000 + n),
+                &format!("{}@s.whatsapp.net", 100_000 + n),
+            )
+        })
+        .collect();
+    Store::new(store).store_mappings(&pairs).unwrap();
+    let mut found = 0;
+    loop {
+        match tokio::time::timeout(Duration::from_millis(150), events.recv()).await {
+            Ok(Ok(Event::LidMappingsSaved(saved))) => found += saved.len(),
+            Ok(Ok(_)) => {}
+            Ok(Err(error)) => panic!("{error:?}"),
+            Err(_) => break,
+        }
+    }
+    assert_eq!(found, 3000);
 }

@@ -641,6 +641,10 @@ pub enum Event {
         lid: Option<String>,
         pn: String,
     },
+    /// The pairs one save of the mapping store wrote (upstream master #3282):
+    /// one `lid-mapping.update` per pair, sent as one event so a large group's
+    /// pairs can't overrun the event channel.
+    LidMappingsSaved(Vec<crate::signal::mapping::Mapping>),
     ChatLocked(crate::app_state::ChatLock),
     /// A WhatsApp Business agent was added, changed or removed (upstream's
     /// `agent.update`). Only for business accounts.
@@ -760,6 +764,7 @@ impl std::fmt::Debug for Event {
                 f.debug_tuple("LabelAssociationUpdated").field(v).finish()
             }
             Self::SettingUpdated(v) => f.debug_tuple("SettingUpdated").field(v).finish(),
+            Self::LidMappingsSaved(v) => f.debug_tuple("LidMappingsSaved").field(&v.len()).finish(),
             Self::LidMappingUpdated { lid, pn } => f
                 .debug_struct("LidMappingUpdated")
                 .field("lid", lid)
@@ -1321,12 +1326,7 @@ impl Socket {
                 id: store.set_mapping_listener({
                     let events = events.clone();
                     Arc::new(move |pairs: &[crate::signal::mapping::Mapping]| {
-                        for pair in pairs {
-                            let _ = events.send(Event::LidMappingUpdated {
-                                lid: Some(pair.lid.clone()),
-                                pn: pair.pn.clone(),
-                            });
-                        }
+                        let _ = events.send(Event::LidMappingsSaved(pairs.to_vec()));
                     })
                 }),
                 store: store.clone(),
@@ -1918,8 +1918,6 @@ impl Socket {
         let Some(result) = self.execute_usync(&query).await? else {
             return Ok(plan.devices);
         };
-        // Upstream master #3274: a LID-addressed entry can name its number in
-        // `pn_jid` instead of a LID.
         let lid_results = result
             .list
             .iter()
@@ -1927,16 +1925,7 @@ impl Socket {
                 Some(crate::usync::Value::Text(lid)) if !lid.is_empty() => {
                     Some((u.id.clone(), lid.clone()))
                 }
-                _ => {
-                    u.pn.clone()
-                        .filter(|pn| {
-                            crate::jid::Jid::parse(pn)
-                                .is_some_and(|j| j.is_pn_user() || j.is_hosted_pn_user())
-                                && crate::jid::Jid::parse(&u.id)
-                                    .is_some_and(|j| j.is_lid_user() || j.is_hosted_lid_user())
-                        })
-                        .map(|pn| (u.id.clone(), pn))
-                }
+                _ => None,
             })
             .collect::<Vec<_>>();
         if !lid_results.is_empty() {
