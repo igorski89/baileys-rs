@@ -126,7 +126,13 @@ impl Protocol {
             Self::Contact => Some(Value::Contact(
                 node.attrs.get("type").is_some_and(|s| s == "in"),
             )),
-            Self::Lid => node.attrs.get("val").cloned().map(Value::Text),
+            // Upstream master #3274: a refused or empty LID is none.
+            Self::Lid => node
+                .attrs
+                .get("val")
+                .filter(|val| !val.is_empty() && node.child("error").is_none())
+                .cloned()
+                .map(Value::Text),
             // Upstream 7.2.4 (#3185) reads the bytes the decoder returns as
             // UTF-8; an empty username is none.
             Self::Username => match &node.content {
@@ -434,6 +440,7 @@ impl Query {
                 }
                 list.push(ResultUser {
                     id: id.clone(),
+                    pn: user.attrs.get("pn_jid").filter(|s| !s.is_empty()).cloned(),
                     protocols,
                 });
             }
@@ -453,6 +460,9 @@ pub struct ResultList {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct ResultUser {
     pub id: String,
+    /// The `pn_jid` a LID-addressed reply names (upstream master #3274).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pn: Option<String>,
     #[serde(flatten)]
     pub protocols: IndexMap<String, Value>,
 }

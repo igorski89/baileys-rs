@@ -341,3 +341,176 @@ async fn participant_results_and_notifications_teach_their_pairs() {
     .await
     .unwrap();
 }
+
+fn usync_reply() -> Reply {
+    Box::new(|r| {
+        let query = r.child("usync").unwrap().child("query").unwrap();
+        let users =
+            if query.child("contact").is_some() {
+                vec![
+                    BinaryNode::new("user")
+                        .attr("jid", "15570@s.whatsapp.net")
+                        .with_content(NodeContent::Children(vec![
+                            BinaryNode::new("contact").attr("type", "in"),
+                            BinaryNode::new("lid").attr("val", "920@lid"),
+                        ])),
+                    BinaryNode::new("user")
+                        .attr("jid", "15571@s.whatsapp.net")
+                        .with_content(NodeContent::Children(vec![
+                            BinaryNode::new("contact").attr("type", "out"),
+                        ])),
+                ]
+            } else {
+                vec![
+                    // a LID answered with its number
+                    BinaryNode::new("user")
+                        .attr("jid", "921@lid")
+                        .attr("pn_jid", "15572@s.whatsapp.net")
+                        .with_content(NodeContent::Children(vec![BinaryNode::new("lid")])),
+                    // a LID whose number is only stored
+                    BinaryNode::new("user").attr("jid", "922@lid").with_content(
+                        NodeContent::Children(vec![BinaryNode::new("lid").attr("val", "922@lid")]),
+                    ),
+                    // a refused LID
+                    BinaryNode::new("user").attr("jid", "923@lid").with_content(
+                        NodeContent::Children(vec![
+                            BinaryNode::new("lid").attr("val", "923@lid").with_content(
+                                NodeContent::Children(vec![
+                                    BinaryNode::new("error").attr("code", "404"),
+                                ]),
+                            ),
+                        ]),
+                    ),
+                ]
+            };
+        result(
+            r,
+            vec![
+                BinaryNode::new("usync").with_content(NodeContent::Children(vec![
+                    BinaryNode::new("list").with_content(NodeContent::Children(users)),
+                ])),
+            ],
+        )
+    })
+}
+
+/// Upstream master #3274: `onWhatsApp` takes LIDs too, asks phone numbers for
+/// their LID, names each account's LID and learns the pairs; the old
+/// `on_whatsapp` query is unchanged.
+#[tokio::test]
+async fn on_whatsapp_with_lid_answers_numbers_and_lids() {
+    timeout(Duration::from_secs(10), async {
+        let mut t = Harness::new(vec![usync_reply(), usync_reply()]).await;
+        Store::new(t.auth.clone())
+            .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                lid: "922@lid".into(),
+                pn: "15573@s.whatsapp.net".into(),
+            }])
+            .unwrap();
+        seed_session(&t.auth, "15572.0");
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        t.take();
+        let mut results = t
+            .socket
+            .on_whatsapp_with_lid(&[
+                "+15570".into(),
+                "15571@s.whatsapp.net".into(),
+                "921@lid".into(),
+                "922:3@lid".into(),
+                "923@hosted.lid".into(),
+            ])
+            .await
+            .unwrap()
+            .unwrap();
+        results.sort_by(|a, b| a.jid.cmp(&b.jid));
+        let results: Vec<_> = results.iter().map(|r| json!(r)).collect();
+        assert_eq!(
+            results,
+            [
+                json!({"jid": "15570@s.whatsapp.net", "exists": true, "lid": "920@lid"}),
+                json!({"jid": "15572@s.whatsapp.net", "exists": true, "lid": "921@lid"}),
+                json!({"jid": "15573@s.whatsapp.net", "exists": true, "lid": "922@lid"}),
+            ]
+        );
+        let mut requests = vec![
+            t.requests.recv().await.unwrap(),
+            t.requests.recv().await.unwrap(),
+        ];
+        requests.sort_by_key(|r| {
+            r.child("usync")
+                .unwrap()
+                .child("query")
+                .unwrap()
+                .child("contact")
+                .is_none()
+        });
+        let query = |r: &BinaryNode| {
+            let usync = r.child("usync").unwrap();
+            let protocols: Vec<String> = usync
+                .child("query")
+                .unwrap()
+                .all_children()
+                .iter()
+                .map(|n| n.tag.clone())
+                .collect();
+            let users: Vec<String> = usync
+                .child("list")
+                .unwrap()
+                .all_children()
+                .iter()
+                .map(|u| {
+                    u.attrs
+                        .get("jid")
+                        .cloned()
+                        .or_else(|| {
+                            u.child("contact").and_then(|c| match &c.content {
+                                Some(NodeContent::Text(t)) => Some(t.clone()),
+                                Some(NodeContent::Bytes(b)) => {
+                                    Some(String::from_utf8_lossy(b).into_owned())
+                                }
+                                _ => None,
+                            })
+                        })
+                        .unwrap_or_default()
+                })
+                .collect();
+            (protocols, users)
+        };
+        assert_eq!(
+            query(&requests[0]),
+            (
+                vec!["contact".into(), "lid".into()],
+                vec!["+15570".into(), "+15571".into()]
+            )
+        );
+        assert_eq!(
+            query(&requests[1]),
+            (
+                vec!["lid".into()],
+                vec!["921@lid".into(), "922@lid".into(), "923@hosted.lid".into()]
+            )
+        );
+        // The new pairs are learned, the session moved with its pair.
+        assert_eq!(
+            lid_of(&t.auth, "15570@s.whatsapp.net").as_deref(),
+            Some("920@lid")
+        );
+        assert_eq!(
+            lid_of(&t.auth, "15572@s.whatsapp.net").as_deref(),
+            Some("921@lid")
+        );
+        assert_eq!(sessions(&t.auth), ["921_1.0"]);
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert_eq!(
+            t.take(),
+            // the moved session's pair is saved (and told) right after the move
+            [
+                pair("921@lid", "15572@s.whatsapp.net"),
+                pair("920@lid", "15570@s.whatsapp.net")
+            ]
+        );
+        t.end().await;
+    })
+    .await
+    .unwrap();
+}
