@@ -173,13 +173,16 @@ pub struct Incoming {
     pub messages: Vec<MessageUpdate>,
     pub users: Vec<UserUpdate>,
     pub retry: bool,
+    /// Usernames an aggregated receipt's `<user>`s carry (upstream master
+    /// ad4b9dd9), learned with its updates.
+    pub usernames: Vec<crate::username::Update>,
 }
 pub fn status(kind: Option<&str>) -> Option<proto::web_message_info::Status> {
     use proto::web_message_info::Status;
     match kind {
-        None => Some(Status::DeliveryAck),
+        None | Some("delivery") => Some(Status::DeliveryAck),
         Some("sender") => Some(Status::ServerAck),
-        Some("played") => Some(Status::Played),
+        Some("played" | "played-self") => Some(Status::Played),
         Some("read" | "read-self") => Some(Status::Read),
         _ => None,
     }
@@ -216,13 +219,15 @@ pub fn incoming(node: &BinaryNode, me: &str, me_lid: Option<&str>) -> Result<Inc
         participant,
     };
     let mut ids = vec![node.attrs.get("id").cloned()];
-    if let Some(first) = node.all_children().first() {
+    // Upstream master ad4b9dd9: the extra ids are the items of `<list>`, not
+    // of whichever child comes first.
+    if !node.all_children().is_empty()
+        && let Some(list) = node.child("list")
+    {
         ids.extend(
-            first
-                .all_children()
-                .iter()
-                .filter(|n| n.tag == "item")
-                .map(|n| n.attrs.get("id").cloned()),
+            list.children("item")
+                .filter_map(|n| n.attrs.get("id").filter(|id| !id.is_empty()))
+                .map(|id| Some(id.clone())),
         );
     }
     let mut result = Incoming {
@@ -231,7 +236,25 @@ pub fn incoming(node: &BinaryNode, me: &str, me_lid: Option<&str>) -> Result<Inc
         messages: vec![],
         users: vec![],
         retry: kind == Some("retry"),
+        usernames: vec![],
     };
+    // Upstream master ad4b9dd9: an aggregated group or status receipt names
+    // the message and each user in `<participants>`; the envelope id only
+    // acknowledges the batch.
+    if let Some(participants) = node.child("participants") {
+        if remote
+            .as_deref()
+            .is_some_and(|jid| jid.ends_with("@g.us") || jid == crate::jid::STORIES_JID)
+        {
+            aggregated_receipts(
+                remote.as_deref().unwrap_or_default(),
+                participants,
+                kind,
+                &mut result,
+            );
+        }
+        return Ok(result);
+    }
     if let Some(status) = status(kind)
         && (status as i32 >= proto::web_message_info::Status::ServerAck as i32 || !mine)
     {
@@ -239,27 +262,21 @@ pub fn incoming(node: &BinaryNode, me: &str, me_lid: Option<&str>) -> Result<Inc
             .as_deref()
             .is_some_and(|jid| jid.ends_with("@g.us") || jid == crate::jid::STORIES_JID);
         if group {
-            if let Some(participant) = result.key.participant.as_deref().filter(|s| !s.is_empty()) {
+            // Upstream master ad4b9dd9: as for a chat, the field follows the
+            // status (a played receipt is `playedTimestamp`), and a receipt
+            // without a whole positive time, or a sender receipt, has none.
+            if let Some(participant) = result.key.participant.as_deref().filter(|s| !s.is_empty())
+                && let Some(time) = safe_time(node.attrs.get("t"))
+            {
                 let user = crate::jid::Jid::parse(participant)
                     .map(|j| j.normalized())
                     .unwrap_or_default();
-                let timestamp = node
-                    .attrs
-                    .get("t")
-                    .map(|t| crate::privacy::number(t))
-                    .unwrap_or(f64::NAN);
                 for id in &result.ids {
                     let mut key = result.key.clone();
                     key.id = id.clone();
-                    result.users.push(UserUpdate {
-                        key,
-                        user_jid: user.clone(),
-                        receipt_timestamp: (status == proto::web_message_info::Status::DeliveryAck)
-                            .then_some(timestamp),
-                        read_timestamp: (status != proto::web_message_info::Status::DeliveryAck)
-                            .then_some(timestamp),
-                        played_timestamp: None,
-                    });
+                    if let Some(update) = user_update(key, user.clone(), status, time) {
+                        result.users.push(update);
+                    }
                 }
             }
         } else {
@@ -291,4 +308,84 @@ pub fn incoming(node: &BinaryNode, me: &str, me_lid: Option<&str>) -> Result<Inc
         }
     }
     Ok(result)
+}
+
+/// A whole positive time within JavaScript's safe integers.
+fn safe_time(t: Option<&String>) -> Option<f64> {
+    t.map(|t| crate::privacy::number(t))
+        .filter(|t| *t > 0.0 && t.fract() == 0.0 && *t <= MAX_SAFE_INTEGER)
+}
+/// Upstream master's `receiptTimestampField`: delivery, read and played
+/// receipts have a time field; others none.
+fn user_update(
+    key: proto::MessageKey,
+    user_jid: String,
+    status: proto::web_message_info::Status,
+    time: f64,
+) -> Option<UserUpdate> {
+    use proto::web_message_info::Status;
+    matches!(status, Status::DeliveryAck | Status::Read | Status::Played).then(|| UserUpdate {
+        key,
+        user_jid,
+        receipt_timestamp: (status == Status::DeliveryAck).then_some(time),
+        read_timestamp: (status == Status::Read).then_some(time),
+        played_timestamp: (status == Status::Played).then_some(time),
+    })
+}
+/// Upstream master ad4b9dd9's `aggregateReceipts`.
+fn aggregated_receipts(
+    remote: &str,
+    participants: &BinaryNode,
+    kind: Option<&str>,
+    result: &mut Incoming,
+) {
+    let by_message = participants.attrs.contains_key("message_id");
+    let Some(id) = participants
+        .attrs
+        .get("message_id")
+        .or_else(|| participants.attrs.get("key"))
+    else {
+        return;
+    };
+    for user in participants.children("user") {
+        let Some(jid) = user.attrs.get("jid") else {
+            continue;
+        };
+        let Some(status) = status(if by_message {
+            user.attrs.get("type").map(String::as_str)
+        } else {
+            kind
+        }) else {
+            continue;
+        };
+        let Some(time) = safe_time(user.attrs.get("t")) else {
+            continue;
+        };
+        let Some(parsed) = crate::jid::Jid::parse(jid).filter(|j| {
+            !j.user.is_empty()
+                && (j.is_lid_user()
+                    || j.is_hosted_lid_user()
+                    || j.is_pn_user()
+                    || j.is_hosted_pn_user())
+        }) else {
+            continue;
+        };
+        let key = proto::MessageKey {
+            remote_jid: Some(remote.into()),
+            from_me: Some(true),
+            id: Some(id.clone()),
+            participant: None,
+        };
+        let user_jid = parsed.normalized();
+        let Some(update) = user_update(key, user_jid.clone(), status, time) else {
+            continue;
+        };
+        if let Some(username) = user.attrs.get("participant_username") {
+            result.usernames.push(crate::username::Update::new(
+                Some(&user_jid),
+                Some(username),
+            ));
+        }
+        result.users.push(update);
+    }
 }

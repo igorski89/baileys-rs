@@ -86,11 +86,37 @@ fn group_picture_and_account_notifications_match_original_handler() {
     let cases = fixture["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 553);
     let mut hash_only = 0;
+    let mut changed_by_3284 = 0;
     for case in cases {
         let input = node(&case["node"]);
         let result = notifications::process(&input, fixture["me"].as_str().unwrap());
         assert_eq!(result.is_err(), case["error"].as_bool().unwrap(), "{case}");
-        let Ok(result) = result else { continue };
+        let Ok(mut result) = result else { continue };
+        // Upstream master #3284: a requester revoking their own join request is
+        // also recognised by their number (7.3.1 said "rejected" here).
+        let child = input.all_children().first().cloned();
+        if let Some(child) = child.filter(|c| c.tag == "revoked_membership_requests") {
+            let user = |jid: Option<&String>| {
+                jid.and_then(|j| j.split(['@', ':']).next().map(str::to_owned))
+            };
+            let requester = child.child("participant");
+            let by_lid = requester.is_none()
+                || user(
+                    requester
+                        .and_then(|p| p.attrs.get("jid").filter(|j| !j.is_empty()))
+                        .or(input.attrs.get("participant")),
+                ) == user(input.attrs.get("participant"));
+            if !by_lid
+                && let Some(stub) = result.message.as_mut()
+                && stub
+                    .message_stub_parameters
+                    .get(1)
+                    .is_some_and(|p| p == "revoked")
+            {
+                stub.message_stub_parameters[1] = "rejected".into();
+                changed_by_3284 += 1;
+            }
+        }
         // Upstream #3535: a picture child with a hash and no jid is no
         // change of the sender's picture, and one naming nobody is dropped;
         // the 7.3.1 fixture still reports both.
@@ -124,6 +150,7 @@ fn group_picture_and_account_notifications_match_original_handler() {
         );
     }
     assert_eq!(hash_only, 44);
+    assert!(changed_by_3284 > 0);
 }
 fn hash_only_picture(node: &BinaryNode) -> bool {
     node.attrs.get("type").is_some_and(|t| t == "picture")
@@ -297,4 +324,69 @@ fn server_sync_lists_each_named_collection_once_as_upstream() {
         notifications::server_sync_collections(&node),
         ["regular_high", "critical_block"]
     );
+}
+
+/// Upstream master #3284: a `w:gp2` notification carries the LID-PN pairs of
+/// the acting and listed participants (hosted kinds too, also in the stub's
+/// participant JSON), and a revoked join request is the requester's own
+/// withdrawal when the admin's number is theirs.
+#[test]
+fn group_notifications_carry_their_lid_pn_pairs() {
+    use baileys_rs::binary::NodeContent;
+    let notification = |child: BinaryNode, pn: &str| {
+        BinaryNode::new("notification")
+            .attr("id", "N")
+            .attr("type", "w:gp2")
+            .attr("from", "123@g.us")
+            .attr("t", "1700000000")
+            .attr("participant", "900@lid")
+            .attr("participant_pn", pn)
+            .with_content(NodeContent::Children(vec![child]))
+    };
+    let promote = BinaryNode::new("promote").with_content(NodeContent::Children(vec![
+        BinaryNode::new("participant")
+            .attr("jid", "901@hosted.lid")
+            .attr("phone_number", "101@hosted"),
+    ]));
+    let result = notifications::process(
+        &notification(promote, "100@s.whatsapp.net"),
+        "1@s.whatsapp.net",
+    )
+    .unwrap();
+    let pairs: Vec<_> = result
+        .lid_mappings
+        .iter()
+        .map(|m| (m.lid.as_str(), m.pn.as_str()))
+        .collect();
+    assert_eq!(
+        pairs,
+        [
+            ("900@lid", "100@s.whatsapp.net"),
+            ("901@hosted.lid", "101@hosted"),
+            ("901@hosted.lid", "101@hosted"),
+        ]
+    );
+    let stub = result.message.unwrap();
+    assert_eq!(
+        stub.message_stub_parameters,
+        [json!({"id": "901@hosted.lid", "phoneNumber": "101@hosted", "admin": null}).to_string()]
+    );
+    // A requester (by number) revoking their own request, with the acting
+    // side named by another LID.
+    let revoke =
+        BinaryNode::new("revoked_membership_requests").with_content(NodeContent::Children(vec![
+            BinaryNode::new("participant")
+                .attr("jid", "902@lid")
+                .attr("phone_number", "102@s.whatsapp.net"),
+        ]));
+    let stub = |pn: &str| {
+        notifications::process(&notification(revoke.clone(), pn), "1@s.whatsapp.net")
+            .unwrap()
+            .message
+            .unwrap()
+            .message_stub_parameters[1]
+            .clone()
+    };
+    assert_eq!(stub("102@s.whatsapp.net"), "revoked");
+    assert_eq!(stub("103@s.whatsapp.net"), "rejected");
 }

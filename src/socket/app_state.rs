@@ -526,7 +526,11 @@ impl Socket {
                             let mapping = self.inner.decryptor.direct.lid_mapping().clone();
                             match tokio::task::spawn_blocking(move || {
                                 mapping
-                                    .store_mappings(&[crate::signal::mapping::Mapping { lid, pn }])
+                                    // Emitted above (upstream master #3282).
+                                    .store_mappings_silently(&[crate::signal::mapping::Mapping {
+                                        lid,
+                                        pn,
+                                    }])
                             })
                             .await
                             {

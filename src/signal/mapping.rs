@@ -187,12 +187,23 @@ impl Store {
     /// read (a3be0e77), and a remap deletes the stale entries it replaces when
     /// they still point back at the pair (7a91fcb0).
     pub fn store_mappings(&self, pairs: &[Mapping]) -> Result<(), Error> {
+        self.store_mappings_with(pairs, true)
+    }
+    /// `store_mappings` without telling the socket's `lid-mapping.update`
+    /// (upstream's `{ emit: false }`): for history sync, which hands its pairs
+    /// to `messaging-history.set`, and for pairs already emitted.
+    pub fn store_mappings_silently(&self, pairs: &[Mapping]) -> Result<(), Error> {
+        self.store_mappings_with(pairs, false)
+    }
+    fn store_mappings_with(&self, pairs: &[Mapping], emit: bool) -> Result<(), Error> {
         let is_lid = |jid: &Jid| jid.is_lid_user() || jid.is_hosted_lid_user();
         let is_pn = |jid: &Jid| jid.is_pn_user() || jid.is_hosted_pn_user();
         // Last pair wins per PN and per LID, so a conflicting batch cannot
         // leave a forward entry pointing at a LID whose reverse moved on.
         let mut by_pn = IndexMap::<String, String>::new();
         let mut by_lid = IndexMap::<String, String>::new();
+        // The servers of each PN's last pair, for the event (upstream #3282).
+        let mut servers = HashMap::<String, (&'static str, &'static str)>::new();
         for pair in pairs {
             let parsed = Jid::parse(&pair.lid).zip(Jid::parse(&pair.pn));
             let Some((lid, pn)) =
@@ -202,11 +213,23 @@ impl Store {
                 continue;
             };
             let reversed = is_pn(&lid) && is_lid(&pn);
-            let (pn_user, lid_user) = if reversed {
-                (lid.user, pn.user)
-            } else {
-                (pn.user, lid.user)
-            };
+            let (pn, lid) = if reversed { (lid, pn) } else { (pn, lid) };
+            servers.insert(
+                pn.user.clone(),
+                (
+                    if lid.is_hosted_lid_user() {
+                        "hosted.lid"
+                    } else {
+                        "lid"
+                    },
+                    if pn.is_hosted_pn_user() {
+                        "hosted"
+                    } else {
+                        "s.whatsapp.net"
+                    },
+                ),
+            );
+            let (pn_user, lid_user) = (pn.user, lid.user);
             if let Some(other) = by_lid.get(&lid_user)
                 && *other != pn_user
             {
@@ -342,8 +365,22 @@ impl Store {
                 cache.entries.remove(key);
             }
         }
+        let mut saved = vec![];
         for (pn, lid) in updates {
             self.cache_pair(&pn, &lid)?;
+            if emit {
+                let (lid_server, pn_server) = servers
+                    .get(&pn)
+                    .copied()
+                    .unwrap_or(("lid", "s.whatsapp.net"));
+                saved.push(Mapping {
+                    lid: format!("{lid}@{lid_server}"),
+                    pn: format!("{pn}@{pn_server}"),
+                });
+            }
+        }
+        if !saved.is_empty() {
+            self.inner.store.mappings_saved(&saved);
         }
         Ok(())
     }

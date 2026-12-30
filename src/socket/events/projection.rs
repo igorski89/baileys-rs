@@ -219,6 +219,8 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
             if set.buffered {
                 // consolidateEvents' order; past participants only once some arrived.
                 value=json!({"chats":chats,"messages":messages,"contacts":contacts});
+                // Upstream master #3282: the pairs of the buffered chunks, once some arrived.
+                if !set.data.lid_pn_mappings.is_empty() { value["lidPnMappings"]=serialize(&set.data.lid_pn_mappings)?; }
                 if !set.data.past_participants.is_empty() { value["pastParticipants"]=past; }
             } else {
                 // processHistoryMessage's order.
@@ -377,7 +379,11 @@ pub(super) fn decode(batch: event_buffer::Batch) -> Result<Vec<Event>, Error> {
                         messages,
                         message_metadata,
                         message_runtime_fields,
-                        lid_pn_mappings: vec![],
+                        lid_pn_mappings: value
+                            .get("lidPnMappings")
+                            .map(deserialize)
+                            .transpose()?
+                            .unwrap_or_default(),
                         past_participants: value
                             .get("pastParticipants")
                             .map(parse_list)

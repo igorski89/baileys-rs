@@ -22,7 +22,11 @@ mod inbox;
 mod incoming_messages;
 mod incoming_receipts;
 pub mod initial_sync;
+mod lid_learning;
 mod lifecycle;
+pub(crate) use lid_learning::{
+    add_pair as lid_pair, group_metadata_pairs as lid_learning_group_pairs,
+};
 pub use lifecycle::{Disconnect, SocketStatus};
 mod media;
 mod message_secrets;
@@ -637,6 +641,10 @@ pub enum Event {
         lid: Option<String>,
         pn: String,
     },
+    /// The pairs one save of the mapping store wrote (upstream master #3282):
+    /// one `lid-mapping.update` per pair, sent as one event so a large group's
+    /// pairs can't overrun the event channel.
+    LidMappingsSaved(Vec<crate::signal::mapping::Mapping>),
     ChatLocked(crate::app_state::ChatLock),
     /// A WhatsApp Business agent was added, changed or removed (upstream's
     /// `agent.update`). Only for business accounts.
@@ -756,6 +764,7 @@ impl std::fmt::Debug for Event {
                 f.debug_tuple("LabelAssociationUpdated").field(v).finish()
             }
             Self::SettingUpdated(v) => f.debug_tuple("SettingUpdated").field(v).finish(),
+            Self::LidMappingsSaved(v) => f.debug_tuple("LidMappingsSaved").field(&v.len()).finish(),
             Self::LidMappingUpdated { lid, pn } => f
                 .debug_struct("LidMappingUpdated")
                 .field("lid", lid)
@@ -882,7 +891,32 @@ impl std::fmt::Debug for Event {
         }
     }
 }
+/// Clears this socket's `lid-mapping.update` listener from the store when the
+/// socket goes, so a later socket on the same store isn't told twice.
+struct MappingListenerGuard {
+    store: SqliteAuthStore,
+    id: u64,
+}
+impl Drop for MappingListenerGuard {
+    fn drop(&mut self) {
+        self.store.clear_mapping_listener(self.id);
+    }
+}
+/// One result of [`Socket::on_whatsapp_with_lid`] (upstream master #3274's
+/// `{ jid, exists, lid }`).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct OnWhatsApp {
+    pub jid: String,
+    pub exists: bool,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub lid: Option<String>,
+}
 struct Inner {
+    /// Upstream master #3282: every pair the mapping store saves goes out as
+    /// `lid-mapping.update`.
+    _mapping_listener: MappingListenerGuard,
+    /// Runs `learn_lid_mappings` calls one at a time.
+    lid_learning_lock: tokio::sync::Mutex<()>,
     call_offer_cache: crate::calls::Cache,
     notification_lock: Arc<tokio::sync::Mutex<()>>,
     devices_lock: tokio::sync::Mutex<()>,
@@ -1287,6 +1321,16 @@ impl Socket {
             patch_message_before_sending: config.patch_message_before_sending.clone(),
             relay_lock: tokio::sync::Mutex::new(()),
             relay_state: std::sync::Mutex::new(Default::default()),
+            lid_learning_lock: tokio::sync::Mutex::new(()),
+            _mapping_listener: MappingListenerGuard {
+                id: store.set_mapping_listener({
+                    let events = events.clone();
+                    Arc::new(move |pairs: &[crate::signal::mapping::Mapping]| {
+                        let _ = events.send(Event::LidMappingsSaved(pairs.to_vec()));
+                    })
+                }),
+                store: store.clone(),
+            },
             store: store.clone(),
             decryptor: Arc::new(
                 crate::messages::SignalDecryptor::new(store.clone()).with_inbox(true),
@@ -1523,6 +1567,177 @@ impl Socket {
                     .collect()
             })
             .unwrap_or_default())
+    }
+    /// Upstream master #3274's `onWhatsApp`: phone numbers and LIDs (hosted
+    /// kinds too). Numbers go in one query with the contact and LID
+    /// protocols, LIDs in another with the LID protocol; each result names
+    /// the account's number (or the LID, when no number is known) and its
+    /// LID. The pairs found are learned, each new contact's session moved to
+    /// its LID first. A new method, so [`Self::on_whatsapp`]'s query stays as
+    /// it was; `None` when the one query sent gets no result.
+    pub async fn on_whatsapp_with_lid(
+        &self,
+        inputs: &[String],
+    ) -> Result<Option<Vec<OnWhatsApp>>, Error> {
+        use crate::usync::{Protocol, Query, User, Value};
+        let is_lid = |jid: &str| {
+            crate::jid::Jid::parse(jid).is_some_and(|j| j.is_lid_user() || j.is_hosted_lid_user())
+        };
+        let is_pn = |jid: &str| {
+            crate::jid::Jid::parse(jid).is_some_and(|j| j.is_pn_user() || j.is_hosted_pn_user())
+        };
+        let mut phone_query = Query::default();
+        let mut lid_query = Query::default();
+        for input in inputs {
+            if is_lid(input) {
+                if lid_query.users.is_empty() {
+                    lid_query = lid_query.with_protocol(Protocol::Lid);
+                }
+                lid_query
+                    .users
+                    .push(User::with_id(crate::jid::normalized_user(input)));
+            } else {
+                if phone_query.users.is_empty() {
+                    phone_query = phone_query
+                        .with_protocol(Protocol::Contact)
+                        .with_protocol(Protocol::Lid);
+                }
+                let phone = input.replacen('+', "", 1);
+                let user = phone
+                    .split('@')
+                    .next()
+                    .unwrap_or("")
+                    .split(':')
+                    .next()
+                    .unwrap_or("");
+                phone_query.users.push(User::with_phone(format!("+{user}")));
+            }
+        }
+        let (phones, lids) = (!phone_query.users.is_empty(), !lid_query.users.is_empty());
+        if !phones && !lids {
+            return Ok(Some(vec![]));
+        }
+        let (phone_results, lid_results) = tokio::join!(
+            async {
+                if phones {
+                    self.execute_usync(&phone_query).await
+                } else {
+                    Ok(None)
+                }
+            },
+            async {
+                if !lids {
+                    return Ok(None);
+                }
+                match self.execute_usync(&lid_query).await {
+                    Err(error) if phones => {
+                        tracing::warn!(
+                            ?error,
+                            "LID lookup failed, returning only the phone number results"
+                        );
+                        Ok(None)
+                    }
+                    result => result,
+                }
+            }
+        );
+        let (phone_results, lid_results) = (phone_results?, lid_results?);
+        if (phones && phone_results.is_none() && !lids)
+            || (lids && lid_results.is_none() && !phones)
+        {
+            return Ok(None);
+        }
+        let text = |user: &crate::usync::ResultUser, name: &str| match user.protocols.get(name) {
+            Some(Value::Text(text)) if !text.is_empty() => Some(text.clone()),
+            _ => None,
+        };
+        let mut output = vec![];
+        let mut pairs: Vec<crate::signal::mapping::Mapping> = vec![];
+        for item in phone_results.iter().flat_map(|r| &r.list) {
+            let Some(Value::Contact(exists)) = item.protocols.get("contact") else {
+                continue;
+            };
+            if !exists {
+                continue;
+            }
+            let id_is_lid = is_lid(&item.id);
+            let lid = if id_is_lid {
+                Some(item.id.clone())
+            } else {
+                text(item, "lid").filter(|lid| is_lid(lid))
+            };
+            let pn = if id_is_lid {
+                item.pn.clone()
+            } else {
+                Some(item.id.clone())
+            };
+            if let (Some(lid), Some(pn)) = (&lid, &pn)
+                && is_pn(pn)
+            {
+                pairs.push(crate::signal::mapping::Mapping {
+                    lid: lid.clone(),
+                    pn: pn.clone(),
+                });
+            }
+            output.push(OnWhatsApp {
+                jid: pn.unwrap_or_else(|| item.id.clone()),
+                exists: *exists,
+                lid,
+            });
+        }
+        for item in lid_results.iter().flat_map(|r| &r.list) {
+            let listed_lid = text(item, "lid");
+            if listed_lid.is_none() && item.pn.is_none() {
+                continue;
+            }
+            let lid = if is_lid(&item.id) {
+                Some(item.id.clone())
+            } else {
+                listed_lid
+            };
+            let mut pn = [item.pn.as_deref(), Some(item.id.as_str())]
+                .into_iter()
+                .flatten()
+                .find(|jid| is_pn(jid))
+                .map(crate::jid::normalized_user);
+            if let (Some(lid), Some(pn)) = (&lid, &pn) {
+                pairs.push(crate::signal::mapping::Mapping {
+                    lid: lid.clone(),
+                    pn: pn.clone(),
+                });
+            } else if let Some(lid) = &lid {
+                // The phone lookup of the same call may have just answered with the pair.
+                let learned = pairs.iter().find(|p| &p.lid == lid).map(|p| p.pn.clone());
+                let stored = match learned {
+                    Some(pn) => Some(pn),
+                    None => {
+                        let mapping = self.inner.decryptor.direct.lid_mapping().clone();
+                        let lid = lid.clone();
+                        match tokio::task::spawn_blocking(move || mapping.get_pn_for_lid(&lid))
+                            .await
+                        {
+                            Ok(Ok(pn)) => pn,
+                            error => {
+                                tracing::warn!(
+                                    ?error,
+                                    "failed to read the phone number of a LID, returning the LID"
+                                );
+                                None
+                            }
+                        }
+                    }
+                };
+                pn = stored.map(|pn| crate::jid::normalized_user(&pn));
+            }
+            output.push(OnWhatsApp {
+                jid: pn.unwrap_or_else(|| item.id.clone()),
+                exists: true,
+                lid,
+            });
+        }
+        // The lookup itself succeeded, so its result is returned either way.
+        self.learn_lid_mappings_or_warn(pairs, "onWhatsApp").await;
+        Ok(Some(output))
     }
     pub async fn fetch_lid_mappings(
         &self,

@@ -50,6 +50,45 @@ async fn listener() -> (TcpListener, Config) {
     };
     (listener, config)
 }
+/// A case's buffered events as upstream master ad4b9dd9 has them for group
+/// and status receipts: a sender receipt has no receipt update, a played one
+/// is `playedTimestamp` (7.3.1 said `readTimestamp`), and one without a whole
+/// positive time has none.
+fn master_events(case: &serde_json::Value) -> Vec<serde_json::Value> {
+    let attrs = &case["node"]["attrs"];
+    let from = attrs["from"].as_str().unwrap_or("");
+    let kind = attrs["type"].as_str();
+    let mut events = case["bufferedEvents"].as_array().unwrap().clone();
+    if !(from.ends_with("@g.us") || from == "status@broadcast") {
+        return events;
+    }
+    for event in &mut events {
+        if event["name"] != "message-receipt.update" {
+            continue;
+        }
+        let data = event["data"].as_array_mut().unwrap();
+        data.retain(|u| {
+            kind != Some("sender")
+                && u["receipt"].as_object().unwrap().iter().any(|(k, v)| {
+                    k != "userJid" && v.as_f64().is_some_and(|t| t > 0.0 && t.fract() == 0.0)
+                })
+        });
+        if kind == Some("played") {
+            for u in data.iter_mut() {
+                let time = u["receipt"]
+                    .as_object_mut()
+                    .unwrap()
+                    .remove("readTimestamp")
+                    .unwrap();
+                u["receipt"]["playedTimestamp"] = time;
+            }
+        }
+    }
+    events.retain(|e| {
+        e["name"] != "message-receipt.update" || !e["data"].as_array().unwrap().is_empty()
+    });
+    events
+}
 #[tokio::test]
 async fn incoming_receipts_automatically_emit_status_and_user_updates_then_ack() {
     timeout(Duration::from_secs(10), async {
@@ -67,10 +106,7 @@ async fn incoming_receipts_automatically_emit_status_and_user_updates_then_ack()
             .filter(|c| c["node"]["attrs"]["type"] != "retry")
             .cloned()
             .collect();
-        let expected: Vec<_> = cases
-            .iter()
-            .flat_map(|c| c["bufferedEvents"].as_array().unwrap().clone())
-            .collect();
+        let expected: Vec<_> = cases.iter().flat_map(master_events).collect();
         let (listener, config) = listener().await;
         let (done_tx, done_rx) = tokio::sync::oneshot::channel();
         let server = tokio::spawn(async move {

@@ -47,6 +47,18 @@ impl Event {
 }
 
 fn native(event: &Event) -> Result<Vec<(&'static str, Value)>, Error> {
+    // Upstream emits one `lid-mapping.update` per saved pair.
+    if let Event::LidMappingsSaved(pairs) = event {
+        return Ok(pairs
+            .iter()
+            .map(|pair| {
+                (
+                    "lid-mapping.update",
+                    json!({"pn": pair.pn, "lid": pair.lid}),
+                )
+            })
+            .collect());
+    }
     let entry = match event {
         Event::Connection(ConnectionState::Connecting) => (
             "connection.update",

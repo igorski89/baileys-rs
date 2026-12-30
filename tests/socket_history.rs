@@ -181,6 +181,11 @@ async fn actual_history_notifications_receipt_inline_inflate_and_preserve_latest
                 if let Event::HistorySyncPayload(p) = &event {
                     payload = Some(p.clone());
                 }
+                // Upstream master #3282: history pairs are saved silently;
+                // they go out in the set's `lidPnMappings`.
+                if let Event::LidMappingsSaved(pairs) = &event {
+                    assert!(pairs.iter().all(|p| p.lid != "201@lid"));
+                }
                 if let Event::MessagingHistorySet(set) = event {
                     match &payload {
                         Some(p) => {
@@ -192,6 +197,7 @@ async fn actual_history_notifications_receipt_inline_inflate_and_preserve_latest
                         None => assert!(!latest),
                     }
                     assert_eq!(set.is_latest, Some(latest));
+                    assert_eq!(set.data.lid_pn_mappings.len(), 1);
                     assert_eq!(set.data.messages.len(), 1);
                     assert_eq!(set.data.chats[0].last_message_recv_timestamp, Some(15.0));
                     assert!(

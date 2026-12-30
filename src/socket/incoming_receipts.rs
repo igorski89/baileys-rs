@@ -27,6 +27,9 @@ impl Socket {
             node.attrs.get("participant").map(String::as_str),
             node.attrs.get("participant_username").map(String::as_str),
         )]);
+        if !parsed.usernames.is_empty() {
+            self.learn_usernames(std::mem::take(&mut parsed.usernames));
+        }
         if !parsed.messages.is_empty() {
             let _ = self
                 .inner

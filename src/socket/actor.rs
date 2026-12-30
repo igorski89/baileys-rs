@@ -1,6 +1,6 @@
 use super::*;
 use crate::{
-    auth::{KeyCategory, KeyMutation, KeyStore, KeyValue},
+    auth::{KeyCategory, KeyStore, KeyValue},
     binary::NodeContent,
 };
 use std::collections::{HashMap, VecDeque};
@@ -1247,17 +1247,15 @@ impl Actor<'_> {
                         pn: me.id.clone(),
                         lid: lid.clone(),
                     };
-                    let decoded = crate::jid::Jid::parse(&me.id).ok_or(Error::Config)?;
                     let store = self.store.clone();
                     let outcome = tokio::task::spawn_blocking(move || {
                         let repository = crate::signal::direct::Repository::new(store.clone());
                         repository
                             .lid_mapping()
                             .store_mappings(std::slice::from_ref(&mapping))?;
-                        store.set(&[KeyMutation::put(
-                            decoded.user,
-                            KeyValue::DeviceList(vec![decoded.device.unwrap_or(0).to_string()]),
-                        )])?;
+                        // Upstream master #3269: our own device list is no longer
+                        // replaced with only this device; the migration fills in a
+                        // list that lacks the phone (device 0).
                         repository.migrate_session(&mapping.pn, &mapping.lid)?;
                         Ok::<_, crate::signal::Error>(())
                     })

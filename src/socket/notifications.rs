@@ -83,6 +83,8 @@ impl Socket {
         for usernames in parsed.usernames {
             self.learn_usernames(usernames);
         }
+        self.learn_lid_mappings_or_warn(parsed.lid_mappings, "group notification")
+            .await;
         for effect in parsed.effects {
             match effect {
                 Effect::GroupCreated(group) => {
@@ -422,6 +424,29 @@ impl Socket {
         Ok(())
     }
     async fn process_devices_notification(&self, node: &BinaryNode) -> Result<(), Error> {
+        // Upstream master #3284 (WAWebHandleDeviceNotification): the pair from
+        // the notification's `lid`, and for each device of the sender it names,
+        // so that device's session moves even when nothing else lists it.
+        if let Some(from) = node.attrs.get("from") {
+            let from = crate::jid::normalized_user(from);
+            let lid = node.attrs.get("lid").map(String::as_str);
+            let mut pairs = vec![];
+            super::lid_pair(&mut pairs, Some(&from), lid);
+            for device in node
+                .all_children()
+                .first()
+                .into_iter()
+                .flat_map(|child| child.children("device"))
+            {
+                if let Some(jid) = device.attrs.get("jid")
+                    && crate::jid::are_same_user(jid, &from)
+                {
+                    super::lid_pair(&mut pairs, Some(jid), lid);
+                }
+            }
+            self.learn_lid_mappings_or_warn(pairs, "devices notification")
+                .await;
+        }
         if let Some(child) = node.all_children().first()
             && let Some(from) = node.attrs.get("from")
             && let Ok(credentials) = super::load_credentials(self.inner.store.clone()).await

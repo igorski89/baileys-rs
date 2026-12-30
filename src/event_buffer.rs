@@ -552,6 +552,32 @@ impl Buffer {
                     }
                 }
                 self.data.history_present = true;
+                // Upstream master #3282: the chunks' LID-PN pairs, each once; a
+                // repeated pair moves to the end, as a contact's last pair is
+                // the current one.
+                if let Some(pairs) = payload
+                    .get("lidPnMappings")
+                    .and_then(Value::as_array)
+                    .filter(|pairs| !pairs.is_empty())
+                {
+                    let mut merged = IndexMap::<String, Value>::new();
+                    let old = self.data.history_metadata.get("lidPnMappings");
+                    for pair in old
+                        .and_then(Value::as_array)
+                        .into_iter()
+                        .flatten()
+                        .chain(pairs)
+                    {
+                        let key =
+                            format!("{}:{}", property(pair.get("lid")), property(pair.get("pn")));
+                        merged.shift_remove(&key);
+                        merged.insert(key, pair.clone());
+                    }
+                    self.data.history_metadata.insert(
+                        "lidPnMappings".into(),
+                        Value::Array(merged.into_values().collect()),
+                    );
+                }
                 if let Some(past) = payload
                     .get("pastParticipants")
                     .and_then(Value::as_array)

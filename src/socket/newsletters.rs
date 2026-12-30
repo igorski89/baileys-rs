@@ -358,7 +358,8 @@ impl Socket {
                             .into_iter()
                             .map(|(lid, pn)| crate::signal::mapping::Mapping { lid, pn })
                             .collect();
-                        mapping.store_mappings(&pairs)
+                        // Already emitted as `lid-mapping.update` (upstream master #3282).
+                        mapping.store_mappings_silently(&pairs)
                     })
                     .await
                     .map_err(|_| Error::Task)??;

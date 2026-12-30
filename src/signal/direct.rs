@@ -887,6 +887,15 @@ impl Repository {
     pub fn migrate_session(&self, from: &str, to: &str) -> Result<super::migration::Result, Error> {
         super::migration::migrate(&self.store, &self.legacy_devices, from, to)
     }
+    /// Which of these phone numbers may have a session [`Self::migrate_session`]
+    /// can move (upstream master #3284's `pnsWithSession`).
+    pub fn pns_with_session(
+        &self,
+        pns: &[String],
+        confirm_devices: bool,
+    ) -> Result<Vec<String>, Error> {
+        super::migration::pns_with_session(&self.store, &self.legacy_devices, pns, confirm_devices)
+    }
     /// Clear ephemeral caches; persistent sessions and mappings are retained.
     /// As upstream's `close`, the session-id index of migrations is kept.
     pub fn close(&self) -> Result<(), Error> {
