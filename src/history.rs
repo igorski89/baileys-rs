@@ -236,8 +236,8 @@ fn hydrate_legacy_add_ons(message: &mut proto::WebMessageInfo) {
             }
             let mut response = *response;
             // live responses are ordered by the sender's clock, so keep it
-            // next to the server time
-            if let Some(ms) = add_on.sender_timestamp_ms.filter(|ms| *ms != 0) {
+            // next to the server time; an explicit 0 is a truthy protobufjs Long
+            if let Some(ms) = add_on.sender_timestamp_ms {
                 response.timestamp_ms = Some(ms);
             }
             crate::messages::updates::update_with_event_response(
@@ -329,9 +329,10 @@ pub fn process(item: &mut proto::HistorySync) -> Result<Processed, Error> {
                 let messages = std::mem::take(&mut chat.messages);
                 let mut received = None;
                 for mut record in messages {
-                    if let Some(message) = record.message.as_mut() {
-                        hydrate_legacy_add_ons(message);
-                    }
+                    // Upstream fails on a missing message before putting the
+                    // first one back on the chat.
+                    let message = record.message.as_mut().ok_or(Error::Input("message"))?;
+                    hydrate_legacy_add_ons(message);
                     if chat.messages.is_empty() {
                         chat.messages.push(proto::HistorySyncMsg {
                             message: record.message.clone(),

@@ -1010,10 +1010,9 @@ pub fn emission(
         (Kind::PollVote, Content::PollVote(vote)) => {
             let sender_timestamp_ms = crate::relay::normalize(message.message.as_ref())
                 .and_then(|m| m.poll_update_message.as_ref())
-                .and_then(|p| p.sender_timestamp_ms)
-                // Upstream master #3275: unset without a time, as 0 would read
-                // as older than any stored vote.
-                .filter(|ms| *ms != 0);
+                // Upstream master #3275: unset only when the vote has no time;
+                // an explicit 0 is a truthy protobufjs Long and is kept.
+                .and_then(|p| p.sender_timestamp_ms);
             let mut entry = serde_json::json!({
                 "pollUpdateMessageKey": runtime_key(&key, key_metadata),
                 "vote": proto_json::with_upstream_json(|| vote.to_value()),

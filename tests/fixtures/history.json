@@ -277,8 +277,8 @@
       "syncType": 0,
       "variant": 7,
       "input": "0800120b0a07323031406c6964120030323a1c0a1232303040732e77686174736170702e6e657412064e6f746966793a0b0a07323031406c69641200620a0a0832303040672e75737a1d0a1231303040732e77686174736170702e6e65741207313031406c69647a0f0a00120b69676e6f726564406c69647a00",
-      "mutated": "0800120b0a07323031406c6964120030323a1c0a1232303040732e77686174736170702e6e657412064e6f746966793a0b0a07323031406c69641200620a0a0832303040672e75737a1d0a1231303040732e77686174736170702e6e65741207313031406c69647a0f0a00120b69676e6f726564406c69647a00",
-      "error": "Cannot read properties of null (reading 'key')",
+      "mutated": "080012090a07323031406c696430323a1c0a1232303040732e77686174736170702e6e657412064e6f746966793a0b0a07323031406c69641200620a0a0832303040672e75737a1d0a1231303040732e77686174736170702e6e65741207313031406c69647a0f0a00120b69676e6f726564406c69647a00",
+      "error": "Cannot read properties of null (reading 'messageAddOns')",
       "expected": null
     },
     {
@@ -819,8 +819,8 @@
       "syncType": 2,
       "variant": 7,
       "input": "0802120b0a07323031406c6964120030323a1c0a1232303040732e77686174736170702e6e657412064e6f746966793a0b0a07323031406c69641200620a0a0832303040672e75737a1d0a1231303040732e77686174736170702e6e65741207313031406c69647a0f0a00120b69676e6f726564406c69647a00",
-      "mutated": "0802120b0a07323031406c6964120030323a1c0a1232303040732e77686174736170702e6e657412064e6f746966793a0b0a07323031406c69641200620a0a0832303040672e75737a1d0a1231303040732e77686174736170702e6e65741207313031406c69647a0f0a00120b69676e6f726564406c69647a00",
-      "error": "Cannot read properties of null (reading 'key')",
+      "mutated": "080212090a07323031406c696430323a1c0a1232303040732e77686174736170702e6e657412064e6f746966793a0b0a07323031406c69641200620a0a0832303040672e75737a1d0a1231303040732e77686174736170702e6e65741207313031406c69647a0f0a00120b69676e6f726564406c69647a00",
+      "error": "Cannot read properties of null (reading 'messageAddOns')",
       "expected": null
     },
     {
@@ -1141,8 +1141,8 @@
       "syncType": 3,
       "variant": 7,
       "input": "0803120b0a07323031406c6964120030323a1c0a1232303040732e77686174736170702e6e657412064e6f746966793a0b0a07323031406c69641200620a0a0832303040672e75737a1d0a1231303040732e77686174736170702e6e65741207313031406c69647a0f0a00120b69676e6f726564406c69647a00",
-      "mutated": "0803120b0a07323031406c6964120030323a1c0a1232303040732e77686174736170702e6e657412064e6f746966793a0b0a07323031406c69641200620a0a0832303040672e75737a1d0a1231303040732e77686174736170702e6e65741207313031406c69647a0f0a00120b69676e6f726564406c69647a00",
-      "error": "Cannot read properties of null (reading 'key')",
+      "mutated": "080312090a07323031406c696430323a1c0a1232303040732e77686174736170702e6e657412064e6f746966793a0b0a07323031406c69641200620a0a0832303040672e75737a1d0a1231303040732e77686174736170702e6e65741207313031406c69647a0f0a00120b69676e6f726564406c69647a00",
+      "error": "Cannot read properties of null (reading 'messageAddOns')",
       "expected": null
     },
     {
@@ -1993,8 +1993,8 @@
       "syncType": 6,
       "variant": 7,
       "input": "0806120b0a07323031406c6964120030323a1c0a1232303040732e77686174736170702e6e657412064e6f746966793a0b0a07323031406c69641200620a0a0832303040672e75737a1d0a1231303040732e77686174736170702e6e65741207313031406c69647a0f0a00120b69676e6f726564406c69647a00",
-      "mutated": "0806120b0a07323031406c6964120030323a1c0a1232303040732e77686174736170702e6e657412064e6f746966793a0b0a07323031406c69641200620a0a0832303040672e75737a1d0a1231303040732e77686174736170702e6e65741207313031406c69647a0f0a00120b69676e6f726564406c69647a00",
-      "error": "Cannot read properties of null (reading 'key')",
+      "mutated": "080612090a07323031406c696430323a1c0a1232303040732e77686174736170702e6e657412064e6f746966793a0b0a07323031406c69641200620a0a0832303040672e75737a1d0a1231303040732e77686174736170702e6e65741207313031406c69647a0f0a00120b69676e6f726564406c69647a00",
+      "error": "Cannot read properties of null (reading 'messageAddOns')",
       "expected": null
     },
     {
@@ -4395,16 +4395,18 @@
         "keys": {},
         "events": [
           {
-            "name": "creds.update",
-            "records": [
-              {
-                "key": "0a1231303040732e77686174736170702e6e657410011a07484953544f5259",
-                "timestamp": "1700000000"
-              }
-            ]
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 0
           }
         ],
-        "bufferedEvents": []
+        "bufferedEvents": [
+          {
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 0
+          }
+        ]
       }
     },
     {
@@ -4496,20 +4498,18 @@
         "keys": {},
         "events": [
           {
-            "name": "creds.update",
-            "records": [
-              {
-                "key": "1a034f4c44",
-                "timestamp": "9"
-              },
-              {
-                "key": "0a1231303040732e77686174736170702e6e657410011a07484953544f5259",
-                "timestamp": "1700000000"
-              }
-            ]
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 0
           }
         ],
-        "bufferedEvents": []
+        "bufferedEvents": [
+          {
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 0
+          }
+        ]
       }
     },
     {
@@ -4773,16 +4773,18 @@
         "keys": {},
         "events": [
           {
-            "name": "creds.update",
-            "records": [
-              {
-                "key": "0a1231303040732e77686174736170702e6e657410011a07484953544f5259",
-                "timestamp": "1700000000"
-              }
-            ]
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 2
           }
         ],
-        "bufferedEvents": []
+        "bufferedEvents": [
+          {
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 2
+          }
+        ]
       }
     },
     {
@@ -4874,20 +4876,18 @@
         "keys": {},
         "events": [
           {
-            "name": "creds.update",
-            "records": [
-              {
-                "key": "1a034f4c44",
-                "timestamp": "9"
-              },
-              {
-                "key": "0a1231303040732e77686174736170702e6e657410011a07484953544f5259",
-                "timestamp": "1700000000"
-              }
-            ]
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 2
           }
         ],
-        "bufferedEvents": []
+        "bufferedEvents": [
+          {
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 2
+          }
+        ]
       }
     },
     {
@@ -5151,16 +5151,18 @@
         "keys": {},
         "events": [
           {
-            "name": "creds.update",
-            "records": [
-              {
-                "key": "0a1231303040732e77686174736170702e6e657410011a07484953544f5259",
-                "timestamp": "1700000000"
-              }
-            ]
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 3
           }
         ],
-        "bufferedEvents": []
+        "bufferedEvents": [
+          {
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 3
+          }
+        ]
       }
     },
     {
@@ -5252,20 +5254,18 @@
         "keys": {},
         "events": [
           {
-            "name": "creds.update",
-            "records": [
-              {
-                "key": "1a034f4c44",
-                "timestamp": "9"
-              },
-              {
-                "key": "0a1231303040732e77686174736170702e6e657410011a07484953544f5259",
-                "timestamp": "1700000000"
-              }
-            ]
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 3
           }
         ],
-        "bufferedEvents": []
+        "bufferedEvents": [
+          {
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 3
+          }
+        ]
       }
     },
     {
@@ -5508,8 +5508,20 @@
         "error": "download failed",
         "maps": [],
         "keys": {},
-        "events": [],
-        "bufferedEvents": []
+        "events": [
+          {
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 6
+          }
+        ],
+        "bufferedEvents": [
+          {
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 6
+          }
+        ]
       }
     },
     {
@@ -5572,8 +5584,20 @@
         "error": "download failed",
         "maps": [],
         "keys": {},
-        "events": [],
-        "bufferedEvents": []
+        "events": [
+          {
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 6
+          }
+        ],
+        "bufferedEvents": [
+          {
+            "name": "messaging-history.error",
+            "chunkOrder": 0,
+            "syncType": 6
+          }
+        ]
       }
     },
     {
