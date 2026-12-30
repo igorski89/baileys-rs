@@ -613,7 +613,9 @@ impl Socket {
                         continue;
                     }
                 };
-                let _ = self.inner.events.send(outgoing);
+                // Upstream master #3524: a first sync's chat settings wait
+                // for their chat.
+                let _ = self.inner.events.send_sync_action(outgoing);
             }
         }
         Ok(())

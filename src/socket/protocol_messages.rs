@@ -177,6 +177,23 @@ impl Socket {
                 })
                 .await
                 .map_err(|_| Error::Task)??;
+                // Upstream master #3524: the chats of this part, for the
+                // first-sync settings that wait for them.
+                let seen = data
+                    .chats
+                    .iter()
+                    .map(|chat| crate::first_sync::SeenChat {
+                        id: chat.conversation.id.clone(),
+                        last_message_recv_timestamp: chat
+                            .last_message_recv_timestamp
+                            .unwrap_or(0.0),
+                        ephemeral_setting_timestamp: chat
+                            .conversation
+                            .ephemeral_setting_timestamp
+                            .unwrap_or(0)
+                            as f64,
+                    })
+                    .collect::<Vec<_>>();
                 let _ = self
                     .inner
                     .events
@@ -188,6 +205,7 @@ impl Socket {
                         buffered: false,
                         group_history: false,
                     }));
+                let _ = self.inner.events.first_sync_chats(&seen);
             }
             Some(Type::AppStateSyncKeyShare) => {
                 let keys = protocol

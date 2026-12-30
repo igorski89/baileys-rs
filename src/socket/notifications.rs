@@ -114,7 +114,17 @@ impl Socket {
             match effect {
                 Effect::GroupCreated(group) => {
                     let chat = group.chat();
+                    let id = chat.conversation.id.clone();
                     self.inner.events.send(Event::ChatsUpserted(vec![chat]))?;
+                    // Upstream master #3524: settings that waited for the
+                    // group's chat follow it.
+                    self.inner
+                        .events
+                        .first_sync_chats(&[crate::first_sync::SeenChat {
+                            id,
+                            last_message_recv_timestamp: 0.0,
+                            ephemeral_setting_timestamp: 0.0,
+                        }])?;
                     self.inner
                         .events
                         .send(Event::GroupsUpserted(vec![*group]))?;
