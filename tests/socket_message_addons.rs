@@ -874,3 +874,75 @@ async fn a_reaction_our_phone_sent_keeps_device_zero_on_its_key() {
     .await
     .unwrap();
 }
+
+/// A received event response's `eventResponseMessageKey`: the 7.0.2 path
+/// (`decrypt_addons` off) writes the same JSON as the add-on path, which is
+/// checked against upstream's generator: the received key with its runtime
+/// properties (upstream emits `message.key`, a plain decoded key).
+#[tokio::test]
+async fn an_event_response_key_is_the_same_on_both_paths() {
+    timeout(Duration::from_secs(20), async {
+        let event = proto::Message {
+            event_message: Some(Box::new(proto::message::EventMessage {
+                name: Some("Dinner".into()),
+                start_time: Some(1_800_000_000),
+                ..Default::default()
+            })),
+            message_context_info: Some(proto::MessageContextInfo {
+                message_secret: Some(SECRET.to_vec()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let plain = proto::message::EventResponseMessage {
+            response: Some(1),
+            timestamp_ms: Some(1_700_000_000_789),
+            ..Default::default()
+        };
+        let response = proto::Message {
+            enc_event_response_message: Some(proto::message::EncEventResponseMessage {
+                event_creation_message_key: Some(their_view("EVENT")),
+                enc_payload: Some(sealed(
+                    &plain.encode_to_vec(),
+                    "EVENT",
+                    UseCase::EventResponse,
+                    false,
+                )),
+                enc_iv: Some(IV.to_vec()),
+            }),
+            ..Default::default()
+        };
+        let mut keys = vec![];
+        for flag in [false, true] {
+            let auth = account();
+            Store::new(auth.clone()).remember(
+                &our_key("EVENT"),
+                Some(&event),
+                Some(now()),
+                None,
+                Some(ME),
+            );
+            let (socket, mut events, app, server) = connected(auth, flag).await;
+            app.lock()
+                .unwrap()
+                .parents
+                .push((their_view("EVENT"), Some(event.clone()), false));
+            app.lock()
+                .unwrap()
+                .parents
+                .push((our_key("EVENT"), Some(event.clone()), false));
+            deliver(&socket, &stanza("RESPONSE", CHAT, &response)).await;
+            let seen = message_events(&mut events);
+            let responses = entries(&seen, "eventResponses");
+            assert_eq!(responses.len(), 1, "flag {flag}: {seen:?}");
+            keys.push(responses[0]["update"]["eventResponses"][0]["eventResponseMessageKey"].clone());
+            socket.close().await.unwrap();
+            server.abort();
+        }
+        assert_eq!(keys[0], keys[1]);
+        assert_eq!(keys[0]["device"].as_f64(), Some(0.0), "{}", keys[0]);
+        assert_eq!(keys[0]["addressingMode"], "pn", "{}", keys[0]);
+    })
+    .await
+    .unwrap();
+}
