@@ -391,6 +391,16 @@ impl Socket {
                 }
                 retry_users = Some(set);
             }
+            // Upstream master #3298: a change missed since the last send
+            // replaces our key first. A group direct send uses no sender key.
+            if target.is_group() {
+                if let Some(metadata) = metadata.as_ref() {
+                    self.set_community_announce(destination, metadata.is_community_announce);
+                }
+                if group_direct.is_none() {
+                    self.check_group_key_before_send(destination).await?;
+                }
+            }
             if let Some(metadata) = metadata {
                 if let Some(expiration) = metadata
                     .ephemeral_duration
@@ -696,6 +706,17 @@ impl Socket {
                 .additional_attributes
                 .insert("type".into(), "media".into());
         }
+        // Upstream 53e1d2bc (with #3298): a resend carries our group key
+        // only to a device listed as holding the current one; someone who
+        // left can still ask for an older message.
+        let retry_without_key = match &options.stanza.retry {
+            Some(participant) if self.group_keys_rotate() && target.is_group() => {
+                !self
+                    .has_current_group_key(destination, &participant.jid)
+                    .await?
+            }
+            _ => false,
+        };
         let (me_owned, me_lid_owned) = (me.clone(), me_lid.clone());
         // Upstream master #3458: a device whose session was there when the
         // send looked but is gone at the encryption (deleted meanwhile) gets
@@ -877,7 +898,7 @@ impl Socket {
                             // resends don't either (upstream 7.3.0, 535baf0d).
                             let pairwise = status_reaction
                                 || relay::retry_is_pairwise(&destination_owned, &message)?;
-                            let distribution = if pairwise {
+                            let distribution = if pairwise || retry_without_key {
                                 relay::RetryDistribution {
                                     bytes: None,
                                     warning: None,

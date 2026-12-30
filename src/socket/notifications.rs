@@ -44,6 +44,20 @@ impl Socket {
         };
         self.finish_app_state_notification(node, result).await
     }
+    /// Upstream master #3298: our group key is replaced when members of a
+    /// `w:gp2` notification left; a failure only logs.
+    async fn rotate_group_keys_after_notification(&self, node: &BinaryNode) {
+        if node.attrs.get("type").is_some_and(|t| t == "w:gp2")
+            && self.group_keys_rotate()
+            && let Some(group) = node.attrs.get("from")
+        {
+            for child in node.all_children() {
+                if let Err(error) = self.rotate_group_key_after_change(group, child, node).await {
+                    tracing::warn!(?error, "failed to replace our group sender key");
+                }
+            }
+        }
+    }
     async fn process_notification(&self, node: &BinaryNode) -> Result<(), Error> {
         if node.attrs.get("type").is_some_and(|t| t == "server_sync") {
             return self.process_app_state_notification(node).await;
@@ -79,12 +93,23 @@ impl Socket {
         }
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
         let me = credentials.me_id().map_err(Error::Auth)?.to_owned();
-        let parsed = notifications::process(node, &me)?;
+        let parsed = match notifications::process(node, &me) {
+            Ok(parsed) => parsed,
+            Err(error) => {
+                // Upstream master #3298 replaces the key per child before it
+                // handles one, so a malformed notification still does.
+                self.rotate_group_keys_after_notification(node).await;
+                return Err(error.into());
+            }
+        };
         for usernames in parsed.usernames {
             self.learn_usernames(usernames);
         }
         self.learn_lid_mappings_or_warn(parsed.lid_mappings, "group notification")
             .await;
+        // Upstream master #3298: after the pairs are learned, our group key
+        // is replaced when members left.
+        self.rotate_group_keys_after_notification(node).await;
         for effect in parsed.effects {
             match effect {
                 Effect::GroupCreated(group) => {
@@ -329,6 +354,14 @@ impl Socket {
             }
             debounce.insert(from.clone(), now + IDENTITY_DEBOUNCE);
         }
+        let mut jids = vec![from.clone()];
+        if let Some(lid) = node.attrs.get("lid").filter(|l| !l.is_empty()) {
+            jids.push(lid.clone());
+        }
+        if self.group_keys_rotate() {
+            self.clear_device_record_for_identity_change(&jids, node)
+                .await;
+        }
         let repository = self.inner.decryptor.direct.clone();
         let jid = from.clone();
         // Validation errors mean no usable session, as upstream's catch reports.
@@ -351,12 +384,56 @@ impl Socket {
             }
         });
         Ok(match self.assert_sessions(&[from], true).await {
-            Ok(_) => IdentityChange::SessionRefreshed,
+            Ok(_) => {
+                // Upstream master #3298: a message sent before the refresh
+                // gave the new key to the old session, so those groups need
+                // another one.
+                self.rotate_group_keys_for_user(&jids, None).await;
+                IdentityChange::SessionRefreshed
+            }
             Err(error) => {
                 tracing::warn!(?error, "failed to assert sessions after identity change");
                 IdentityChange::SessionRefreshFailed
             }
         })
+    }
+    /// Upstream master #3298 (WAWebIdentityChangeApi.clearDeviceRecordForIdentityChange):
+    /// a new identity removes the user's companions. Offline, their sessions
+    /// go (the next send fetches the new identity's); online, their cached
+    /// devices. Either way our key goes from the groups where they hold it.
+    async fn clear_device_record_for_identity_change(&self, jids: &[String], node: &BinaryNode) {
+        let offline = node.attrs.get("offline").is_some_and(|s| !s.is_empty());
+        if offline {
+            let repository = self.inner.decryptor.direct.clone();
+            let owned = jids.to_vec();
+            match tokio::task::spawn_blocking(move || repository.delete_sessions(&owned)).await {
+                Ok(Ok(())) => {}
+                Ok(Err(error)) => tracing::warn!(
+                    ?error,
+                    "failed to delete the sessions of a changed identity"
+                ),
+                Err(_) => tracing::warn!("failed to delete the sessions of a changed identity"),
+            }
+        } else {
+            let users = self.group_key_users(jids).await;
+            let _serial = self.inner.devices_lock.lock().await;
+            for user in &users {
+                if let Some(jid) = crate::jid::Jid::parse(user)
+                    && let Err(error) = self
+                        .inner
+                        .devices
+                        .invalidate_users(&[crate::devices::cache_key(&jid.user, &jid.server)])
+                        .await
+                {
+                    tracing::warn!(
+                        ?error,
+                        "failed to drop the cached devices of a changed identity"
+                    );
+                }
+            }
+        }
+        self.rotate_group_keys_for_user(jids, offline.then_some(0))
+            .await;
     }
     fn privacy_repository(&self) -> crate::privacy::Repository {
         crate::privacy::Repository::with_mappings(
@@ -525,6 +602,37 @@ impl Socket {
         let Some(list) = crate::devices::parse_notification(node) else {
             return Ok(());
         };
+        let result = self.apply_device_list_change(&list).await;
+        // Upstream master #3298: also when the device cache fails, our group
+        // key is replaced where a removed device holds it.
+        if list.change == crate::devices::Change::Remove && self.group_keys_rotate() {
+            let from = node
+                .attrs
+                .get("from")
+                .map(|f| crate::jid::normalized_user(f));
+            let lid = node.attrs.get("lid").filter(|l| !l.is_empty());
+            for entries in list.users.values() {
+                for (raw, _) in entries {
+                    let is_sender = from
+                        .as_deref()
+                        .is_some_and(|f| crate::jid::are_same_user(raw, f));
+                    let mut jids = vec![raw.clone()];
+                    if is_sender && let Some(lid) = lid {
+                        jids.push(lid.clone());
+                    }
+                    let device = crate::jid::Jid::parse(raw)
+                        .and_then(|j| j.device)
+                        .unwrap_or(0);
+                    self.rotate_group_keys_for_user(&jids, Some(device)).await;
+                }
+            }
+        }
+        result
+    }
+    async fn apply_device_list_change(
+        &self,
+        list: &crate::devices::ListChange,
+    ) -> Result<(), Error> {
         let _serial = self.inner.devices_lock.lock().await;
         for (user, entries) in &list.users {
             if list.change == crate::devices::Change::Remove {

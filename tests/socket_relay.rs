@@ -1437,3 +1437,105 @@ async fn resetting_a_groups_sender_key_memory_forgets_only_that_group() {
     .await
     .unwrap();
 }
+
+/// Upstream 53e1d2bc (with #3298, behind `Config::rotate_group_sender_keys`):
+/// a group resend carries our sender key only to a device listed as holding
+/// the current one, so someone who left can't get it by asking for an older
+/// message. With the flag off every resend carries it.
+#[tokio::test]
+async fn a_group_resend_carries_the_key_only_to_a_device_that_holds_it() {
+    timeout(Duration::from_secs(12), async {
+        for (rotate, listed, expect_key) in [
+            (false, false, true),
+            (true, false, false),
+            (true, true, true),
+        ] {
+            let temp = tempfile::tempdir().unwrap();
+            let store = store(&temp);
+            let me = store
+                .load_credentials()
+                .unwrap()
+                .me_id()
+                .unwrap()
+                .to_owned();
+            let (_bob_store, bob, bundle) = receiver();
+            direct::Repository::new(store.clone())
+                .inject_session("800:1@lid", &bundle)
+                .unwrap();
+            signal::group::Repository::new(store.clone())
+                .encrypt(
+                    &signal::SenderKeyName::new("group@g.us", "987654:7@lid").unwrap(),
+                    b"earlier",
+                )
+                .unwrap();
+            let holders = if listed {
+                vec!["800:1@lid"]
+            } else {
+                vec!["801:1@lid"]
+            };
+            store
+                .set(&[KeyMutation::put(
+                    "group@g.us",
+                    KeyValue::SenderKeyMemory(
+                        holders.into_iter().map(|j| (j.to_owned(), true)).collect(),
+                    ),
+                )])
+                .unwrap();
+            let (listener, mut config) = listener().await;
+            config.rotate_group_sender_keys = rotate;
+            let (sent_tx, mut sent_rx) = tokio::sync::mpsc::unbounded_channel();
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                    .await;
+                let node = loop {
+                    let node = peer.read().await;
+                    if node.tag == "message" {
+                        break node;
+                    }
+                    if node.tag == "iq" {
+                        peer.result(&node).await;
+                    }
+                };
+                sent_tx.send(node).unwrap();
+                peer.closed().await;
+            });
+            let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+            let mut retry = options("RESEND");
+            retry.stanza.retry = Some(relay::Retry {
+                jid: "800:1@lid".into(),
+                count: 1,
+            });
+            let mut metadata = baileys_rs::groups::extract_metadata(&group_query_result(
+                &BinaryNode::new("iq").attr("id", "cached"),
+            ))
+            .unwrap();
+            metadata.id = "group@g.us".into();
+            retry.cached_group_metadata = Some(metadata);
+            socket
+                .relay_message(
+                    "group@g.us",
+                    proto::Message {
+                        conversation: Some("older".into()),
+                        ..Default::default()
+                    },
+                    retry,
+                )
+                .await
+                .unwrap();
+            let resent = sent_rx.recv().await.unwrap();
+            let payload = plaintext(&bob, &me, resent.child("enc").unwrap());
+            assert_eq!(payload.conversation.as_deref(), Some("older"));
+            assert_eq!(
+                payload.sender_key_distribution_message.is_some(),
+                expect_key,
+                "rotate {rotate}, listed {listed}"
+            );
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        }
+    })
+    .await
+    .unwrap();
+}
