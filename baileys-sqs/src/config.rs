@@ -154,18 +154,6 @@ pub struct Settings {
     /// status session for every status (`baileys_rs::socket::Config::
     /// status_session_mode`). Anything else leaves it off.
     pub status_sessions: baileys_rs::messages::status::StatusSessionMode,
-    /// `STREAMING_SIDECAR=true` (Rust-only, default off): compute the
-    /// streaming sidecar of sent video and audio, as upstream 7.3.0 does
-    /// (`baileys_rs::socket::Config::streaming_sidecar`).
-    pub streaming_sidecar: bool,
-    /// `STATUS_REACTIONS_PAIRWISE=true` (Rust-only, default off): send
-    /// reactions to statuses pairwise to the poster, as upstream 7.3.1 does
-    /// (`baileys_rs::socket::Config::pairwise_status_reactions`).
-    pub status_reactions_pairwise: bool,
-    /// `SOUND_STICKER_FORWARDS=true` (Rust-only, default off): forward and
-    /// quote stickers with sound as upstream 7.3.1 does
-    /// (`baileys_rs::socket::Config::sound_sticker_forwards`).
-    pub sound_sticker_forwards: bool,
     /// `RELINK_ON_LOGOUT=true` (Rust-only, default off): when the server logs
     /// the device out (401), forget the pairing (keeping a backup of the old
     /// database and the durable inbox) and link a new device, instead of
@@ -204,7 +192,7 @@ pub fn status_session_mode(value: Option<&str>) -> baileys_rs::messages::status:
 /// Variables of switches that were removed on 2026-12-30 (R10, R11), when
 /// the behaviour became upstream's fixed default; a value set for one is
 /// ignored.
-pub const REMOVED_VARS: [&str; 10] = [
+pub const REMOVED_VARS: [&str; 13] = [
     "CHANNEL_POSTS",
     "SEND_TO_MISSED_DEVICES",
     "ROTATE_GROUP_SENDER_KEYS",
@@ -215,6 +203,9 @@ pub const REMOVED_VARS: [&str; 10] = [
     "STATUS_STANZAS",
     "GROUP_ADMIN_REPORTS",
     "RETRY_MISSING_PRE_KEY",
+    "STREAMING_SIDECAR",
+    "STATUS_REACTIONS_PAIRWISE",
+    "SOUND_STICKER_FORWARDS",
 ];
 
 /// The removed switches' variables that are set, among `REMOVED_VARS`.
@@ -300,9 +291,6 @@ impl Settings {
             decrypt_addons: enabled(var("DECRYPT_ADDONS").as_deref()),
             group_history: enabled_unless_false(var("GROUP_HISTORY").as_deref()),
             status_sessions: status_session_mode(var("STATUS_SESSIONS").as_deref()),
-            streaming_sidecar: enabled(var("STREAMING_SIDECAR").as_deref()),
-            status_reactions_pairwise: enabled(var("STATUS_REACTIONS_PAIRWISE").as_deref()),
-            sound_sticker_forwards: enabled(var("SOUND_STICKER_FORWARDS").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),
             relink_window: relink_window(var("RELINK_WINDOW").as_deref()),
             reconnect_policy: crate::lifecycle::ReconnectPolicy::from_env(

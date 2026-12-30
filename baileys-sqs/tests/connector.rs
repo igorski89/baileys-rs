@@ -2393,32 +2393,6 @@ async fn send_group_history_reaches_the_socket() {
     assert!(given.theme_message.is_some());
 }
 
-#[tokio::test]
-async fn streaming_sidecar_switch_reaches_the_socket() {
-    let queues = Queues::start(&[("output", false)]).await;
-    let dir = tempfile::tempdir().unwrap();
-    let app = |on: bool| {
-        let mut settings = Settings::from_env().unwrap();
-        settings.streaming_sidecar = on;
-        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
-        WhatsAppLoop {
-            settings,
-            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
-            version: [2, 3000, 1],
-            commands: commands(&queues, "output", None, &dir),
-            storage: None,
-            missing: Default::default(),
-            shutdown: tokio::sync::watch::channel(false).1,
-            pairing_code_sent: Default::default(),
-        }
-    };
-    assert!(app(true).config().streaming_sidecar);
-    assert!(!app(false).config().streaming_sidecar);
-    if std::env::var_os("STREAMING_SIDECAR").is_none() {
-        assert!(!Settings::from_env().unwrap().streaming_sidecar);
-    }
-}
-
 /// The variables of the switches removed on 2026-12-30 are reported when
 /// set, so a stale `false` isn't ignored silently.
 #[test]
@@ -2437,60 +2411,8 @@ fn removed_switch_variables_are_reported() {
     );
     assert_eq!(
         baileys_sqs::config::removed_vars_set(set(&baileys_sqs::config::REMOVED_VARS)).len(),
-        10
+        13
     );
-}
-
-#[tokio::test]
-async fn pairwise_status_reactions_switch_reaches_the_socket() {
-    let queues = Queues::start(&[("output", false)]).await;
-    let dir = tempfile::tempdir().unwrap();
-    let app = |on: bool| {
-        let mut settings = Settings::from_env().unwrap();
-        settings.status_reactions_pairwise = on;
-        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
-        WhatsAppLoop {
-            settings,
-            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
-            version: [2, 3000, 1],
-            commands: commands(&queues, "output", None, &dir),
-            storage: None,
-            missing: Default::default(),
-            shutdown: tokio::sync::watch::channel(false).1,
-            pairing_code_sent: Default::default(),
-        }
-    };
-    assert!(app(true).config().pairwise_status_reactions);
-    assert!(!app(false).config().pairwise_status_reactions);
-    if std::env::var_os("STATUS_REACTIONS_PAIRWISE").is_none() {
-        assert!(!Settings::from_env().unwrap().status_reactions_pairwise);
-    }
-}
-
-#[tokio::test]
-async fn sound_sticker_forwards_switch_reaches_the_socket() {
-    let queues = Queues::start(&[("output", false)]).await;
-    let dir = tempfile::tempdir().unwrap();
-    let app = |on: bool| {
-        let mut settings = Settings::from_env().unwrap();
-        settings.sound_sticker_forwards = on;
-        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
-        WhatsAppLoop {
-            settings,
-            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
-            version: [2, 3000, 1],
-            commands: commands(&queues, "output", None, &dir),
-            storage: None,
-            missing: Default::default(),
-            shutdown: tokio::sync::watch::channel(false).1,
-            pairing_code_sent: Default::default(),
-        }
-    };
-    assert!(app(true).config().sound_sticker_forwards);
-    assert!(!app(false).config().sound_sticker_forwards);
-    if std::env::var_os("SOUND_STICKER_FORWARDS").is_none() {
-        assert!(!Settings::from_env().unwrap().sound_sticker_forwards);
-    }
 }
 
 /// A channel post's `server_id` in `message_key` reaches the send as

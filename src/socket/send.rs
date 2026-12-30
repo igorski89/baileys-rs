@@ -254,15 +254,12 @@ impl Socket {
                 options.group_status || !mentions.is_empty(),
             )?;
         }
-        // Upstream 7.3.1 (64e06c65), with `Config::pairwise_status_reactions`:
-        // a status reaction's key names status@broadcast when it names no
+        // Upstream 7.3.1 (64e06c65): a status reaction's key names status@broadcast when it names no
         // chat, and its poster without a device.
         let status_reaction;
         let content = match content {
             generation::Content::Reaction(reaction)
-                if self.inner.pairwise_status_reactions
-                    && destination == crate::jid::STORIES_JID
-                    && reaction.key.is_some() =>
+                if destination == crate::jid::STORIES_JID && reaction.key.is_some() =>
             {
                 let mut reaction = reaction.clone();
                 let key = reaction.key.as_mut().unwrap();
@@ -298,7 +295,8 @@ impl Socket {
         let mut content_options = options.content.clone();
         // Channel media is uploaded to the channel paths (upstream 7.1.1).
         content_options.media.upload.newsletter |= channel;
-        content_options.sound_sticker_forwards |= self.inner.sound_sticker_forwards;
+        // Upstream 7.3.1 (#3105): stickers with sound are forwarded wrapped.
+        content_options.sound_sticker_forwards = true;
         // Sound stickers and sticker packs check where they go (upstream 7.3.1).
         content_options.media.destination = Some(destination.into());
         let socket_hooks = SocketContentHooks {
@@ -317,7 +315,7 @@ impl Socket {
             ephemeral_expiration: options.ephemeral_expiration,
             channel_quotes: true,
             group_status: options.group_status,
-            sound_sticker_quotes: self.inner.sound_sticker_forwards,
+            sound_sticker_quotes: true,
         };
         // Upstream 7.3.1: an associated message waits for the ACK of a parent
         // this socket sent, before its own upload (an album's images never did).

@@ -374,33 +374,6 @@ pub struct Config {
     /// default; upstream decrypts in `Receiver` mode when the application
     /// gives no mode). The connector's `STATUS_SESSIONS`.
     pub status_session_mode: crate::messages::status::StatusSessionMode,
-    /// Compute the streaming sidecar of the video and audio this socket
-    /// sends, as upstream 7.3.0 does (1317da6d), so receivers can play them
-    /// before the whole file has arrived, and drop one the caller set
-    /// (`media::PrepareOptions::streaming_sidecar`). Off by default
-    /// (Rust-only switch; upstream always does it): video and audio go out
-    /// without one, as before. The connector's `STREAMING_SIDECAR`.
-    pub streaming_sidecar: bool,
-    /// Send reactions to statuses as upstream 7.3.1 does (64e06c65,
-    /// WAWebSendStatusReactionAction): pairwise to the status's poster (its
-    /// LID when known) and this account's other devices, with an empty
-    /// `skmsg` `<enc>` and `<meta content_type="add_on">`, never by sender
-    /// key to `status_jid_list`; their resends are pairwise too. A reaction
-    /// whose key names no poster, isn't ours and has no `status_jid_list`
-    /// fails with 400. Off by default (Rust-only switch; upstream always does
-    /// it): status reactions go by sender key to `status_jid_list`, as
-    /// before. The connector's `STATUS_REACTIONS_PAIRWISE`.
-    pub pairwise_status_reactions: bool,
-    /// Forward and quote stickers with sound as upstream 7.3.1 does (#3105):
-    /// a forwarded one keeps its `audioStickerMessage` wrapper (and goes
-    /// without its sound to a channel, status or bot), prepared media
-    /// carrying a sticker with a sound is wrapped the same way, and a quoted
-    /// one is quoted without its sound. Off by default (Rust-only switch;
-    /// upstream always does it): such stickers are forwarded unwrapped,
-    /// with their sound, and quoted with it, as before. A new sticker with
-    /// sound (`Content::SoundSticker`) is sent as upstream either way. The
-    /// connector's `SOUND_STICKER_FORWARDS`.
-    pub sound_sticker_forwards: bool,
     /// Upstream 7.3.1's `reconnect` option: what a socket made with
     /// [`Socket::new`] (upstream's `autoConnect: false`) does after a
     /// connection it did not close ends. The default is upstream's
@@ -464,9 +437,6 @@ impl Default for Config {
             decrypt_addons: false,
             auto_import_group_history: true,
             status_session_mode: Default::default(),
-            streaming_sidecar: false,
-            pairwise_status_reactions: false,
-            sound_sticker_forwards: false,
             reconnect: Default::default(),
         }
     }
@@ -893,9 +863,6 @@ struct Inner {
     decrypt_addons: bool,
     auto_import_group_history: bool,
     status_session_mode: crate::messages::status::StatusSessionMode,
-    streaming_sidecar: bool,
-    pairwise_status_reactions: bool,
-    sound_sticker_forwards: bool,
     /// Channel acknowledgements waited for, and the server IDs of posts.
     channel_acks: std::sync::Mutex<channels::Acks>,
     group_history_imports: std::sync::Mutex<group_history::Imports>,
@@ -1232,9 +1199,6 @@ impl Socket {
             decrypt_addons: config.decrypt_addons,
             auto_import_group_history: config.auto_import_group_history,
             status_session_mode: config.status_session_mode,
-            streaming_sidecar: config.streaming_sidecar,
-            pairwise_status_reactions: config.pairwise_status_reactions,
-            sound_sticker_forwards: config.sound_sticker_forwards,
             channel_acks: Default::default(),
             group_history_imports: Default::default(),
             media_preparation_hooks: config.media_preparation_hooks.clone(),

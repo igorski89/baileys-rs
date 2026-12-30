@@ -165,10 +165,9 @@ pub struct PrepareOptions {
     /// Compute the streaming sidecar of video and audio while encrypting,
     /// as upstream 7.3.0 does (1317da6d), and drop the one the caller set
     /// (with a clear of it): a sidecar only matches the encryption it came
-    /// from. A cached upload keeps its own. Off by default (Rust-only switch;
-    /// upstream always does it): video and audio then go out as before,
-    /// without one unless the caller set it. `Config::streaming_sidecar`
-    /// turns it on for the socket's sends.
+    /// from. A cached upload keeps its own. Off by default here, for callers
+    /// of the media functions; the socket's sends always set it, as upstream
+    /// always computes the sidecar.
     pub streaming_sidecar: bool,
 }
 pub trait MediaUploader: Send + Sync {

@@ -308,7 +308,7 @@ struct Session {
     server: tokio::task::JoinHandle<()>,
     _temp: tempfile::TempDir,
 }
-async fn session(fixture: &Value, sound_sticker_forwards: bool) -> Session {
+async fn session(fixture: &Value) -> Session {
     let temp = tempfile::tempdir().unwrap();
     let store = store(&temp);
     let world = world(&store, fixture);
@@ -324,9 +324,6 @@ async fn session(fixture: &Value, sound_sticker_forwards: bool) -> Session {
         connect_timeout: Duration::from_secs(2),
         query_timeout: Duration::from_secs(2),
         initialize_session: false,
-        sound_sticker_forwards,
-        // Upstream 7.3.0's sidecars, which 7.3.1 always computes.
-        streaming_sidecar: true,
         ..Default::default()
     };
     config.generation_hooks = GenerationHooks::new(Fixed);
@@ -463,7 +460,7 @@ async fn run(
     World,
 ) {
     let jid = case["jid"].as_str().unwrap();
-    let mut s = session(fixture, true).await;
+    let mut s = session(fixture).await;
     if let Some(answer) = case.get("upload") {
         s.uploader.answer = answer.clone();
     }
@@ -730,16 +727,12 @@ fn case(name: &str) -> Value {
         .unwrap()
         .clone()
 }
-/// Send a fixture case's content and options, with the switch as given.
-async fn send_case(
-    name: &str,
-    sound_sticker_forwards: bool,
-    hooks: media::PreparationHooks,
-) -> (proto::Message, Vec<Upload>) {
+/// Send a fixture case's content and options.
+async fn send_case(name: &str, hooks: media::PreparationHooks) -> (proto::Message, Vec<Upload>) {
     let f = fixture();
     let case = case(name);
     let jid = case["jid"].as_str().unwrap();
-    let s = session(&f, sound_sticker_forwards).await;
+    let s = session(&f).await;
     let message = s
         .send_with(
             jid,
@@ -766,19 +759,12 @@ fn clock() -> media::PreparationHooks {
     media::PreparationHooks::new(Clock)
 }
 
+/// Upstream 7.3.1 (#3105): a forwarded sticker with sound keeps its wrapper
+/// (without its sound to a status), and a quoted one is quoted without it.
 #[tokio::test]
-async fn without_the_switch_sound_stickers_are_forwarded_and_quoted_as_before() {
-    // Forwarded unwrapped, with the sound, to a group and to a status.
+async fn sound_stickers_are_forwarded_and_quoted_as_upstream() {
     for name in ["forward_sound_group", "forward_sound_status"] {
-        let (message, _) = send_case(name, false, clock()).await;
-        assert!(message.audio_sticker_message.is_none(), "{name}");
-        let sticker = message.sticker_message.as_ref().unwrap();
-        assert_eq!(
-            sound_of(sticker).unwrap().direct_path.as_deref(),
-            Some("/v/audio")
-        );
-        // With the switch, as upstream (the replay shows the rest).
-        let (message, _) = send_case(name, true, clock()).await;
+        let (message, _) = send_case(name, clock()).await;
         if name == "forward_sound_group" {
             let inner = message.audio_sticker_message.unwrap().message.unwrap();
             assert!(sound_of(inner.sticker_message.as_ref().unwrap()).is_some());
@@ -803,14 +789,12 @@ async fn without_the_switch_sound_stickers_are_forwarded_and_quoted_as_before() 
             .clone()
             .unwrap()
     };
-    let (message, _) = send_case("quote_sound_sticker", false, clock()).await;
-    assert!(sound_of(&quote(&message)).is_some());
-    let (message, _) = send_case("quote_sound_sticker", true, clock()).await;
+    let (message, _) = send_case("quote_sound_sticker", clock()).await;
     let quoted = quote(&message);
     assert!(sound_of(&quoted).is_none());
     assert_eq!(quoted.direct_path.as_deref(), Some("/v/sticker"));
-    // A new sticker with sound goes as upstream either way.
-    let (message, uploads) = send_case("sound_group", false, clock()).await;
+    // A new sticker with sound.
+    let (message, uploads) = send_case("sound_group", clock()).await;
     assert!(message.audio_sticker_message.is_some());
     assert_eq!(uploads.len(), 2);
 }
@@ -829,7 +813,7 @@ impl media::PrepareHooks for Counting {
 #[tokio::test]
 async fn a_sticker_and_its_sound_have_keys_of_their_own() {
     let hooks = media::PreparationHooks::new(Counting(Default::default()));
-    let (message, uploads) = send_case("sound_group", true, hooks).await;
+    let (message, uploads) = send_case("sound_group", hooks).await;
     let inner = message.audio_sticker_message.unwrap().message.unwrap();
     let sticker = inner.sticker_message.unwrap();
     let audio = sound_of(&sticker).unwrap();
@@ -891,7 +875,7 @@ async fn a_pack_sent_with_the_built_in_image_work_has_a_preview() {
         sticker["data"] = json!({"type": "Buffer", "data": STANDARD.encode(webp.into_inner())});
     }
     let f = fixture();
-    let mut s = session(&f, false).await;
+    let mut s = session(&f).await;
     let message = s
         .send_with(G, content, json!({}), media::PreparationHooks::new(Built))
         .await

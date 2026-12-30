@@ -192,9 +192,6 @@ impl WhatsAppLoop {
         config.decrypt_addons = self.settings.decrypt_addons;
         config.auto_import_group_history = self.settings.group_history;
         config.status_session_mode = self.settings.status_sessions;
-        config.streaming_sidecar = self.settings.streaming_sidecar;
-        config.pairwise_status_reactions = self.settings.status_reactions_pairwise;
-        config.sound_sticker_forwards = self.settings.sound_sticker_forwards;
         config
     }
 

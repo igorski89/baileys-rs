@@ -129,8 +129,8 @@ pub struct ContentOptions {
     /// upstream 7.3.1 does (#3105): wrapped in `audioStickerMessage`, and
     /// without its sound to a channel, status or bot (`media.destination`).
     /// Without it such a sticker goes as it is, as before. A
-    /// [`Content::SoundSticker`] is wrapped either way. Set by the socket
-    /// with `socket::Config::sound_sticker_forwards`.
+    /// [`Content::SoundSticker`] is wrapped either way. The socket's sends
+    /// always set it, as upstream.
     pub sound_sticker_forwards: bool,
 }
 /// A sticker with a sound (upstream 7.3.1's `sticker` with `sound`, #3105).
