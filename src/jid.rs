@@ -8,6 +8,16 @@ pub const PSA_WID: &str = "0@c.us";
 pub const STORIES_JID: &str = "status@broadcast";
 pub const META_AI_JID: &str = "13135550002@c.us";
 
+/// The device numbers with a fixed meaning (upstream master's `WADeviceId`,
+/// #3615). Compare them with a message key's `device` or a JID's device.
+pub mod device_id {
+    /// The main device of the account, which is the phone.
+    pub const PRIMARY: u16 = 0;
+    /// The WhatsApp Business Platform, for a business that uses it together
+    /// with the WhatsApp Business app.
+    pub const COEXISTENCE: u16 = 99;
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Jid {
     pub user: String,

@@ -466,7 +466,15 @@ impl Socket {
                 id: key.id.clone(),
                 participant: key.participant.clone(),
             },
-            key_metadata: Default::default(),
+            // Upstream #3615: the key names this socket's device.
+            key_metadata: messages::KeyMetadata {
+                device: super::load_credentials(self.inner.store.clone())
+                    .await
+                    .ok()
+                    .and_then(|c| c.me_id().ok().and_then(jid::Jid::parse))
+                    .and_then(|j| j.device),
+                ..Default::default()
+            },
             push_name: None,
             verified_biz_name: None,
             enc_iv: sent.enc_iv.to_vec(),

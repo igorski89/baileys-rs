@@ -375,10 +375,16 @@ impl Socket {
             match &mut update {
                 own::Mutation::Revoke {
                     key_metadata: m, ..
-                }
-                | own::Mutation::Edit {
-                    key_metadata: m, ..
                 } => *m = key_metadata.clone(),
+                // Upstream #3615: the edited message may come from another
+                // device, so the update's key has no `device`.
+                own::Mutation::Edit {
+                    key_metadata: m, ..
+                } => {
+                    *m = key_metadata
+                        .as_ref()
+                        .map(messages::KeyMetadata::without_device)
+                }
             }
             self.inner
                 .events
