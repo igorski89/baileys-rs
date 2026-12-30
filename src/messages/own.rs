@@ -133,7 +133,9 @@ pub struct Upsert {
     pub messages: Vec<proto::WebMessageInfo>,
     pub kind: UpsertKind,
     pub request_id: Option<String>,
-    /// Runtime receive properties in message order; empty for generated own events.
+    /// Runtime receive properties in message order. Our own sent messages
+    /// have one too (`protobuf`, with only `key_metadata.device`, upstream
+    /// #3615), so its presence no longer means "received".
     pub metadata: Vec<messages::EnvelopeMetadata>,
     /// Message indices for sparse metadata after buffered own/received merges.
     /// Empty means metadata is aligned from index zero.

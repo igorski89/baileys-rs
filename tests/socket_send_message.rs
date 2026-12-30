@@ -148,6 +148,7 @@ async fn send_generates_encrypts_metadata_and_own_events_and_keeps_actor_respons
         creds.account_settings.unarchive_chats = true;
         store.save_credentials(&creds).unwrap();
         let me = creds.me_id().unwrap().to_owned();
+        let own_device = baileys_rs::jid::Jid::parse(&me).and_then(|j| j.device);
         let routing = creds.routing_info.clone();
         let (_bob_store, bob, bundle) = receiver();
         direct::Repository::new(store.clone())
@@ -402,6 +403,23 @@ async fn send_generates_encrypts_metadata_and_own_events_and_keeps_actor_respons
                         upsert_seen = true;
                         assert_eq!(upsert.messages.as_slice(), std::slice::from_ref(&full));
                         assert_eq!(upsert.kind, own::UpsertKind::Append);
+                        // Upstream #3615 (`emitOwnMessage`): the key names our device.
+                        assert!(own_device.is_some_and(|d| d > 0));
+                        assert_eq!(
+                            upsert.metadata_for(0).and_then(|m| m.key_metadata.device),
+                            own_device
+                        );
+                        let upstream = Event::MessagesUpserted(upsert.clone()).upstream().unwrap();
+                        let (_, data) = upstream
+                            .iter()
+                            .find(|(n, _)| *n == "messages.upsert")
+                            .unwrap();
+                        assert_eq!(
+                            data["messages"][0]["key"]["device"],
+                            serde_json::json!(own_device)
+                        );
+                        // Still a protobufjs WebMessageInfo: no receive-only key fields.
+                        assert!(data["messages"][0]["key"].get("addressingMode").is_none());
                     }
                     Event::MessageUpdates(updates) => {
                         assert!(!mutation_seen);
@@ -441,10 +459,14 @@ async fn send_generates_encrypts_metadata_and_own_events_and_keeps_actor_respons
                     Event::MessageReactions(updates) => {
                         assert!(!reaction_seen);
                         reaction_seen = true;
-                        assert_eq!(
-                            updates.as_slice(),
-                            std::slice::from_ref(effects.reaction.as_ref().unwrap())
-                        );
+                        // Upstream #3615: the reaction's own key is our message's key,
+                        // which names our device.
+                        let mut expected = effects.reaction.clone().unwrap();
+                        expected.key_metadata = Some(messages::KeyMetadata {
+                            device: own_device,
+                            ..Default::default()
+                        });
+                        assert_eq!(updates.as_slice(), std::slice::from_ref(&expected));
                     }
                     Event::ChatsUpdated(updates) => {
                         assert!(!chat_seen);

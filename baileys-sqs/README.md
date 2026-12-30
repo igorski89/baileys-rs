@@ -59,7 +59,7 @@ Copy `.env.example` to `.env` and adjust. The variables are those of the TypeScr
   - Rolling back to an image without the inbox leaves the kept rows in the file, with their decrypted content.
   - With an in-memory session (`SESSION_DIR` unset) nothing survives a restart.
 - `DECRYPT_ADDONS=true` (Rust-only, default off; only the exact value `true` turns it on) decrypts what other people attach to messages with the messages' secrets, using the secrets kept in `auth.sqlite3`, and publishes the results as upstream Baileys 7.3.1 does. The TypeScript connector on Baileys 7.2 or later has no switch for this: it always decrypts. Not yet checked live. With it on, the output gains:
-  - Message keys carry `device` (upstream master #3615): the sender's device, `0` for their phone, absent for channels, bots and history, and on the update keys of edits and deletes. Our own sent messages' upserts have none, as upstream's JSON.
+  - Message keys carry `device` (upstream master #3615): the sender's device, `0` for their phone, absent for channels, bots and history, and on the update keys of edits and deletes. Our own sent messages' upserts carry this connector's device. Commands ignore `device` in the keys you pass.
   - Poll votes: a `messages.update` with `update.pollUpdates` (`pollUpdateMessageKey`, `vote.selectedOptions` as base64 option hashes, `senderTimestampMs`). Its `meta.updates[].message_id` is the **poll's** id. The raw vote `messages.upsert` still comes first, so a consumer that decrypts votes itself (with `send_poll`'s `message_secret`) would count each vote twice.
   - Event responses: a `messages.update` with `eventResponses`.
   - Encrypted reactions (on channel and community messages, and `encReactionMessage`): a `messages.reaction`.
