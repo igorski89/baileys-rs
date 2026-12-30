@@ -1,6 +1,7 @@
 use super::{Error, Inner, RelayOptions, Socket, load_credentials};
 use crate::{
     binary::BinaryNode,
+    jid,
     messages::{self, generation, own},
     proto, relay, scheduled,
 };
@@ -470,6 +471,41 @@ impl Socket {
         Ok(Some(full))
     }
 }
+impl Socket {
+    /// Upstream master #3615 (`emitOwnMessage`, `messages-send.ts:3351`): our
+    /// own sent message's key names this socket's device. The message stays
+    /// a protobufjs `WebMessageInfo` (`protobuf`), so only the key gains it.
+    async fn own_message_metadata(
+        &self,
+        message: &proto::WebMessageInfo,
+    ) -> Option<messages::EnvelopeMetadata> {
+        let me = load_credentials(self.inner.store.clone())
+            .await
+            .ok()?
+            .me_id()
+            .ok()?
+            .to_owned();
+        let device = jid::Jid::parse(&me)?.device;
+        let chat = message
+            .key
+            .as_ref()
+            .and_then(|k| k.remote_jid.clone())
+            .unwrap_or_default();
+        Some(messages::EnvelopeMetadata {
+            key_metadata: messages::KeyMetadata {
+                device,
+                ..Default::default()
+            },
+            category: None,
+            retry_count: None,
+            author: me,
+            sender: chat,
+            protobuf: true,
+            plain_context_info: false,
+            status: Default::default(),
+        })
+    }
+}
 pub(super) fn spawn_own_worker(
     inner: &Arc<Inner>,
     mut receiver: super::queue::Receiver<proto::WebMessageInfo>,
@@ -481,8 +517,10 @@ pub(super) fn spawn_own_worker(
         async move {
             while let Some(message) = receiver.recv().await {
                 let Some(inner) = weak.upgrade() else { break };
-                let result = (Socket { inner })
-                    .publish_message(&message, None, own::UpsertKind::Append)
+                let socket = Socket { inner };
+                let metadata = socket.own_message_metadata(&message).await;
+                let result = socket
+                    .publish_message(&message, metadata, own::UpsertKind::Append)
                     .await;
                 if let Err(error) = result {
                     tracing::debug!(?error, "own message processing failed");

@@ -974,6 +974,17 @@ impl Commands {
 mod tests {
     use super::*;
 
+    /// Upstream #3615: a key taken from an event carries `device`; the
+    /// commands pass on only the protobuf key fields (and a post's server id).
+    #[test]
+    fn a_command_key_leaves_out_the_device() {
+        let key = json!({"remoteJid": "1@lid", "fromMe": true, "id": "A", "participant": "2@lid", "device": 7, "addressingMode": "lid"});
+        assert_eq!(
+            message_key(&key, "1@lid", false),
+            json!({"remoteJid": "1@lid", "fromMe": true, "id": "A", "participant": "2@lid"})
+        );
+    }
+
     #[test]
     fn phone_numbers_become_user_jids() {
         assert_eq!(normalize_jid("+1 234 567"), "1234567@s.whatsapp.net");
