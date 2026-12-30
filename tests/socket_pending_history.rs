@@ -451,3 +451,46 @@ async fn a_chunk_received_again_is_confirmed_again_but_not_processed() {
     .await
     .unwrap();
 }
+
+/// Upstream's "asks the app about a chunk once" and "is confirmed at once and
+/// not kept when the app does not want it".
+#[tokio::test]
+async fn an_unwanted_chunk_is_asked_about_once_confirmed_at_once_and_not_kept() {
+    timeout(Duration::from_secs(10), async {
+        let (listener, mut config) = setup().await;
+        let asked = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        config.history_policy = baileys_rs::history::Policy::new({
+            let asked = asked.clone();
+            // Upstream also asks about each sync type at startup; only the
+            // chunk's own question is counted.
+            move |n| {
+                if n.initial_hist_bootstrap_inline_payload.is_some() {
+                    asked.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+                }
+                false
+            }
+        });
+        let store = store(|_| {});
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            peer.send(stanza("UNWANTED")).await;
+            loop {
+                if is_history_receipt(&peer.read().await) {
+                    break;
+                }
+            }
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
+        let (upserts, sets) = watch(&mut events, Duration::from_secs(1)).await;
+        assert_eq!(upserts.len(), 1);
+        assert_eq!(sets, 0);
+        assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 1);
+        assert!(ids(&store.load_credentials().unwrap().pending_history_messages).is_empty());
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

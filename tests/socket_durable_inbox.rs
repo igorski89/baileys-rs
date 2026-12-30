@@ -1138,17 +1138,24 @@ async fn a_replayed_history_notification_is_not_processed_again() {
 }
 
 /// Upstream master #3604 with the durable inbox: a chunk whose connection
-/// ended before it was finished (its set held for the first sync) is
-/// processed once more after a restart, though its message is replayed too;
-/// a replacement socket in the same process only records and confirms it.
+/// ended between its event and its receipt (here: its download finished
+/// after the disconnect) is finished once after the next login. A
+/// replacement connection in the same process records and confirms it
+/// without a second set; after a restart nothing tells whether the caller
+/// got the set, so it comes once more, and the kept message is replayed but
+/// not processed a second time.
 #[tokio::test]
-#[ignore = "R16 WIP: the setup doesn't yet hold the set past the close (the chunk finishes before it)"]
 async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
     timeout(Duration::from_secs(30), async {
-        for restart in [true, false] {
+        for restart in [false, true] {
             let temp = tempfile::tempdir().unwrap();
             let store = open(&temp);
             paired(&store);
+            // Not a first sync, which would hold the resumed set for its app
+            // state.
+            let mut creds = store.load_credentials().unwrap();
+            creds.account_sync_counter = 1;
+            store.save_credentials(&creds).unwrap();
             let me = baileys_rs::jid::normalized_user(
                 &store.load_credentials().unwrap().me.clone().unwrap().id,
             );
@@ -1160,9 +1167,6 @@ async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
                 }],
                 ..Default::default()
             };
-            let mut zlib =
-                flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
-            std::io::Write::write_all(&mut zlib, &history.encode_to_vec()).unwrap();
             let message = proto::Message {
                 protocol_message: Some(Box::new(proto::message::ProtocolMessage {
                     r#type: Some(
@@ -1170,7 +1174,7 @@ async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
                     ),
                     history_sync_notification: Some(proto::message::HistorySyncNotification {
                         sync_type: Some(3),
-                        initial_hist_bootstrap_inline_payload: Some(zlib.finish().unwrap()),
+                        direct_path: Some("/v/history".into()),
                         ..Default::default()
                     }),
                     ..Default::default()
@@ -1185,53 +1189,88 @@ async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
                     BinaryNode::new("plaintext")
                         .with_content(NodeContent::Bytes(message.encode_to_vec())),
                 ]));
-            let offline = || {
-                BinaryNode::new("ib").with_content(NodeContent::Children(vec![
-                    BinaryNode::new("offline").attr("count", "0"),
-                ]))
+            let gate = std::sync::Arc::new(tokio::sync::Semaphore::new(0));
+            let downloader = {
+                let gate = gate.clone();
+                let history = history.clone();
+                baileys_rs::history::Downloader::new(move |_| {
+                    let gate = gate.clone();
+                    let history = history.clone();
+                    async move {
+                        gate.acquire().await.unwrap().forget();
+                        Ok(history)
+                    }
+                })
             };
-            // The first sync holds the set (its app state never comes), so
-            // the close ends the chunk before it was confirmed.
-            let (socket, mut events, server) =
-                connect(store.clone(), vec![offline(), stanza]).await;
-            loop {
-                if let Event::MessagesUpserted(u) = events.recv().await.unwrap() {
-                    assert_eq!(id(&u), "CUT");
-                    drop(u.receipt.hold());
-                    break;
+            let (listener, mut config) = listener().await;
+            config.history_downloader = Some(downloader);
+            let (peers, mut accepted) = tokio::sync::mpsc::unbounded_channel();
+            tokio::spawn(async move {
+                while let Ok((stream, _)) = listener.accept().await {
+                    let _ = peers.send(Peer::accept(stream).await);
                 }
-            }
-            tokio::time::sleep(Duration::from_millis(300)).await;
-            finish(socket, server).await;
-            let creds = store.load_credentials().unwrap();
-            assert_eq!(creds.pending_history_messages.as_ref().unwrap().len(), 1);
-            // Next login.
-            let store = if restart { open(&temp) } else { store };
-            let (listener, config) = listener().await;
-            let server = tokio::spawn(async move {
-                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
-                peer.send(BinaryNode::new("success")).await;
-                peer.send(
-                    BinaryNode::new("ib").with_content(NodeContent::Children(vec![
-                        BinaryNode::new("offline").attr("count", "0"),
-                    ])),
-                )
-                .await;
+            });
+            let (socket, mut events) = Socket::new(config.clone(), store.clone()).unwrap();
+            let opening = tokio::spawn({
+                let socket = socket.clone();
+                async move { socket.open().await }
+            });
+            let mut peer = accepted.recv().await.unwrap();
+            peer.send(BinaryNode::new("success")).await;
+            opening.await.unwrap().unwrap();
+            peer.send(stanza).await;
+            // Kept and answered; its download waits.
+            receipt_for(&mut peer, "CUT").await;
+            socket.disconnect().await.unwrap();
+            drop(peer);
+            // The download ends after the connection did.
+            gate.add_permits(1);
+            let mut sets = 0;
+            let _ = timeout(Duration::from_millis(800), async {
                 loop {
-                    let node = peer.read().await;
-                    if node.tag == "receipt"
-                        && node.attrs.get("type").is_some_and(|t| t == "hist_sync")
-                    {
-                        assert_eq!(node.attrs["id"], "CUT");
-                        break;
+                    match events.recv().await {
+                        // The caller couldn't store it: the row stays.
+                        Ok(Event::MessagesUpserted(u)) => {
+                            assert_eq!(id(&u), "CUT");
+                            drop(u.receipt.hold());
+                        }
+                        Ok(Event::MessagingHistorySet(_)) => sets += 1,
+                        _ => {}
                     }
                 }
-                peer.closed().await;
+            })
+            .await;
+            assert_eq!(sets, 1);
+            let creds = store.load_credentials().unwrap();
+            assert_eq!(creds.pending_history_messages.as_ref().unwrap().len(), 1);
+            assert!(creds.processed_history_messages.is_empty());
+            // Next login: the same socket, or a new process.
+            let (socket, mut events, store) = if restart {
+                socket.destroy().await.unwrap();
+                drop(events);
+                let store = open(&temp);
+                gate.add_permits(10);
+                let (socket, events) = Socket::new(config, store.clone()).unwrap();
+                (socket, events, store)
+            } else {
+                (socket, events, store)
+            };
+            let opening = tokio::spawn({
+                let socket = socket.clone();
+                async move { socket.open().await }
             });
-            let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
+            let mut peer = accepted.recv().await.unwrap();
+            peer.send(BinaryNode::new("success")).await;
+            opening.await.unwrap().unwrap();
+            peer.send(
+                BinaryNode::new("ib").with_content(NodeContent::Children(vec![
+                    BinaryNode::new("offline").attr("count", "0"),
+                ])),
+            )
+            .await;
             let mut replayed = 0;
             let mut sets = 0;
-            let _ = timeout(Duration::from_secs(4), async {
+            let _ = timeout(Duration::from_secs(3), async {
                 loop {
                     match events.recv().await {
                         Ok(Event::MessagesReplayed(u)) => {
@@ -1245,10 +1284,29 @@ async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
                 }
             })
             .await;
-            assert_eq!(replayed, 1, "restart={restart}");
-            // After a restart nothing tells whether the caller got the set,
-            // so it comes again; a replacement socket knows it did.
+            // This process delivered the row already; a new one replays it.
+            assert_eq!(replayed, usize::from(restart), "restart={restart}");
             assert_eq!(sets, usize::from(restart), "restart={restart}");
+            let mut receipt = false;
+            while let Ok(Some(node)) = timeout(Duration::from_millis(500), async {
+                Some(peer.read().await)
+            })
+            .await
+            {
+                if node.tag == "receipt" && node.attrs.get("type").is_some_and(|t| t == "hist_sync")
+                {
+                    assert_eq!(node.attrs["id"], "CUT");
+                    receipt = true;
+                    break;
+                }
+            }
+            assert!(receipt, "restart={restart}");
+            for _ in 0..40 {
+                if store.load_credentials().unwrap().pending_history_messages == Some(vec![]) {
+                    break;
+                }
+                tokio::time::sleep(Duration::from_millis(50)).await;
+            }
             let creds = store.load_credentials().unwrap();
             assert_eq!(creds.pending_history_messages, Some(vec![]));
             assert_eq!(
@@ -1259,8 +1317,7 @@ async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
                     .count(),
                 1
             );
-            socket.close().await.unwrap();
-            server.await.unwrap();
+            socket.destroy().await.unwrap();
         }
     })
     .await
