@@ -324,8 +324,9 @@ pub struct Config {
     /// child) as a stub `["Message absent from node", <reason>]`, view-once
     /// ones with `is_view_once`, acked without asking the phone (upstream
     /// master #3271). Off by default: without it only `sender_drop` and
-    /// hosted messages get a stub, a `view_once` placeholder is upserted
-    /// without a stub, and the rest are acked without an event. Wins over
+    /// hosted messages get a stub naming the reason, ACP and bot-child ones
+    /// the plain "absent" stub, a `view_once` placeholder is upserted
+    /// without a stub, and the other kinds are acked without an event. Wins over
     /// `report_view_once_fanout`.
     pub report_withheld_messages: bool,
     /// Send receipts to `status@broadcast` as WhatsApp Web does (upstream

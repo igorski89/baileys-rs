@@ -20,7 +20,7 @@ impl Socket {
             message_ids: ids.iter().cloned().map(Some).collect(),
         };
         if self.inner.status_read_receipts && jid == "status@broadcast" {
-            return self.send_status_receipt_group(&group, kind).await;
+            return self.send_status_receipt_group(&group, kind, false).await;
         }
         self.send_receipt_group(&group, kind).await
     }
@@ -63,7 +63,7 @@ impl Socket {
     ) -> Result<(), Error> {
         for group in receipts::aggregate(keys) {
             if self.inner.status_read_receipts && group.jid.as_deref() == Some("status@broadcast") {
-                self.send_status_receipt_group(&group, kind).await?;
+                self.send_status_receipt_group(&group, kind, true).await?;
             } else {
                 self.send_receipt_group(&group, kind).await?;
             }
@@ -80,13 +80,15 @@ impl Socket {
         &self,
         group: &Group,
         kind: Option<Type>,
+        // Upstream turns a PSA read into `read-self` in `sendReceipts` only.
+        bulk: bool,
     ) -> Result<(), Error> {
         let participant = group
             .participant
             .as_deref()
             .and_then(crate::jid::Jid::parse);
         let psa = participant.as_ref().is_some_and(|p| p.user == "0");
-        let kind = if kind == Some(Type::Read) && psa {
+        let kind = if bulk && kind == Some(Type::Read) && psa {
             Some(Type::ReadSelf)
         } else {
             kind
