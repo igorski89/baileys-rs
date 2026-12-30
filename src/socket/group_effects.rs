@@ -217,6 +217,12 @@ impl Socket {
                 Event::MessagesUpserted(upsert)
             })?;
         }
+        // Rust-only: a durable-inbox replay of a chunk the credentials keep
+        // or recorded is only published; it claims nothing, so the kept
+        // chunk's resume still processes it (see `pending_history.rs`).
+        if chunk.as_ref().is_some_and(|c| c.publish_only) {
+            return Ok(());
+        }
         if let Some(name) = message.push_name.as_ref().filter(|s| !s.is_empty()) {
             let key = message
                 .key
@@ -250,10 +256,7 @@ impl Socket {
                 response.await.map_err(|_| Error::Closed(428))??;
             }
         }
-        // Rust-only: a durable-inbox replay of a chunk the credentials keep
-        // or recorded publishes its message only (see `pending_history.rs`).
-        let history_notification = crate::history::notification(message.message.as_ref())
-            .filter(|_| !chunk.as_ref().is_some_and(|c| c.publish_only));
+        let history_notification = crate::history::notification(message.message.as_ref());
         // Upstream master #3604: a received chunk was asked about once,
         // before its receipt.
         let history_eligible = history_notification.as_ref().is_some_and(|notification| {

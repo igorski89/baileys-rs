@@ -237,6 +237,21 @@ impl Socket {
         }
         Some(true)
     }
+    /// Mark a chunk the caller doesn't want, while its publish runs; the id.
+    pub(super) fn unwanted_history(&self, message: &proto::WebMessageInfo) -> Option<String> {
+        let id = message.key.as_ref()?.id.clone()?;
+        self.inner.history_chunks.lock().ok()?.insert(
+            id.clone(),
+            Chunk {
+                resumed: false,
+                wanted: false,
+                publish_only: false,
+                generation: self.history_generation(),
+                reported: None,
+            },
+        );
+        Some(id)
+    }
     /// Upstream's `PendingHistory.process`: publish a wanted chunk and finish
     /// it once its event went out. `deliver` publishes it (`Ok(false)`: a
     /// redelivered copy).
@@ -346,6 +361,11 @@ impl Socket {
         };
         if let Err(error) = self.update_pending_history(update).await {
             tracing::warn!(?error, msg_id = id, "could not finish a history chunk");
+            // The connection ended meanwhile: the next login records it
+            // and sends the receipt, without processing it again.
+            if conversation && self.history_active(generation) {
+                self.inner.store.history_session().unrecorded.insert(id);
+            }
         }
     }
     /// Upstream's `PendingHistory.resume`: after a login and the end of the
@@ -406,6 +426,13 @@ impl Socket {
             if !own(key.remote_jid.as_deref().unwrap_or_default()) {
                 dropped("it belongs to another account");
                 let _ = self.update_pending_history(Update::Remove(id)).await;
+                continue;
+            }
+            // Finished after the last connection ended: its record and
+            // receipt are missing.
+            if self.inner.store.history_session().unrecorded.remove(&id) {
+                self.finish_history(key, entry.message_timestamp, generation, true)
+                    .await;
                 continue;
             }
             // Only the receipt for the phone is missing.

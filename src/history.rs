@@ -817,6 +817,9 @@ pub struct Session {
     pub open: std::collections::HashSet<String>,
     /// Whether a chunk of a conversation sync was reported in this session.
     pub reported: bool,
+    /// Rust-only: conversation chunks finished after their connection's
+    /// actor ended, whose record waits for the next login.
+    pub unrecorded: std::collections::HashSet<String>,
 }
 impl Session {
     /// A logout: what was started stops, and the next login starts afresh.
@@ -824,5 +827,6 @@ impl Session {
         self.generation += 1;
         self.open.clear();
         self.reported = false;
+        self.unrecorded.clear();
     }
 }

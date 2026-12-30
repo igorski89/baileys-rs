@@ -441,8 +441,19 @@ impl Socket {
                 )
                 .await;
         }
-        self.deliver(node, envelope, &credentials, inbox_seq, false)
-            .await
+        // Asked once: an unwanted chunk isn't asked about again.
+        let unwanted = (wanted_history == Some(false))
+            .then(|| self.unwanted_history(&envelope.message))
+            .flatten();
+        let result = self
+            .deliver(node, envelope, &credentials, inbox_seq, false)
+            .await;
+        if let Some(id) = unwanted
+            && let Ok(mut chunks) = self.inner.history_chunks.lock()
+        {
+            chunks.remove(&id);
+        }
+        result
     }
     /// What happens to a received message once it is decrypted and answered:
     /// scheduled-message handling, cleanup, the recent-message cache, then

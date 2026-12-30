@@ -1136,3 +1136,133 @@ async fn a_replayed_history_notification_is_not_processed_again() {
     .await
     .unwrap();
 }
+
+/// Upstream master #3604 with the durable inbox: a chunk whose connection
+/// ended before it was finished (its set held for the first sync) is
+/// processed once more after a restart, though its message is replayed too;
+/// a replacement socket in the same process only records and confirms it.
+#[tokio::test]
+#[ignore = "R16 WIP: the setup doesn't yet hold the set past the close (the chunk finishes before it)"]
+async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
+    timeout(Duration::from_secs(30), async {
+        for restart in [true, false] {
+            let temp = tempfile::tempdir().unwrap();
+            let store = open(&temp);
+            paired(&store);
+            let me = baileys_rs::jid::normalized_user(
+                &store.load_credentials().unwrap().me.clone().unwrap().id,
+            );
+            let history = proto::HistorySync {
+                sync_type: 3,
+                conversations: vec![proto::Conversation {
+                    id: "200@s.whatsapp.net".into(),
+                    ..Default::default()
+                }],
+                ..Default::default()
+            };
+            let mut zlib =
+                flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+            std::io::Write::write_all(&mut zlib, &history.encode_to_vec()).unwrap();
+            let message = proto::Message {
+                protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                    r#type: Some(
+                        proto::message::protocol_message::Type::HistorySyncNotification as i32,
+                    ),
+                    history_sync_notification: Some(proto::message::HistorySyncNotification {
+                        sync_type: Some(3),
+                        initial_hist_bootstrap_inline_payload: Some(zlib.finish().unwrap()),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                })),
+                ..Default::default()
+            };
+            let stanza = BinaryNode::new("message")
+                .attr("id", "CUT")
+                .attr("from", me.as_str())
+                .attr("t", "1700000000")
+                .with_content(NodeContent::Children(vec![
+                    BinaryNode::new("plaintext")
+                        .with_content(NodeContent::Bytes(message.encode_to_vec())),
+                ]));
+            let offline = || {
+                BinaryNode::new("ib").with_content(NodeContent::Children(vec![
+                    BinaryNode::new("offline").attr("count", "0"),
+                ]))
+            };
+            // The first sync holds the set (its app state never comes), so
+            // the close ends the chunk before it was confirmed.
+            let (socket, mut events, server) =
+                connect(store.clone(), vec![offline(), stanza]).await;
+            loop {
+                if let Event::MessagesUpserted(u) = events.recv().await.unwrap() {
+                    assert_eq!(id(&u), "CUT");
+                    drop(u.receipt.hold());
+                    break;
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            finish(socket, server).await;
+            let creds = store.load_credentials().unwrap();
+            assert_eq!(creds.pending_history_messages.as_ref().unwrap().len(), 1);
+            // Next login.
+            let store = if restart { open(&temp) } else { store };
+            let (listener, config) = listener().await;
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success")).await;
+                peer.send(
+                    BinaryNode::new("ib").with_content(NodeContent::Children(vec![
+                        BinaryNode::new("offline").attr("count", "0"),
+                    ])),
+                )
+                .await;
+                loop {
+                    let node = peer.read().await;
+                    if node.tag == "receipt"
+                        && node.attrs.get("type").is_some_and(|t| t == "hist_sync")
+                    {
+                        assert_eq!(node.attrs["id"], "CUT");
+                        break;
+                    }
+                }
+                peer.closed().await;
+            });
+            let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
+            let mut replayed = 0;
+            let mut sets = 0;
+            let _ = timeout(Duration::from_secs(4), async {
+                loop {
+                    match events.recv().await {
+                        Ok(Event::MessagesReplayed(u)) => {
+                            assert_eq!(id(&u), "CUT");
+                            replayed += 1;
+                        }
+                        Ok(Event::MessagingHistorySet(_)) => sets += 1,
+                        Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+                        Err(_) => return,
+                    }
+                }
+            })
+            .await;
+            assert_eq!(replayed, 1, "restart={restart}");
+            // After a restart nothing tells whether the caller got the set,
+            // so it comes again; a replacement socket knows it did.
+            assert_eq!(sets, usize::from(restart), "restart={restart}");
+            let creds = store.load_credentials().unwrap();
+            assert_eq!(creds.pending_history_messages, Some(vec![]));
+            assert_eq!(
+                creds
+                    .processed_history_messages
+                    .iter()
+                    .filter(|m| m.key.as_ref().and_then(|k| k.id.as_deref()) == Some("CUT"))
+                    .count(),
+                1
+            );
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        }
+    })
+    .await
+    .unwrap();
+}
