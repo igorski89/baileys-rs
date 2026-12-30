@@ -184,3 +184,32 @@ fn a_recovered_copy_keeps_its_own_votes_of_other_voters() {
         json!([vote(BOB, "V3", 3, 1_500), vote(ALICE, "V2", 2, 2_000)])
     );
 }
+
+/// A real sender time as `long_words` writes it (a negative `low`, a non-zero
+/// `high`) compares as its number.
+#[test]
+fn a_long_time_like_the_socket_writes_compares_as_its_number() {
+    let key = json!({"remoteJid": GROUP, "fromMe": true, "id": "EVT-1"});
+    let ms = 1_735_000_000_123i64;
+    let long = json!({"low": ms as i32, "high": (ms >> 32) as i32, "unsigned": false});
+    assert!(long["low"].as_i64().unwrap() < 0 && long["high"].as_i64().unwrap() > 0);
+    let older = json!({"eventResponseMessageKey": {"remoteJid": GROUP, "participant": ALICE, "id": "R1"}, "senderTimestampMs": ms - 1, "response": {"response": 1}});
+    let newer = json!({"eventResponseMessageKey": {"remoteJid": GROUP, "participant": ALICE, "id": "R2"}, "senderTimestampMs": long, "response": {"response": 2}});
+    let update = |r: &Value| {
+        (
+            "messages.update",
+            json!([{"key": key, "update": {"eventResponses": [r]}}]),
+        )
+    };
+    let upsert = (
+        "messages.upsert",
+        json!({"messages": [{"key": key, "message": {"eventMessage": {"name": "Lunch"}}}], "type": "notify"}),
+    );
+    for (first, second, kept) in [(&older, &newer, &newer), (&newer, &older, &newer)] {
+        let batches = run(vec![upsert.clone(), update(first), update(second)]);
+        assert_eq!(
+            batches[0].events["messages.upsert"]["messages"][0]["eventResponses"],
+            json!([kept])
+        );
+    }
+}
