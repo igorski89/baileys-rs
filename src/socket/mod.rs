@@ -272,6 +272,13 @@ pub struct Config {
     /// after a restart (upstream master #3301, WAWebHandleMsgSendReceipt).
     /// Off by default: it changes the `count` our retry receipts carry.
     pub seed_retry_count_from_message: bool,
+    /// Upstream master #3125's `recentMessageCache.groupReconnectScope`:
+    /// give the same scope to every socket of one linked account to keep
+    /// recent group messages and group-status markers, which answer retry
+    /// receipts, across reconnects (`Socket::connect` makes a new socket
+    /// each time). Needs `enable_recent_message_cache`. Off (`None`) by
+    /// default.
+    pub group_reconnect_scope: Option<crate::retry::GroupReconnectScope>,
     /// When the server acks a 1:1 send with a `phash` (it knows devices the
     /// send didn't go to), look both device lists up again and send the
     /// message to the devices it missed, with `device_fanout="false"`
@@ -504,6 +511,7 @@ impl Default for Config {
             max_msg_retry_count: 5,
             enable_auto_session_recreation: true,
             seed_retry_count_from_message: false,
+            group_reconnect_scope: None,
             send_to_missed_devices: false,
             process_receipts: true,
             process_calls: true,
@@ -1242,9 +1250,22 @@ impl Socket {
             u16::from_be_bytes([random[0], random[1]]),
             u16::from_be_bytes([random[2], random[3]])
         );
-        let retry_manager = config
-            .enable_recent_message_cache
-            .then(|| crate::retry::Manager::new(config.max_msg_retry_count));
+        // The pairing a shared group scope belongs to: its identity key.
+        let store_identity = config
+            .group_reconnect_scope
+            .as_ref()
+            .and_then(|_| store.load_credentials().ok())
+            .map(|creds| creds.signed_identity_key.public.to_vec());
+        let retry_manager = config.enable_recent_message_cache.then(|| {
+            match (&config.group_reconnect_scope, &store_identity) {
+                (Some(scope), Some(identity)) => crate::retry::Manager::with_group_scope(
+                    config.max_msg_retry_count,
+                    scope,
+                    identity,
+                ),
+                _ => crate::retry::Manager::new(config.max_msg_retry_count),
+            }
+        });
         let actor_retry_manager = retry_manager.clone();
         let retry_requests = Arc::new(retries::RetryRequests::new(
             config.msg_retry_counter_cache.clone(),

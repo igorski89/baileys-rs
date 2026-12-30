@@ -160,6 +160,13 @@ impl Rig {
     /// With `app_store`, `get_message` still has every message, as an app's
     /// store that keeps revoked messages.
     async fn start_with(temp: &tempfile::TempDir, app_store: bool) -> Self {
+        Self::start_scoped(temp, app_store, None).await
+    }
+    async fn start_scoped(
+        temp: &tempfile::TempDir,
+        app_store: bool,
+        scope: Option<baileys_rs::retry::GroupReconnectScope>,
+    ) -> Self {
         let store = store(temp);
         // Every device that may get a resend already has a session, made from
         // the requester's own bundle so the receipt's registration id matches.
@@ -224,6 +231,7 @@ impl Rig {
             ]
             .into(),
         )));
+        config.group_reconnect_scope = scope;
         if app_store {
             config.get_message = baileys_rs::relay::MessageLookup::new(|key| async move {
                 Ok(Some(text(&format!(
@@ -825,6 +833,45 @@ async fn a_direct_message_is_not_found_for_another_account() {
             (vec![], 0)
         );
         rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3125: with a group reconnect scope, a later socket of the
+/// same account still has a group message the earlier one sent, and resends
+/// it only to a member, checked against the server's list since the later
+/// socket has no record of who got it. Without the scope it has nothing.
+#[tokio::test]
+async fn a_group_message_kept_across_sockets_is_resent_only_to_members() {
+    timeout(Duration::from_secs(20), async {
+        let temp = tempfile::tempdir().unwrap();
+        let scope = baileys_rs::retry::GroupReconnectScope::new();
+        let first = Rig::start_scoped(&temp, false, Some(scope.clone())).await;
+        first
+            .send(
+                GROUP,
+                "G1",
+                text("hello"),
+                with_metadata(&[(ALICE, Some(ALICE_PN))]),
+            )
+            .await;
+        first.stop().await;
+        let second = Rig::start_scoped(&temp, false, Some(scope.clone())).await;
+        assert!(second.cached(GROUP, "G1"));
+        let members = || Some(Lookup::Members(vec![(ALICE, Some(ALICE_PN))]));
+        assert_eq!(
+            second.retry(GROUP, "G1", MALLORY_DEVICE, members()).await,
+            (vec![], 1)
+        );
+        assert_eq!(
+            second.retry(GROUP, "G1", ALICE_DEVICE, members()).await,
+            (vec![ALICE_DEVICE.to_owned()], 1)
+        );
+        second.stop().await;
+        let unscoped = Rig::start_scoped(&temp, false, None).await;
+        assert!(!unscoped.cached(GROUP, "G1"));
+        unscoped.stop().await;
     })
     .await
     .unwrap();
