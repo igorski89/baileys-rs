@@ -9,9 +9,15 @@ impl Socket {
     pub(super) async fn process_event_response(
         &self,
         message: &proto::WebMessageInfo,
-        metadata: Option<&KeyMetadata>,
+        envelope: Option<&messages::EnvelopeMetadata>,
         credentials: &Credentials,
     ) -> Result<(), Error> {
+        let metadata = envelope.map(|m| &m.key_metadata);
+        // Upstream emits `message.key`: a received message's plain key, with
+        // its runtime properties; our own sends' protobufjs key without them.
+        let emitted: Option<KeyMetadata> = envelope
+            .filter(|m| !m.protobuf)
+            .map(|m| m.key_metadata.clone());
         let Some(content) = relay::normalize(message.message.as_ref()) else {
             return Ok(());
         };
@@ -84,6 +90,7 @@ impl Socket {
             let update = messages::EventResponseUpdate {
                 key: creation_key.clone(),
                 event_response_message_key: key.clone(),
+                event_response_key_metadata: emitted.clone(),
                 sender_timestamp_ms: response.timestamp_ms,
                 response,
             };

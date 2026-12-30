@@ -702,6 +702,71 @@ mod tests {
         emitter.flush().unwrap();
         assert_eq!(first(receiver.try_recv().unwrap()), received);
     }
+    /// Upstream master #3615: our own sent message (a protobufjs
+    /// `WebMessageInfo`, `fromObject`) names our device in memory, but its
+    /// key's JSON (`MessageKey.toJSON`) drops it; a message our phone sent
+    /// arrives decoded, a plain key, so its `device: 0` shows. Buffered and
+    /// not, the typed metadata keeps both.
+    #[tokio::test]
+    async fn own_sends_keep_device_out_of_their_key_json_received_copies_show_it() {
+        let mut phone_sent = message("P");
+        phone_sent.key.as_mut().unwrap().from_me = Some(true);
+        let mut received = metadata();
+        received.key_metadata.device = Some(0);
+        let own_metadata = messages::EnvelopeMetadata {
+            key_metadata: messages::KeyMetadata {
+                device: Some(15),
+                ..Default::default()
+            },
+            category: None,
+            retry_count: None,
+            author: "100:15@s.whatsapp.net".into(),
+            sender: "200@s.whatsapp.net".into(),
+            protobuf: true,
+            plain_context_info: false,
+            status: Default::default(),
+        };
+        let mut sent = message("O");
+        sent.key.as_mut().unwrap().from_me = Some(true);
+        let upsert = Event::MessagesUpserted(own::Upsert {
+            messages: vec![sent, phone_sent],
+            kind: own::UpsertKind::Append,
+            request_id: None,
+            metadata: vec![own_metadata, received],
+            metadata_indices: vec![],
+            runtime_fields: vec![],
+            receipt: Default::default(),
+        });
+        let keys = |event: &Event| {
+            let (_, value) = event.upstream().unwrap().remove(0);
+            (
+                value["messages"][0]["key"].clone(),
+                value["messages"][1]["key"].clone(),
+            )
+        };
+        let (own_key, phone_key) = keys(&upsert);
+        assert_eq!(own_key.get("device"), None);
+        assert_eq!(own_key.get("addressingMode"), None);
+        assert_eq!(phone_key["device"], json!(0));
+        assert_eq!(phone_key["fromMe"], json!(true));
+        let (emitter, mut receiver) = Emitter::new(8);
+        emitter.buffer();
+        emitter.send(upsert.clone()).unwrap();
+        emitter.flush().unwrap();
+        let flushed = receiver.try_recv().unwrap();
+        assert_eq!(keys(&flushed), (own_key, phone_key));
+        let Event::MessagesUpserted(flushed) = flushed else {
+            panic!("not an upsert")
+        };
+        assert_eq!(
+            flushed.metadata_for(0).and_then(|m| m.key_metadata.device),
+            Some(15)
+        );
+        assert_eq!(
+            flushed.metadata_for(1).and_then(|m| m.key_metadata.device),
+            Some(0)
+        );
+    }
     /// Upstream master #3399: `messaging-history.error` isn't buffered.
     #[tokio::test]
     async fn a_history_error_passes_the_buffer() {

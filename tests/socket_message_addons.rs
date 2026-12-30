@@ -748,3 +748,203 @@ async fn a_vote_keeps_an_explicit_zero_time_and_leaves_an_absent_one_unset() {
     .await
     .unwrap();
 }
+
+/// Upstream master #3615: a vote's `pollUpdateMessageKey` is `message.key`.
+/// A received vote's key is the plain decoded key, so its `device` shows; our
+/// own sent vote's is a protobufjs `MessageKey`, whose JSON drops it.
+#[tokio::test]
+async fn our_own_vote_key_has_no_device_in_its_json_a_received_one_does() {
+    timeout(Duration::from_secs(20), async {
+        let auth = account();
+        Store::new(auth.clone()).remember(
+            &our_key("POLL"),
+            Some(&our_poll()),
+            Some(now()),
+            None,
+            Some(ME),
+        );
+        let (socket, mut events, _app, server) = connected(auth, true).await;
+        deliver(&socket, &stanza("VOTE", CHAT, &vote(false))).await;
+        let seen = message_events(&mut events);
+        let votes = entries(&seen, "pollUpdates");
+        assert_eq!(votes.len(), 1, "{seen:?}");
+        assert_eq!(
+            votes[0]["update"]["pollUpdates"][0]["pollUpdateMessageKey"]["device"].as_f64(),
+            Some(0.0)
+        );
+        let plain = proto::message::PollVoteMessage {
+            selected_options: vec![vec![1; 32]],
+        };
+        let payload = secret_crypto::encrypt_addon(
+            &plain.encode_to_vec(),
+            &SECRET,
+            &IV,
+            "POLL",
+            AddonPair {
+                original_sender: "100@s.whatsapp.net",
+                addon_sender: "100@s.whatsapp.net",
+            },
+            UseCase::PollVote,
+        )
+        .unwrap();
+        let own_vote = proto::Message {
+            poll_update_message: Some(proto::message::PollUpdateMessage {
+                poll_creation_message_key: Some(our_key("POLL")),
+                vote: Some(proto::message::PollEncValue {
+                    enc_payload: Some(payload),
+                    enc_iv: Some(IV.to_vec()),
+                }),
+                sender_timestamp_ms: Some(1_700_000_000_456),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let envelope = messages::Envelope {
+            message: proto::WebMessageInfo {
+                key: Some(our_key("OWNVOTE")),
+                message_timestamp: Some(1_700_000_000),
+                message: Some(own_vote),
+                ..Default::default()
+            },
+            key_metadata: messages::KeyMetadata {
+                device: Some(7),
+                ..Default::default()
+            },
+            category: None,
+            retry_count: None,
+            author: ME.into(),
+            sender: CHAT.into(),
+            protobuf: true,
+            status: Default::default(),
+        };
+        socket.buffer_events();
+        socket
+            .upsert_message(&envelope, messages::own::UpsertKind::Append)
+            .await
+            .unwrap();
+        socket.flush_events().unwrap();
+        let seen = message_events(&mut events);
+        let votes = entries(&seen, "pollUpdates");
+        assert_eq!(votes.len(), 1, "{seen:?}");
+        let key = &votes[0]["update"]["pollUpdates"][0]["pollUpdateMessageKey"];
+        assert_eq!(key["id"], "OWNVOTE");
+        assert!(key.get("device").is_none(), "{key}");
+        let upsert = seen
+            .iter()
+            .find(|e| e["name"] == "messages.upsert")
+            .unwrap();
+        assert!(upsert["data"]["messages"][0]["key"].get("device").is_none());
+        socket.close().await.unwrap();
+        server.abort();
+    })
+    .await
+    .unwrap();
+}
+
+/// A reaction our phone sent arrives decoded (a plain key): its own key keeps
+/// `device: 0`, unlike one this socket sent (upstream #3615).
+#[tokio::test]
+async fn a_reaction_our_phone_sent_keeps_device_zero_on_its_key() {
+    timeout(Duration::from_secs(20), async {
+        let (socket, mut events, _app, server) = connected(account(), false).await;
+        let reaction = proto::Message {
+            reaction_message: Some(proto::message::ReactionMessage {
+                key: Some(their_view("TARGET")),
+                text: Some("👍".into()),
+                sender_timestamp_ms: Some(1_700_000_000_000),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let node =
+            stanza("PHONE_REACTION", "100@s.whatsapp.net", &reaction).attr("recipient", CHAT);
+        deliver(&socket, &node).await;
+        let seen = message_events(&mut events);
+        let reactions: Vec<_> = seen
+            .iter()
+            .filter(|e| e["name"] == "messages.reaction")
+            .collect();
+        assert_eq!(reactions.len(), 1, "{seen:?}");
+        let key = &reactions[0]["data"][0]["reaction"]["key"];
+        assert_eq!(key["fromMe"], json!(true), "{key}");
+        assert_eq!(key["device"].as_f64(), Some(0.0), "{key}");
+        socket.close().await.unwrap();
+        server.abort();
+    })
+    .await
+    .unwrap();
+}
+
+/// A received event response's `eventResponseMessageKey`: the 7.0.2 path
+/// (`decrypt_addons` off) writes the same JSON as the add-on path, which is
+/// checked against upstream's generator: the received key with its runtime
+/// properties (upstream emits `message.key`, a plain decoded key).
+#[tokio::test]
+async fn an_event_response_key_is_the_same_on_both_paths() {
+    timeout(Duration::from_secs(20), async {
+        let event = proto::Message {
+            event_message: Some(Box::new(proto::message::EventMessage {
+                name: Some("Dinner".into()),
+                start_time: Some(1_800_000_000),
+                ..Default::default()
+            })),
+            message_context_info: Some(proto::MessageContextInfo {
+                message_secret: Some(SECRET.to_vec()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let plain = proto::message::EventResponseMessage {
+            response: Some(1),
+            timestamp_ms: Some(1_700_000_000_789),
+            ..Default::default()
+        };
+        let response = proto::Message {
+            enc_event_response_message: Some(proto::message::EncEventResponseMessage {
+                event_creation_message_key: Some(their_view("EVENT")),
+                enc_payload: Some(sealed(
+                    &plain.encode_to_vec(),
+                    "EVENT",
+                    UseCase::EventResponse,
+                    false,
+                )),
+                enc_iv: Some(IV.to_vec()),
+            }),
+            ..Default::default()
+        };
+        let mut keys = vec![];
+        for flag in [false, true] {
+            let auth = account();
+            Store::new(auth.clone()).remember(
+                &our_key("EVENT"),
+                Some(&event),
+                Some(now()),
+                None,
+                Some(ME),
+            );
+            let (socket, mut events, app, server) = connected(auth, flag).await;
+            app.lock()
+                .unwrap()
+                .parents
+                .push((their_view("EVENT"), Some(event.clone()), false));
+            app.lock()
+                .unwrap()
+                .parents
+                .push((our_key("EVENT"), Some(event.clone()), false));
+            deliver(&socket, &stanza("RESPONSE", CHAT, &response)).await;
+            let seen = message_events(&mut events);
+            let responses = entries(&seen, "eventResponses");
+            assert_eq!(responses.len(), 1, "flag {flag}: {seen:?}");
+            keys.push(
+                responses[0]["update"]["eventResponses"][0]["eventResponseMessageKey"].clone(),
+            );
+            socket.close().await.unwrap();
+            server.abort();
+        }
+        assert_eq!(keys[0], keys[1]);
+        assert_eq!(keys[0]["device"].as_f64(), Some(0.0), "{}", keys[0]);
+        assert_eq!(keys[0]["addressingMode"], "pn", "{}", keys[0]);
+    })
+    .await
+    .unwrap();
+}

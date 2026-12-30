@@ -80,6 +80,7 @@ fn aggregations_match_upstream() {
                 } else {
                     proto::MessageKey::decode(hex(&response["key"]).as_slice()).unwrap()
                 },
+                event_response_key_metadata: None,
                 sender_timestamp_ms: None,
                 response: proto::message::EventResponseMessage {
                     response: response["response"]

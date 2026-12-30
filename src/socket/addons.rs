@@ -148,7 +148,10 @@ impl Socket {
                 }
             };
             let addon_kind = decrypted.kind;
-            let emission = addon::emission(message, metadata.map(|m| &m.key_metadata), decrypted);
+            // The keys it emits take the runtime properties only from a received
+            // (plain) message; our own sends' keys are protobufjs messages.
+            let emitted = metadata.filter(|m| !m.protobuf).map(|m| &m.key_metadata);
+            let emission = addon::emission(message, emitted, decrypted);
             match &emission {
                 Emission::EditWithoutMessage => {
                     tracing::warn!(

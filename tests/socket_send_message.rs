@@ -414,17 +414,19 @@ async fn send_generates_encrypts_metadata_and_own_events_and_keeps_actor_respons
                             .iter()
                             .find(|(n, _)| *n == "messages.upsert")
                             .unwrap();
-                        assert_eq!(
-                            data["messages"][0]["key"]["device"],
-                            serde_json::json!(own_device)
-                        );
-                        // Still a protobufjs WebMessageInfo: no receive-only key fields.
+                        // Still a protobufjs WebMessageInfo: its key's JSON
+                        // (`MessageKey.toJSON`) has no runtime fields, `device`
+                        // included, though the typed metadata names it.
+                        assert!(data["messages"][0]["key"].get("device").is_none());
                         assert!(data["messages"][0]["key"].get("addressingMode").is_none());
                     }
                     Event::MessageUpdates(updates) => {
                         assert!(!mutation_seen);
                         mutation_seen = true;
                         assert_eq!(updates.len(), 1);
+                        // Our own message's keys are protobufjs keys: no `device`.
+                        let json = Event::MessageUpdates(updates.clone()).upstream().unwrap();
+                        assert!(!serde_json::to_string(&json).unwrap().contains("\"device\""));
                         let update = &updates[0];
                         match effects.mutation.as_ref().unwrap() {
                             own::Mutation::Revoke {
@@ -459,14 +461,13 @@ async fn send_generates_encrypts_metadata_and_own_events_and_keeps_actor_respons
                     Event::MessageReactions(updates) => {
                         assert!(!reaction_seen);
                         reaction_seen = true;
-                        // Upstream #3615: the reaction's own key is our message's key,
-                        // which names our device.
-                        let mut expected = effects.reaction.clone().unwrap();
-                        expected.key_metadata = Some(messages::KeyMetadata {
-                            device: own_device,
-                            ..Default::default()
-                        });
+                        // The reaction's own key is our message's protobufjs key:
+                        // no runtime properties, so no `device` in its JSON.
+                        let expected = effects.reaction.clone().unwrap();
+                        assert_eq!(expected.key_metadata, None);
                         assert_eq!(updates.as_slice(), std::slice::from_ref(&expected));
+                        let json = Event::MessageReactions(updates.clone()).upstream().unwrap();
+                        assert!(!serde_json::to_string(&json).unwrap().contains("\"device\""));
                     }
                     Event::ChatsUpdated(updates) => {
                         assert!(!chat_seen);
@@ -1392,6 +1393,11 @@ async fn scheduled_messages_body() {
                 // Upstream #3615: the key names the device that scheduled it.
                 assert!(own_device.is_some_and(|d| d > 0));
                 assert_eq!(upsert.metadata_for(index).and_then(|m| m.key_metadata.device), own_device);
+                // Its pending key is a plain object (messages-send.ts:2935),
+                // so the device shows in its JSON too.
+                let json = Event::MessagesUpserted(upsert.clone()).upstream().unwrap();
+                let (_, data) = json.iter().find(|(n, _)| *n == "messages.upsert").unwrap();
+                assert_eq!(data["messages"][index]["key"]["device"], serde_json::json!(own_device));
                 break;
             }
         }

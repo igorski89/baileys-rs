@@ -62,7 +62,10 @@ fn message_value(
     }
     if let Some(metadata) = metadata {
         value[META] = serialize(metadata)?;
-        if let Some(key) = value.get_mut("key") {
+        // A protobufjs message's key (our own sends, upstream's fromObject)
+        // writes only its schema fields: `MessageKey.toJSON` drops the
+        // runtime ones, `device` included (upstream #3615).
+        if plain && let Some(key) = value.get_mut("key") {
             metadata.key_metadata.apply(key);
         }
     }
@@ -115,6 +118,15 @@ fn reaction_value(update: &own::ReactionUpdate) -> Result<Value, Error> {
         metadata.apply(key);
     }
     Ok(reaction)
+}
+/// A received event response's key, as upstream emits `message.key`: its
+/// runtime properties included.
+fn event_response_key(update: &messages::EventResponseUpdate) -> Value {
+    let mut key = update.event_response_message_key.to_value();
+    if let Some(metadata) = &update.event_response_key_metadata {
+        metadata.apply(&mut key);
+    }
+    key
 }
 fn update(key: &proto::MessageKey, fields: Value) -> Value {
     json!({"key":key.to_value(), "update":fields})
@@ -179,7 +191,7 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
         }
         Event::MessagesDeleted(keys) => ("messages.delete", json!({"keys":keys.iter().map(JsonField::to_value).collect::<Vec<_>>()})),
         Event::MessagesUpdated(updates) => ("messages.update", json!(updates.iter().map(|v| update(&v.key,json!({"status":v.status as i32}))).collect::<Vec<_>>())),
-        Event::EventResponsesUpdated(updates) => ("messages.update", json!(updates.iter().map(|v|update(&v.key,json!({"eventResponses":[{"eventResponseMessageKey":v.event_response_message_key.to_value(),"senderTimestampMs":v.sender_timestamp_ms.map(|t|t.to_value()),"response":proto_json::protobuf(||v.response.to_value())}]}))).collect::<Vec<_>>())),
+        Event::EventResponsesUpdated(updates) => ("messages.update", json!(updates.iter().map(|v|update(&v.key,json!({"eventResponses":[{"eventResponseMessageKey":event_response_key(v),"senderTimestampMs":v.sender_timestamp_ms.map(|t|t.to_value()),"response":proto_json::protobuf(||v.response.to_value())}]}))).collect::<Vec<_>>())),
         Event::MessageUpdates(updates) => ("messages.update", json!(updates.iter().map(|v|{
             let mut fields=v.update_value();
             // A message in an update is a decoded protobufjs message.
