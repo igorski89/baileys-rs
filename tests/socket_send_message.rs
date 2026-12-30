@@ -1034,6 +1034,7 @@ async fn scheduled_messages_body() {
         let store = store(&temp);
         let creds = store.load_credentials().unwrap();
         let me = creds.me_id().unwrap().to_owned();
+        let own_device = baileys_rs::jid::Jid::parse(&me).and_then(|j| j.device);
         let (_bob_store, bob, bundle) = receiver();
         direct::Repository::new(store.clone())
             .inject_session("800:1@lid", &bundle)
@@ -1358,13 +1359,17 @@ async fn scheduled_messages_body() {
         socket.flush_events().unwrap();
         loop {
             if let Event::MessagesUpserted(upsert) = events.recv().await.unwrap()
-                && let Some(message) = upsert.messages.iter().find(|m| {
+                && let Some(index) = upsert.messages.iter().position(|m| {
                     m.key.as_ref().and_then(|k| k.id.as_deref()) == Some("S4")
                         && m.message.as_ref().is_some_and(|m| text(m).is_some())
                 })
             {
+                let message = &upsert.messages[index];
                 assert_eq!(text(message.message.as_ref().unwrap()).as_deref(), Some("posted"));
                 assert_eq!(message.key.as_ref().unwrap().from_me, Some(true));
+                // Upstream #3615: the key names the device that scheduled it.
+                assert!(own_device.is_some_and(|d| d > 0));
+                assert_eq!(upsert.metadata_for(index).and_then(|m| m.key_metadata.device), own_device);
                 break;
             }
         }

@@ -1073,7 +1073,9 @@ pub fn emission(
                 .or(message.message_timestamp);
             Emission::Update(Box::new(own::Update {
                 key: target,
-                key_metadata: key_metadata.cloned(),
+                // Upstream #3615: the edited message may come from another
+                // device, so the update's key has no `device`.
+                key_metadata: key_metadata.map(super::KeyMetadata::without_device),
                 info: proto::WebMessageInfo {
                     message: Some(proto::Message {
                         edited_message: Some(Box::new(proto::message::FutureProofMessage {
@@ -1097,5 +1099,85 @@ pub fn emission(
             Emission::Comment(Box::new(info))
         }
         _ => Emission::Unmapped,
+    }
+}
+
+#[cfg(test)]
+mod key_device_tests {
+    use super::*;
+
+    fn decrypted(kind: Kind, content: Content) -> Decrypted {
+        Decrypted {
+            kind,
+            content,
+            target_key: proto::MessageKey {
+                remote_jid: Some("200@s.whatsapp.net".into()),
+                from_me: Some(true),
+                id: Some("PARENT".into()),
+                participant: None,
+            },
+            used_jids: UsedJids {
+                original: String::new(),
+                addon: String::new(),
+            },
+            plaintext: Default::default(),
+            index: 0,
+            source: Source::Stored,
+        }
+    }
+    fn received() -> proto::WebMessageInfo {
+        proto::WebMessageInfo {
+            key: Some(proto::MessageKey {
+                remote_jid: Some("200@s.whatsapp.net".into()),
+                from_me: Some(false),
+                id: Some("ADDON".into()),
+                participant: None,
+            }),
+            message_timestamp: Some(1_700_000_000),
+            ..Default::default()
+        }
+    }
+
+    /// Upstream #3615: a decrypted edit's update key leaves out the device;
+    /// a vote's own key keeps it.
+    #[test]
+    fn an_edit_leaves_out_the_device_and_a_vote_keeps_it() {
+        let metadata = super::super::KeyMetadata {
+            addressing_mode: "pn".into(),
+            device: Some(7),
+            ..Default::default()
+        };
+        let edit = proto::Message {
+            protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                edited_message: Some(Box::new(proto::Message {
+                    conversation: Some("edited".into()),
+                    ..Default::default()
+                })),
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        let Emission::Update(update) = emission(
+            &received(),
+            Some(&metadata),
+            decrypted(Kind::MessageEdit, Content::Message(Box::new(edit))),
+        ) else {
+            panic!("edit")
+        };
+        let key_metadata = update.key_metadata.expect("metadata");
+        assert_eq!(key_metadata.device, None);
+        assert_eq!(key_metadata.addressing_mode, "pn");
+
+        let Emission::Update(update) = emission(
+            &received(),
+            Some(&metadata),
+            decrypted(Kind::PollVote, Content::PollVote(Default::default())),
+        ) else {
+            panic!("vote")
+        };
+        assert_eq!(
+            update.runtime_fields["pollUpdates"][0]["pollUpdateMessageKey"]["device"],
+            7
+        );
     }
 }

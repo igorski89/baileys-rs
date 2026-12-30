@@ -175,6 +175,19 @@ pub fn addressing_context(node: &BinaryNode) -> AddressingContext {
             .find_map(|prefix| truthy_attr(node, &format!("{prefix}_{recipient_suffix}"))),
     }
 }
+/// The device of a message's author (upstream #3615's `getSenderDevice`):
+/// WhatsApp writes the phone, device 0, without a device number; channels and
+/// bots have no devices.
+fn sender_device(author: &str) -> Option<u16> {
+    if author.ends_with("@newsletter") || jid::is_bot_jid(author) {
+        return None;
+    }
+    Some(
+        Jid::parse(author)
+            .and_then(|j| j.device)
+            .unwrap_or(jid::device_id::PRIMARY),
+    )
+}
 /// A LID, hosted LIDs included (upstream's `isLidUser || isHostedLidUser`).
 pub(crate) fn is_lid_address(address: &str) -> bool {
     Jid::parse(address).is_some_and(|j| j.is_lid_user() || j.is_hosted_lid_user())
@@ -192,9 +205,14 @@ pub struct KeyMetadata {
     pub is_view_once: bool,
     #[serde(alias = "server_id")]
     pub server_id: Option<String>,
+    /// The sender's device that sent the message (upstream master #3615,
+    /// `key.device`): 0 is their phone, see [`crate::jid::device_id`].
+    /// `None` for channels and bots, for history, and for keys saved before
+    /// it existed.
+    pub device: Option<u16>,
 }
 impl KeyMetadata {
-    const NAMES: [&str; 7] = [
+    const NAMES: [&str; 8] = [
         "remoteJidAlt",
         "remoteJidUsername",
         "participantAlt",
@@ -202,6 +220,7 @@ impl KeyMetadata {
         "addressingMode",
         "isViewOnce",
         "server_id",
+        "device",
     ];
     /// Write the properties onto a JSON message key as upstream's runtime
     /// key carries them: unset ones are absent, `isViewOnce` appears only
@@ -229,6 +248,18 @@ impl KeyMetadata {
         }
         if let Some(id) = &self.server_id {
             key.insert("server_id".into(), id.clone().into());
+        }
+        if let Some(device) = self.device {
+            key.insert("device".into(), device.into());
+        }
+    }
+    /// The properties without `device`: the key of the message an edit or a
+    /// delete changes, which may come from another device (upstream
+    /// #3615's `getChangedMessageKey`).
+    pub fn without_device(&self) -> Self {
+        Self {
+            device: None,
+            ..self.clone()
         }
     }
     /// The properties `apply` wrote onto a JSON key; `None` when it has none.
@@ -433,6 +464,7 @@ fn decode(
             .is_newsletter()
             .then(|| truthy_attr(node, "server_id"))
             .flatten(),
+        device: sender_device(&author),
         ..Default::default()
     };
     Ok(Envelope {
@@ -1321,5 +1353,114 @@ mod bot_chat_tests {
         let envelope = decode_node_with(&node, ME, ME_LID, true).unwrap();
         assert_eq!(chat(&envelope), "800:3@lid");
         assert!(!envelope.message.key.as_ref().unwrap().from_me.unwrap());
+    }
+}
+
+#[cfg(test)]
+mod key_device_tests {
+    use super::*;
+
+    const ME_ID: &str = "5511999999999@s.whatsapp.net";
+    const ME_LID: &str = "111111111111111@lid";
+    const PEER_ID: &str = "5511888888888@s.whatsapp.net";
+    const GROUP_ID: &str = "120363000000000000@g.us";
+
+    fn device(attrs: &[(&str, &str)]) -> Option<u16> {
+        let mut node = BinaryNode::new("message")
+            .attr("id", "FD")
+            .attr("t", "1700000000");
+        for (name, value) in attrs {
+            node = node.attr(*name, *value);
+        }
+        let bot = attrs
+            .iter()
+            .any(|(n, v)| *n == "from" && v.ends_with("@bot"));
+        let envelope = if bot {
+            decode_bot_node(&node, ME_ID, ME_LID)
+        } else {
+            decode_node(&node, ME_ID, ME_LID)
+        }
+        .unwrap();
+        envelope.key_metadata.device
+    }
+
+    type Case<'a> = (&'a str, &'a [(&'a str, &'a str)], Option<u16>);
+
+    /// Upstream master #3615's table (`decode-wa-message.test.ts`, `key.device`).
+    #[test]
+    fn names_the_device_that_sent_it() {
+        use crate::jid::device_id::{COEXISTENCE, PRIMARY};
+        let cases: &[Case] = &[
+            (
+                "our phone, direct",
+                &[("from", ME_ID), ("recipient", PEER_ID)],
+                Some(PRIMARY),
+            ),
+            (
+                "our phone, group",
+                &[("from", GROUP_ID), ("participant", ME_LID)],
+                Some(0),
+            ),
+            (
+                "our phone, status",
+                &[("from", "status@broadcast"), ("participant", ME_ID)],
+                Some(0),
+            ),
+            (
+                "a linked device of ours",
+                &[
+                    ("from", "111111111111111:34@lid"),
+                    ("recipient", "222222222222222@lid"),
+                ],
+                Some(34),
+            ),
+            ("someone's phone", &[("from", PEER_ID)], Some(0)),
+            (
+                "someone's linked device",
+                &[
+                    ("from", GROUP_ID),
+                    ("participant", "5511888888888:7@s.whatsapp.net"),
+                ],
+                Some(7),
+            ),
+            (
+                "a business on the platform",
+                &[
+                    ("from", GROUP_ID),
+                    ("participant", "5511888888888:99@hosted"),
+                ],
+                Some(COEXISTENCE),
+            ),
+            (
+                "a channel",
+                &[("from", "120363000000000000@newsletter")],
+                None,
+            ),
+            ("a bot", &[("from", "867051314767696@bot")], None),
+            (
+                "a bot with a phone number",
+                &[("from", "13135550002@s.whatsapp.net")],
+                None,
+            ),
+        ];
+        for (name, attrs, expected) in cases {
+            assert_eq!(device(attrs), *expected, "{name}");
+        }
+    }
+
+    #[test]
+    fn the_key_carries_it_and_reads_it_back() {
+        let metadata = KeyMetadata {
+            device: Some(0),
+            ..Default::default()
+        };
+        let mut key = serde_json::json!({"id": "A"});
+        metadata.apply(&mut key);
+        assert_eq!(key["device"], 0);
+        assert_eq!(KeyMetadata::from_key(&key), Some(metadata.clone()));
+        assert_eq!(metadata.without_device().device, None);
+        let old: KeyMetadata =
+            serde_json::from_value(serde_json::json!({"addressingMode": "pn"})).unwrap();
+        assert_eq!(old.device, None);
     }
 }

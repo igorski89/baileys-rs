@@ -193,7 +193,9 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
             own::Mutation::Revoke { key, original_key, key_metadata } => {
                 let mut original = original_key.to_value();
                 if let Some(metadata) = key_metadata { metadata.apply(&mut original); }
-                keyed_update(key,key_metadata,json!({"message":null,"messageStubType":proto::web_message_info::StubType::Revoke as i32,"key":original}))
+                // Upstream #3615: the revoked message may come from another
+                // device, so its key has no `device`; the revoke's own key keeps it.
+                keyed_update(key,&key_metadata.as_ref().map(messages::KeyMetadata::without_device),json!({"message":null,"messageStubType":proto::web_message_info::StubType::Revoke as i32,"key":original}))
             }
             own::Mutation::Edit { key,message,timestamp,key_metadata } => keyed_update(key,key_metadata,json!({"message":proto_json::protobuf(||message.to_value()),"messageTimestamp":timestamp.to_value()})),
         }).collect::<Vec<_>>())),
