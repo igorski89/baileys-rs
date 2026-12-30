@@ -583,6 +583,7 @@ impl Task {
             inner.active_receipts.store(false, Ordering::Relaxed);
             startup::spawn_worker(&inner, self.config.fire_init_queries);
             inbox::spawn_replay(&inner);
+            super::pending_history::spawn_resume(&inner);
         }
         let _ = self
             .events
@@ -741,6 +742,9 @@ impl Command {
                 let _ = reply.send(Err(Error::Closed(code)));
             }
             Command::RecordHistory { reply, .. } => {
+                let _ = reply.send(Err(Error::Closed(code)));
+            }
+            Command::PendingHistory { reply, .. } => {
                 let _ = reply.send(Err(Error::Closed(code)));
             }
             Command::Query { reply, .. } => {

@@ -1035,3 +1035,104 @@ async fn an_event_still_waiting_in_a_receiver_is_not_replayed() {
     .await
     .unwrap();
 }
+
+/// Upstream master #3604 with the durable inbox: a history notification the
+/// caller didn't store comes back, but its chunk, kept in or recorded by the
+/// credentials, is processed only once.
+#[tokio::test]
+async fn a_replayed_history_notification_is_not_processed_again() {
+    timeout(Duration::from_secs(20), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = open(&temp);
+        paired(&store);
+        let me = baileys_rs::jid::normalized_user(
+            &store.load_credentials().unwrap().me.clone().unwrap().id,
+        );
+        let history = proto::HistorySync {
+            sync_type: 3,
+            conversations: vec![proto::Conversation {
+                id: "200@s.whatsapp.net".into(),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let mut zlib = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::default());
+        std::io::Write::write_all(&mut zlib, &history.encode_to_vec()).unwrap();
+        let message = proto::Message {
+            protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                r#type: Some(
+                    proto::message::protocol_message::Type::HistorySyncNotification as i32,
+                ),
+                history_sync_notification: Some(proto::message::HistorySyncNotification {
+                    sync_type: Some(3),
+                    initial_hist_bootstrap_inline_payload: Some(zlib.finish().unwrap()),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        let stanza = BinaryNode::new("message")
+            .attr("id", "HISTORY")
+            .attr("from", me.as_str())
+            .attr("t", "1700000000")
+            .with_content(NodeContent::Children(vec![
+                BinaryNode::new("plaintext")
+                    .with_content(NodeContent::Bytes(message.encode_to_vec())),
+            ]));
+        let recorded = |store: &SqliteAuthStore| {
+            store
+                .load_credentials()
+                .unwrap()
+                .processed_history_messages
+                .iter()
+                .filter(|m| m.key.as_ref().and_then(|k| k.id.as_deref()) == Some("HISTORY"))
+                .count()
+        };
+        // Processed and finished, but the caller couldn't store the message.
+        let (socket, mut events, server) = connect(store.clone(), vec![stanza]).await;
+        let mut sets = 0;
+        let mut upserted = false;
+        while !(upserted && sets == 1) {
+            match events.recv().await.unwrap() {
+                Event::MessagesUpserted(u) => {
+                    assert_eq!(id(&u), "HISTORY");
+                    drop(u.receipt.hold());
+                    upserted = true;
+                }
+                Event::MessagingHistorySet(_) => sets += 1,
+                _ => {}
+            }
+        }
+        for _ in 0..40 {
+            if recorded(&store) == 1 {
+                break;
+            }
+            tokio::time::sleep(Duration::from_millis(50)).await;
+        }
+        assert_eq!(recorded(&store), 1);
+        finish(socket, server).await;
+        // The restart publishes it again, without a second chunk.
+        let store = open(&temp);
+        let (socket, mut events, server) = connect(store.clone(), vec![]).await;
+        let mut replayed = false;
+        let _ = timeout(Duration::from_secs(2), async {
+            loop {
+                match events.recv().await.unwrap() {
+                    Event::MessagesReplayed(u) => {
+                        assert_eq!(id(&u), "HISTORY");
+                        replayed = true;
+                    }
+                    Event::MessagingHistorySet(_) => panic!("the chunk was processed again"),
+                    _ => {}
+                }
+            }
+        })
+        .await;
+        assert!(replayed);
+        assert_eq!(recorded(&store), 1);
+        finish(socket, server).await;
+    })
+    .await
+    .unwrap();
+}

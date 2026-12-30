@@ -33,6 +33,7 @@ mod media;
 mod message_secrets;
 mod newsletters;
 mod notifications;
+mod pending_history;
 pub mod presence;
 mod protocol_messages;
 mod proxy;
@@ -911,6 +912,9 @@ struct Inner {
     /// Messages being handled, by connection (upstream master #3414's
     /// `openMessages`).
     open_messages: incoming_messages::OpenMessages,
+    /// Upstream master #3604: the history chunks being processed by this
+    /// socket, by message id, while their publish runs.
+    history_chunks: std::sync::Mutex<std::collections::HashMap<String, pending_history::Chunk>>,
 }
 impl Inner {
     /// How received stanzas are read, from the configuration.
@@ -970,6 +974,12 @@ enum Command {
         key: Option<proto::MessageKey>,
         timestamp: Option<u64>,
         reply: oneshot::Sender<Result<bool, Error>>,
+    },
+    /// Upstream master #3604: change the kept history chunks, and record a
+    /// finished conversation chunk.
+    PendingHistory {
+        update: pending_history::Update,
+        reply: oneshot::Sender<Result<(), Error>>,
     },
     IncrementAccountSync {
         reply: oneshot::Sender<Result<(), Error>>,
@@ -1247,12 +1257,14 @@ impl Socket {
             connection_epoch: AtomicU64::new(0),
             logged_out_through: std::sync::atomic::AtomicI64::new(-1),
             open_messages: Default::default(),
+            history_chunks: Default::default(),
         });
         send::spawn_own_worker(&inner, own_receiver);
         // A socket made with `Socket::new` starts these for each connection.
         if !managed {
             startup::spawn_worker(&inner, config.fire_init_queries);
             inbox::spawn_replay(&inner);
+            pending_history::spawn_resume(&inner);
         }
         dispatch::spawn_worker(&inner, offline_receiver);
         calls::spawn_worker(&inner, call_receiver);
@@ -2185,6 +2197,11 @@ impl Socket {
         match &removed {
             Ok(_) => tracing::info!("companion device removed"),
             Err(error) => tracing::warn!(?error, "remove-companion-device failed"),
+        }
+        // Upstream master #3604 (`PendingHistory.logout`): once the logout
+        // was sent, no history chunk goes on.
+        if !matches!(removed, Err(Error::Closed(_))) {
+            self.inner.store.history_session().end();
         }
         match self.close_inner(true, false).await {
             Err(Error::Closed(401)) => Ok(()),
