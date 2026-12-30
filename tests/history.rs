@@ -651,3 +651,160 @@ async fn real_download_failures_are_told_apart_as_upstream_does() {
     .await
     .unwrap();
 }
+/// Upstream master #3275 (`history.test.ts`): votes and event responses that
+/// newer clients attach as `messageAddOns` become `pollUpdates` and
+/// `eventResponses`, oldest first, so each person keeps only the latest.
+#[test]
+fn history_message_add_ons_become_votes_and_responses() {
+    use proto::message_add_on::MessageAddOnType;
+    let voter = |id: &str, n: &str| proto::MessageKey {
+        remote_jid: Some("g@g.us".into()),
+        participant: Some(format!("{id}@s.whatsapp.net")),
+        id: Some(n.into()),
+        from_me: Some(false),
+        ..Default::default()
+    };
+    let vote = |who: &str, n: &str, option: u8, ms: i64, status: Option<i32>| proto::MessageAddOn {
+        message_add_on_type: Some(MessageAddOnType::PollUpdate as i32),
+        message_add_on_key: Some(voter(who, n)),
+        sender_timestamp_ms: Some(ms),
+        server_timestamp_ms: Some(ms + 1),
+        status,
+        legacy_message: Some(proto::LegacyMessage {
+            poll_vote: Some(proto::message::PollVoteMessage {
+                selected_options: if option == 0 {
+                    vec![]
+                } else {
+                    vec![vec![option]]
+                },
+            }),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    let rsvp =
+        |who: &str, n: &str, kind: i32, sender: Option<i64>, server: i64| proto::MessageAddOn {
+            message_add_on_type: Some(MessageAddOnType::EventResponse as i32),
+            message_add_on_key: Some(voter(who, n)),
+            sender_timestamp_ms: sender,
+            server_timestamp_ms: Some(server),
+            legacy_message: Some(proto::LegacyMessage {
+                event_response_message: Some(proto::message::EventResponseMessage {
+                    response: Some(kind),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+    let message = proto::WebMessageInfo {
+        key: Some(proto::MessageKey {
+            remote_jid: Some("g@g.us".into()),
+            from_me: Some(true),
+            id: Some("POLL".into()),
+            ..Default::default()
+        }),
+        message_timestamp: Some(10),
+        // Arrival order is not time order.
+        message_add_ons: vec![
+            vote("1", "V2", 2, 2_000, Some(4)),
+            vote("1", "V1", 1, 1_000, None),
+            vote("2", "V3", 0, 3_000, Some(3)),
+            vote("2", "V4", 3, 1_500, None),
+            rsvp("1", "R2", 2, Some(2_000), 9),
+            rsvp("1", "R1", 1, None, 1_000),
+        ],
+        ..Default::default()
+    };
+    let mut legacy = message.clone();
+    legacy.poll_updates = vec![proto::PollUpdate {
+        poll_update_message_key: Some(voter("3", "LEGACY")),
+        ..Default::default()
+    }];
+    let wrap = |message: proto::WebMessageInfo| proto::HistorySync {
+        sync_type: 3,
+        conversations: vec![proto::Conversation {
+            id: "g@g.us".into(),
+            messages: vec![proto::HistorySyncMsg {
+                message: Some(message),
+                msg_order_id: None,
+            }],
+            ..Default::default()
+        }],
+        ..Default::default()
+    };
+    let item_with_legacy = wrap(legacy);
+    let mut item = wrap(message);
+    let result = process(&mut item).unwrap();
+    let message = &result.messages[0];
+    let votes: Vec<_> = message
+        .poll_updates
+        .iter()
+        .map(|u| {
+            (
+                u.poll_update_message_key
+                    .as_ref()
+                    .unwrap()
+                    .id
+                    .clone()
+                    .unwrap(),
+                u.vote.as_ref().unwrap().selected_options.clone(),
+                u.unread,
+            )
+        })
+        .collect();
+    // voter 1's latest is V2 (read); voter 2's latest is an empty vote, kept
+    // so the older V4 can't bring theirs back; Map order is first seen.
+    assert_eq!(
+        votes,
+        [
+            ("V2".to_owned(), vec![vec![2u8]], Some(false)),
+            ("V3".to_owned(), vec![], Some(true)),
+        ]
+    );
+    let responses: Vec<_> = message
+        .event_responses
+        .iter()
+        .map(|r| {
+            (
+                r.event_response_message_key
+                    .as_ref()
+                    .unwrap()
+                    .id
+                    .clone()
+                    .unwrap(),
+                r.event_response_message.as_ref().unwrap().timestamp_ms,
+                r.timestamp_ms,
+                r.unread,
+            )
+        })
+        .collect();
+    // R1 has no sender time, so it sorts by server time (1000) before R2 (2000).
+    assert_eq!(
+        responses,
+        [("R2".to_owned(), Some(2_000), Some(9), Some(true))]
+    );
+    // Legacy fields already present win over the add-ons.
+    let mut item = item_with_legacy.clone();
+    let legacy = process(&mut item).unwrap();
+    assert_eq!(legacy.messages[0].poll_updates.len(), 1);
+    assert_eq!(
+        legacy.messages[0].poll_updates[0]
+            .poll_update_message_key
+            .as_ref()
+            .unwrap()
+            .id
+            .as_deref(),
+        Some("LEGACY")
+    );
+    // The chat's first message carries them too.
+    assert_eq!(
+        result.chats[0].conversation.messages[0]
+            .message
+            .as_ref()
+            .unwrap()
+            .poll_updates
+            .len(),
+        2
+    );
+}

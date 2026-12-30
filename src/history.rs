@@ -156,6 +156,103 @@ pub fn notification(
         .history_sync_notification
         .clone()
 }
+/// Upstream master #3275's `hydrateLegacyAddOns`: newer clients attach poll
+/// votes and event responses in `messageAddOns` instead of `pollUpdates` and
+/// `eventResponses`. Applied oldest first, so each person ends up with only
+/// their latest vote or response; the legacy fields win when present.
+fn hydrate_legacy_add_ons(message: &mut proto::WebMessageInfo) {
+    use proto::message_add_on::MessageAddOnType;
+    if message.message_add_ons.is_empty() {
+        return;
+    }
+    const READ: i32 = proto::web_message_info::Status::Read as i32;
+    let sent_at = |add_on: &proto::MessageAddOn| {
+        add_on
+            .sender_timestamp_ms
+            .or_else(|| {
+                add_on
+                    .legacy_message
+                    .as_ref()?
+                    .event_response_message
+                    .as_ref()?
+                    .timestamp_ms
+            })
+            .or(add_on.server_timestamp_ms)
+            .unwrap_or(0)
+    };
+    let mut add_ons = message.message_add_ons.clone();
+    add_ons.sort_by_key(sent_at);
+    let author =
+        |key: &proto::MessageKey| crate::messages::encrypted::key_author(Some(key), None, "me");
+    if message.poll_updates.is_empty() {
+        // a withdrawn (empty) vote stays, so an older vote that arrives later
+        // can't bring it back
+        let mut votes = indexmap::IndexMap::new();
+        for add_on in &add_ons {
+            let (Some(key), Some(vote)) = (
+                add_on.message_add_on_key.as_ref(),
+                add_on
+                    .legacy_message
+                    .as_ref()
+                    .and_then(|l| l.poll_vote.as_ref()),
+            ) else {
+                continue;
+            };
+            if add_on.message_add_on_type != Some(MessageAddOnType::PollUpdate as i32) {
+                continue;
+            }
+            votes.insert(
+                author(key),
+                proto::PollUpdate {
+                    poll_update_message_key: Some(key.clone()),
+                    vote: Some(vote.clone()),
+                    sender_timestamp_ms: add_on.sender_timestamp_ms,
+                    server_timestamp_ms: add_on.server_timestamp_ms,
+                    unread: add_on.status.map(|status| status != READ),
+                    metadata: add_on
+                        .message_add_on
+                        .as_ref()
+                        .and_then(|m| m.poll_update_message.as_ref())
+                        .and_then(|p| p.metadata.clone()),
+                },
+            );
+        }
+        message.poll_updates = votes.into_values().collect();
+    }
+    if message.event_responses.is_empty() {
+        let mut responses = proto::WebMessageInfo::default();
+        for add_on in &add_ons {
+            let (Some(key), Some(response)) = (
+                add_on.message_add_on_key.as_ref(),
+                add_on
+                    .legacy_message
+                    .as_ref()
+                    .and_then(|l| l.event_response_message.as_ref()),
+            ) else {
+                continue;
+            };
+            if add_on.message_add_on_type != Some(MessageAddOnType::EventResponse as i32) {
+                continue;
+            }
+            let mut response = response.clone();
+            // live responses are ordered by the sender's clock, so keep it
+            // next to the server time
+            if let Some(ms) = add_on.sender_timestamp_ms.filter(|ms| *ms != 0) {
+                response.timestamp_ms = Some(ms);
+            }
+            crate::messages::updates::update_with_event_response(
+                &mut responses,
+                proto::EventResponse {
+                    event_response_message_key: Some(key.clone()),
+                    timestamp_ms: add_on.server_timestamp_ms,
+                    event_response_message: Some(response),
+                    unread: Some(add_on.status != Some(READ)),
+                },
+            );
+        }
+        message.event_responses = responses.event_responses;
+    }
+}
 pub fn process(item: &mut proto::HistorySync) -> Result<Processed, Error> {
     // Shape only, no content: which parts of the payload are present.
     tracing::debug!(
@@ -231,7 +328,10 @@ pub fn process(item: &mut proto::HistorySync) -> Result<Processed, Error> {
                 }
                 let messages = std::mem::take(&mut chat.messages);
                 let mut received = None;
-                for record in messages {
+                for mut record in messages {
+                    if let Some(message) = record.message.as_mut() {
+                        hydrate_legacy_add_ons(message);
+                    }
                     if chat.messages.is_empty() {
                         chat.messages.push(proto::HistorySyncMsg {
                             message: record.message.clone(),
