@@ -154,6 +154,10 @@ pub fn key_author(
 pub struct EventResponseUpdate {
     pub key: proto::MessageKey,
     pub event_response_message_key: proto::MessageKey,
+    /// The runtime properties upstream's `eventResponseMessageKey` carries:
+    /// a received response's key is the plain decoded key (`addressingMode`,
+    /// the alternate JIDs, `device`); `None` for our own and for history.
+    pub event_response_key_metadata: Option<super::KeyMetadata>,
     pub sender_timestamp_ms: Option<i64>,
     pub response: proto::message::EventResponseMessage,
 }

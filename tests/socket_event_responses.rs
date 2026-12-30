@@ -105,6 +105,9 @@ fn response_updates(updates: Vec<messages::own::Update>) -> Vec<messages::EventR
                         &response["eventResponseMessageKey"],
                     )
                     .unwrap(),
+                    event_response_key_metadata: messages::KeyMetadata::from_key(
+                        &response["eventResponseMessageKey"],
+                    ),
                     sender_timestamp_ms: response
                         .get("senderTimestampMs")
                         .filter(|v| !v.is_null())
@@ -145,7 +148,7 @@ if node.tag=="receipt"{received+=1;}else{assert!(node.child("event_lookup_probe"
             if let Some(alt)=case["metadata"]["participantAlt"].as_str(){node=node.attr("participant_lid",alt);}
             socket.forget_processed_messages();socket.buffer_events();let result=socket.handle_message(&node).await;assert_eq!(result.is_err(),case.get("error").is_some(),"{case}");socket.flush_events().unwrap();
             let mut actual=vec![];while let Ok(event)=events.try_recv(){match event {
-                Event::MessageUpdates(batch)=>{let updates=response_updates(batch);actual.push(json!({"name":"messages.update","data":updates.into_iter().map(|v|json!({"key":wire(v.key.encode_to_vec()),"responses":[{"key":wire(v.event_response_message_key.encode_to_vec()),"timestamp":v.sender_timestamp_ms.map(|v|v.to_string()),"response":wire(v.response.encode_to_vec())}]})).collect::<Vec<_>>()}));},
+                Event::MessageUpdates(batch)=>{for update in &batch{for response in update.update_value()["eventResponses"].as_array().into_iter().flatten(){/* upstream emits the received message.key, a plain key: its runtime properties show */assert!(response["eventResponseMessageKey"].get("addressingMode").is_some(),"{response}");assert!(response["eventResponseMessageKey"].get("device").is_some(),"{response}");}}let updates=response_updates(batch);actual.push(json!({"name":"messages.update","data":updates.into_iter().map(|v|json!({"key":wire(v.key.encode_to_vec()),"responses":[{"key":wire(v.event_response_message_key.encode_to_vec()),"timestamp":v.sender_timestamp_ms.map(|v|v.to_string()),"response":wire(v.response.encode_to_vec())}]})).collect::<Vec<_>>()}));},
                 Event::ChatsUpdated(updates)=>{let data:Vec<_>=updates.into_iter().map(|c|{let mut v=json!({"id":c.id});if let Some(m)=c.messages{v["messages"]=json!(m.into_iter().map(|m|wire(m.encode_to_vec())).collect::<Vec<_>>());}
 if let Some(t)=c.conversation_timestamp{v["conversationTimestamp"]=json!(t as i64);}
 if let Some(n)=c.unread_count{v["unreadCount"]=json!(n);}
@@ -264,6 +267,9 @@ async fn outgoing_own_event_responses_use_async_lookup_after_successful_relay() 
             Some("OWN_RESPONSE")
         );
         assert_eq!(response[0].sender_timestamp_ms, Some(0));
+        // Our own response's key is a protobufjs key: its JSON has no
+        // runtime properties, `device` included (upstream #3615).
+        assert_eq!(response[0].event_response_key_metadata, None);
         assert_eq!(response[0].response.response, Some(1));
         assert_eq!(response[0].response.extra_guest_count, Some(2));
         *binding.lock().unwrap() = None;

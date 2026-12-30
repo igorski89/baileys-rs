@@ -146,6 +146,31 @@ impl Socket {
         ))
         .await
     }
+    /// Publish our own sent message (`emitOwnMessage`). Upstream master
+    /// #3615 (`messages-send.ts:3351`): its key names this socket's device.
+    /// The message stays a protobufjs `WebMessageInfo` (`protobuf`), so the
+    /// device is in the typed metadata only, not in the key's JSON. The
+    /// device comes from the credentials the publish loads anyway.
+    pub(super) async fn publish_own_message(
+        &self,
+        message: &proto::WebMessageInfo,
+    ) -> Result<(), Error> {
+        self.with_buffered_events(Box::pin(async {
+            let credentials = super::load_credentials(self.inner.store.clone()).await?;
+            let metadata = own_message_metadata(message, &credentials);
+            self.publish_message_with(
+                message,
+                metadata,
+                own::UpsertKind::Append,
+                false,
+                own::Receipt::default(),
+                None,
+                credentials,
+            )
+            .await
+        }))
+        .await
+    }
     /// Upstream master #3116's `upsertInboundMessage`: a message from a
     /// received stanza claims its key first, and a redelivered copy is
     /// neither upserted nor processed again (`Ok(false)`). A stub without
@@ -198,6 +223,28 @@ impl Socket {
         claimed: Option<Option<String>>,
     ) -> Result<(), Error> {
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
+        self.publish_message_with(
+            message,
+            metadata,
+            kind,
+            replay,
+            receipt,
+            claimed,
+            credentials,
+        )
+        .await
+    }
+    #[allow(clippy::too_many_arguments)]
+    async fn publish_message_with(
+        &self,
+        message: &proto::WebMessageInfo,
+        metadata: Option<messages::EnvelopeMetadata>,
+        kind: own::UpsertKind,
+        replay: bool,
+        receipt: own::Receipt,
+        claimed: Option<Option<String>>,
+        credentials: Credentials,
+    ) -> Result<(), Error> {
         let upsert = own::Upsert {
             messages: vec![message.clone()],
             kind,
@@ -380,11 +427,13 @@ impl Socket {
             own::effects_received(message, credentials.account_settings.unarchive_chats)?;
         // WhatsApp Web drops the secret of a revoked or unscheduled message.
         self.forget_revoked_secret(message).await;
-        let key_metadata = metadata.as_ref().map(|m| m.key_metadata.clone());
-        // Upstream's fromObject messages have no runtime key properties.
-        if let Some(chat) = effects.chat.as_mut().filter(|c| c.messages.is_some())
-            && metadata.is_some_and(|m| !m.protobuf)
-        {
+        // Upstream's fromObject messages (our own sends) have no runtime key
+        // properties in what they emit: their key is a protobufjs
+        // `MessageKey`, whose JSON drops them, `device` included (#3615).
+        let key_metadata = metadata
+            .filter(|m| !m.protobuf)
+            .map(|m| m.key_metadata.clone());
+        if let Some(chat) = effects.chat.as_mut().filter(|c| c.messages.is_some()) {
             chat.message_key_metadata = key_metadata.clone().map(Box::new);
         }
         if let Some(mut update) = effects.mutation.take() {
@@ -415,12 +464,8 @@ impl Socket {
         self.process_phone_protocol(message, history_eligible)
             .await?;
         if !self.inner.decrypt_addons {
-            self.process_event_response(
-                message,
-                metadata.as_ref().map(|m| &m.key_metadata),
-                credentials,
-            )
-            .await?;
+            self.process_event_response(message, metadata, credentials)
+                .await?;
         } else if messages::addon::takes_branch(message.message.as_ref()) {
             // Upstream 7.3.1: an add-on takes its branch before the stubs.
             self.process_message_addon(message, metadata, credentials, kind)
@@ -441,4 +486,32 @@ impl Socket {
         }
         Ok(())
     }
+}
+
+/// Our own sent message's metadata (upstream master #3615's
+/// `emitOwnMessage`): only `device`, this socket's; `None` before a login.
+fn own_message_metadata(
+    message: &proto::WebMessageInfo,
+    credentials: &Credentials,
+) -> Option<messages::EnvelopeMetadata> {
+    let me = credentials.me_id().ok()?.to_owned();
+    let device = jid::Jid::parse(&me)?.device;
+    let chat = message
+        .key
+        .as_ref()
+        .and_then(|k| k.remote_jid.clone())
+        .unwrap_or_default();
+    Some(messages::EnvelopeMetadata {
+        key_metadata: messages::KeyMetadata {
+            device,
+            ..Default::default()
+        },
+        category: None,
+        retry_count: None,
+        author: me,
+        sender: chat,
+        protobuf: true,
+        plain_context_info: false,
+        status: Default::default(),
+    })
 }
