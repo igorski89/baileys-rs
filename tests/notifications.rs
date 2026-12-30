@@ -106,15 +106,15 @@ fn group_picture_and_account_notifications_match_original_handler() {
                         .and_then(|p| p.attrs.get("jid").filter(|j| !j.is_empty()))
                         .or(input.attrs.get("participant")),
                 ) == user(input.attrs.get("participant"));
-            if !by_lid && let Some(stub) = result.message.as_mut() {
-                if stub
+            if !by_lid
+                && let Some(stub) = result.message.as_mut()
+                && stub
                     .message_stub_parameters
                     .get(1)
                     .is_some_and(|p| p == "revoked")
-                {
-                    stub.message_stub_parameters[1] = "rejected".into();
-                    changed_by_3284 += 1;
-                }
+            {
+                stub.message_stub_parameters[1] = "rejected".into();
+                changed_by_3284 += 1;
             }
         }
         // Upstream #3535: a picture child with a hash and no jid is no

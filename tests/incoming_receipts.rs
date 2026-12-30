@@ -100,7 +100,8 @@ fn check_key(key: &baileys_rs::proto::MessageKey, expected: &serde_json::Value) 
 fn aggregated_and_listed_receipts_apply_to_the_original_message() {
     use baileys_rs::binary::{BinaryNode, NodeContent};
     let me = "1@s.whatsapp.net";
-    let users = |incoming: &receipts::Incoming| -> Vec<(String, String, Option<f64>, Option<f64>, Option<f64>)> {
+    type Row = (String, String, Option<f64>, Option<f64>, Option<f64>);
+    let users = |incoming: &receipts::Incoming| -> Vec<Row> {
         incoming
             .users
             .iter()

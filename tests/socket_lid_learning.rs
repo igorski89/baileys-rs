@@ -432,7 +432,7 @@ async fn on_whatsapp_with_lid_answers_numbers_and_lids() {
                 json!({"jid": "15573@s.whatsapp.net", "exists": true, "lid": "922@lid"}),
             ]
         );
-        let mut requests = vec![
+        let mut requests = [
             t.requests.recv().await.unwrap(),
             t.requests.recv().await.unwrap(),
         ];
