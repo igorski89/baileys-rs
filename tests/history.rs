@@ -662,7 +662,6 @@ fn history_message_add_ons_become_votes_and_responses() {
         participant: Some(format!("{id}@s.whatsapp.net")),
         id: Some(n.into()),
         from_me: Some(false),
-        ..Default::default()
     };
     let vote = |who: &str, n: &str, option: u8, ms: i64, status: Option<i32>| proto::MessageAddOn {
         message_add_on_type: Some(MessageAddOnType::PollUpdate as i32),

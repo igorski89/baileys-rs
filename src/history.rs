@@ -234,7 +234,7 @@ fn hydrate_legacy_add_ons(message: &mut proto::WebMessageInfo) {
             if add_on.message_add_on_type != Some(MessageAddOnType::EventResponse as i32) {
                 continue;
             }
-            let mut response = response.clone();
+            let mut response = *response;
             // live responses are ordered by the sender's clock, so keep it
             // next to the server time
             if let Some(ms) = add_on.sender_timestamp_ms.filter(|ms| *ms != 0) {

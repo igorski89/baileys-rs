@@ -460,7 +460,7 @@ impl Buffer {
     /// later read receipt only takes those off.
     fn note_read(&mut self, id: &str, update: &Value) {
         match update.get("unreadCount").and_then(Value::as_f64) {
-            Some(n) if n == 0.0 => {
+            Some(0.0) => {
                 self.read_chats.insert(id.to_owned(), IndexSet::new());
             }
             Some(n) if n > 0.0 => {

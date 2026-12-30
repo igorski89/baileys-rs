@@ -270,7 +270,6 @@ fn the_newest_vote_and_response_of_a_voter_wins() {
         participant: Some(format!("{id}@s.whatsapp.net")),
         id: Some(format!("vote-{id}")),
         from_me: Some(false),
-        ..Default::default()
     };
     let vote = |id: &str, option: &[u8], ms: Option<i64>| proto::PollUpdate {
         poll_update_message_key: Some(voter(id)),
