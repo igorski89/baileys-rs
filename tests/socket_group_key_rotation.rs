@@ -21,6 +21,8 @@ use tokio::{
 const ME_LID: &str = "100000000000001:1@lid";
 const ME_PN: &str = "15550000001:1@s.whatsapp.net";
 
+type Answer = std::sync::Arc<dyn Fn(&BinaryNode) -> Option<BinaryNode> + Send + Sync>;
+
 struct Harness {
     socket: Socket,
     server: tokio::task::JoinHandle<()>,
@@ -30,6 +32,14 @@ struct Harness {
 impl Harness {
     /// A logged-in socket whose server answers every IQ with a 500.
     async fn new(rotate: bool, devices: Option<baileys_rs::devices::ExternalStore>) -> Self {
+        Self::with_answers(rotate, devices, None).await
+    }
+    /// As [`Self::new`], with `answer` replying to the IQs it knows.
+    async fn with_answers(
+        rotate: bool,
+        devices: Option<baileys_rs::devices::ExternalStore>,
+        answer: Option<Answer>,
+    ) -> Self {
         let temp = tempfile::tempdir().unwrap();
         let auth = SqliteAuthStore::open(temp.path()).unwrap();
         let mut creds = auth.load_credentials().unwrap();
@@ -66,6 +76,10 @@ impl Harness {
                     node = peer.read() => node,
                 };
                 if node.tag == "iq" {
+                    if let Some(reply) = answer.as_ref().and_then(|answer| answer(&node)) {
+                        peer.send(reply).await;
+                        continue;
+                    }
                     peer.send(
                         BinaryNode::new("iq")
                             .attr("id", &node.attrs["id"])
@@ -522,4 +536,158 @@ async fn a_community_announcement_group_only_forgets_who_left() {
     })
     .await
     .unwrap();
+}
+
+/// The server's answer to a pre-key fetch for `jid`, from `creds`.
+fn bundle_reply(query: &BinaryNode, creds: &Credentials, jid: &str) -> BinaryNode {
+    let buffer =
+        |tag: &str, bytes: Vec<u8>| BinaryNode::new(tag).with_content(NodeContent::Bytes(bytes));
+    let signed = &creds.signed_pre_key;
+    let key = |k: &[u8; 32]| baileys_rs::crypto::signal_public_key(k).unwrap()[1..].to_vec();
+    let user = BinaryNode::new("user")
+        .attr("jid", jid)
+        .with_content(NodeContent::Children(vec![
+            buffer(
+                "registration",
+                u32::from(creds.registration_id).to_be_bytes().to_vec(),
+            ),
+            buffer("identity", key(&creds.signed_identity_key.public)),
+            BinaryNode::new("skey").with_content(NodeContent::Children(vec![
+                buffer("id", signed.key_id.to_be_bytes()[1..].to_vec()),
+                buffer("value", key(&signed.key_pair.public)),
+                buffer("signature", signed.signature.clone()),
+            ])),
+        ]));
+    BinaryNode::new("iq")
+        .attr("id", &query.attrs["id"])
+        .attr("type", "result")
+        .with_content(NodeContent::Children(vec![
+            BinaryNode::new("list").with_content(NodeContent::Children(vec![user])),
+        ]))
+}
+
+/// Upstream master #3298 (`messages-recv.ts:2083-2086`): after an online
+/// identity change refreshed the session, the key goes again from groups
+/// where the user got it in the meantime, as a message sent before the
+/// refresh gave the new key to the old session.
+#[tokio::test]
+async fn a_refreshed_session_replaces_the_key_again() {
+    timeout(Duration::from_secs(10), async {
+        let contact = baileys_rs::auth::Credentials::generate().unwrap();
+        let holder: std::sync::Arc<std::sync::Mutex<Option<SqliteAuthStore>>> = Default::default();
+        let refreshing = std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let answer: Answer = {
+            let holder = holder.clone();
+            let refreshing = refreshing.clone();
+            std::sync::Arc::new(move |node: &BinaryNode| {
+                (node.attrs.get("xmlns").map(String::as_str) == Some("encrypt")
+                    && node.child("key").is_some())
+                .then(|| {
+                    // a send that raced the refresh gave the key to the old session
+                    if refreshing.load(std::sync::atomic::Ordering::SeqCst)
+                        && let Some(auth) = holder.lock().unwrap().as_ref()
+                    {
+                        auth.set(&[KeyMutation::put(
+                            "1@g.us",
+                            KeyValue::SenderKeyMemory([("800@lid".to_string(), true)].into()),
+                        )])
+                        .unwrap();
+                    }
+                    bundle_reply(node, &contact, "800@lid")
+                })
+            })
+        };
+        let t = Harness::with_answers(true, None, Some(answer)).await;
+        *holder.lock().unwrap() = Some(t.auth.clone());
+        // a session to refresh
+        assert!(
+            t.socket
+                .assert_sessions(&["800@lid".into()], true)
+                .await
+                .unwrap()
+        );
+        assert!(
+            !t.auth
+                .get(KeyCategory::Session, &["800_1.0".into()])
+                .unwrap()
+                .is_empty()
+        );
+        t.group("1@g.us", &["800@lid"]);
+        refreshing.store(true, std::sync::atomic::Ordering::SeqCst);
+        t.notify(identity("800@lid", false)).await;
+        assert!(!t.kept("1@g.us"), "{:?}", t.memory("1@g.us"));
+        t.end().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// A rotation that fails to save leaves the group to the next send, which
+/// replaces the key first (upstream master #3298's `unsaved`).
+#[tokio::test]
+async fn a_failed_rotation_is_done_by_the_next_send() {
+    timeout(Duration::from_secs(10), async {
+        let t = Harness::new(true, None).await;
+        t.group("1@g.us", &["800:1@lid"]);
+        let database = rusqlite::Connection::open(t.auth.path().unwrap()).unwrap();
+        for event in ["INSERT", "UPDATE", "DELETE"] {
+            let row = if event == "INSERT" { "NEW" } else { "OLD" };
+            database
+                .execute_batch(&format!(
+                    "CREATE TRIGGER no_sender_keys_{event} BEFORE {event} ON signal_keys \
+                     WHEN {row}.category IN ('sender-key-memory', 'sender-key') \
+                     BEGIN SELECT RAISE(ABORT, 'full'); END;"
+                ))
+                .unwrap();
+        }
+        t.notify(gp2("1@g.us", participants("remove", &[("jid", "800@lid")])))
+            .await;
+        assert!(t.kept("1@g.us"));
+        for event in ["INSERT", "UPDATE", "DELETE"] {
+            database
+                .execute_batch(&format!("DROP TRIGGER no_sender_keys_{event};"))
+                .unwrap();
+        }
+        try_send(&t, "1@g.us", &["801@lid"]).await;
+        assert!(!t.kept("1@g.us"), "{:?}", t.memory("1@g.us"));
+        t.end().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3298 replaces the key per child before it handles one,
+/// so a `w:gp2` notification whose other child fails to parse still does.
+#[tokio::test]
+async fn a_notification_that_fails_to_parse_still_replaces_the_key() {
+    timeout(Duration::from_secs(10), async {
+        for rotate in [false, true] {
+            let t = Harness::new(rotate, None).await;
+            t.group("1@g.us", &["800:1@lid"]);
+            let node = BinaryNode::new("notification")
+                .attr("id", "G1")
+                .attr("type", "w:gp2")
+                .attr("from", "1@g.us")
+                .attr("participant", "900@lid")
+                .attr("t", "1700000000")
+                .with_content(NodeContent::Children(vec![
+                    // a create without its group: an error
+                    BinaryNode::new("create"),
+                    participants("remove", &[("jid", "800@lid")]),
+                ]));
+            assert!(baileys_rs::notifications::process(&node, ME_PN).is_err());
+            let _ = t.socket.handle_notification(&node).await;
+            assert_eq!(t.kept("1@g.us"), !rotate);
+            t.end().await;
+        }
+    })
+    .await
+    .unwrap();
+}
+
+/// On by default since 2026-12-30: upstream master has no switch for it.
+#[test]
+fn rotation_is_on_by_default() {
+    assert!(Config::default().rotate_group_sender_keys);
+    assert!(!Config::default().receipt_fields_by_status);
 }

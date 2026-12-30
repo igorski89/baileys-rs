@@ -2485,6 +2485,32 @@ async fn channel_posts_switch_reaches_the_socket() {
 }
 
 #[tokio::test]
+async fn rotate_group_sender_keys_switch_reaches_the_socket() {
+    let queues = Queues::start(&[("output", false)]).await;
+    let dir = tempfile::tempdir().unwrap();
+    let app = |on: bool| {
+        let mut settings = Settings::from_env().unwrap();
+        settings.rotate_group_sender_keys = on;
+        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
+        WhatsAppLoop {
+            settings,
+            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
+            version: [2, 3000, 1],
+            commands: commands(&queues, "output", None, &dir),
+            storage: None,
+            missing: Default::default(),
+            shutdown: tokio::sync::watch::channel(false).1,
+            pairing_code_sent: Default::default(),
+        }
+    };
+    assert!(app(true).config().rotate_group_sender_keys);
+    assert!(!app(false).config().rotate_group_sender_keys);
+    if std::env::var_os("ROTATE_GROUP_SENDER_KEYS").is_none() {
+        assert!(Settings::from_env().unwrap().rotate_group_sender_keys);
+    }
+}
+
+#[tokio::test]
 async fn pairwise_status_reactions_switch_reaches_the_socket() {
     let queues = Queues::start(&[("output", false)]).await;
     let dir = tempfile::tempdir().unwrap();

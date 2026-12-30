@@ -431,6 +431,11 @@ async fn identity_changes_follow_original_skip_rules_and_refresh_open_sessions()
         let temp = tempfile::tempdir().unwrap();
         let (listener, mut config, store) = setup(&temp).await;
         config.process_notifications = false;
+        // 7.3.1's rules. With `rotate_group_sender_keys` (the default) an
+        // offline change deletes the session first, so it reports
+        // `SkippedNoSession` as upstream master does; see
+        // tests/socket_group_key_rotation.rs.
+        config.rotate_group_sender_keys = false;
         let peer_creds = Credentials::generate().unwrap();
         direct::Repository::new(store.clone())
             .inject_session(
