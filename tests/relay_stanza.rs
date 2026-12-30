@@ -349,6 +349,26 @@ fn retry_prefers_lid_sender_key_and_retains_corrupt_record_on_warning() {
         ..Default::default()
     };
     assert_eq!(relay::encrypted_attributes(&vote)["decrypt-fail"], "hide");
+    // Upstream master #3275: a scheduled message's placeholder and its unschedule.
+    let scheduled = proto::Message {
+        conditional_reveal_message: Some(Default::default()),
+        ..Default::default()
+    };
+    assert_eq!(
+        relay::encrypted_attributes(&scheduled)["decrypt-fail"],
+        "hide"
+    );
+    let unschedule = proto::Message {
+        protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+            r#type: Some(proto::message::protocol_message::Type::MessageUnschedule as i32),
+            ..Default::default()
+        })),
+        ..Default::default()
+    };
+    assert_eq!(
+        relay::encrypted_attributes(&unschedule)["decrypt-fail"],
+        "hide"
+    );
     let image = proto::Message {
         image_message: Some(Default::default()),
         ..Default::default()

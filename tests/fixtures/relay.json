@@ -881,7 +881,7 @@
       "messageType": "text",
       "mediaType": "",
       "normalized": "62021020",
-      "hidden": false
+      "hidden": true
     },
     {
       "wire": "62021022",

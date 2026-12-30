@@ -227,6 +227,8 @@ fn hides_decrypt_failure(message: &proto::Message) -> bool {
                 .any(|kind| secret.secret_enc_type == Some(*kind as i32))
         })
         || m.message_history_notice.is_some()
+        // Upstream master #3275: a scheduled message's encrypted placeholder.
+        || m.conditional_reveal_message.is_some()
         || m.status_notification_message.is_some()
         || m.protocol_message.as_ref().is_some_and(|protocol| {
             protocol.edited_message.is_some()
@@ -234,6 +236,8 @@ fn hides_decrypt_failure(message: &proto::Message) -> bool {
                 || [
                     Protocol::EphemeralSyncResponse,
                     Protocol::GroupMemberLabelChange,
+                    // Upstream master #3275.
+                    Protocol::MessageUnschedule,
                 ]
                 .iter()
                 .any(|kind| protocol.r#type == Some(*kind as i32))
