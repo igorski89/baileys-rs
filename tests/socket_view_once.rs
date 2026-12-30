@@ -232,3 +232,180 @@ async fn a_restricted_chat_message_is_upserted_with_its_reason() {
     .await
     .unwrap();
 }
+
+/// Upstream master #3271, behind `report_withheld_messages`: every message
+/// WhatsApp keeps off linked devices is upserted as a stub naming the reason
+/// and acked without a receipt or a resend request; view-once ones also get
+/// `is_view_once`. The reason is the listed type over `hosted="true"`, and a
+/// `<bot>` child is bot fanout. It wins over `report_view_once_fanout`.
+#[tokio::test]
+async fn withheld_messages_are_upserted_as_stubs_with_their_reason() {
+    timeout(Duration::from_secs(20), async {
+        let cases: [(&str, Vec<(&str, &str)>, bool, &str, bool); 8] = [
+            ("VO", vec![("type", "view_once")], false, "view_once", true),
+            (
+                "VOF",
+                vec![("type", "view_once_unavailable_fanout")],
+                false,
+                "view_once_unavailable_fanout",
+                true,
+            ),
+            (
+                "ACP",
+                vec![("type", "acp_unavailable_fanout")],
+                false,
+                "acp_unavailable_fanout",
+                false,
+            ),
+            (
+                "BOTF",
+                vec![("type", "bot_unavailable_fanout")],
+                false,
+                "bot_unavailable_fanout",
+                false,
+            ),
+            ("BOT", vec![], true, "bot_unavailable_fanout", false),
+            (
+                "HOSTED",
+                vec![("type", "hosted_unavailable_fanout"), ("hosted", "true")],
+                false,
+                "hosted_unavailable_fanout",
+                false,
+            ),
+            ("HTRUE", vec![("hosted", "true")], false, "hosted", false),
+            ("SD", vec![("type", "sender_drop")], false, "sender_drop", false),
+        ];
+        for (id, attrs, bot, reason, is_view_once) in cases {
+            let (listener, mut config, store) = setup().await;
+            config.report_withheld_messages = true;
+            config.report_view_once_fanout = true;
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                let mut unavailable = BinaryNode::new("unavailable");
+                for (name, value) in attrs {
+                    unavailable = unavailable.attr(name, value);
+                }
+                let mut children = vec![unavailable];
+                if bot {
+                    children.push(BinaryNode::new("bot"));
+                }
+                peer.send(
+                    BinaryNode::new("message")
+                        .attr("id", id)
+                        .attr("from", "200@s.whatsapp.net")
+                        .attr("type", "media")
+                        .attr("t", "1700000000")
+                        .with_content(NodeContent::Children(children)),
+                )
+                .await;
+                let ack = peer.read().await;
+                assert_eq!(ack.tag, "ack", "{id}: {ack:?}");
+                assert_eq!(ack.attrs["id"], id);
+                assert!(!ack.attrs.contains_key("error"), "{id}");
+                let probe = peer.read().await;
+                assert_eq!(probe.attrs["xmlns"], "probe", "{id}: {probe:?}");
+                peer.result(&probe).await;
+                peer.closed().await;
+            });
+            let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+            let upsert = loop {
+                if let Event::MessagesUpserted(upsert) = events.recv().await.unwrap() {
+                    break upsert;
+                }
+            };
+            let message = &upsert.messages[0];
+            assert_eq!(message.key.as_ref().unwrap().id.as_deref(), Some(id));
+            assert!(message.message.is_none(), "{id}");
+            assert_eq!(
+                message.message_stub_parameters,
+                ["Message absent from node", reason],
+                "{id}"
+            );
+            let metadata = &upsert.metadata[0].key_metadata;
+            assert_eq!(metadata.is_view_once, is_view_once, "{id}");
+            assert!(metadata.unavailable_type.is_none(), "{id}");
+            socket
+                .query(
+                    BinaryNode::new("iq")
+                        .attr("type", "get")
+                        .attr("xmlns", "probe"),
+                    None,
+                )
+                .await
+                .unwrap();
+            assert!(!socket.has_pending_placeholder_resend(id).await.unwrap(), "{id}");
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        }
+    })
+    .await
+    .unwrap();
+}
+
+/// Without `report_withheld_messages`, the new kinds of #3271 are acked
+/// without asking the phone (the phone never answers for them), and nothing
+/// is upserted, as for the other excluded kinds.
+#[tokio::test]
+async fn acp_and_bot_fanout_are_acked_without_asking_the_phone() {
+    timeout(Duration::from_secs(20), async {
+        for (id, kind, bot) in [
+            ("ACP", Some("acp_unavailable_fanout"), false),
+            ("HOSTEDT", Some("hosted"), false),
+            ("BOT", None, true),
+        ] {
+            let (listener, config, store) = setup().await;
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                let mut unavailable = BinaryNode::new("unavailable");
+                if let Some(kind) = kind {
+                    unavailable = unavailable.attr("type", kind);
+                }
+                let mut children = vec![unavailable];
+                if bot {
+                    children.push(BinaryNode::new("bot"));
+                }
+                peer.send(
+                    BinaryNode::new("message")
+                        .attr("id", id)
+                        .attr("from", "200@s.whatsapp.net")
+                        .attr("type", "media")
+                        .attr("t", "1700000000")
+                        .with_content(NodeContent::Children(children)),
+                )
+                .await;
+                let (mut acked, mut probe) = (false, None);
+                while !acked || probe.is_none() {
+                    let node = peer.read().await;
+                    match node.tag.as_str() {
+                        "ack" => {
+                            assert_eq!(node.attrs["id"], id);
+                            acked = true;
+                        }
+                        "iq" if node.attrs["xmlns"] == "probe" => probe = Some(node),
+                        other => panic!("{id}: unexpected {other}: {node:?}"),
+                    }
+                }
+                peer.result(&probe.unwrap()).await;
+                peer.closed().await;
+            });
+            let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+            socket
+                .query(
+                    BinaryNode::new("iq")
+                        .attr("type", "get")
+                        .attr("xmlns", "probe"),
+                    None,
+                )
+                .await
+                .unwrap();
+            assert!(!socket.has_pending_placeholder_resend(id).await.unwrap(), "{id}");
+            while let Ok(event) = events.try_recv() {
+                assert!(!matches!(event, Event::MessagesUpserted(_)), "{id}: {event:?}");
+            }
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        }
+    })
+    .await
+    .unwrap();
+}

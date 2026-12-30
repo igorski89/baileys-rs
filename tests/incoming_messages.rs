@@ -158,6 +158,7 @@ fn incoming_receive_decisions_and_cleaned_upserts_match_original_handler() {
                 expected.push(json!({"kind":"ack","nack":null}));
             }
             Plan::Newsletter => expected.push(json!({"kind":"ack","nack":null})),
+            Plan::Withheld { .. } => unreachable!("only with report_withheld_messages"),
             Plan::Delivery {
                 kind,
                 participant,
@@ -204,6 +205,8 @@ fn only_the_first_retry_of_a_recent_sendable_message_asks_the_phone() {
     ));
     for kind in [
         "sender_drop",
+        "acp_unavailable_fanout",
+        "hosted",
         "bot_unavailable_fanout",
         "hosted_unavailable_fanout",
         "view_once_unavailable_fanout",
@@ -226,4 +229,15 @@ fn only_the_first_retry_of_a_recent_sendable_message_asks_the_phone() {
         now,
         now
     ));
+    // Upstream master #3271: a `<bot>` child next to `<unavailable>` is bot
+    // fanout; without `<unavailable>` it is no withheld message.
+    let mut bot = unavailable(&[("type", "other")]);
+    if let Some(baileys_rs::binary::NodeContent::Children(children)) = &mut bot.content {
+        children.push(BinaryNode::new("bot"));
+    }
+    assert!(!incoming::retry_asks_phone(1, &bot, now, now));
+    let lone_bot = BinaryNode::new("message").with_content(
+        baileys_rs::binary::NodeContent::Children(vec![BinaryNode::new("bot")]),
+    );
+    assert!(incoming::retry_asks_phone(1, &lone_bot, now, now));
 }

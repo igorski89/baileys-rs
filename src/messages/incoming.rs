@@ -19,17 +19,49 @@ pub const UNSUPPORTED_STATUS_SESSION: &str = "Signal repository does not support
 pub const HOSTED: &str = "hosted";
 /// Upstream 7.2.3 (#3142): `<unavailable>` messages the phone is never asked for.
 pub fn excluded_placeholder(node: &BinaryNode) -> bool {
-    node.child("unavailable").is_some_and(|n| {
-        n.attrs.get("type").is_some_and(|t| {
-            matches!(
-                t.as_str(),
-                "sender_drop"
-                    | "bot_unavailable_fanout"
-                    | "hosted_unavailable_fanout"
-                    | "view_once_unavailable_fanout"
-                    | "view_once"
-            )
-        }) || n.attrs.get("hosted").is_some_and(|h| h == "true")
+    excluded_unavailable_type(node).is_some()
+}
+/// The reason WhatsApp withholds an `<unavailable>` message from linked
+/// devices, which the phone never answers a resend for: its listed type,
+/// `hosted` for a hosted account, or `bot_unavailable_fanout` for a stanza
+/// with a `<bot>` child (upstream master #3271, `getExcludedUnavailableType`,
+/// WAWebUnavailableFanoutPlaceholderType).
+pub fn excluded_unavailable_type(node: &BinaryNode) -> Option<&str> {
+    let unavailable = node.child("unavailable")?;
+    if let Some(kind) = unavailable.attrs.get("type").filter(|t| {
+        matches!(
+            t.as_str(),
+            "sender_drop"
+                | "acp_unavailable_fanout"
+                | "bot_unavailable_fanout"
+                | "hosted"
+                | "hosted_unavailable_fanout"
+                | "view_once_unavailable_fanout"
+                | "view_once"
+        )
+    }) {
+        return Some(kind);
+    }
+    if unavailable.attrs.get("hosted").is_some_and(|h| h == "true") {
+        return Some(HOSTED);
+    }
+    node.child("bot").map(|_| "bot_unavailable_fanout")
+}
+/// [`Plan::Withheld`] for a message without content that WhatsApp withholds
+/// from linked devices, the plan of `Config::report_withheld_messages`
+/// (upstream master #3271); `None` for every other stanza.
+pub fn withheld_plan(envelope: &Envelope, node: &BinaryNode) -> Option<Plan> {
+    let msg = &envelope.message;
+    if msg.message_stub_type != Some(proto::web_message_info::StubType::Ciphertext as i32)
+        || msg.message_stub_parameters.first().map(String::as_str) != Some(NO_MESSAGE)
+        || envelope.category.as_deref() == Some("peer")
+    {
+        return None;
+    }
+    let reason = excluded_unavailable_type(node)?;
+    Some(Plan::Withheld {
+        view_once: matches!(reason, "view_once_unavailable_fanout" | "view_once"),
+        reason: reason.into(),
     })
 }
 /// More than 14 days old; a message without a timestamp is not (upstream 7.2.3).
@@ -53,6 +85,12 @@ pub enum Plan {
     /// of hosted accounts (`hosted="true"`) are the same, with "hosted"
     /// (upstream 7.2.3, #3142).
     SenderDrop(&'static str),
+    /// With `Config::report_withheld_messages` (upstream master #3271):
+    /// any message WhatsApp keeps off linked devices (see
+    /// [`excluded_unavailable_type`]) is upserted as a stub naming the
+    /// reason, acked without asking the phone; a view-once one also has
+    /// `is_view_once`.
+    Withheld { reason: String, view_once: bool },
     Retry,
     Newsletter,
     Delivery {
