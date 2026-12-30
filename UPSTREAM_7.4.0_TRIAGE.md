@@ -835,3 +835,5 @@ Checked by regenerating R12's hand-edited fixture cases from upstream 11fdcd7b (
 5. Already scheduled for Round 3: #3313 hidden types (relay cases 88/94/95/96), 3398j editTimestampMs (message_addon 62–83 and 109, 0 kept as Long(0)), and poll add-option invalid-payload (68/69/88, message-addon.ts:651-673): check it is in a triage row.
 
 Also open from R12: whether revealing a scheduled message sends its own unread update (owner: Round 3, with #3398).
+
+Deferred from R14 (owner: the round before #3615 if it changes relay fixtures, else Round 3): the relay generators (`scripts/generate-relay-fixtures.mjs`, `scripts/generate-relay-stanza-fixtures.mjs`) don't run against upstream master. They read the old `src/WABinary` layout (master has `packages/baileys/src/`), slice 7.0.2-era source text, and `WABinary/encode.ts` uses TypeScript parameter properties, which Node's type stripping rejects (Node 26 has no `mode: 'transform'`). Load upstream through the worktree's `tsx` instead, as `$S/oracle-r12/work/scripts` does for the other generators, and write only to a scratch directory (both scripts write into `tests/fixtures` by default).
