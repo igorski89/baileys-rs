@@ -2458,56 +2458,26 @@ async fn streaming_sidecar_switch_reaches_the_socket() {
     }
 }
 
-#[tokio::test]
-async fn channel_posts_switch_reaches_the_socket() {
-    let queues = Queues::start(&[("output", false)]).await;
-    let dir = tempfile::tempdir().unwrap();
-    let app = |on: bool| {
-        let mut settings = Settings::from_env().unwrap();
-        settings.channel_posts = on;
-        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
-        WhatsAppLoop {
-            settings,
-            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
-            version: [2, 3000, 1],
-            commands: commands(&queues, "output", None, &dir),
-            storage: None,
-            missing: Default::default(),
-            shutdown: tokio::sync::watch::channel(false).1,
-            pairing_code_sent: Default::default(),
-        }
+/// The variables of the switches removed on 2026-12-30 are reported when
+/// set, so a stale `false` isn't ignored silently.
+#[test]
+fn removed_switch_variables_are_reported() {
+    let set = |names: &'static [&'static str]| {
+        move |name: &str| names.contains(&name).then(|| "false".to_owned())
     };
-    assert!(app(true).config().channel_posts);
-    assert!(!app(false).config().channel_posts);
-    if std::env::var_os("CHANNEL_POSTS").is_none() {
-        assert!(Settings::from_env().unwrap().channel_posts);
-    }
-}
-
-#[tokio::test]
-async fn rotate_group_sender_keys_switch_reaches_the_socket() {
-    let queues = Queues::start(&[("output", false)]).await;
-    let dir = tempfile::tempdir().unwrap();
-    let app = |on: bool| {
-        let mut settings = Settings::from_env().unwrap();
-        settings.rotate_group_sender_keys = on;
-        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
-        WhatsAppLoop {
-            settings,
-            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
-            version: [2, 3000, 1],
-            commands: commands(&queues, "output", None, &dir),
-            storage: None,
-            missing: Default::default(),
-            shutdown: tokio::sync::watch::channel(false).1,
-            pairing_code_sent: Default::default(),
-        }
-    };
-    assert!(app(true).config().rotate_group_sender_keys);
-    assert!(!app(false).config().rotate_group_sender_keys);
-    if std::env::var_os("ROTATE_GROUP_SENDER_KEYS").is_none() {
-        assert!(Settings::from_env().unwrap().rotate_group_sender_keys);
-    }
+    assert!(baileys_sqs::config::removed_vars_set(set(&[])).is_empty());
+    assert_eq!(
+        baileys_sqs::config::removed_vars_set(set(&[
+            "CHANNEL_POSTS",
+            "ROTATE_GROUP_SENDER_KEYS",
+            "PORT"
+        ])),
+        ["CHANNEL_POSTS", "ROTATE_GROUP_SENDER_KEYS"]
+    );
+    assert_eq!(
+        baileys_sqs::config::removed_vars_set(set(&baileys_sqs::config::REMOVED_VARS)).len(),
+        7
+    );
 }
 
 #[tokio::test]
@@ -2820,32 +2790,6 @@ async fn retry_missing_pre_key_switch_reaches_the_socket() {
     assert!(!app(false).config().retry_missing_pre_key);
     if std::env::var_os("RETRY_MISSING_PRE_KEY").is_none() {
         assert!(Settings::from_env().unwrap().retry_missing_pre_key);
-    }
-}
-
-#[tokio::test]
-async fn receipt_fields_switch_reaches_the_socket() {
-    let queues = Queues::start(&[("output", false)]).await;
-    let dir = tempfile::tempdir().unwrap();
-    let app = |on: bool| {
-        let mut settings = Settings::from_env().unwrap();
-        settings.receipt_fields_by_status = on;
-        settings.session_db = SessionDb::File(dir.path().join("auth.sqlite3"));
-        WhatsAppLoop {
-            settings,
-            store: baileys_rs::auth::SqliteAuthStore::in_memory().unwrap(),
-            version: [2, 3000, 1],
-            commands: commands(&queues, "output", None, &dir),
-            storage: None,
-            missing: Default::default(),
-            shutdown: tokio::sync::watch::channel(false).1,
-            pairing_code_sent: Default::default(),
-        }
-    };
-    assert!(app(true).config().receipt_fields_by_status);
-    assert!(!app(false).config().receipt_fields_by_status);
-    if std::env::var_os("RECEIPT_FIELDS_BY_STATUS").is_none() {
-        assert!(!Settings::from_env().unwrap().receipt_fields_by_status);
     }
 }
 

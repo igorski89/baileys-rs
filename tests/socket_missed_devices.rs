@@ -148,20 +148,14 @@ fn ack(message: &BinaryNode, extra: &[(&str, &str)]) -> BinaryNode {
     ack
 }
 
-/// Upstream master #3483 with `Config::send_to_missed_devices`: an ack with
-/// a `phash` makes the send look both device lists up again and send the
-/// message, with `device_fanout="false"`, only to the device it missed; an
-/// error ack of the first send then marks nothing failed. Without the flag,
-/// the `phash` changes nothing.
+/// Upstream master #3483: an ack with a `phash` makes the send look both
+/// device lists up again and send the message, with `device_fanout="false"`,
+/// only to the device it missed; an error ack of the first send then marks
+/// nothing failed.
 #[tokio::test]
 async fn a_phash_ack_sends_the_message_to_the_devices_it_missed() {
-    // (flag, the phash ack also carries an error, the send waits for its ack)
-    for (enabled, errored, waits) in [
-        (true, false, false),
-        (false, false, false),
-        (true, true, false),
-        (true, false, true),
-    ] {
+    // (the phash ack also carries an error, the send waits for its ack)
+    for (errored, waits) in [(false, false), (true, false), (false, true)] {
         timeout(Duration::from_secs(8), async {
             let temp = tempfile::tempdir().unwrap();
             let store = store(&temp);
@@ -176,8 +170,7 @@ async fn a_phash_ack_sends_the_message_to_the_devices_it_missed() {
             let sending = direct::Repository::new(store.clone());
             sending.inject_session("800:1@lid", &bundle1).unwrap();
             sending.inject_session("800:2@lid", &bundle2).unwrap();
-            let (listener, mut config) = listener().await;
-            config.send_to_missed_devices = enabled;
+            let (listener, config) = listener().await;
             let lists: Lists = Default::default();
             lists.lock().unwrap().extend([
                 ("987654@lid".to_owned(), vec![7]),
@@ -213,7 +206,7 @@ async fn a_phash_ack_sends_the_message_to_the_devices_it_missed() {
                             };
                             peer.send(ack(&node, extra)).await;
                             first = Some(node);
-                            if enabled && !errored {
+                            if !errored {
                                 continue;
                             }
                             // Nothing else may follow: no lookup, no resend.
@@ -270,7 +263,7 @@ async fn a_phash_ack_sends_the_message_to_the_devices_it_missed() {
                 .collect();
             assert_eq!(to, ["800:1@lid"]);
             assert!(!first.attrs.contains_key("device_fanout"));
-            if !enabled || errored {
+            if errored {
                 assert!(
                     timeout(Duration::from_millis(300), sent_rx.recv())
                         .await
@@ -315,7 +308,7 @@ async fn a_phash_ack_sends_the_message_to_the_devices_it_missed() {
             })
             .await
             .is_ok();
-            assert_eq!(failed, !enabled || errored);
+            assert_eq!(failed, errored);
             socket.close().await.unwrap();
             server.await.unwrap();
         })

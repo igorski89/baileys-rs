@@ -19,7 +19,7 @@ impl Socket {
             participant: participant.map(str::to_owned),
             message_ids: ids.iter().cloned().map(Some).collect(),
         };
-        if self.inner.status_read_receipts && jid == "status@broadcast" {
+        if jid == "status@broadcast" {
             return self.send_status_receipt_group(&group, kind, false).await;
         }
         self.send_receipt_group(&group, kind).await
@@ -62,7 +62,7 @@ impl Socket {
         kind: Option<Type>,
     ) -> Result<(), Error> {
         for group in receipts::aggregate(keys) {
-            if self.inner.status_read_receipts && group.jid.as_deref() == Some("status@broadcast") {
+            if group.jid.as_deref() == Some("status@broadcast") {
                 self.send_status_receipt_group(&group, kind, true).await?;
             } else {
                 self.send_receipt_group(&group, kind).await?;
@@ -70,9 +70,8 @@ impl Socket {
         }
         Ok(())
     }
-    /// A receipt to `status@broadcast` as WhatsApp Web sends it, with
-    /// `Config::status_read_receipts` (upstream master #3279,
-    /// WAWebSendReceiptJobCommon, WAWebSendReadReceiptJob): `class="status"`,
+    /// A receipt to `status@broadcast` as WhatsApp Web sends it (upstream
+    /// master #3279, WAWebSendReceiptJobCommon, WAWebSendReadReceiptJob): `class="status"`,
     /// a read of a PSA status (user `0`) as `read-self`, and on a read of a
     /// LID poster's status the poster's number as `peer_participant_pn`
     /// when it is known.

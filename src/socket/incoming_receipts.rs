@@ -16,11 +16,10 @@ impl Socket {
     }
     async fn receipt_work(&self, node: &BinaryNode) -> Result<(), Error> {
         let c = load_credentials(self.inner.store.clone()).await?;
-        let mut parsed = receipts::incoming_with(
+        let mut parsed = receipts::incoming(
             node,
             c.me_id()?,
             c.me.as_ref().and_then(|c| c.lid.as_deref()),
-            self.inner.receipt_fields_by_status,
         )?;
         // Upstream 7.2.4: group receipts carry the reader's username
         // (WAWebHandleMsgReceiptParser).

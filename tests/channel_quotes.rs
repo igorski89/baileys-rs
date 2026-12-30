@@ -1,5 +1,5 @@
 //! Quotes as upstream 7.2.3 (#3144), with `generation::Options::channel_quotes`
-//! (the socket's `Config::channel_posts`).
+//! (always set by the socket).
 use baileys_rs::{messages::generation, proto};
 
 const CHANNEL: &str = "1234567890@newsletter";

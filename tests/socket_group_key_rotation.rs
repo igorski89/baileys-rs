@@ -1,5 +1,4 @@
-//! Upstream master #3298 (with 53e1d2bc), behind
-//! `Config::rotate_group_sender_keys`: our group sender key is replaced when
+//! Upstream master #3298 (with 53e1d2bc): our group sender key is replaced when
 //! a member who holds it leaves or is removed, removes a device, reinstalls
 //! WhatsApp or changes their number.
 #![allow(dead_code)]
@@ -31,12 +30,11 @@ struct Harness {
 }
 impl Harness {
     /// A logged-in socket whose server answers every IQ with a 500.
-    async fn new(rotate: bool, devices: Option<baileys_rs::devices::ExternalStore>) -> Self {
-        Self::with_answers(rotate, devices, None).await
+    async fn new(devices: Option<baileys_rs::devices::ExternalStore>) -> Self {
+        Self::with_answers(devices, None).await
     }
     /// As [`Self::new`], with `answer` replying to the IQs it knows.
     async fn with_answers(
-        rotate: bool,
         devices: Option<baileys_rs::devices::ExternalStore>,
         answer: Option<Answer>,
     ) -> Self {
@@ -61,7 +59,6 @@ impl Harness {
             },
             initialize_session: false,
             query_timeout: Duration::from_secs(2),
-            rotate_group_sender_keys: rotate,
             ..Default::default()
         };
         if let Some(devices) = devices {
@@ -181,8 +178,8 @@ fn pair(auth: &SqliteAuthStore, lid: &str, pn: &str) {
 #[tokio::test]
 async fn a_member_who_leaves_takes_our_key_with_them() {
     timeout(Duration::from_secs(10), async {
-        for rotate in [false, true] {
-            let t = Harness::new(rotate, None).await;
+        {
+            let t = Harness::new(None).await;
             t.group("1@g.us", &["800:1@lid", "801:2@lid"]);
             t.group("2@g.us", &["800:1@lid"]);
             t.group("3@g.us", &["801:2@lid"]);
@@ -190,7 +187,7 @@ async fn a_member_who_leaves_takes_our_key_with_them() {
             // removed by its LID: only that group's key goes
             t.notify(gp2("1@g.us", participants("remove", &[("jid", "800@lid")])))
                 .await;
-            assert_eq!(t.kept("1@g.us"), !rotate);
+            assert!(!t.kept("1@g.us"));
             assert!(t.kept("2@g.us"));
             // left, named by its number only, with a known pair
             pair(&t.auth, "801@lid", "15551@s.whatsapp.net");
@@ -199,7 +196,7 @@ async fn a_member_who_leaves_takes_our_key_with_them() {
                 participants("leave", &[("phone_number", "15551@s.whatsapp.net")]),
             ))
             .await;
-            assert_eq!(t.kept("3@g.us"), !rotate);
+            assert!(!t.kept("3@g.us"));
             // a member who doesn't hold the key changes nothing
             t.notify(gp2("4@g.us", participants("remove", &[("jid", "999@lid")])))
                 .await;
@@ -215,7 +212,7 @@ async fn a_member_who_leaves_takes_our_key_with_them() {
                 ])),
             ))
             .await;
-            assert_eq!(t.kept("5@g.us"), !rotate);
+            assert!(!t.kept("5@g.us"));
             // a device listed as not holding the key doesn't count
             t.auth
                 .set(&[KeyMutation::put(
@@ -236,7 +233,7 @@ async fn a_member_who_leaves_takes_our_key_with_them() {
 #[tokio::test]
 async fn a_leave_without_a_list_and_our_own_leave_and_a_number_change() {
     timeout(Duration::from_secs(10), async {
-        let t = Harness::new(true, None).await;
+        let t = Harness::new(None).await;
         t.group("1@g.us", &["800:1@lid"]);
         t.group("2@g.us", &["900:1@lid"]);
         t.group("3@g.us", &["900:1@lid"]);
@@ -261,7 +258,7 @@ async fn a_leave_without_a_list_and_our_own_leave_and_a_number_change() {
 #[tokio::test]
 async fn a_removed_device_replaces_the_key_only_where_that_device_has_it() {
     timeout(Duration::from_secs(10), async {
-        let t = Harness::new(true, None).await;
+        let t = Harness::new(None).await;
         t.group("1@g.us", &["800:1@lid"]);
         t.group("2@g.us", &["800:2@lid"]);
         t.group("3@g.us", &["801:1@lid"]);
@@ -304,7 +301,7 @@ fn identity(from: &str, offline: bool) -> BinaryNode {
 async fn a_reinstall_replaces_the_key_and_offline_forgets_the_session() {
     timeout(Duration::from_secs(10), async {
         // online: every device of the user
-        let t = Harness::new(true, None).await;
+        let t = Harness::new(None).await;
         t.group("1@g.us", &["800:1@lid"]);
         t.group("2@g.us", &["800@lid"]);
         t.group("3@g.us", &["801@lid"]);
@@ -314,7 +311,7 @@ async fn a_reinstall_replaces_the_key_and_offline_forgets_the_session() {
         assert!(t.kept("3@g.us"));
         t.end().await;
         // offline: the primary device only, and its session goes
-        let t = Harness::new(true, None).await;
+        let t = Harness::new(None).await;
         t.group("1@g.us", &["800:1@lid"]);
         t.group("2@g.us", &["800@lid"]);
         t.auth
@@ -331,25 +328,6 @@ async fn a_reinstall_replaces_the_key_and_offline_forgets_the_session() {
                 .get(KeyCategory::Session, &["800_1.0".into()])
                 .unwrap()
                 .is_empty()
-        );
-        t.end().await;
-        // with the flag off nothing changes, and the session stays
-        let t = Harness::new(false, None).await;
-        t.group("2@g.us", &["800@lid"]);
-        t.auth
-            .set(&[KeyMutation::put(
-                "800_1.0",
-                KeyValue::Session(serde_json::json!({"_sessions": {}, "version": "v1"})),
-            )])
-            .unwrap();
-        t.notify(identity("800@lid", true)).await;
-        assert!(t.kept("2@g.us"));
-        assert_eq!(
-            t.auth
-                .get(KeyCategory::Session, &["800_1.0".into()])
-                .unwrap()
-                .len(),
-            1
         );
         t.end().await;
     })
@@ -439,7 +417,7 @@ async fn a_change_of_a_user_known_by_one_address_is_checked_by_the_next_send() {
         let devices = baileys_rs::devices::ExternalStore::new(FixedDevices(
             [("800@lid".to_owned(), vec![device("800:1@lid")])].into(),
         ));
-        let t = Harness::new(true, Some(devices)).await;
+        let t = Harness::new(Some(devices)).await;
         t.group("1@g.us", &["800:1@lid"]);
         // the memory lists the LID, the notice names the number, and no pair is known yet
         t.notify(
@@ -468,7 +446,7 @@ async fn a_change_of_a_user_known_by_one_address_is_checked_by_the_next_send() {
 #[tokio::test]
 async fn a_departure_known_by_one_address_is_checked_by_the_next_send() {
     timeout(Duration::from_secs(10), async {
-        let t = Harness::new(true, None).await;
+        let t = Harness::new(None).await;
         t.group("1@g.us", &["800:1@lid"]);
         t.notify(gp2(
             "1@g.us",
@@ -491,7 +469,7 @@ async fn a_departure_known_by_one_address_is_checked_by_the_next_send() {
 #[tokio::test]
 async fn a_send_without_a_change_keeps_the_key() {
     timeout(Duration::from_secs(10), async {
-        let t = Harness::new(true, None).await;
+        let t = Harness::new(None).await;
         t.group("1@g.us", &["800:1@lid"]);
         t.group("2@g.us", &["801:1@lid"]);
         // a change elsewhere: this group's memory doesn't hold the user
@@ -510,7 +488,7 @@ async fn a_send_without_a_change_keeps_the_key() {
 #[tokio::test]
 async fn a_community_announcement_group_only_forgets_who_left() {
     timeout(Duration::from_secs(10), async {
-        let t = Harness::new(true, None).await;
+        let t = Harness::new(None).await;
         t.group("1@g.us", &["800:1@lid", "801:1@lid"]);
         let mut options = baileys_rs::socket::RelayOptions {
             message_id: Some("SEND".into()),
@@ -597,7 +575,7 @@ async fn a_refreshed_session_replaces_the_key_again() {
                 })
             })
         };
-        let t = Harness::with_answers(true, None, Some(answer)).await;
+        let t = Harness::with_answers(None, Some(answer)).await;
         *holder.lock().unwrap() = Some(t.auth.clone());
         // a session to refresh
         assert!(
@@ -627,7 +605,7 @@ async fn a_refreshed_session_replaces_the_key_again() {
 #[tokio::test]
 async fn a_failed_rotation_is_done_by_the_next_send() {
     timeout(Duration::from_secs(10), async {
-        let t = Harness::new(true, None).await;
+        let t = Harness::new(None).await;
         t.group("1@g.us", &["800:1@lid"]);
         let database = rusqlite::Connection::open(t.auth.path().unwrap()).unwrap();
         for event in ["INSERT", "UPDATE", "DELETE"] {
@@ -661,8 +639,8 @@ async fn a_failed_rotation_is_done_by_the_next_send() {
 #[tokio::test]
 async fn a_notification_that_fails_to_parse_still_replaces_the_key() {
     timeout(Duration::from_secs(10), async {
-        for rotate in [false, true] {
-            let t = Harness::new(rotate, None).await;
+        {
+            let t = Harness::new(None).await;
             t.group("1@g.us", &["800:1@lid"]);
             let node = BinaryNode::new("notification")
                 .attr("id", "G1")
@@ -677,17 +655,10 @@ async fn a_notification_that_fails_to_parse_still_replaces_the_key() {
                 ]));
             assert!(baileys_rs::notifications::process(&node, ME_PN).is_err());
             let _ = t.socket.handle_notification(&node).await;
-            assert_eq!(t.kept("1@g.us"), !rotate);
+            assert!(!t.kept("1@g.us"));
             t.end().await;
         }
     })
     .await
     .unwrap();
-}
-
-/// On by default since 2026-12-30: upstream master has no switch for it.
-#[test]
-fn rotation_is_on_by_default() {
-    assert!(Config::default().rotate_group_sender_keys);
-    assert!(!Config::default().receipt_fields_by_status);
 }

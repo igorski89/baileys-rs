@@ -530,13 +530,9 @@ impl Socket {
             .unwrap_or_default();
         let composite = format!("{id}:{participant}");
         let requests = &self.inner.retry_requests;
-        // Upstream master #3301 (opt-in here): continue from the message's own
-        // `<enc count>` when this socket has no count for it.
-        let floor = if self.inner.seed_retry_count_from_message {
-            incoming_enc_retry_count(node)
-        } else {
-            0
-        };
+        // Upstream master #3301: continue from the message's own `<enc count>`
+        // when this socket has no count for it.
+        let floor = incoming_enc_retry_count(node);
         let (count, first) = if let Some(manager) = &self.inner.retry_manager {
             // The stored count outlives the manager's, e.g. across a reconnect
             // (upstream 7.2.2, #3107).

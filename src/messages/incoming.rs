@@ -48,8 +48,7 @@ pub fn excluded_unavailable_type(node: &BinaryNode) -> Option<&str> {
     node.child("bot").map(|_| "bot_unavailable_fanout")
 }
 /// [`Plan::Withheld`] for a message without content that WhatsApp withholds
-/// from linked devices, the plan of `Config::report_withheld_messages`
-/// (upstream master #3271); `None` for every other stanza.
+/// from linked devices (upstream master #3271); `None` for every other stanza.
 pub fn withheld_plan(envelope: &Envelope, node: &BinaryNode) -> Option<Plan> {
     let msg = &envelope.message;
     if msg.message_stub_type != Some(proto::web_message_info::StubType::Ciphertext as i32)
@@ -85,8 +84,7 @@ pub enum Plan {
     /// of hosted accounts (`hosted="true"`) are the same, with "hosted"
     /// (upstream 7.2.3, #3142).
     SenderDrop(&'static str),
-    /// With `Config::report_withheld_messages` (upstream master #3271):
-    /// any message WhatsApp keeps off linked devices (see
+    /// Upstream master #3271: any message WhatsApp keeps off linked devices (see
     /// [`excluded_unavailable_type`]) is upserted as a stub naming the
     /// reason, acked without asking the phone; a view-once one also has
     /// `is_view_once`.
@@ -96,7 +94,7 @@ pub enum Plan {
     },
     /// A message upstream master #3271 adds to the withheld kinds
     /// (`acp_unavailable_fanout`, or an `<unavailable>` with a `<bot>`
-    /// child), without `Config::report_withheld_messages`: upserted with its
+    /// child), as `plan_statuses` alone chooses it: upserted with its
     /// "absent" stub as 7.3.1 does, and acked without asking the phone,
     /// which never answers for it.
     Stub,

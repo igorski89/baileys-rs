@@ -48,7 +48,6 @@ impl Socket {
     /// `w:gp2` notification left; a failure only logs.
     async fn rotate_group_keys_after_notification(&self, node: &BinaryNode) {
         if node.attrs.get("type").is_some_and(|t| t == "w:gp2")
-            && self.group_keys_rotate()
             && let Some(group) = node.attrs.get("from")
         {
             for child in node.all_children() {
@@ -368,10 +367,8 @@ impl Socket {
         if let Some(lid) = node.attrs.get("lid").filter(|l| !l.is_empty()) {
             jids.push(lid.clone());
         }
-        if self.group_keys_rotate() {
-            self.clear_device_record_for_identity_change(&jids, node)
-                .await;
-        }
+        self.clear_device_record_for_identity_change(&jids, node)
+            .await;
         let repository = self.inner.decryptor.direct.clone();
         let jid = from.clone();
         // Validation errors mean no usable session, as upstream's catch reports.
@@ -615,7 +612,7 @@ impl Socket {
         let result = self.apply_device_list_change(&list).await;
         // Upstream master #3298: also when the device cache fails, our group
         // key is replaced where a removed device holds it.
-        if list.change == crate::devices::Change::Remove && self.group_keys_rotate() {
+        if list.change == crate::devices::Change::Remove {
             let from = node
                 .attrs
                 .get("from")

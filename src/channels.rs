@@ -1,6 +1,5 @@
 //! Posting to channels (newsletters) as upstream 7.3.1 does (roadmap track 6),
-//! behind `socket::Config::channel_posts`: the publish stanza (7.1.1 rows 8-10,
-//! 7.2.3 rows 15 and 16) and what goes with it. The socket side (ACK tracking,
+//! the publish stanza (7.1.1 rows 8-10, 7.2.3 rows 15 and 16) and what goes with it. The socket side (ACK tracking,
 //! the send flow) is in `socket::channels`.
 use crate::{
     binary::{BinaryNode, NodeContent},
