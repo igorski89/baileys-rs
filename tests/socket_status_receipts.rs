@@ -7,7 +7,6 @@
 mod socket_peer;
 use baileys_rs::{
     auth::*,
-    binary::BinaryNode,
     crypto::KeyPair,
     proto,
     receipts::Type,

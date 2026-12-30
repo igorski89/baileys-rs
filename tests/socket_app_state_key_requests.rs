@@ -1,6 +1,7 @@
 //! Upstream master #3289: a collection blocked on a missing app-state key
 //! asks the phone for it, once per connection, and a key share keeps the
 //! newest key active and skips keys sent without data.
+#[allow(dead_code)]
 #[path = "support/socket_peer.rs"]
 mod socket_peer;
 #[allow(dead_code)]
@@ -346,6 +347,14 @@ async fn a_key_share_keeps_the_newest_key_and_skips_keys_without_data() {
                 .map(|id| STANDARD.encode(id))
                 .into_iter()
                 .collect()
+        );
+        // On an epoch tie the lower device stays.
+        assert_eq!(
+            app_state::newest_sync_key_id(
+                Some(&STANDARD.encode(key_id(0, 6))),
+                &[STANDARD.encode(key_id(1, 6))]
+            ),
+            Some(STANDARD.encode(key_id(0, 6)))
         );
         assert_eq!(
             app_state::newest_sync_key_id(None, &["bad".into()]).as_deref(),

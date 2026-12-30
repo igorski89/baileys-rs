@@ -241,7 +241,14 @@ async fn a_restricted_chat_message_is_upserted_with_its_reason() {
 #[tokio::test]
 async fn withheld_messages_are_upserted_as_stubs_with_their_reason() {
     timeout(Duration::from_secs(20), async {
-        let cases: [(&str, Vec<(&str, &str)>, bool, &str, bool); 8] = [
+        type Case = (
+            &'static str,
+            Vec<(&'static str, &'static str)>,
+            bool,
+            &'static str,
+            bool,
+        );
+        let cases: [Case; 8] = [
             ("VO", vec![("type", "view_once")], false, "view_once", true),
             (
                 "VOF",
