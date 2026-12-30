@@ -431,32 +431,26 @@ async fn identity_changes_follow_original_skip_rules_and_refresh_open_sessions()
         let temp = tempfile::tempdir().unwrap();
         let (listener, mut config, store) = setup(&temp).await;
         config.process_notifications = false;
-        // 7.3.1's rules. With `rotate_group_sender_keys` (the default) an
-        // offline change deletes the session first, so it reports
-        // `SkippedNoSession` as upstream master does; see
-        // tests/socket_group_key_rotation.rs.
-        config.rotate_group_sender_keys = false;
+        // An offline change deletes the session first (upstream master
+        // #3298), so it reports `SkippedNoSession`; the session is put back
+        // for the refresh after the debounce.
         let peer_creds = Credentials::generate().unwrap();
+        let peer_bundle = direct::Bundle {
+            registration_id: peer_creds.registration_id.into(),
+            identity: crypto::signal_public_key(&peer_creds.signed_identity_key.public)
+                .unwrap()
+                .to_vec(),
+            signed: direct::PublicPreKey {
+                id: peer_creds.signed_pre_key.key_id,
+                public: crypto::signal_public_key(&peer_creds.signed_pre_key.key_pair.public)
+                    .unwrap()
+                    .to_vec(),
+            },
+            signature: peer_creds.signed_pre_key.signature.clone(),
+            pre_key: None,
+        };
         direct::Repository::new(store.clone())
-            .inject_session(
-                "200@lid",
-                &direct::Bundle {
-                    registration_id: peer_creds.registration_id.into(),
-                    identity: crypto::signal_public_key(&peer_creds.signed_identity_key.public)
-                        .unwrap()
-                        .to_vec(),
-                    signed: direct::PublicPreKey {
-                        id: peer_creds.signed_pre_key.key_id,
-                        public: crypto::signal_public_key(
-                            &peer_creds.signed_pre_key.key_pair.public,
-                        )
-                        .unwrap()
-                        .to_vec(),
-                    },
-                    signature: peer_creds.signed_pre_key.signature.clone(),
-                    pre_key: None,
-                },
-            )
+            .inject_session("200@lid", &peer_bundle)
             .unwrap();
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
@@ -487,7 +481,7 @@ async fn identity_changes_follow_original_skip_rules_and_refresh_open_sessions()
             .await;
             peer.closed().await;
         });
-        let (socket, _events) = Socket::connect(config, store).await.unwrap();
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
         let identity = || vec![BinaryNode::new("identity")];
         let mut missing_from = encrypt("I0", "", identity());
@@ -524,7 +518,7 @@ async fn identity_changes_follow_original_skip_rules_and_refresh_open_sessions()
             ),
             (
                 encrypt("I8", "200@lid", identity()).attr("offline", "1"),
-                IdentityChange::SkippedOffline,
+                IdentityChange::SkippedNoSession,
             ),
             (
                 encrypt("I9", "200@lid", identity()),
@@ -541,6 +535,9 @@ async fn identity_changes_follow_original_skip_rules_and_refresh_open_sessions()
         tokio::time::pause();
         tokio::time::advance(Duration::from_millis(5001)).await;
         tokio::time::resume();
+        direct::Repository::new(store.clone())
+            .inject_session("200@lid", &peer_bundle)
+            .unwrap();
         assert_eq!(
             socket
                 .handle_identity_change(&encrypt("I10", "200@lid", identity()))

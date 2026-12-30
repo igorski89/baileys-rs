@@ -1,4 +1,4 @@
-//! Upstream master #3279, behind `Config::status_read_receipts`: receipts to
+//! Upstream master #3279: receipts to
 //! `status@broadcast` carry `class="status"`, a PSA status read is
 //! `read-self`, and a read of a LID poster's status names the poster's
 //! number in `peer_participant_pn` when it is known.
@@ -29,7 +29,7 @@ fn key(remote: &str, participant: Option<&str>, id: &str) -> proto::MessageKey {
     }
 }
 
-async fn receipts(flag: bool) -> Vec<BTreeMap<String, String>> {
+async fn receipts() -> Vec<BTreeMap<String, String>> {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let config = Config {
         fire_init_queries: false,
@@ -41,7 +41,6 @@ async fn receipts(flag: bool) -> Vec<BTreeMap<String, String>> {
             ..Default::default()
         },
         query_timeout: Duration::from_secs(3),
-        status_read_receipts: flag,
         ..Default::default()
     };
     let store = SqliteAuthStore::in_memory().unwrap();
@@ -61,7 +60,7 @@ async fn receipts(flag: bool) -> Vec<BTreeMap<String, String>> {
     let server = tokio::spawn(async move {
         let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
         let mut seen = vec![];
-        for _ in 0..6 {
+        for _ in 0..7 {
             let receipt = peer.read().await;
             assert_eq!(receipt.tag, "receipt");
             let mut attrs: BTreeMap<_, _> = receipt.attrs.clone().into_iter().collect();
@@ -80,6 +79,9 @@ async fn receipts(flag: bool) -> Vec<BTreeMap<String, String>> {
                 key(status, Some("0@s.whatsapp.net"), "PSA"),
                 key(status, Some("400@lid"), "UNMAPPED"),
                 key("200@s.whatsapp.net", None, "CHAT"),
+                // A group status (posted to a group) is read in its group:
+                // the group-status half of #3279 (799ed303) is not ported.
+                key("120363000000000001@g.us", Some("300@lid"), "GROUP"),
             ],
             Some(Type::Read),
         )
@@ -110,10 +112,10 @@ fn attrs(pairs: &[(&str, &str)]) -> BTreeMap<String, String> {
 }
 
 #[tokio::test]
-async fn status_receipts_carry_what_whatsapp_web_sends_when_asked_to() {
+async fn status_receipts_carry_what_whatsapp_web_sends() {
     timeout(Duration::from_secs(10), async {
         assert_eq!(
-            receipts(true).await,
+            receipts().await,
             [
                 attrs(&[
                     ("id", "LID"),
@@ -143,6 +145,12 @@ async fn status_receipts_carry_what_whatsapp_web_sends_when_asked_to() {
                     ("type", "read")
                 ]),
                 attrs(&[
+                    ("id", "GROUP"),
+                    ("to", "120363000000000001@g.us"),
+                    ("participant", "300@lid"),
+                    ("type", "read")
+                ]),
+                attrs(&[
                     ("id", "DELIVERED"),
                     ("to", "status@broadcast"),
                     ("participant", "300@lid"),
@@ -158,14 +166,6 @@ async fn status_receipts_carry_what_whatsapp_web_sends_when_asked_to() {
                 ]),
             ]
         );
-        // Off (the default): as before.
-        let plain = receipts(false).await;
-        assert!(
-            plain
-                .iter()
-                .all(|r| !r.contains_key("class") && !r.contains_key("peer_participant_pn"))
-        );
-        assert_eq!(plain[1]["type"], "read");
     })
     .await
     .unwrap();

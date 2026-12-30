@@ -2,8 +2,7 @@
 //! sender key is replaced when someone who holds it should not read later
 //! messages with it, or can't any more: they left, removed the device, or
 //! reinstalled WhatsApp. The next message to the group then creates a new key
-//! and gives it to every device. Behind `Config::rotate_group_sender_keys`,
-//! off by default, as it adds sender-key distributions to existing sends.
+//! and gives it to every device. Always on, as upstream has no switch for it.
 //!
 //! Upstream keeps an index of who holds the key in which group because its
 //! store may not list keys and its locks are per group. Here the store lists
@@ -182,9 +181,6 @@ fn resolve_users(mapping: &crate::signal::mapping::Store, jids: &[String]) -> Us
 }
 
 impl Socket {
-    pub(super) fn group_keys_rotate(&self) -> bool {
-        self.inner.rotate_group_sender_keys
-    }
     fn group_keys(&self) -> Result<std::sync::MutexGuard<'_, State>, Error> {
         self.inner.group_keys.lock().map_err(|_| Error::Task)
     }
@@ -262,9 +258,6 @@ impl Socket {
     /// on any device (upstream's `rotateForUser`). Failures only log; the next
     /// send to a group checks the change again.
     pub(super) async fn rotate_group_keys_for_user(&self, jids: &[String], device: Option<u16>) {
-        if !self.group_keys_rotate() {
-            return;
-        }
         let users = self.group_key_users(jids).await;
         if users.is_empty() {
             return;
@@ -331,7 +324,7 @@ impl Socket {
         child: &crate::binary::BinaryNode,
         node: &crate::binary::BinaryNode,
     ) -> Result<(), Error> {
-        if !self.group_keys_rotate() || !Jid::parse(group).is_some_and(|j| j.is_group()) {
+        if !Jid::parse(group).is_some_and(|j| j.is_group()) {
             return Ok(());
         }
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
@@ -390,9 +383,6 @@ impl Socket {
     }
     /// Remembers the group type, which a notification does not include.
     pub(super) fn set_community_announce(&self, group: &str, community_announce: bool) {
-        if !self.group_keys_rotate() {
-            return;
-        }
         if let Ok(mut state) = self.group_keys() {
             if community_announce {
                 state.community_announce.insert(group.to_owned());
@@ -405,9 +395,6 @@ impl Socket {
     /// `getMemoryForSend`), under the relay lock the caller holds: replaces
     /// the key when a change was missed.
     pub(super) async fn check_group_key_before_send(&self, group: &str) -> Result<(), Error> {
-        if !self.group_keys_rotate() {
-            return Ok(());
-        }
         self.resolve_unmapped_users().await;
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
         let own = own_jids(&credentials);

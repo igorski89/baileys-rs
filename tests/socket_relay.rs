@@ -1438,18 +1438,14 @@ async fn resetting_a_groups_sender_key_memory_forgets_only_that_group() {
     .unwrap();
 }
 
-/// Upstream 53e1d2bc (with #3298, behind `Config::rotate_group_sender_keys`):
+/// Upstream 53e1d2bc (with #3298):
 /// a group resend carries our sender key only to a device listed as holding
 /// the current one, so someone who left can't get it by asking for an older
 /// message. With the flag off every resend carries it.
 #[tokio::test]
 async fn a_group_resend_carries_the_key_only_to_a_device_that_holds_it() {
     timeout(Duration::from_secs(12), async {
-        for (rotate, listed, expect_key) in [
-            (false, false, true),
-            (true, false, false),
-            (true, true, true),
-        ] {
+        for (listed, expect_key) in [(false, false), (true, true)] {
             let temp = tempfile::tempdir().unwrap();
             let store = store(&temp);
             let me = store
@@ -1481,8 +1477,7 @@ async fn a_group_resend_carries_the_key_only_to_a_device_that_holds_it() {
                     ),
                 )])
                 .unwrap();
-            let (listener, mut config) = listener().await;
-            config.rotate_group_sender_keys = rotate;
+            let (listener, config) = listener().await;
             let (sent_tx, mut sent_rx) = tokio::sync::mpsc::unbounded_channel();
             let server = tokio::spawn(async move {
                 let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
@@ -1530,7 +1525,7 @@ async fn a_group_resend_carries_the_key_only_to_a_device_that_holds_it() {
             assert_eq!(
                 payload.sender_key_distribution_message.is_some(),
                 expect_key,
-                "rotate {rotate}, listed {listed}"
+                "listed {listed}"
             );
             socket.close().await.unwrap();
             server.await.unwrap();

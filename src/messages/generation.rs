@@ -242,7 +242,7 @@ pub struct Options {
     /// channel post elsewhere names the channel; and plain text with a quote
     /// goes as extended text. Without it a channel post drops every quote
     /// and plain text with a quote is an error, as in 7.0.2. Set by the
-    /// socket with `socket::Config::channel_posts`.
+    /// socket (always set there).
     pub channel_quotes: bool,
     /// Send to a group as a group status (upstream 7.3.1's `groupStatus`,
     /// #3032): a post is wrapped in `groupStatusMessageV2`; an add-on

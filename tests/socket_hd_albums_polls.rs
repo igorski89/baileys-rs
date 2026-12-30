@@ -268,7 +268,7 @@ struct Session {
     server: tokio::task::JoinHandle<()>,
     _temp: tempfile::TempDir,
 }
-async fn session(fixture: &Value, channel_posts: bool, query_timeout: Duration) -> Session {
+async fn session(fixture: &Value, query_timeout: Duration) -> Session {
     let temp = tempfile::tempdir().unwrap();
     let store = store(&temp);
     let world = world(&store, fixture);
@@ -284,7 +284,6 @@ async fn session(fixture: &Value, channel_posts: bool, query_timeout: Duration) 
         connect_timeout: Duration::from_secs(2),
         query_timeout,
         initialize_session: false,
-        channel_posts,
         // Upstream 7.3.0's sidecars, which 7.3.1 always computes.
         streaming_sidecar: true,
         ..Default::default()
@@ -400,12 +399,7 @@ async fn run(
     World,
 ) {
     let jid = case["jid"].as_str().unwrap();
-    let mut s = session(
-        fixture,
-        jid.ends_with("@newsletter"),
-        Duration::from_secs(2),
-    )
-    .await;
+    let mut s = session(fixture, Duration::from_secs(2)).await;
     let mut options = case["options"].clone();
     options["messageId"] = json!(format!("SEND_{}", case["name"].as_str().unwrap()));
     let result = s
@@ -714,7 +708,7 @@ async fn an_hd_child_waits_for_its_parents_ack() {
     timeout(Duration::from_secs(20), async {
         let f = fixture();
         for (chat, ack_from) in [(G, G), (C, C), (C, "800:1@lid")] {
-            let mut s = Box::pin(session(&f, false, Duration::from_secs(5))).await;
+            let mut s = Box::pin(session(&f, Duration::from_secs(5))).await;
             let parent = s
                 .send(
                     chat,
@@ -782,7 +776,7 @@ async fn which_children_wait() {
             (json!({"image": media()}), json!({"image": media(), "association": {"type": "HD", "parent": own_key(C, "other")}}), false, 7, 10),
         ];
         for (index, (parent, child, waits, _, kind)) in cases.into_iter().enumerate() {
-            let mut s = Box::pin(session(&f, false, Duration::from_secs(5))).await;
+            let mut s = Box::pin(session(&f, Duration::from_secs(5))).await;
             s.send(C, parent, json!({"messageId": "parent"})).await.unwrap();
             assert!(s.next(Duration::from_secs(3)).await.is_some());
             let uploads = s.uploads();
@@ -807,7 +801,7 @@ async fn which_children_wait() {
             s.close().await;
         }
         // An acknowledged parent: the child goes at once.
-        let mut s = Box::pin(session(&f, false, Duration::from_secs(5))).await;
+        let mut s = Box::pin(session(&f, Duration::from_secs(5))).await;
         s.send(C, json!({"image": media()}), json!({"messageId": "parent"})).await.unwrap();
         s.next(Duration::from_secs(3)).await.unwrap();
         s.ack(C, "parent", &[]);
@@ -831,7 +825,7 @@ async fn a_child_fails_with_its_parent() {
             // Only the timeout case runs on a short query timeout; the 1:1
             // chat needs no query to send the parent.
             let wait = if outcome == "timeout" { 400 } else { 5000 };
-            let mut s = Box::pin(session(&f, false, Duration::from_millis(wait))).await;
+            let mut s = Box::pin(session(&f, Duration::from_millis(wait))).await;
             s.send(C, json!({"image": media()}), json!({"messageId": "parent"})).await.unwrap();
             s.next(Duration::from_secs(3)).await.unwrap();
             let child = tokio::spawn(s.send(
@@ -869,7 +863,7 @@ async fn a_child_fails_with_its_parent() {
 async fn relayed_and_resent_hd_children_are_marked() {
     timeout(Duration::from_secs(20), async {
         let f = fixture();
-        let mut s = Box::pin(session(&f, false, Duration::from_secs(5))).await;
+        let mut s = Box::pin(session(&f, Duration::from_secs(5))).await;
         let message = proto::Message {
             associated_child_message: Some(Box::new(proto::message::FutureProofMessage {
                 message: Some(Box::new(proto::Message {
@@ -938,14 +932,14 @@ async fn relayed_and_resent_hd_children_are_marked() {
     .unwrap();
 }
 
-/// With `Config::channel_posts` a channel's HD child waits for the post's
+/// A channel's HD child waits for the post's
 /// publish ACK as well (upstream's newsletter-media test), and is published
 /// unwrapped with the channel's own mark.
 #[tokio::test]
 async fn a_channel_hd_child_waits_for_the_posts_ack() {
     timeout(Duration::from_secs(20), async {
         let f = fixture();
-        let mut s = session(&f, true, Duration::from_secs(5)).await;
+        let mut s = session(&f, Duration::from_secs(5)).await;
         s.send(CH, json!({"image": media()}), json!({"messageId": "parent"})).await.unwrap();
         s.next(Duration::from_secs(3)).await.unwrap();
         let child = tokio::spawn(s.send(
@@ -975,7 +969,7 @@ async fn a_channel_hd_child_waits_for_the_posts_ack() {
 async fn resends_and_edits_are_not_waited_for() {
     timeout(Duration::from_secs(20), async {
         let f = fixture();
-        let mut s = Box::pin(session(&f, false, Duration::from_secs(5))).await;
+        let mut s = Box::pin(session(&f, Duration::from_secs(5))).await;
         let message = proto::Message {
             conversation: Some("x".into()),
             ..Default::default()
@@ -1018,7 +1012,7 @@ async fn resends_and_edits_are_not_waited_for() {
 async fn prepared_media_counts_by_its_message() {
     timeout(Duration::from_secs(20), async {
         let f = fixture();
-        let mut s = Box::pin(session(&f, false, Duration::from_secs(5))).await;
+        let mut s = Box::pin(session(&f, Duration::from_secs(5))).await;
         let association = baileys_rs::messages::association::Association {
             kind: "HD".into(),
             parent: proto::MessageKey {
@@ -1104,7 +1098,7 @@ async fn a_parent_is_found_by_its_own_chat_and_first_send() {
             json!({"text": "reply", "association": {"type": "BOT_PLUGIN", "parent": own_key(chat, "parent")}})
         };
         // The parent in the group, the child in the 1:1 chat.
-        let mut s = Box::pin(session(&f, false, Duration::from_secs(5))).await;
+        let mut s = Box::pin(session(&f, Duration::from_secs(5))).await;
         s.send(G, json!({"text": "p"}), json!({"messageId": "parent"})).await.unwrap();
         s.next(Duration::from_secs(3)).await.unwrap();
         let waiting = tokio::spawn(s.send(C, child(G), json!({})));
@@ -1114,7 +1108,7 @@ async fn a_parent_is_found_by_its_own_chat_and_first_send() {
         assert!(s.next(Duration::from_secs(3)).await.is_some());
         s.close().await;
         // The ID sent again while the first waits for its ACK.
-        let mut s = Box::pin(session(&f, false, Duration::from_secs(5))).await;
+        let mut s = Box::pin(session(&f, Duration::from_secs(5))).await;
         s.send(G, json!({"text": "p"}), json!({"messageId": "parent"})).await.unwrap();
         s.next(Duration::from_secs(3)).await.unwrap();
         let waiting = tokio::spawn(s.send(G, child(G), json!({"messageId": "child"})));
@@ -1130,14 +1124,14 @@ async fn a_parent_is_found_by_its_own_chat_and_first_send() {
     .unwrap();
 }
 
-/// With `Config::channel_posts`, a channel edit (published under the post's
+/// A channel edit (published under the post's
 /// ID with the edited content) carries the association on the edited
 /// message, as 7.3.1's `associateMessage` does for `newsletterTargetId`.
 #[tokio::test]
 async fn a_channel_edit_carries_the_association() {
     timeout(Duration::from_secs(20), async {
         let f = fixture();
-        let mut s = Box::pin(session(&f, true, Duration::from_secs(5))).await;
+        let mut s = Box::pin(session(&f, Duration::from_secs(5))).await;
         let edit = tokio::spawn(s.send(
             CH,
             json!({"text": "edited", "edit": own_key(CH, "POST"),

@@ -5,10 +5,7 @@
 //! `message`. For "Message absent from node" the library asks the primary
 //! phone once to resend it and gives up after ten seconds; the content then
 //! never arrives. The TypeScript connector logs the same lines (`13949c8`).
-use baileys_rs::{
-    messages::incoming::{NO_MESSAGE, SENDER_DROP},
-    proto,
-};
+use baileys_rs::{messages::incoming::NO_MESSAGE, proto};
 use std::{
     collections::HashSet,
     sync::{Arc, Mutex},
@@ -63,12 +60,13 @@ impl MissingContent {
             }
             return;
         }
-        // A "Restricted chat" message stays off linked devices: its reason is
-        // `sender_drop`, and no content is coming from the phone.
+        // A message WhatsApp keeps off linked devices ("Restricted chat",
+        // view-once, hosted, bot fanout) names its reason second (upstream
+        // master #3271), and no content is coming from the phone.
         let parameters = &message.message_stub_parameters;
         let reason = parameters
             .get(1)
-            .filter(|kind| *kind == SENDER_DROP)
+            .filter(|kind| !kind.is_empty())
             .or(parameters.first())
             .map(String::as_str)
             .unwrap_or_default();
@@ -108,6 +106,7 @@ impl MissingContent {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use baileys_rs::messages::incoming::SENDER_DROP;
 
     fn stub(id: &str, reason: &str) -> proto::WebMessageInfo {
         proto::WebMessageInfo {
@@ -131,6 +130,12 @@ mod tests {
         let mut restricted = stub("D", NO_MESSAGE);
         restricted.message_stub_parameters.push(SENDER_DROP.into());
         missing.observe(&restricted);
+        // Upstream master #3271's withheld stubs name their reason second.
+        for (id, reason) in [("E", "view_once_unavailable_fanout"), ("F", "hosted")] {
+            let mut withheld = stub(id, NO_MESSAGE);
+            withheld.message_stub_parameters.push(reason.into());
+            missing.observe(&withheld);
+        }
         assert_eq!(missing.pending.lock().unwrap().len(), 2);
         // The phone's answer for A arrives with the same key.
         let mut answer = stub("A", "");

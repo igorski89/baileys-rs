@@ -754,7 +754,7 @@ async fn an_on_demand_history_request_is_privacy_sensitive_and_unwrapped() {
     .unwrap();
 }
 
-fn seeded_config(listener: &TcpListener, seed: bool) -> Config {
+fn seeded_config(listener: &TcpListener) -> Config {
     Config {
         fire_init_queries: false,
         announce_presence_on_connect: false,
@@ -765,7 +765,6 @@ fn seeded_config(listener: &TcpListener, seed: bool) -> Config {
         },
         initialize_session: false,
         enable_recent_message_cache: false,
-        seed_retry_count_from_message: seed,
         query_timeout: Duration::from_secs(2),
         ..Default::default()
     }
@@ -785,13 +784,12 @@ fn counted_message(id: &str, t: &str, count: &str) -> BinaryNode {
         ]))
 }
 
-/// Upstream master #3301, opt-in here (`Config::seed_retry_count_from_message`):
-/// without a count of its own, a retry continues from the message's
+/// Upstream master #3301: without a count of its own, a retry continues from the message's
 /// `<enc count>`, and a first copy already past the limit asks the phone.
 #[tokio::test]
-async fn a_retry_continues_from_the_messages_own_count_when_asked_to() {
+async fn a_retry_continues_from_the_messages_own_count() {
     timeout(Duration::from_secs(15), async {
-        for seed in [false, true] {
+        {
             let temp = tempfile::tempdir().unwrap();
             let store = store(&temp);
             let creds = store.load_credentials().unwrap();
@@ -808,7 +806,7 @@ async fn a_retry_continues_from_the_messages_own_count_when_asked_to() {
                 .unwrap();
             sending.inject_session("987654@lid", &bundle).unwrap();
             let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-            let config = seeded_config(&listener, seed);
+            let config = seeded_config(&listener);
             let server = tokio::spawn(async move {
                 let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
                 peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
@@ -818,9 +816,9 @@ async fn a_retry_continues_from_the_messages_own_count_when_asked_to() {
                 let receipt = peer.read().await;
                 assert_eq!(receipt.attrs["id"], "SEED");
                 let count = &receipt.child("retry").unwrap().attrs["count"];
-                assert_eq!(count, if seed { "3" } else { "1" });
-                assert_eq!(receipt.child("keys").is_some(), seed);
-                if seed {
+                assert_eq!(count, "3");
+                assert!(receipt.child("keys").is_some());
+                {
                     // Past the limit at once: no receipt, but the phone is
                     // asked, as this socket never asked it before.
                     let pdo = peer.read().await;
@@ -847,12 +845,6 @@ async fn a_retry_continues_from_the_messages_own_count_when_asked_to() {
                             .as_deref(),
                         Some("CAP")
                     );
-                } else {
-                    // A first retry asks the phone too, before its receipt.
-                    assert_eq!(peer.read().await.attrs["category"], "peer");
-                    let receipt = peer.read().await;
-                    assert_eq!(receipt.attrs["id"], "CAP");
-                    assert_eq!(receipt.child("retry").unwrap().attrs["count"], "1");
                 }
                 let probe = peer.read().await;
                 assert!(probe.child("probe").is_some());
@@ -894,7 +886,7 @@ async fn a_placeholder_request_without_a_connection_is_dropped() {
         let temp = tempfile::tempdir().unwrap();
         let store = store(&temp);
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let config = seeded_config(&listener, false);
+        let config = seeded_config(&listener);
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
             peer.send(BinaryNode::new("success")).await;
@@ -966,7 +958,7 @@ async fn a_retry_receipt_stays_on_its_connection_and_goes_without_a_key_it_cant_
         let temp = tempfile::tempdir().unwrap();
         let store = store(&temp);
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let config = seeded_config(&listener, false);
+        let config = seeded_config(&listener);
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
             peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
@@ -1055,7 +1047,7 @@ async fn recent_conversations_are_asked_of_the_phone() {
             .unwrap();
         sending.inject_session("987654@lid", &bundle).unwrap();
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
-        let config = seeded_config(&listener, false);
+        let config = seeded_config(&listener);
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
             peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))

@@ -31,6 +31,12 @@ pub async fn run(settings: config::Settings) -> Result<(), Box<dyn std::error::E
     };
     let sqs = aws_sdk_sqs::Client::new(&settings.sqs.sdk_config().await);
     let http = reqwest::Client::new();
+    for name in config::removed_vars_set(|name| std::env::var(name).ok()) {
+        tracing::warn!(
+            variable = name,
+            "this switch was removed (its behaviour is now always on, as upstream); the value is ignored"
+        );
+    }
     if settings.session_db == config::SessionDb::Memory {
         tracing::warn!(
             "SESSION_DIR is unset or :memory:, so the session is kept in memory only and every start links a new device"

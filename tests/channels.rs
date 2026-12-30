@@ -44,13 +44,6 @@ impl Decryptor for Plain {
     }
 }
 
-/// Channel posts go out as upstream 7.3.1 sends them unless the caller
-/// turns `Config::channel_posts` off (on by default since 2026-12-29).
-#[test]
-fn channel_posts_are_on_by_default() {
-    assert!(baileys_rs::socket::Config::default().channel_posts);
-}
-
 /// Received channel posts, edits, deletes and reactions decode as upstream
 /// 7.3.1's `decryptMessageNode` decodes them: the key (with `server_id`),
 /// the content, and the "absent" stub for a stanza without plaintext (a
@@ -235,7 +228,6 @@ async fn replay(case: &Value) {
             certificate_public_key: KeyPair::from_private(ROOT_PRIVATE).public,
             ..Default::default()
         },
-        channel_posts: true,
         // As the fixture's socket (`emitOwnEvents: false`).
         emit_own_events: false,
         ..Default::default()
@@ -437,7 +429,7 @@ async fn replay(case: &Value) {
 }
 
 /// Channel posts, edits, deletes and reactions go out as upstream 7.3.1's
-/// sends them, with `Config::channel_posts`: every stanza, upload, result,
+/// sends them,: every stanza, upload, result,
 /// error and `messages.update`.
 #[tokio::test]
 async fn channel_sends_match_upstream() {
@@ -458,7 +450,7 @@ async fn channel_sends_match_upstream() {
     }
 }
 
-/// A socket with `Config::channel_posts` and a server the test drives:
+/// A socket and a server the test drives:
 /// every stanza the server gets is handed to the test, which sends nodes back.
 struct Harness {
     socket: Socket,
@@ -482,7 +474,6 @@ impl Harness {
                 certificate_public_key: KeyPair::from_private(ROOT_PRIVATE).public,
                 ..Default::default()
             },
-            channel_posts: true,
             emit_own_events,
             ..Default::default()
         };
@@ -652,7 +643,7 @@ async fn a_waiting_edit_fails_when_the_connection_closes() {
     assert_eq!(error.status_code(), Some(428));
 }
 
-/// `newsletter_react_message` with `Config::channel_posts` (upstream 7.2.3,
+/// `newsletter_react_message` (upstream 7.2.3,
 /// #3141, its newsletter-react test): a message ID instead of a query tag,
 /// `edit="7"` and an empty `<reaction>` to take it back, and an error ACK
 /// fails it with the ACK's code.

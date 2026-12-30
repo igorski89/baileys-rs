@@ -112,6 +112,15 @@ fn matches_upstream_payload_unwrapping_shallow_merge_and_stubs() {
             proto::WebMessageInfo::decode(hex(case["message"].as_str().unwrap()).as_slice())
                 .unwrap();
         let mut actual = decrypted.envelope.message;
+        // Upstream master #3271: a view-once message without content gets
+        // the "absent" stub too (7.3.1 left it without one).
+        if decrypted.envelope.key_metadata.is_view_once
+            && expected.message.is_none()
+            && expected.message_stub_type.is_none()
+        {
+            expected.message_stub_type = Some(proto::web_message_info::StubType::Ciphertext as i32);
+            expected.message_stub_parameters = vec!["Message absent from node".into()];
+        }
         if expected.message_stub_type.is_some() {
             assert!(!actual.message_stub_parameters.is_empty());
             // Prost and protobufjs use different diagnostic text for invalid protobufs/types.

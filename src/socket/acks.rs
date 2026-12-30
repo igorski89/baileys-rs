@@ -74,14 +74,13 @@ impl Socket {
         if node.tag != "ack" || node.attrs.get("class").is_none_or(|c| c != "message") {
             return Ok(false);
         }
-        // Upstream 7.3.1 (`Config::channel_posts`): a channel ACK first ends
+        // Upstream 7.3.1: a channel ACK first ends
         // the send waiting for it; only a post's error ACK goes on below.
-        if self.inner.channel_posts
-            && node
-                .attrs
-                .get("from")
-                .and_then(|from| crate::jid::Jid::parse(from))
-                .is_some_and(|jid| jid.is_newsletter())
+        if node
+            .attrs
+            .get("from")
+            .and_then(|from| crate::jid::Jid::parse(from))
+            .is_some_and(|jid| jid.is_newsletter())
             && self.handle_channel_ack(node)?
         {
             return Ok(true);

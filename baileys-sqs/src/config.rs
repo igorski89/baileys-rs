@@ -170,34 +170,6 @@ pub struct Settings {
     /// resend of a handshake whose one-time pre-key is gone, as upstream
     /// does (`baileys_rs::socket::Config::retry_missing_pre_key`).
     pub retry_missing_pre_key: bool,
-    /// `CHANNEL_POSTS` (Rust-only, on unless exactly `false`; default off before 2026-12-29): post to channels as
-    /// upstream 7.3.1 does (`baileys_rs::socket::Config::channel_posts`).
-    pub channel_posts: bool,
-    /// `SEND_TO_MISSED_DEVICES=true` (default off): when the server says a
-    /// 1:1 send missed devices, send it to them too, as upstream master
-    /// #3483 does (`baileys_rs::socket::Config::send_to_missed_devices`).
-    pub send_to_missed_devices: bool,
-    /// `ROTATE_GROUP_SENDER_KEYS` (on unless exactly `false`; default off
-    /// before 2026-12-30): replace our group
-    /// sender key when a member who holds it leaves, removes a device or
-    /// reinstalls WhatsApp, as upstream master #3298 does
-    /// (`baileys_rs::socket::Config::rotate_group_sender_keys`).
-    pub rotate_group_sender_keys: bool,
-    /// `REPORT_WITHHELD_MESSAGES=true` (default off): publish every message
-    /// WhatsApp keeps off linked devices (view-once, Restricted chat, hosted
-    /// accounts, bot fanout) as a stub naming the reason, as upstream
-    /// master #3271 does
-    /// (`baileys_rs::socket::Config::report_withheld_messages`).
-    pub report_withheld_messages: bool,
-    /// `STATUS_READ_RECEIPTS=true` (default off): send status receipts as
-    /// WhatsApp Web does, as upstream master #3279 does
-    /// (`baileys_rs::socket::Config::status_read_receipts`).
-    pub status_read_receipts: bool,
-    /// `RECEIPT_FIELDS_BY_STATUS=true` (default off): group and status
-    /// receipts name their time by status as upstream master ad4b9dd9 does
-    /// (`playedTimestamp` for a played one, none for a sender one)
-    /// (`baileys_rs::socket::Config::receipt_fields_by_status`).
-    pub receipt_fields_by_status: bool,
     /// `STATUS_REACTIONS_PAIRWISE=true` (Rust-only, default off): send
     /// reactions to statuses pairwise to the poster, as upstream 7.3.1 does
     /// (`baileys_rs::socket::Config::pairwise_status_reactions`).
@@ -239,6 +211,26 @@ pub fn status_session_mode(value: Option<&str>) -> baileys_rs::messages::status:
         Some("forced") => StatusSessionMode::Forced,
         _ => StatusSessionMode::Disabled,
     }
+}
+
+/// Variables of switches that were removed on 2026-12-30, when the behaviour
+/// became upstream's fixed default; a value set for one is ignored.
+pub const REMOVED_VARS: [&str; 7] = [
+    "CHANNEL_POSTS",
+    "SEND_TO_MISSED_DEVICES",
+    "ROTATE_GROUP_SENDER_KEYS",
+    "REPORT_WITHHELD_MESSAGES",
+    "STATUS_READ_RECEIPTS",
+    "RECEIPT_FIELDS_BY_STATUS",
+    "SEED_RETRY_COUNT_FROM_MESSAGE",
+];
+
+/// The removed switches' variables that are set, among `REMOVED_VARS`.
+pub fn removed_vars_set(var: impl Fn(&str) -> Option<String>) -> Vec<&'static str> {
+    REMOVED_VARS
+        .into_iter()
+        .filter(|name| var(name).is_some())
+        .collect()
 }
 
 /// `RELINK_WINDOW` in whole minutes; unset, unparsable or not above 0 gives
@@ -320,14 +312,6 @@ impl Settings {
             group_admin_reports: enabled_unless_false(var("GROUP_ADMIN_REPORTS").as_deref()),
             streaming_sidecar: enabled(var("STREAMING_SIDECAR").as_deref()),
             retry_missing_pre_key: enabled_unless_false(var("RETRY_MISSING_PRE_KEY").as_deref()),
-            channel_posts: enabled_unless_false(var("CHANNEL_POSTS").as_deref()),
-            send_to_missed_devices: enabled(var("SEND_TO_MISSED_DEVICES").as_deref()),
-            rotate_group_sender_keys: enabled_unless_false(
-                var("ROTATE_GROUP_SENDER_KEYS").as_deref(),
-            ),
-            report_withheld_messages: enabled(var("REPORT_WITHHELD_MESSAGES").as_deref()),
-            status_read_receipts: enabled(var("STATUS_READ_RECEIPTS").as_deref()),
-            receipt_fields_by_status: enabled(var("RECEIPT_FIELDS_BY_STATUS").as_deref()),
             status_reactions_pairwise: enabled(var("STATUS_REACTIONS_PAIRWISE").as_deref()),
             sound_sticker_forwards: enabled(var("SOUND_STICKER_FORWARDS").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),

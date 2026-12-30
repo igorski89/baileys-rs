@@ -169,13 +169,12 @@ impl Rig {
         app_store: bool,
         scope: Option<baileys_rs::retry::GroupReconnectScope>,
     ) -> Self {
-        Self::start_full(temp, app_store, scope, false).await
+        Self::start_full(temp, app_store, scope).await
     }
     async fn start_full(
         temp: &tempfile::TempDir,
         app_store: bool,
         scope: Option<baileys_rs::retry::GroupReconnectScope>,
-        rotate: bool,
     ) -> Self {
         let store = store(temp);
         let me = store
@@ -248,7 +247,6 @@ impl Rig {
             .into(),
         )));
         config.group_reconnect_scope = scope;
-        config.rotate_group_sender_keys = rotate;
         let distributions = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
         let seen = distributions.clone();
         let bob = direct::Repository::new(bob_store.clone());
@@ -917,14 +915,14 @@ async fn a_group_message_kept_across_sockets_is_resent_only_to_members() {
     .unwrap();
 }
 
-/// Upstream 53e1d2bc (with #3298, behind `Config::rotate_group_sender_keys`):
+/// Upstream 53e1d2bc (with #3298):
 /// the device that asked forgets the key only after the resends, so a member
 /// listed as holding it still gets it with the resend; one not listed doesn't.
 #[tokio::test]
 async fn a_group_resend_carries_the_key_before_the_device_forgets_it() {
     timeout(Duration::from_secs(15), async {
         let temp = tempfile::tempdir().unwrap();
-        let rig = Rig::start_full(&temp, false, None, true).await;
+        let rig = Rig::start_full(&temp, false, None).await;
         rig.send(
             GROUP,
             "S1",
@@ -954,14 +952,14 @@ async fn a_group_resend_carries_the_key_before_the_device_forgets_it() {
     .unwrap();
 }
 
-/// Upstream master #3298 (behind `Config::rotate_group_sender_keys`): a key
+/// Upstream master #3298: a key
 /// made by a real send is the one replaced when a member leaves, and the next
 /// send makes a new one and gives it to every member again.
 #[tokio::test]
 async fn a_departure_replaces_the_key_a_send_made() {
     timeout(Duration::from_secs(15), async {
         let temp = tempfile::tempdir().unwrap();
-        let rig = Rig::start_full(&temp, false, None, true).await;
+        let rig = Rig::start_full(&temp, false, None).await;
         let own_keys = |rig: &Rig| -> Vec<(String, Vec<u8>)> {
             let ids = rig
                 .store

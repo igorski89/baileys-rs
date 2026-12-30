@@ -1,5 +1,4 @@
-//! Posting to channels as upstream 7.3.1 does, behind `Config::channel_posts`
-//! (track 6): acknowledgement tracking per (channel, message ID) (7.1.1 row
+//! Posting to channels as upstream 7.3.1 does (track 6): acknowledgement tracking per (channel, message ID) (7.1.1 row
 //! 11), the publish of posts, edits, deletes (row 10) and reactions (7.2.3
 //! row 15). The stanzas themselves are built in `crate::channels`.
 use super::{ConnectionState, Error, Event, SendOptions, Socket};
@@ -32,7 +31,7 @@ fn ack_key(jid: &str, id: &str) -> Key {
 }
 
 /// Acknowledgements waited for (upstream's `pendingMessageAcks`): channel
-/// sends with `Config::channel_posts`, and chat sends, which only an
+/// sends, and chat sends, which only an
 /// associated message waits for; and the server IDs of recent posts.
 #[derive(Default)]
 pub(super) struct Acks {
@@ -150,7 +149,7 @@ impl Socket {
     /// The server ID a post got in its publish ACK, while this socket
     /// remembers it (the last 1024 posts). A sent post's key cannot carry it
     /// (`MessageKey` has no such field); it also comes in the
-    /// `messages.update` for the ACK. Only with `Config::channel_posts`.
+    /// `messages.update` for the ACK.
     pub fn channel_server_id(&self, channel: &str, message_id: &str) -> Option<String> {
         self.channel_acks()
             .ok()?

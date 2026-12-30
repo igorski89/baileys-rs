@@ -263,12 +263,9 @@ impl Socket {
             .duration_since(UNIX_EPOCH)
             .map_err(|_| Error::Config)?
             .as_secs();
-        let withheld = self
-            .inner
-            .report_withheld_messages
-            .then(|| incoming::withheld_plan(envelope, node))
-            .flatten();
-        let plan = withheld.unwrap_or_else(|| {
+        // Upstream master #3271: a message WhatsApp keeps off linked devices
+        // is upserted as a stub naming the reason, acked without asking the phone.
+        let plan = incoming::withheld_plan(envelope, node).unwrap_or_else(|| {
             incoming::plan_statuses(
                 envelope,
                 node,
@@ -282,21 +279,11 @@ impl Socket {
             Plan::Drop { nack } => {
                 *acked = true;
                 self.send_message_ack(node, nack).await?;
-                let fanout = node
-                    .child("unavailable")
-                    .and_then(|n| n.attrs.get("type"))
-                    .filter(|t| *t == "view_once_unavailable_fanout");
-                let Some(fanout) = fanout.filter(|_| self.inner.report_view_once_fanout) else {
-                    // Never published, so the durable inbox forgets it.
-                    if let Some(seq) = inbox_seq {
-                        self.forget_from_inbox(seq).await;
-                    }
-                    return Ok(());
-                };
-                envelope.message.message_stub_type = None;
-                envelope.message.message_stub_parameters.clear();
-                envelope.key_metadata.is_view_once = true;
-                envelope.key_metadata.unavailable_type = Some(fanout.clone());
+                // Never published, so the durable inbox forgets it.
+                if let Some(seq) = inbox_seq {
+                    self.forget_from_inbox(seq).await;
+                }
+                return Ok(());
             }
             Plan::Retry => {
                 // Nothing was read, so nothing is missed when the server

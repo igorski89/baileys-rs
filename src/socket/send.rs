@@ -26,13 +26,12 @@ pub struct SendOptions {
     /// that time; [`Socket::unschedule_message`] cancels it.
     pub scheduled_timestamp: Option<u64>,
     /// Mark a channel post, or an edit or delete of one, as for subscribers
-    /// only (upstream 7.3.1's `newsletterSubscriberOnly`). Only with
-    /// `Config::channel_posts`.
+    /// only (upstream 7.3.1's `newsletterSubscriberOnly`).
     pub newsletter_subscriber_only: bool,
     /// The target post's server ID, for a channel reaction or delete: what
     /// upstream reads from the key's `server_id`, which `MessageKey` cannot
     /// carry here. Without it the server ID from the post's publish ACK is
-    /// used, if this socket saw it. Only with `Config::channel_posts`.
+    /// used, if this socket saw it.
     pub target_server_id: Option<String>,
     /// Send to a group as a group status (upstream 7.3.1's `groupStatus`,
     /// #3032): a post is wrapped in `groupStatusMessageV2`; reactions and
@@ -278,8 +277,7 @@ impl Socket {
             }
             _ => content,
         };
-        let channel = self.inner.channel_posts
-            && crate::jid::Jid::parse(destination).is_some_and(|j| j.is_newsletter());
+        let channel = crate::jid::Jid::parse(destination).is_some_and(|j| j.is_newsletter());
         let channel_plan = if channel {
             Some(self.channel_plan(destination, content, modifiers, &options)?)
         } else {
@@ -317,7 +315,7 @@ impl Socket {
             quoted: options.quoted.clone(),
             quoted_remote_jid_alt: options.quoted_remote_jid_alt.clone(),
             ephemeral_expiration: options.ephemeral_expiration,
-            channel_quotes: self.inner.channel_posts,
+            channel_quotes: true,
             group_status: options.group_status,
             sound_sticker_quotes: self.inner.sound_sticker_forwards,
         };
@@ -501,7 +499,7 @@ struct SocketContentHooks<'a> {
     base: &'a dyn generation::ContentHooks,
     media: &'a dyn crate::media::PrepareHooks,
     destination: &'a str,
-    /// With `Config::channel_posts`, for a channel: the handle of the media
+    /// For a channel: the handle of the media
     /// uploaded for this send, which its publish stanza names.
     channel_upload: Option<std::sync::Mutex<Option<crate::channels::Upload>>>,
 }

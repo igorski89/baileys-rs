@@ -268,11 +268,6 @@ pub struct Config {
     pub enable_recent_message_cache: bool,
     pub max_msg_retry_count: u64,
     pub enable_auto_session_recreation: bool,
-    /// Continue a retry receipt's count from the highest `<enc count>` of
-    /// the message when this socket has no count of its own for it, e.g.
-    /// after a restart (upstream master #3301, WAWebHandleMsgSendReceipt).
-    /// Off by default: it changes the `count` our retry receipts carry.
-    pub seed_retry_count_from_message: bool,
     /// Upstream master #3125's `recentMessageCache.groupReconnectScope`:
     /// give the same scope to every socket of one linked account to keep
     /// recent group messages and group-status markers, which answer retry
@@ -280,29 +275,6 @@ pub struct Config {
     /// each time). Needs `enable_recent_message_cache`. Off (`None`) by
     /// default.
     pub group_reconnect_scope: Option<crate::retry::GroupReconnectScope>,
-    /// When the server acks a 1:1 send with a `phash` (it knows devices the
-    /// send didn't go to), look both device lists up again and send the
-    /// message to the devices it missed, with `device_fanout="false"`
-    /// (upstream master #3483, WAWebSendUserMsgJob / WAWebResendUserMsg).
-    /// Off by default: it adds a stanza to existing sends.
-    pub send_to_missed_devices: bool,
-    /// Replace our group sender key when a member who holds it leaves or is
-    /// removed, removes a device, reinstalls WhatsApp (identity change) or
-    /// changes their number, so they can't read later messages with it; the
-    /// next send to the group gives a new key to every device. A resend
-    /// carries the key only to a device listed as holding it. An identity
-    /// change also drops the user's cached devices, or, when it arrived
-    /// offline, deletes their sessions (upstream master #3298, 53e1d2bc).
-    /// On by default since 2026-12-30, as upstream master has no switch for
-    /// it (`messages-send.ts:518`, `messages-recv.ts:2079`, `:3402`); `false`
-    /// keeps 7.3.1's key until our own changes.
-    pub rotate_group_sender_keys: bool,
-    /// Group and status receipts name their time by status, as upstream
-    /// master ad4b9dd9 does: a played receipt is `playedTimestamp` (7.3.1
-    /// said `readTimestamp`), and a sender receipt or one without a whole
-    /// positive time gives no `message-receipt.update`. Off by default: it
-    /// changes the shape of an existing event.
-    pub receipt_fields_by_status: bool,
     pub process_receipts: bool,
     /// Automatically process incoming calls, including offline calls.
     pub process_calls: bool,
@@ -320,30 +292,6 @@ pub struct Config {
     pub scheduled_message_cache: Option<crate::cache::Cache<crate::scheduled::Entry>>,
     pub process_messages: bool,
     pub send_active_receipts: bool,
-    /// Report a view-once message the server delivers to this companion as
-    /// `<unavailable type="view_once_unavailable_fanout"/>`, which upstream
-    /// acks and drops without an event, as an upsert without content: like
-    /// the `view_once` placeholder, with `is_view_once` and its
-    /// `unavailable_type` in the key metadata. Off by default (upstream);
-    /// the acknowledgement is unchanged and no resend is requested.
-    pub report_view_once_fanout: bool,
-    /// Upsert every message WhatsApp keeps off linked devices (view-once,
-    /// "Restricted chat"/ACP, hosted accounts, bot fanout, or a `<bot>`
-    /// child) as a stub `["Message absent from node", <reason>]`, view-once
-    /// ones with `is_view_once`, acked without asking the phone (upstream
-    /// master #3271). Off by default: without it only `sender_drop` and
-    /// hosted messages get a stub naming the reason, ACP and bot-child ones
-    /// the plain "absent" stub, a `view_once` placeholder is upserted
-    /// without a stub, and the other kinds are acked without an event. Wins over
-    /// `report_view_once_fanout`.
-    pub report_withheld_messages: bool,
-    /// Send receipts to `status@broadcast` as WhatsApp Web does (upstream
-    /// master #3279): `class="status"`, `read-self` for a read of a PSA
-    /// status (user `0`), and `peer_participant_pn` on a read of a LID
-    /// poster's status when its number is known. Off by default: they go
-    /// as before, without these. The group-status half of #3279 (status
-    /// ids remembered for later reads, 799ed303) is not ported.
-    pub status_read_receipts: bool,
     pub retry_request_delay: Duration,
     /// Time allowed for a pre-key upload with its retries before whatever waits
     /// on it moves on; the upload itself is not cancelled.
@@ -478,21 +426,6 @@ pub struct Config {
     /// that was already used is NACKed 487 either way, as upstream does. The
     /// connector's `RETRY_MISSING_PRE_KEY`.
     pub retry_missing_pre_key: bool,
-    /// Post to channels as upstream 7.3.1 does (track 6): media uploaded to
-    /// the channel paths and published as `type="media"` with the upload's
-    /// handle, one `<meta>` for polls and subscriber-only posts, edits and
-    /// deletes under the post's ID (`edit="3"`, `edit="8"`), reactions as
-    /// their own stanza, quotes of the same channel, and the server's
-    /// acknowledgements tracked: a post's `server_id` comes as a
-    /// `messages.update`, edits, deletes and reactions wait for theirs.
-    /// `newsletter_react_message` sends a message ID and fails on an error
-    /// acknowledgement. On by default since 2026-12-29 (off before; upstream
-    /// has no switch and always does it). Off, channel sends go out in
-    /// 7.0.2's format, which the server refuses for images (ack error 479)
-    /// and doesn't show on followers' phones for text; the switch is kept
-    /// only as a way back and is to be removed. The connector's
-    /// `CHANNEL_POSTS`.
-    pub channel_posts: bool,
     /// Send reactions to statuses as upstream 7.3.1 does (64e06c65,
     /// WAWebSendStatusReactionAction): pairwise to the status's poster (its
     /// LID when known) and this account's other devices, with an empty
@@ -545,11 +478,7 @@ impl Default for Config {
             enable_recent_message_cache: true,
             max_msg_retry_count: 5,
             enable_auto_session_recreation: true,
-            seed_retry_count_from_message: false,
             group_reconnect_scope: None,
-            send_to_missed_devices: false,
-            rotate_group_sender_keys: true,
-            receipt_fields_by_status: false,
             process_receipts: true,
             process_calls: true,
             call_offer_cache: None,
@@ -559,9 +488,6 @@ impl Default for Config {
             scheduled_message_cache: None,
             process_messages: true,
             send_active_receipts: false,
-            report_view_once_fanout: false,
-            report_withheld_messages: false,
-            status_read_receipts: false,
             retry_request_delay: Duration::from_millis(250),
             pre_key_upload_timeout: defaults::UPLOAD_TIMEOUT,
             process_media_notifications: true,
@@ -589,7 +515,6 @@ impl Default for Config {
             group_admin_reports: true,
             streaming_sidecar: false,
             retry_missing_pre_key: true,
-            channel_posts: true,
             pairwise_status_reactions: false,
             sound_sticker_forwards: false,
             reconnect: Default::default(),
@@ -998,9 +923,6 @@ struct Inner {
     scheduled_lock: tokio::sync::Mutex<()>,
     active_receipts: std::sync::atomic::AtomicBool,
     retry_request_delay: Duration,
-    report_view_once_fanout: bool,
-    report_withheld_messages: bool,
-    status_read_receipts: bool,
     media_cache: tokio::sync::Mutex<media::MediaCache>,
     /// The first host of the last `media_conn` answer, for the socket's own
     /// history and app-state downloads; `None` until one arrives.
@@ -1026,7 +948,6 @@ struct Inner {
     group_admin_reports: bool,
     streaming_sidecar: bool,
     retry_missing_pre_key: bool,
-    channel_posts: bool,
     pairwise_status_reactions: bool,
     sound_sticker_forwards: bool,
     /// Channel acknowledgements waited for, and the server IDs of posts.
@@ -1041,10 +962,6 @@ struct Inner {
     retry_requests: Arc<retries::RetryRequests>,
     max_msg_retry_count: u64,
     enable_auto_session_recreation: bool,
-    seed_retry_count_from_message: bool,
-    send_to_missed_devices: bool,
-    rotate_group_sender_keys: bool,
-    receipt_fields_by_status: bool,
     group_keys: std::sync::Mutex<group_sender_keys::State>,
     /// Per 1:1 chat, the `phash` that last caused a fresh device lookup and
     /// until when it stands (upstream master #3483's `deviceRefreshes`).
@@ -1091,7 +1008,6 @@ impl Inner {
             status_mode: self.status_session_mode,
             status_stanzas: self.status_stanzas,
             retry_missing_pre_key: self.retry_missing_pre_key,
-            withheld_stubs: self.report_withheld_messages,
         }
     }
 }
@@ -1354,9 +1270,6 @@ impl Socket {
             scheduled_lock: tokio::sync::Mutex::new(()),
             active_receipts: std::sync::atomic::AtomicBool::new(config.send_active_receipts),
             retry_request_delay: config.retry_request_delay,
-            report_view_once_fanout: config.report_view_once_fanout,
-            report_withheld_messages: config.report_withheld_messages,
-            status_read_receipts: config.status_read_receipts,
             media_cache: tokio::sync::Mutex::new(Default::default()),
             media_host: Default::default(),
             media_store: config.media_cache.clone(),
@@ -1381,7 +1294,6 @@ impl Socket {
             group_admin_reports: config.group_admin_reports,
             streaming_sidecar: config.streaming_sidecar,
             retry_missing_pre_key: config.retry_missing_pre_key,
-            channel_posts: config.channel_posts,
             pairwise_status_reactions: config.pairwise_status_reactions,
             sound_sticker_forwards: config.sound_sticker_forwards,
             channel_acks: Default::default(),
@@ -1395,10 +1307,6 @@ impl Socket {
             retry_requests,
             max_msg_retry_count: config.max_msg_retry_count,
             enable_auto_session_recreation: config.enable_auto_session_recreation,
-            seed_retry_count_from_message: config.seed_retry_count_from_message,
-            send_to_missed_devices: config.send_to_missed_devices,
-            rotate_group_sender_keys: config.rotate_group_sender_keys,
-            receipt_fields_by_status: config.receipt_fields_by_status,
             group_keys: Default::default(),
             missed_device_refreshes: Default::default(),
             privacy_settings: std::sync::Mutex::new(None),

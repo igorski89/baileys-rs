@@ -197,12 +197,6 @@ impl WhatsAppLoop {
         config.group_admin_reports = self.settings.group_admin_reports;
         config.streaming_sidecar = self.settings.streaming_sidecar;
         config.retry_missing_pre_key = self.settings.retry_missing_pre_key;
-        config.channel_posts = self.settings.channel_posts;
-        config.send_to_missed_devices = self.settings.send_to_missed_devices;
-        config.rotate_group_sender_keys = self.settings.rotate_group_sender_keys;
-        config.report_withheld_messages = self.settings.report_withheld_messages;
-        config.status_read_receipts = self.settings.status_read_receipts;
-        config.receipt_fields_by_status = self.settings.receipt_fields_by_status;
         config.pairwise_status_reactions = self.settings.status_reactions_pairwise;
         config.sound_sticker_forwards = self.settings.sound_sticker_forwards;
         config

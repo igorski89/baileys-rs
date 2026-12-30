@@ -77,7 +77,7 @@ pub struct RelayOptions {
     /// its ack fails with 409.
     pub await_server_ack: bool,
     /// Mark a channel post as for subscribers only (upstream 7.3.1's
-    /// `newsletterSubscriberOnly`); only with `Config::channel_posts`.
+    /// `newsletterSubscriberOnly`).
     pub newsletter_subscriber_only: bool,
     /// Mark a group send as a group status, `<meta is_group_status="true">`
     /// (upstream 7.3.1's `groupStatus`, #3032). A wrapped post is marked
@@ -242,7 +242,7 @@ impl Socket {
             .filter(|s| !s.is_empty())
             .map(Ok)
             .unwrap_or_else(|| messages::generate_id_v2(Some(&me)))?;
-        if target.is_newsletter() && self.inner.channel_posts {
+        if target.is_newsletter() {
             // Upstream 7.3.1's channel publish, without an upload handle:
             // only `send_message` knows the upload of its own media.
             drop(_serial);
@@ -677,13 +677,7 @@ impl Socket {
         };
         let revoked_id = revoked_key.as_ref().and_then(|k| k.id.clone());
         let missed_send = missed_users
-            .filter(|_| {
-                self.inner.send_to_missed_devices
-                    && one_to_one
-                    && !retry
-                    && !target.is_bot()
-                    && !target.is_meta_ai()
-            })
+            .filter(|_| one_to_one && !retry && !target.is_bot() && !target.is_meta_ai())
             .map(|users| MissedSend {
                 destination: destination.to_owned(),
                 id: id.clone(),
@@ -710,7 +704,7 @@ impl Socket {
         // only to a device listed as holding the current one; someone who
         // left can still ask for an older message.
         let retry_without_key = match &options.stanza.retry {
-            Some(participant) if self.group_keys_rotate() && target.is_group() => {
+            Some(participant) if target.is_group() => {
                 !self
                     .has_current_group_key(destination, &participant.jid)
                     .await?
@@ -1067,10 +1061,7 @@ impl Socket {
         }
         // Upstream master #3483: a revoked message is not sent to devices it
         // missed; a revoke that fails to go out leaves it to them.
-        if let Some(revoked) = revoked_id
-            .as_ref()
-            .filter(|_| self.inner.send_to_missed_devices)
-        {
+        if let Some(revoked) = revoked_id.as_ref() {
             self.inner
                 .relay_state
                 .lock()

@@ -146,7 +146,7 @@ pub struct UploadOptions {
     /// the `/newsletter/newsletter-<type>` paths (documents keep
     /// `/mms/document`), `server_thumb_gen=1` for images and videos, and the
     /// raw file rather than an encrypted one. Set by the socket for channel
-    /// sends with `Config::channel_posts`.
+    /// sends.
     pub newsletter: bool,
 }
 #[derive(Debug, Clone)]

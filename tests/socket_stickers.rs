@@ -308,7 +308,7 @@ struct Session {
     server: tokio::task::JoinHandle<()>,
     _temp: tempfile::TempDir,
 }
-async fn session(fixture: &Value, channel_posts: bool, sound_sticker_forwards: bool) -> Session {
+async fn session(fixture: &Value, sound_sticker_forwards: bool) -> Session {
     let temp = tempfile::tempdir().unwrap();
     let store = store(&temp);
     let world = world(&store, fixture);
@@ -324,7 +324,6 @@ async fn session(fixture: &Value, channel_posts: bool, sound_sticker_forwards: b
         connect_timeout: Duration::from_secs(2),
         query_timeout: Duration::from_secs(2),
         initialize_session: false,
-        channel_posts,
         sound_sticker_forwards,
         // Upstream 7.3.0's sidecars, which 7.3.1 always computes.
         streaming_sidecar: true,
@@ -464,7 +463,7 @@ async fn run(
     World,
 ) {
     let jid = case["jid"].as_str().unwrap();
-    let mut s = session(fixture, jid.ends_with("@newsletter"), true).await;
+    let mut s = session(fixture, true).await;
     if let Some(answer) = case.get("upload") {
         s.uploader.answer = answer.clone();
     }
@@ -740,7 +739,7 @@ async fn send_case(
     let f = fixture();
     let case = case(name);
     let jid = case["jid"].as_str().unwrap();
-    let s = session(&f, false, sound_sticker_forwards).await;
+    let s = session(&f, sound_sticker_forwards).await;
     let message = s
         .send_with(
             jid,
@@ -892,7 +891,7 @@ async fn a_pack_sent_with_the_built_in_image_work_has_a_preview() {
         sticker["data"] = json!({"type": "Buffer", "data": STANDARD.encode(webp.into_inner())});
     }
     let f = fixture();
-    let mut s = session(&f, false, false).await;
+    let mut s = session(&f, false).await;
     let message = s
         .send_with(G, content, json!({}), media::PreparationHooks::new(Built))
         .await
