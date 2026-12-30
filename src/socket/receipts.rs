@@ -59,9 +59,66 @@ impl Socket {
         kind: Option<Type>,
     ) -> Result<(), Error> {
         for group in receipts::aggregate(keys) {
-            self.send_receipt_group(&group, kind).await?;
+            if self.inner.status_read_receipts && group.jid.as_deref() == Some("status@broadcast") {
+                self.send_status_receipt_group(&group, kind).await?;
+            } else {
+                self.send_receipt_group(&group, kind).await?;
+            }
         }
         Ok(())
+    }
+    /// A receipt to `status@broadcast` as WhatsApp Web sends it, with
+    /// `Config::status_read_receipts` (upstream master #3279,
+    /// WAWebSendReceiptJobCommon, WAWebSendReadReceiptJob): `class="status"`,
+    /// a read of a PSA status (user `0`) as `read-self`, and on a read of a
+    /// LID poster's status the poster's number as `peer_participant_pn`
+    /// when it is known.
+    async fn send_status_receipt_group(
+        &self,
+        group: &Group,
+        kind: Option<Type>,
+    ) -> Result<(), Error> {
+        let participant = group
+            .participant
+            .as_deref()
+            .and_then(crate::jid::Jid::parse);
+        let psa = participant.as_ref().is_some_and(|p| p.user == "0");
+        let kind = if kind == Some(Type::Read) && psa {
+            Some(Type::ReadSelf)
+        } else {
+            kind
+        };
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_err(|_| Error::Config)?
+            .as_secs();
+        let mut node = receipts::receipt(group, kind, now)?;
+        node.attrs.insert("class".into(), "status".into());
+        if kind == Some(Type::Read)
+            && let Some(lid) = group.participant.clone().filter(|_| {
+                participant
+                    .as_ref()
+                    .is_some_and(|p| p.is_lid_user() || p.is_hosted_lid_user())
+            })
+        {
+            let mapping = self.inner.decryptor.direct.lid_mapping().clone();
+            let pn = tokio::task::spawn_blocking(move || mapping.get_pn_for_lid(&lid))
+                .await
+                .ok()
+                .and_then(Result::ok)
+                .flatten()
+                .filter(|pn| {
+                    crate::jid::Jid::parse(pn)
+                        .is_some_and(|j| j.is_pn_user() || j.is_hosted_pn_user())
+                });
+            if let Some(pn) = pn {
+                node.attrs.insert(
+                    "peer_participant_pn".into(),
+                    crate::jid::normalized_user(&pn),
+                );
+            }
+        }
+        self.send_node(node).await
     }
     pub async fn read_messages(&self, keys: &[proto::MessageKey]) -> Result<(), Error> {
         let settings = self.fetch_privacy_settings(false).await?;

@@ -182,6 +182,16 @@ pub struct Settings {
     /// reinstalls WhatsApp, as upstream master #3298 does
     /// (`baileys_rs::socket::Config::rotate_group_sender_keys`).
     pub rotate_group_sender_keys: bool,
+    /// `REPORT_WITHHELD_MESSAGES=true` (default off): publish every message
+    /// WhatsApp keeps off linked devices (view-once, Restricted chat, hosted
+    /// accounts, bot fanout) as a stub naming the reason, as upstream
+    /// master #3271 does
+    /// (`baileys_rs::socket::Config::report_withheld_messages`).
+    pub report_withheld_messages: bool,
+    /// `STATUS_READ_RECEIPTS=true` (default off): send status receipts as
+    /// WhatsApp Web does, as upstream master #3279 does
+    /// (`baileys_rs::socket::Config::status_read_receipts`).
+    pub status_read_receipts: bool,
     /// `STATUS_REACTIONS_PAIRWISE=true` (Rust-only, default off): send
     /// reactions to statuses pairwise to the poster, as upstream 7.3.1 does
     /// (`baileys_rs::socket::Config::pairwise_status_reactions`).
@@ -307,6 +317,8 @@ impl Settings {
             channel_posts: enabled_unless_false(var("CHANNEL_POSTS").as_deref()),
             send_to_missed_devices: enabled(var("SEND_TO_MISSED_DEVICES").as_deref()),
             rotate_group_sender_keys: enabled(var("ROTATE_GROUP_SENDER_KEYS").as_deref()),
+            report_withheld_messages: enabled(var("REPORT_WITHHELD_MESSAGES").as_deref()),
+            status_read_receipts: enabled(var("STATUS_READ_RECEIPTS").as_deref()),
             status_reactions_pairwise: enabled(var("STATUS_REACTIONS_PAIRWISE").as_deref()),
             sound_sticker_forwards: enabled(var("SOUND_STICKER_FORWARDS").as_deref()),
             relink_on_logout: enabled(var("RELINK_ON_LOGOUT").as_deref()),

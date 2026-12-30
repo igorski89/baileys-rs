@@ -345,7 +345,8 @@ impl Socket {
                 if view_once {
                     envelope.key_metadata.is_view_once = true;
                 }
-                envelope.message.message_stub_parameters = vec![incoming::NO_MESSAGE.into(), reason];
+                envelope.message.message_stub_parameters =
+                    vec![incoming::NO_MESSAGE.into(), reason];
                 *acked = true;
                 self.send_message_ack(node, None).await?;
             }

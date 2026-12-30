@@ -328,6 +328,13 @@ pub struct Config {
     /// without a stub, and the rest are acked without an event. Wins over
     /// `report_view_once_fanout`.
     pub report_withheld_messages: bool,
+    /// Send receipts to `status@broadcast` as WhatsApp Web does (upstream
+    /// master #3279): `class="status"`, `read-self` for a read of a PSA
+    /// status (user `0`), and `peer_participant_pn` on a read of a LID
+    /// poster's status when its number is known. Off by default: they go
+    /// as before, without these. The group-status half of #3279 (status
+    /// ids remembered for later reads, 799ed303) is not ported.
+    pub status_read_receipts: bool,
     pub retry_request_delay: Duration,
     /// Time allowed for a pre-key upload with its retries before whatever waits
     /// on it moves on; the upload itself is not cancelled.
@@ -544,6 +551,7 @@ impl Default for Config {
             send_active_receipts: false,
             report_view_once_fanout: false,
             report_withheld_messages: false,
+            status_read_receipts: false,
             retry_request_delay: Duration::from_millis(250),
             pre_key_upload_timeout: defaults::UPLOAD_TIMEOUT,
             process_media_notifications: true,
@@ -982,6 +990,7 @@ struct Inner {
     retry_request_delay: Duration,
     report_view_once_fanout: bool,
     report_withheld_messages: bool,
+    status_read_receipts: bool,
     media_cache: tokio::sync::Mutex<media::MediaCache>,
     /// The first host of the last `media_conn` answer, for the socket's own
     /// history and app-state downloads; `None` until one arrives.
@@ -1336,6 +1345,7 @@ impl Socket {
             retry_request_delay: config.retry_request_delay,
             report_view_once_fanout: config.report_view_once_fanout,
             report_withheld_messages: config.report_withheld_messages,
+            status_read_receipts: config.status_read_receipts,
             media_cache: tokio::sync::Mutex::new(Default::default()),
             media_host: Default::default(),
             media_store: config.media_cache.clone(),

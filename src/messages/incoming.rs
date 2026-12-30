@@ -90,7 +90,10 @@ pub enum Plan {
     /// [`excluded_unavailable_type`]) is upserted as a stub naming the
     /// reason, acked without asking the phone; a view-once one also has
     /// `is_view_once`.
-    Withheld { reason: String, view_once: bool },
+    Withheld {
+        reason: String,
+        view_once: bool,
+    },
     Retry,
     Newsletter,
     Delivery {
