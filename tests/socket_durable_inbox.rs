@@ -795,7 +795,6 @@ async fn messages_arrive_through_every_connection_of_a_socket_made_with_new() {
         let store = open(&temp);
         paired(&store);
         let (listener, mut config) = listener().await;
-        config.send_active_receipts = true;
         config.reconnect = baileys_rs::reconnect::Reconnect::policy(|_| Some(Duration::ZERO));
         let (peers, mut accepted) = tokio::sync::mpsc::unbounded_channel();
         tokio::spawn(async move {
@@ -821,8 +820,12 @@ async fn messages_arrive_through_every_connection_of_a_socket_made_with_new() {
                 Some((online.clone(), false))
             );
             let receipt = receipt_for(&mut peer, &online).await;
-            // Each connection starts with the configured active receipts.
-            assert!(!receipt.attrs.contains_key("type"), "{receipt:?}");
+            // Each connection starts with inactive receipts, as upstream's.
+            assert_eq!(
+                receipt.attrs.get("type").map(String::as_str),
+                Some("inactive"),
+                "{receipt:?}"
+            );
             let offline = format!("OFFLINE{round}");
             peer.send(plaintext(&offline, "queued").attr("offline", "1"))
                 .await;

@@ -861,15 +861,14 @@ async fn picture_notifications_name_the_changed_chat() {
 }
 
 /// A group's admin-reports setting (upstream 7.3.0, 2b2a63ca): the
-/// notification is acked either way; it becomes a `groups.update` only with
-/// `Config::group_admin_reports`. A suspension follows as a marker.
+/// notification is acked and becomes a `groups.update`. A suspension
+/// follows as a marker.
 #[tokio::test]
-async fn admin_reports_setting_changes_are_emitted_only_when_switched_on() {
-    for switched_on in [false, true] {
+async fn admin_reports_setting_changes_are_emitted() {
+    {
         timeout(Duration::from_secs(10), async {
             let temp = tempfile::tempdir().unwrap();
-            let (listener, mut config, store) = setup(&temp).await;
-            config.group_admin_reports = switched_on;
+            let (listener, config, store) = setup(&temp).await;
             let server = tokio::spawn(async move {
                 let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
                 peer.send(BinaryNode::new("success")).await;
@@ -920,12 +919,10 @@ async fn admin_reports_setting_changes_are_emitted_only_when_switched_on() {
                     }
                 }
             }
-            let expected = if switched_on {
-                vec![Change::AllowAdminReports(true), Change::Suspended(true)]
-            } else {
-                vec![Change::Suspended(true)]
-            };
-            assert_eq!(changes, expected, "switched on: {switched_on}");
+            assert_eq!(
+                changes,
+                [Change::AllowAdminReports(true), Change::Suspended(true)]
+            );
             server.await.unwrap();
         })
         .await

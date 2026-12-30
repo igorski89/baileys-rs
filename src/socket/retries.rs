@@ -507,7 +507,6 @@ impl Socket {
             credentials.me_id()?,
             me_lid,
             self.inner.decrypt_addons,
-            self.inner.status_stanzas,
         )?;
         let status_kind = status_kind.or(envelope.status.status_kind);
         let author = envelope.author.clone();
@@ -643,7 +642,7 @@ impl Socket {
                 count,
                 include_keys: count > 1 || force_include_keys,
                 reason,
-                status_class: self.inner.status_stanzas && status_kind.is_some(),
+                status_class: status_kind.is_some(),
                 connection,
                 reply,
             })

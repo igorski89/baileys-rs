@@ -459,72 +459,6 @@ async fn manual_dispatch_and_self_pushname_updates_use_persistent_actor_credenti
 }
 
 #[tokio::test]
-async fn consumed_prekey_errors_send_parsing_nack_without_retry_or_upsert() {
-    timeout(Duration::from_secs(8), async {
-        let temp = tempfile::tempdir().unwrap();
-        let auth = store(&temp);
-        let creds = auth.load_credentials().unwrap();
-        let sender = sender_for(
-            &creds,
-            Some(direct::PublicPreKey {
-                id: 9999,
-                public: baileys_rs::crypto::signal_public_key(
-                    &KeyPair::from_private([33; 32]).public,
-                )
-                .unwrap()
-                .to_vec(),
-            }),
-        );
-        let encrypted = sender
-            .encrypt(
-                creds.me_id().unwrap(),
-                &messages::encode(&proto::Message {
-                    conversation: Some("missing prekey".into()),
-                    ..Default::default()
-                })
-                .unwrap(),
-            )
-            .unwrap();
-        let node = BinaryNode::new("message")
-            .attr("id", "MISSING")
-            .attr("from", "200:1@s.whatsapp.net")
-            .attr("t", "1700000000")
-            .with_content(NodeContent::Children(vec![
-                BinaryNode::new("enc")
-                    .attr("type", "pkmsg")
-                    .with_content(NodeContent::Bytes(encrypted.ciphertext)),
-            ]));
-        let (listener, mut config) = listener().await;
-        // The old behaviour, now behind `retry_missing_pre_key: false`.
-        config.retry_missing_pre_key = false;
-        let (done, ready) = tokio::sync::oneshot::channel();
-        let server = tokio::spawn(async move {
-            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
-            peer.send(BinaryNode::new("success")).await;
-            assert_eq!(peer.read().await.tag, "ib");
-            peer.send(node).await;
-            let ack = peer.read().await;
-            assert_eq!(ack.tag, "ack");
-            assert_eq!(ack.attrs["error"], "487");
-            done.send(()).unwrap();
-            peer.closed().await;
-        });
-        let (socket, mut events) = Socket::connect(config, auth).await.unwrap();
-        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
-        ready.await.unwrap();
-        assert!(
-            timeout(Duration::from_millis(20), upsert(&mut events))
-                .await
-                .is_err()
-        );
-        socket.close().await.unwrap();
-        server.await.unwrap();
-    })
-    .await
-    .unwrap();
-}
-
-#[tokio::test]
 async fn status_stanzas_are_received_receipted_and_acked() {
     timeout(Duration::from_secs(12), async {
         let temp = tempfile::tempdir().unwrap();
@@ -767,20 +701,13 @@ fn prekey_case(name: &str) -> (serde_json::Value, SqliteAuthStore, BinaryNode) {
 }
 
 /// Upstream answers a handshake whose one-time pre-key is gone with a retry
-/// receipt (7.3.1; 7.0.2 too), and emits its CIPHERTEXT stub; here only
-/// with `Config::retry_missing_pre_key`, in a chat and for a status on its
-/// status session. Off, it is NACKed 487 and dropped, as before. A message
-/// key used twice is NACKed 487 either way.
+/// receipt (7.3.1; 7.0.2 too), and emits its CIPHERTEXT stub, in a chat
+/// and for a status on its status session. A message key used twice is
+/// NACKed 487.
 #[tokio::test]
-async fn a_handshake_without_its_pre_key_is_retried_only_when_switched_on() {
+async fn a_handshake_without_its_pre_key_is_retried() {
     use baileys_rs::messages::status::StatusSessionMode;
-    for (name, on, sends) in [
-        ("chat", true, 1),
-        ("chat", false, 1),
-        ("status", true, 1),
-        ("status", false, 1),
-        ("chat-with-prekey", true, 2),
-    ] {
+    for (name, sends) in [("chat", 1), ("status", 1), ("chat-with-prekey", 2)] {
         timeout(Duration::from_secs(8), async {
             let (case, store, mut node) = prekey_case(name);
             // A status over a day old gets no retry, as upstream; this one is new.
@@ -790,7 +717,6 @@ async fn a_handshake_without_its_pre_key_is_retried_only_when_switched_on() {
                 .as_secs();
             node.attrs.insert("t".into(), now.to_string());
             let (listener, mut config) = listener().await;
-            config.retry_missing_pre_key = on;
             config.retry_request_delay = Duration::from_millis(10);
             config.status_session_mode = StatusSessionMode::Receiver;
             let (done, answered) = tokio::sync::oneshot::channel();
@@ -823,14 +749,14 @@ async fn a_handshake_without_its_pre_key_is_retried_only_when_switched_on() {
             socket.close().await.unwrap();
             server.await.unwrap();
             let last = answers.last().unwrap();
-            match (name, on) {
-                ("chat-with-prekey", _) => {
+            match name {
+                "chat-with-prekey" => {
                     // Delivered once; the redelivery's message key is used.
                     assert_eq!(answers[0].tag, "receipt", "{answers:?}");
                     assert_eq!(last.tag, "ack", "{answers:?}");
                     assert_eq!(last.attrs["error"], "487");
                 }
-                (_, true) => {
+                _ => {
                     assert_eq!(last.tag, "receipt", "{name}: {last:?}");
                     assert_eq!(last.attrs["type"], "retry");
                     // No reason: WhatsApp Web reports none for this error.
@@ -841,11 +767,6 @@ async fn a_handshake_without_its_pre_key_is_retried_only_when_switched_on() {
                         serde_json::json!(upsert.messages[0].message_stub_parameters),
                         case["stubParameters"]
                     );
-                }
-                (_, false) => {
-                    assert_eq!(last.tag, "ack", "{name}: {last:?}");
-                    assert_eq!(last.attrs["error"], "487");
-                    assert!(upserted.is_none(), "{name}");
                 }
             }
         })

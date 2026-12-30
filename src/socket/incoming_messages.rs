@@ -88,8 +88,7 @@ impl Socket {
     ) -> Result<(), Error> {
         // Upstream 7.3.1's `handleStatus`: a `<status>` stanza comes from
         // status@broadcast, a group or a channel, or is refused unread.
-        if self.inner.status_stanzas
-            && node.tag == "status"
+        if node.tag == "status"
             && !node.attrs.get("from").is_some_and(|from| {
                 from == "status@broadcast"
                     || from.ends_with("@g.us")
@@ -129,13 +128,7 @@ impl Socket {
                 .as_ref()
                 .and_then(|m| m.lid.as_deref())
                 .unwrap_or("");
-            let envelope = messages::decode_node_with(
-                &message_node,
-                me,
-                lid,
-                options.bot_chat,
-                options.status_stanzas,
-            )?;
+            let envelope = messages::decode_node_with(&message_node, me, lid, options.bot_chat)?;
             // Upstream 7.2.4: usernames are learned from the decoded key,
             // before mappings are stored and the content decrypted.
             let usernames = envelope
@@ -272,7 +265,6 @@ impl Socket {
                 self.inner.active_receipts.load(Ordering::Relaxed),
                 now,
                 false,
-                self.inner.status_stanzas,
             )
         });
         match plan {
@@ -387,14 +379,13 @@ impl Socket {
                 // decrypted; the same ciphertext can't be decrypted again.
                 // Upstream 7.3.1 (WAWebDeliveryReceiptClassUtils): personal and
                 // channel statuses, and group statuses flagged on the stanza.
-                let class = (self.inner.status_stanzas
-                    && (matches!(
-                        envelope.status.status_kind,
-                        Some(
-                            messages::status::StatusKind::Personal
-                                | messages::status::StatusKind::Channel
-                        )
-                    ) || messages::status::is_group_status_stanza(node)))
+                let class = (matches!(
+                    envelope.status.status_kind,
+                    Some(
+                        messages::status::StatusKind::Personal
+                            | messages::status::StatusKind::Channel
+                    )
+                ) || messages::status::is_group_status_stanza(node))
                 .then_some("status");
                 if let Err(error) = self
                     .send_receipt_with_class(

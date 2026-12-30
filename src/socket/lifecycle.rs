@@ -578,10 +578,9 @@ impl Task {
         self.shared.set_status(SocketStatus::Connecting);
         self.state.send_replace(ConnectionState::Connecting);
         if let Some(inner) = self.inner.upgrade() {
-            // Each connection starts as the first one did.
-            inner
-                .active_receipts
-                .store(self.config.send_active_receipts, Ordering::Relaxed);
+            // Each connection starts with inactive receipts, as upstream's
+            // `sendActiveReceipts = false` on every connection.
+            inner.active_receipts.store(false, Ordering::Relaxed);
             startup::spawn_worker(&inner, self.config.fire_init_queries);
             inbox::spawn_replay(&inner);
         }

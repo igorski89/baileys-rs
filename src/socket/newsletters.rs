@@ -297,8 +297,7 @@ impl Socket {
                     author,
                     author_pn,
                 } => {
-                    // Not emitted before group history receiving (Rust-only switch).
-                    if !self.inner.receive_group_history || self.inner.should_ignore_jid.test(&id) {
+                    if self.inner.should_ignore_jid.test(&id) {
                         continue;
                     }
                     use crate::messages::group_effects::{Author, Change, GroupEvent};
