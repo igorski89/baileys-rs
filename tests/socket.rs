@@ -821,15 +821,6 @@ async fn prekeys_are_uploaded_and_acknowledged_before_open() {
             let active = peer.read().await;
             assert!(active.child("active").is_some());
             peer.result(&active).await;
-            let digest = peer.read().await;
-            assert!(digest.child("digest").is_some());
-            peer.send(
-                BinaryNode::new("iq")
-                    .attr("type", "result")
-                    .attr("id", &digest.attrs["id"])
-                    .with_content(NodeContent::Children(vec![BinaryNode::new("digest")])),
-            )
-            .await;
             let media = peer.read().await;
             assert_media_conn(&media);
             peer.send(
@@ -849,6 +840,17 @@ async fn prekeys_are_uploaded_and_acknowledged_before_open() {
             )
             .await;
             assert!(peer.read().await.child("unified_session").is_some());
+            // Upstream master a980b747: the keys are checked after the
+            // connection opens. An empty digest is malformed: no upload.
+            let digest = peer.read().await;
+            assert!(digest.child("digest").is_some());
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("type", "result")
+                    .attr("id", &digest.attrs["id"])
+                    .with_content(NodeContent::Children(vec![BinaryNode::new("digest")])),
+            )
+            .await;
             peer.closed().await;
         });
         let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
@@ -1390,7 +1392,7 @@ async fn a_registration_refresh_rotates_the_secret_and_shows_the_same_reference(
 }
 
 #[tokio::test]
-async fn a_busy_server_gets_the_same_keys_again_and_missing_digest_uploads_again() {
+async fn a_busy_server_gets_the_same_keys_again_and_a_missing_digest_uploads_nothing() {
     timeout(Duration::from_secs(8), async {
         let temp = tempfile::tempdir().unwrap();
         let store = store(&temp, true);
@@ -1426,16 +1428,6 @@ async fn a_busy_server_gets_the_same_keys_again_and_missing_digest_uploads_again
             let active = peer.read().await;
             assert!(active.child("active").is_some());
             peer.result(&active).await;
-            let digest = peer.read().await;
-            peer.result(&digest).await;
-            let fallback = peer.read().await;
-            assert_eq!(fallback.child("list").unwrap().all_children().len(), 812);
-            assert_eq!(
-                fallback.child("list").unwrap().all_children()[0].child_buffer("id"),
-                // 813, after the first batch.
-                Some([0, 3, 45].as_slice())
-            );
-            peer.result(&fallback).await;
             // A failed media_conn pre-fetch is only logged; the connection opens.
             let media = peer.read().await;
             assert_media_conn(&media);
@@ -1447,13 +1439,20 @@ async fn a_busy_server_gets_the_same_keys_again_and_missing_digest_uploads_again
             let expected =
                 (1700000000000_i128 + 3 * 24 * 60 * 60 * 1000) % (7 * 24 * 60 * 60 * 1000);
             assert!((id - expected).abs() < 3000);
+            // Upstream master #3397: a reply without a digest is an error,
+            // and uploads nothing.
+            let digest = peer.read().await;
+            assert!(digest.child("digest").is_some());
+            peer.result(&digest).await;
+            // No upload follows (the credentials below show it).
             peer.closed().await;
         });
         let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
         socket.wait_for_open(Duration::from_secs(5)).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(300)).await;
         let creds = store.load_credentials().unwrap();
-        assert_eq!(creds.next_pre_key_id, 1625);
-        assert_eq!(creds.first_unuploaded_pre_key_id, 1625);
+        assert_eq!(creds.next_pre_key_id, 813);
+        assert_eq!(creds.first_unuploaded_pre_key_id, 813);
         socket.close().await.unwrap();
         server.await.unwrap();
     })
@@ -1461,7 +1460,7 @@ async fn a_busy_server_gets_the_same_keys_again_and_missing_digest_uploads_again
     .unwrap();
 }
 
-/// Upstream 7.1.0's media_conn query, sent after the digest check and before
+/// Upstream 7.1.0's media_conn query, sent after the passive IQ and before
 /// the connection opens (#2588).
 fn assert_media_conn(node: &BinaryNode) {
     assert_eq!(node.tag, "iq");
@@ -1515,6 +1514,12 @@ async fn prekey_generation_failure_at_startup_still_opens() {
             let active = peer.read().await;
             assert!(active.child("active").is_some());
             peer.result(&active).await;
+            let media = peer.read().await;
+            assert_media_conn(&media);
+            peer.result(&media).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            // Upstream master a980b747: the keys are checked after the
+            // connection opens. An empty digest is malformed: no upload.
             let digest = peer.read().await;
             assert!(digest.child("digest").is_some());
             peer.send(
@@ -1524,10 +1529,6 @@ async fn prekey_generation_failure_at_startup_still_opens() {
                     .with_content(NodeContent::Children(vec![BinaryNode::new("digest")])),
             )
             .await;
-            let media = peer.read().await;
-            assert_media_conn(&media);
-            peer.result(&media).await;
-            assert!(peer.read().await.child("unified_session").is_some());
             peer.closed().await;
         });
         let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
@@ -1559,6 +1560,12 @@ async fn prekey_store_failure_at_startup_still_opens() {
             let active = peer.read().await;
             assert!(active.child("active").is_some());
             peer.result(&active).await;
+            let media = peer.read().await;
+            assert_media_conn(&media);
+            peer.result(&media).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            // Upstream master a980b747: the keys are checked after the
+            // connection opens. An empty digest is malformed: no upload.
             let digest = peer.read().await;
             assert!(digest.child("digest").is_some());
             peer.send(
@@ -1568,10 +1575,6 @@ async fn prekey_store_failure_at_startup_still_opens() {
                     .with_content(NodeContent::Children(vec![BinaryNode::new("digest")])),
             )
             .await;
-            let media = peer.read().await;
-            assert_media_conn(&media);
-            peer.result(&media).await;
-            assert!(peer.read().await.child("unified_session").is_some());
             peer.closed().await;
             temp
         });
@@ -1584,9 +1587,10 @@ async fn prekey_store_failure_at_startup_still_opens() {
     .unwrap();
 }
 
-/// Upstream's failed passive IQ throws past the key-bundle digest check.
+/// Upstream's failed passive IQ skips the media hosts; the digest check
+/// runs after the open.
 #[tokio::test]
-async fn failed_passive_iq_skips_the_digest() {
+async fn a_failed_passive_iq_still_checks_the_keys_after_opening() {
     timeout(Duration::from_secs(8), async {
         let temp = tempfile::tempdir().unwrap();
         let store = store(&temp, true);
@@ -1600,8 +1604,12 @@ async fn failed_passive_iq_skips_the_digest() {
             let active = peer.read().await;
             assert!(active.child("active").is_some());
             peer.send(error_reply(&active)).await;
-            // Straight to the open connection's first stanza, no digest.
+            // Straight to the open connection's first stanza; upstream
+            // master checks the keys after it all the same.
             assert!(peer.read().await.child("unified_session").is_some());
+            let digest = peer.read().await;
+            assert!(digest.child("digest").is_some());
+            peer.send(error_reply(&digest)).await;
             peer.closed().await;
         });
         let (socket, _) = Socket::connect(config, store).await.unwrap();

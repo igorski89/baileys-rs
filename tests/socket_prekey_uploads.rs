@@ -1,5 +1,8 @@
 //! Upstream master's pre-key uploads at login (#3450, 6c0ced8b,
 //! `__tests__/Socket/pre-key-reconnect.test.ts`).
+#[allow(dead_code)]
+#[path = "support/digest_reply.rs"]
+mod digest_reply;
 #[path = "support/socket_peer.rs"]
 #[allow(dead_code)]
 mod socket_peer;
@@ -261,4 +264,199 @@ async fn only_a_busy_server_gets_the_same_keys_again() {
         .await
         .unwrap();
     }
+}
+
+/// A store with a confirmed batch of 812 keys, so the login's count check
+/// passes and the keys are checked after the open.
+fn checked_store(temp: &tempfile::TempDir) -> SqliteAuthStore {
+    let store = store(temp);
+    store.transaction(|tx| tx.allocate_prekeys(812)).unwrap();
+    store
+        .transaction(|tx| tx.mark_prekeys_uploaded(812))
+        .unwrap();
+    store
+}
+/// A login up to the digest query that follows the open.
+async fn login_until_digest(peer: &mut Peer) -> BinaryNode {
+    peer.send(BinaryNode::new("success")).await;
+    let count = peer.read().await;
+    peer.send(count_reply(&count, "500")).await;
+    let active = peer.read().await;
+    assert!(active.child("active").is_some(), "{active:?}");
+    peer.result(&active).await;
+    let media = peer.read().await;
+    assert!(media.child("media_conn").is_some(), "{media:?}");
+    peer.send(error_reply(&media, "500")).await;
+    assert!(peer.read().await.child("unified_session").is_some());
+    let digest = peer.read().await;
+    assert!(digest.child("digest").is_some(), "{digest:?}");
+    digest
+}
+
+/// Upstream master #3397 ("asks for the digest and uploads nothing when the
+/// keys match", "uploads nothing when the second answer matches", and a
+/// second difference repairs with a batch of its own at a random higher ID).
+#[tokio::test]
+async fn the_keys_are_checked_after_the_open_and_repaired_after_two_differences() {
+    for answers in [&["match"][..], &["other", "match"], &["other", "other"]] {
+        timeout(Duration::from_secs(8), async {
+            let temp = tempfile::tempdir().unwrap();
+            let store = checked_store(&temp);
+            let creds = store.load_credentials().unwrap();
+            let (listener, config) = listener().await;
+            let seen = store.clone();
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                let mut request = login_until_digest(&mut peer).await;
+                for (i, answer) in answers.iter().enumerate() {
+                    if i > 0 {
+                        request = peer.read().await;
+                        assert!(request.child("digest").is_some());
+                    }
+                    // Listed in another order than the IDs, hashed by ID.
+                    let hash = if *answer == "match" {
+                        digest_reply::digest_hash(&creds, &seen, &[1, 2, 812])
+                    } else {
+                        vec![7; 20]
+                    };
+                    peer.send(digest_reply::digest_reply(
+                        &request,
+                        &creds,
+                        &[812, 1, 2],
+                        hash,
+                    ))
+                    .await;
+                }
+                if answers == ["other", "other"] {
+                    let upload = peer.read().await;
+                    assert_eq!(upload.child("list").unwrap().all_children().len(), 812);
+                    let id = upload.child("list").unwrap().all_children()[0]
+                        .child_buffer("id")
+                        .unwrap()
+                        .to_vec();
+                    assert!(u32::from_be_bytes([0, id[0], id[1], id[2]]) >= 813);
+                    peer.result(&upload).await;
+                }
+                peer.closed().await;
+            });
+            let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(5)).await.unwrap();
+            tokio::time::sleep(Duration::from_millis(400)).await;
+            let after = store.load_credentials().unwrap();
+            let repaired = answers == ["other", "other"];
+            assert_eq!(after.next_pre_key_id > 813, repaired, "{answers:?}");
+            assert_eq!(after.last_pre_key_repair_timestamp.is_some(), repaired);
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        })
+        .await
+        .unwrap();
+    }
+}
+
+/// "uploads once in 6 hours, also after a restart": within the cooldown, a
+/// difference is logged and nothing more is asked or uploaded. A store that
+/// can't be read says nothing about the keys, so it repairs nothing either.
+#[tokio::test]
+async fn a_recent_repair_or_an_unreadable_store_uploads_nothing() {
+    for case in ["cooldown", "unreadable"] {
+        timeout(Duration::from_secs(8), async {
+            let temp = tempfile::tempdir().unwrap();
+            let store = checked_store(&temp);
+            let mut creds = store.load_credentials().unwrap();
+            if case == "cooldown" {
+                creds.last_pre_key_repair_timestamp = Some(now() - 60);
+                store.save_credentials(&creds).unwrap();
+            } else {
+                rusqlite::Connection::open(temp.path().join("auth.sqlite3"))
+                    .unwrap()
+                    .execute(
+                        "UPDATE signal_keys SET data = x'00' WHERE category = 'pre-key' AND id = '2'",
+                        [],
+                    )
+                    .map(|rows| assert_eq!(rows, 1))
+                    .unwrap();
+            }
+            let (listener, config) = listener().await;
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                let request = login_until_digest(&mut peer).await;
+                peer.send(digest_reply::digest_reply(
+                    &request,
+                    &creds,
+                    &[1, 2, 812],
+                    vec![7; 20],
+                ))
+                .await;
+                // No second query and no upload.
+                assert!(
+                    timeout(Duration::from_millis(300), peer.read())
+                        .await
+                        .is_err()
+                );
+                peer.closed().await;
+            });
+            let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(5)).await.unwrap();
+            tokio::time::sleep(Duration::from_millis(400)).await;
+            assert_eq!(store.load_credentials().unwrap().next_pre_key_id, 813, "{case}");
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        })
+        .await
+        .unwrap();
+    }
+}
+
+/// "drops the result after ... a new signed key": a signed key replaced
+/// during the check ends it without a repair.
+#[tokio::test]
+async fn a_new_signed_key_during_the_check_repairs_nothing() {
+    timeout(Duration::from_secs(8), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = checked_store(&temp);
+        let creds = store.load_credentials().unwrap();
+        let (listener, config) = listener().await;
+        let (rotate_tx, rotate_rx) = tokio::sync::oneshot::channel::<()>();
+        let (rotated_tx, rotated_rx) = tokio::sync::oneshot::channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            let request = login_until_digest(&mut peer).await;
+            peer.send(digest_reply::digest_reply(
+                &request,
+                &creds,
+                &[1],
+                vec![7; 20],
+            ))
+            .await;
+            let second = peer.read().await;
+            assert!(second.child("digest").is_some());
+            rotate_tx.send(()).unwrap();
+            let rotate = peer.read().await;
+            assert!(rotate.child("rotate").is_some(), "{rotate:?}");
+            peer.result(&rotate).await;
+            rotated_rx.await.unwrap();
+            peer.send(digest_reply::digest_reply(
+                &second,
+                &creds,
+                &[1],
+                vec![7; 20],
+            ))
+            .await;
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(5)).await.unwrap();
+        rotate_rx.await.unwrap();
+        socket.rotate_signed_pre_key().await.unwrap();
+        rotated_tx.send(()).unwrap();
+        tokio::time::sleep(Duration::from_millis(400)).await;
+        let after = store.load_credentials().unwrap();
+        assert_eq!(after.next_pre_key_id, 813);
+        assert_eq!(after.last_pre_key_repair_timestamp, None);
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
 }

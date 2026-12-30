@@ -252,18 +252,19 @@ impl Socket {
             .map_err(|_| Error::Closed(428))?;
         response.await.map_err(|_| Error::Closed(428))?
     }
-    /// Check that the server still holds our key bundle. Without one, pre-keys
-    /// are uploaded again and the check still fails, as upstream does.
+    /// Upstream master's `digestKeyBundle` (#3397): compare the keys the
+    /// server holds for this device with ours, and when they differ twice,
+    /// upload a batch of new ones (at most once in 6 hours). A reply without
+    /// a digest is an error and uploads nothing; a 404 (no record of this
+    /// device) uploads at once. It resolves after the repair's upload.
     pub async fn digest_key_bundle(&self) -> Result<(), Error> {
-        let result = self
-            .query(crate::signal::wire::encrypt_get("digest"), None)
-            .await?;
-        if result.child("digest").is_none() {
-            self.upload_pre_keys(crate::defaults::INITIAL_PREKEY_COUNT)
-                .await?;
-            return Err(Error::DigestMissing);
-        }
-        Ok(())
+        let (reply, response) = tokio::sync::oneshot::channel();
+        self.inner
+            .commands
+            .send(Command::DigestKeyBundle { reply })
+            .await
+            .map_err(|_| Error::Closed(428))?;
+        response.await.map_err(|_| Error::Closed(428))?
     }
     /// Replace the signed pre-key on the server with a new one under the next
     /// key ID, then store it in the credentials.

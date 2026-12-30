@@ -1,4 +1,7 @@
 #[allow(dead_code)]
+#[path = "support/digest_reply.rs"]
+mod digest_reply;
+#[allow(dead_code)]
 #[path = "support/socket_peer.rs"]
 mod socket_peer;
 use baileys_rs::{
@@ -114,11 +117,18 @@ async fn signed_pre_key_rotation_uploads_next_key_and_persists_it_only_on_succes
     .await
     .unwrap();
 }
+/// Upstream master #3397 (`prekey-digest.test.ts`): matching keys upload
+/// nothing; a reply without a digest is an error and uploads nothing; a
+/// server without this device gets new keys at once, at a random higher ID;
+/// within 6 hours of that repair, a mismatch uploads nothing; a failed query
+/// surfaces its own error.
 #[tokio::test]
-async fn key_bundle_digest_check_reuploads_pre_keys_when_the_server_has_no_bundle() {
+async fn the_key_bundle_digest_check_repairs_only_what_differs() {
     timeout(Duration::from_secs(10), async {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let config = config(&listener);
+        let store = store();
+        let creds = store.load_credentials().unwrap();
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
             peer.send(BinaryNode::new("success")).await;
@@ -129,41 +139,69 @@ async fn key_bundle_digest_check_reuploads_pre_keys_when_the_server_has_no_bundl
                 assert_eq!(request.attrs["xmlns"], "encrypt");
                 assert!(request.child("digest").is_some());
             };
-            // A bundle is present.
+            // The keys match: one query, nothing uploaded.
             let request = peer.read().await;
             digest(&request);
-            peer.send(
-                BinaryNode::new("iq")
-                    .attr("type", "result")
-                    .attr("id", request.attrs["id"].clone())
-                    .with_content(baileys_rs::binary::NodeContent::Children(vec![
-                        BinaryNode::new("digest"),
-                    ])),
-            )
-            .await;
-            // No bundle: pre-keys are uploaded again.
+            let hash = {
+                use sha1::Digest as _;
+                let mut hash = sha1::Sha1::new();
+                hash.update(creds.signed_identity_key.public);
+                hash.update(creds.signed_pre_key.key_pair.public);
+                hash.update(&creds.signed_pre_key.signature);
+                hash.finalize().to_vec()
+            };
+            peer.send(digest_reply::digest_reply(&request, &creds, &[], hash))
+                .await;
+            // No digest: an error, and no upload.
             let request = peer.read().await;
             digest(&request);
             peer.result(&request).await;
+            // Not found: new keys at once, without a second query.
+            let request = peer.read().await;
+            digest(&request);
+            peer.send(digest_reply::not_found(&request)).await;
             let upload = peer.read().await;
             assert_eq!(upload.attrs["type"], "set");
             assert_eq!(upload.attrs["xmlns"], "encrypt");
             assert_eq!(upload.child("list").unwrap().all_children().len(), 812);
             assert!(upload.child("skey").is_some());
             peer.result(&upload).await;
+            // A mismatch soon after the repair: one query, no upload.
+            let request = peer.read().await;
+            digest(&request);
+            peer.send(digest_reply::digest_reply(
+                &request,
+                &creds,
+                &[],
+                vec![0; 20],
+            ))
+            .await;
             // A failed query surfaces its own error without an upload.
             let request = peer.read().await;
             digest(&request);
             peer.send(error(&request)).await;
             peer.closed().await;
         });
-        let (socket, _events) = Socket::connect(config, store()).await.unwrap();
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
         socket.digest_key_bundle().await.unwrap();
         assert!(matches!(
             socket.digest_key_bundle().await,
             Err(Error::DigestMissing)
         ));
+        let before = store.load_credentials().unwrap().next_pre_key_id;
+        socket.digest_key_bundle().await.unwrap();
+        let after = store.load_credentials().unwrap();
+        // The repair jumped past the IDs the server may know with other keys.
+        assert!(after.next_pre_key_id > before + 812);
+        assert_eq!(after.pending_pre_key_upload, None);
+        let repaired = after.last_pre_key_repair_timestamp.unwrap();
+        assert!(repaired.abs_diff(baileys_rs::prekeys::now_seconds()) < 5);
+        socket.digest_key_bundle().await.unwrap();
+        assert_eq!(
+            store.load_credentials().unwrap().next_pre_key_id,
+            after.next_pre_key_id
+        );
         assert_eq!(
             socket.digest_key_bundle().await.unwrap_err().status_code(),
             Some(406)

@@ -29,7 +29,10 @@ enum PendingKind {
         revert: crate::auth::UploadRevert,
     },
     InitActive,
-    InitDigest,
+    /// A digest of the keys on the server; `second` after a first mismatch.
+    Digest {
+        second: bool,
+    },
     InitMediaConn,
     CodeFinish,
     /// `companion_hello`, with what it replaced in the credentials.
@@ -43,11 +46,11 @@ enum PendingKind {
 /// What follows a completed pre-key upload.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum After {
-    Open,
     Active,
     /// A server-requested upload; only its waiters are notified.
     Waiters,
-    /// A later check of the keys (upstream's `checkPreKeysLater`).
+    /// A later check of the keys (upstream's `checkPreKeysLater`), which
+    /// ends with a digest check.
     Later,
     /// An upload that outlived its timeout: it runs on, but nothing waits for it.
     Detached,
@@ -105,6 +108,12 @@ struct Actor<'a> {
     /// Upstream master's `preKeyCheckTimer`: when the keys are checked again
     /// after an upload without a confirmation.
     pre_key_check_at: Option<Instant>,
+    /// The digest check that runs now, with the signed key it started with;
+    /// a connection runs one at a time.
+    digest_check: Option<(u32, [u8; 32])>,
+    digest_waiters: Vec<oneshot::Sender<Result<(), Error>>>,
+    /// A repair that waits for the upload in flight.
+    repair_waiting: bool,
     upload_waiters: Vec<oneshot::Sender<Result<(), Error>>>,
     upload_deadline: Option<Instant>,
     last_token_prune: Option<Instant>,
@@ -186,6 +195,9 @@ pub(super) async fn run(
         upload_retry: vec![],
         upload_seq: 0,
         pre_key_check_at: None,
+        digest_check: None,
+        digest_waiters: vec![],
+        repair_waiting: false,
         upload_waiters: vec![],
         upload_deadline: None,
         last_token_prune: None,
@@ -736,6 +748,10 @@ impl Actor<'_> {
                 if !busy {
                     self.upload(count, 0, After::Waiters, None).await?;
                 }
+            }
+            Command::DigestKeyBundle { reply } => {
+                self.digest_waiters.push(reply);
+                self.start_digest().await?;
             }
             Command::SignedPreKey { key, reply } => {
                 self.credentials.signed_pre_key = *key;
@@ -1635,28 +1651,15 @@ impl Actor<'_> {
                 self.finish_upload(after, Err(Error::PreKeyUpload)).await?;
             }
             PendingKind::InitActive => {
-                // Upstream's passive IQ throws past the digest check.
+                // Upstream master a980b747: the keys are checked after the
+                // connection opens, so nothing waits for the digest.
                 if let Err(error) = node.assert_error_free() {
                     tracing::warn!(?error, "failed to send initial passive iq");
                     return self.open().await;
                 }
-                self.internal_query(
-                    crate::signal::wire::encrypt_get("digest"),
-                    PendingKind::InitDigest,
-                )
-                .await?;
+                self.fetch_media_connection().await?;
             }
-            PendingKind::InitDigest => {
-                if let Err(error) = node.assert_error_free() {
-                    tracing::warn!(?error, "failed to run digest after login");
-                }
-                if valid && node.child("digest").is_none() {
-                    self.upload(crate::defaults::INITIAL_PREKEY_COUNT, 0, After::Open, None)
-                        .await?;
-                } else {
-                    self.fetch_media_connection().await?;
-                }
-            }
+            PendingKind::Digest { second } => self.digest_reply(node, second).await?,
             PendingKind::InitMediaConn => {
                 let connection = node
                     .assert_error_free()
@@ -1755,8 +1758,167 @@ impl Actor<'_> {
     async fn after_check(&mut self, after: After) -> Result<(), Error> {
         match after {
             After::Active => self.active().await,
+            After::Later => self.start_digest().await,
             _ => Ok(()),
         }
+    }
+    /// Upstream master's `makePreKeyDigestCheck` (#3397): starts the check,
+    /// or joins the one that runs now.
+    async fn start_digest(&mut self) -> Result<(), Error> {
+        if self.digest_check.is_some() {
+            return Ok(());
+        }
+        let signed = &self.credentials.signed_pre_key;
+        self.digest_check = Some((signed.key_id, signed.key_pair.public));
+        self.internal_query(
+            crate::signal::wire::encrypt_get("digest"),
+            PendingKind::Digest { second: false },
+        )
+        .await
+    }
+    fn end_digest(&mut self, result: Result<(), Error>) {
+        self.digest_check = None;
+        for waiter in self.digest_waiters.drain(..) {
+            let _ = waiter.send(match &result {
+                Ok(()) => Ok(()),
+                Err(Error::DigestMissing) => Err(Error::DigestMissing),
+                Err(Error::DigestMalformed(tag)) => Err(Error::DigestMalformed(tag)),
+                Err(Error::Timeout) => Err(Error::Timeout),
+                Err(Error::Binary(crate::binary::Error::Stanza { code, text })) => {
+                    Err(Error::Binary(crate::binary::Error::Stanza {
+                        code: *code,
+                        text: text.clone(),
+                    }))
+                }
+                Err(_) => Err(Error::Task),
+            });
+        }
+    }
+    /// Whether the connection's signed key is still the one the check
+    /// started with (upstream's `isCurrent`).
+    fn digest_current(&self) -> bool {
+        let signed = &self.credentials.signed_pre_key;
+        self.digest_check == Some((signed.key_id, signed.key_pair.public))
+    }
+    /// Upstream's `compare` on one digest answer.
+    async fn compare_digest(
+        &mut self,
+        node: &BinaryNode,
+    ) -> Result<crate::prekeys::DigestResult, Error> {
+        use crate::prekeys::{DigestError, DigestResult};
+        if let Err(error) = node.assert_error_free() {
+            if matches!(
+                error,
+                crate::binary::Error::Stanza {
+                    code: Some(404),
+                    ..
+                }
+            ) {
+                return Ok(DigestResult::NotFound);
+            }
+            return Err(error.into());
+        }
+        let digest = crate::prekeys::parse_digest(node).map_err(|error| match error {
+            DigestError::Missing => Error::DigestMissing,
+            DigestError::Malformed(tag) => Error::DigestMalformed(tag),
+        })?;
+        if let Some(result) = crate::prekeys::compare_bundle(&digest, &self.credentials) {
+            return Ok(result);
+        }
+        let store = self.store.clone();
+        let ids: Vec<_> = digest.pre_key_ids.iter().map(u32::to_string).collect();
+        // A store that can't be read says nothing about the keys.
+        let keys = tokio::task::spawn_blocking(move || store.get(KeyCategory::PreKey, &ids))
+            .await
+            .map_err(|_| Error::Task)??;
+        let stored = keys
+            .into_iter()
+            .filter_map(|(id, value)| match (id.parse::<u32>(), value) {
+                (Ok(id), KeyValue::PreKey(pair)) => Some((id, pair.public)),
+                _ => None,
+            })
+            .collect();
+        Ok(crate::prekeys::compare(&digest, &self.credentials, &stored))
+    }
+    async fn digest_reply(&mut self, node: BinaryNode, second: bool) -> Result<(), Error> {
+        use crate::prekeys::DigestResult;
+        let result = match self.compare_digest(&node).await {
+            Ok(result) => result,
+            Err(error) => {
+                tracing::warn!(?error, "failed to run digest after login");
+                self.end_digest(Err(error));
+                return Ok(());
+            }
+        };
+        if !result.needs_repair() {
+            tracing::debug!(result = result.as_str(), "checked the keys on the server");
+            self.end_digest(Ok(()));
+            return Ok(());
+        }
+        if !self.digest_current() {
+            tracing::debug!(
+                result = result.as_str(),
+                "the connection or the signed key changed during the check of the keys"
+            );
+            self.end_digest(Ok(()));
+            return Ok(());
+        }
+        if crate::prekeys::in_repair_cooldown(&self.credentials, crate::prekeys::now_seconds()) {
+            tracing::warn!(
+                result = result.as_str(),
+                "keys on the server do not match again, waiting before the next upload"
+            );
+            self.end_digest(Ok(()));
+            return Ok(());
+        }
+        // A message can use up a listed key before we read it, so only a
+        // second difference counts.
+        if !second && result != DigestResult::NotFound {
+            return self
+                .internal_query(
+                    crate::signal::wire::encrypt_get("digest"),
+                    PendingKind::Digest { second: true },
+                )
+                .await;
+        }
+        tracing::warn!(
+            result = result.as_str(),
+            "keys on the server do not match, uploading new ones"
+        );
+        // Upstream's `repairPreKeys`: a batch of its own, after the upload
+        // already on its way, which was made before the mismatch was known.
+        if self.upload_busy() {
+            self.repair_waiting = true;
+            return Ok(());
+        }
+        self.repair().await
+    }
+    /// The repair, if it is still needed now that no other upload runs.
+    async fn repair(&mut self) -> Result<(), Error> {
+        self.repair_waiting = false;
+        let now = crate::prekeys::now_seconds();
+        if !self.digest_current() || crate::prekeys::in_repair_cooldown(&self.credentials, now) {
+            self.end_digest(Ok(()));
+            return Ok(());
+        }
+        if crate::prekeys::upload_wait(self.credentials.pending_pre_key_upload.as_ref(), now) > 0 {
+            self.schedule_pre_key_check();
+            self.end_digest(Ok(()));
+            return Ok(());
+        }
+        // The check's callers wait for the repair's upload.
+        self.digest_check = None;
+        let waiters = std::mem::take(&mut self.digest_waiters);
+        self.upload_waiters.extend(waiters);
+        let key = self.credentials.signed_pre_key.key_id;
+        // Boxed: an upload's end can start a repair.
+        Box::pin(self.upload(
+            crate::defaults::INITIAL_PREKEY_COUNT,
+            0,
+            After::Waiters,
+            Some(key),
+        ))
+        .await
     }
     /// Whether an upload that others can wait for runs now: not one that
     /// outlived its time limit.
@@ -1868,18 +2030,17 @@ impl Actor<'_> {
         }
         if matches!(after, After::Detached) {
             // Whoever waited on this upload was released when it timed out.
+            if self.repair_waiting && !self.upload_busy() {
+                self.repair().await?;
+            }
             return Ok(());
         }
         self.upload_deadline = None;
-        match (after, &result) {
-            // Upstream's digest throws after its upload whether or not it succeeded.
-            (After::Open, Ok(())) => tracing::warn!(uploaded, "failed to run digest after login"),
-            (After::Open, Err(error)) => tracing::warn!(?error, "failed to run digest after login"),
-            (After::Active, Err(error)) => tracing::error!(
+        if let (After::Active, Err(error)) = (after, &result) {
+            tracing::error!(
                 ?error,
                 "Failed to check/upload pre-keys during initialization"
-            ),
-            _ => (),
+            );
         }
         for waiter in self.upload_waiters.drain(..) {
             let _ = waiter.send(if uploaded {
@@ -1888,9 +2049,13 @@ impl Actor<'_> {
                 Err(Error::PreKeyUpload)
             });
         }
+        if self.repair_waiting {
+            self.repair().await?;
+        }
         match after {
-            After::Open => self.fetch_media_connection().await,
             After::Active => self.active().await,
+            // Upstream's `.then(digestKeyBundle)`.
+            After::Later if uploaded => self.start_digest().await,
             After::Waiters | After::Detached | After::Later => Ok(()),
         }
     }
@@ -1964,7 +2129,13 @@ impl Actor<'_> {
         {
             tracing::error!(?error, "unexpected error in 'presence update requests'");
         }
-        self.unified_session().await
+        self.unified_session().await?;
+        // Upstream master a980b747: the connection is open already, so
+        // nothing waits for the check of the keys.
+        if self.config.initialize_session {
+            self.start_digest().await?;
+        }
+        Ok(())
     }
     async fn presence(
         &mut self,
@@ -2144,13 +2315,6 @@ impl Actor<'_> {
                 let _ = waiter.send(Err(Error::PreKeyUploadTimeout));
             }
             match after {
-                After::Open => {
-                    tracing::warn!(
-                        error = ?Error::PreKeyUploadTimeout,
-                        "failed to run digest after login"
-                    );
-                    self.fetch_media_connection().await?
-                }
                 After::Active => {
                     tracing::error!(
                         error = ?Error::PreKeyUploadTimeout,
@@ -2208,9 +2372,9 @@ impl Actor<'_> {
                         tracing::warn!(error = ?Error::Timeout, "failed to send initial passive iq");
                         self.open().await?
                     }
-                    PendingKind::InitDigest => {
+                    PendingKind::Digest { .. } => {
                         tracing::warn!(error = ?Error::Timeout, "failed to run digest after login");
-                        self.fetch_media_connection().await?
+                        self.end_digest(Err(Error::Timeout));
                     }
                     PendingKind::InitMediaConn => {
                         tracing::warn!(

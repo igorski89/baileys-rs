@@ -169,6 +169,8 @@ pub enum Error {
     PreKeyUploadTimeout,
     #[error("encrypt/get digest returned no digest node")]
     DigestMissing,
+    #[error("malformed <{0}> in the pre-key digest")]
+    DigestMalformed(&'static str),
     #[error("invite message has no expiration")]
     InviteExpiration,
     #[error("catalog result has no product")]
@@ -1021,6 +1023,11 @@ enum Command {
     },
     UploadPreKeys {
         count: u32,
+        reply: oneshot::Sender<Result<(), Error>>,
+    },
+    /// Upstream master's `digestKeyBundle`: compare the keys on the server
+    /// with ours, and repair them when they differ.
+    DigestKeyBundle {
         reply: oneshot::Sender<Result<(), Error>>,
     },
     DisappearingMode {
