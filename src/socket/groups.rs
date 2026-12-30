@@ -21,6 +21,12 @@ impl Socket {
         let metadata = groups::extract_metadata(&result)?;
         // Upstream 7.2.4: group metadata carries usernames.
         self.learn_usernames(crate::username::group_metadata_usernames(&metadata));
+        // Upstream master #3284: and LID-PN pairs.
+        self.learn_lid_mappings_or_warn(
+            super::lid_learning::group_metadata_pairs(&metadata),
+            "group metadata",
+        )
+        .await;
         Ok(metadata)
     }
     pub async fn group_fetch_all_participating(&self) -> Result<IndexMap<String, Metadata>, Error> {
@@ -28,9 +34,13 @@ impl Socket {
             .query(groups::request::fetch_all_participating(), None)
             .await?;
         let metadata = groups::extract_participating(&result)?;
+        let mut pairs = vec![];
         for group in metadata.values() {
             self.learn_usernames(crate::username::group_metadata_usernames(group));
+            pairs.extend(super::lid_learning::group_metadata_pairs(group));
         }
+        self.learn_lid_mappings_or_warn(pairs, "group metadata")
+            .await;
         let _ = self
             .inner
             .events
@@ -60,7 +70,15 @@ impl Socket {
                 None,
             )
             .await?;
-        Ok(groups::extract_metadata(&result)?)
+        let metadata = groups::extract_metadata(&result)?;
+        // Upstream master #3284: as for group metadata.
+        self.learn_usernames(crate::username::group_metadata_usernames(&metadata));
+        self.learn_lid_mappings_or_warn(
+            super::lid_learning::group_metadata_pairs(&metadata),
+            "group metadata",
+        )
+        .await;
+        Ok(metadata)
     }
     /// Set who may send the group's recent messages to new members
     /// (upstream 7.3.1's `groupMemberShareHistoryMode`, 8146c17d), with the
@@ -130,6 +148,28 @@ impl Socket {
                 None,
             )
             .await?;
+        // Upstream master #3284: in LID groups `jid` is the participant's LID
+        // and `phone_number` its number; a PN `jid` may come with its `lid`.
+        let mut pairs = vec![];
+        for node in result
+            .child(action.tag())
+            .into_iter()
+            .flat_map(|n| n.children("participant"))
+        {
+            let jid = node.attrs.get("jid").map(String::as_str);
+            super::lid_learning::add_pair(
+                &mut pairs,
+                jid,
+                node.attrs.get("phone_number").map(String::as_str),
+            );
+            super::lid_learning::add_pair(
+                &mut pairs,
+                jid,
+                node.attrs.get("lid").map(String::as_str),
+            );
+        }
+        self.learn_lid_mappings_or_warn(pairs, "group participants update")
+            .await;
         Ok(groups::participant_results(
             result.child(action.tag()),
             true,
@@ -269,7 +309,15 @@ impl Socket {
         let result = self
             .query(groups::request::get_invite_info(code), None)
             .await?;
-        Ok(groups::extract_metadata(&result)?)
+        let metadata = groups::extract_metadata(&result)?;
+        // Upstream master #3284: as for group metadata.
+        self.learn_usernames(crate::username::group_metadata_usernames(&metadata));
+        self.learn_lid_mappings_or_warn(
+            super::lid_learning::group_metadata_pairs(&metadata),
+            "group metadata",
+        )
+        .await;
+        Ok(metadata)
     }
     pub async fn group_toggle_ephemeral(&self, jid: &str, expiration: u64) -> Result<(), Error> {
         self.query(groups::request::toggle_ephemeral(jid, expiration), None)

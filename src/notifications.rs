@@ -99,6 +99,9 @@ pub struct Notification {
     /// Usernames of the stub message's key, learned after [`Self::effects`]
     /// and before the message is upserted.
     pub key_usernames: Vec<crate::username::Update>,
+    /// LID-PN pairs a `w:gp2` notification carries (upstream master #3284),
+    /// learned before its effects.
+    pub lid_mappings: Vec<crate::signal::mapping::Mapping>,
 }
 /// Notification types parsed by [`process`].
 pub fn is_supported(kind: Option<&str>) -> bool {
@@ -136,8 +139,17 @@ fn string(value: Option<String>) -> String {
 /// A participant as the stub parameters of group changes carry it.
 fn participant_json(p: &BinaryNode, admin: bool) -> String {
     let id = attr(p, "jid");
-    let lid_user = |v: &Option<String>| v.as_ref().is_some_and(|s| s.ends_with("@lid"));
-    let pn_user = |v: &Option<String>| v.as_ref().is_some_and(|s| s.ends_with("@s.whatsapp.net"));
+    // Upstream master #3284: hosted LIDs and numbers count too.
+    let lid_user = |v: &Option<String>| {
+        v.as_deref()
+            .and_then(jid::Jid::parse)
+            .is_some_and(|j| j.is_lid_user() || j.is_hosted_lid_user())
+    };
+    let pn_user = |v: &Option<String>| {
+        v.as_deref()
+            .and_then(jid::Jid::parse)
+            .is_some_and(|j| j.is_pn_user() || j.is_hosted_pn_user())
+    };
     let phone = attr(p, "phone_number");
     let lid = attr(p, "lid");
     let mut value = serde_json::Map::new();
@@ -196,11 +208,37 @@ fn group(
     msg: &mut Partial,
     effects: &mut Vec<Effect>,
     usernames: &mut Vec<Vec<crate::username::Update>>,
+    pairs: &mut Vec<crate::signal::mapping::Mapping>,
 ) -> Result<(), Error> {
+    use crate::socket::lid_pair as pair;
     let Some(child) = child else { return Ok(()) };
     let acting_lid = attr(full, "participant");
     let acting_pn = attr(full, "participant_pn");
     let affected = child.child("participant");
+    // Upstream master #3284: the pairs of the acting participant, the affected
+    // one and, below, of every listed participant and a created group.
+    pair(pairs, acting_lid.as_deref(), acting_pn.as_deref());
+    pair(
+        pairs,
+        acting_lid.as_deref(),
+        full.attrs.get("participant_lid").map(String::as_str),
+    );
+    if let Some(affected) = affected {
+        let jid = affected.attrs.get("jid").map(String::as_str);
+        pair(
+            pairs,
+            jid,
+            affected.attrs.get("phone_number").map(String::as_str),
+        );
+        pair(pairs, jid, affected.attrs.get("lid").map(String::as_str));
+    }
+    let listed = |pairs: &mut Vec<crate::signal::mapping::Mapping>| {
+        for p in child.children("participant") {
+            let jid = p.attrs.get("jid").map(String::as_str);
+            pair(pairs, jid, p.attrs.get("phone_number").map(String::as_str));
+            pair(pairs, jid, p.attrs.get("lid").map(String::as_str));
+        }
+    };
     let affected_lid = affected
         .and_then(|p| truthy(p, "jid"))
         .or_else(|| acting_lid.clone());
@@ -220,6 +258,7 @@ fn group(
     match child.tag.as_str() {
         "create" => {
             let metadata = groups::extract_metadata(child)?;
+            pairs.extend(crate::socket::lid_learning_group_pairs(&metadata));
             msg.stub(
                 StubType::GroupCreate,
                 vec![string(metadata.subject.clone())],
@@ -248,13 +287,16 @@ fn group(
             });
         }
         // Upstream 7.2.3 (#3123): JSON like the other participant changes, without admin.
-        "modify" => msg.stub(
-            StubType::GroupParticipantChangeNumber,
-            child
-                .children("participant")
-                .map(|p| participant_json(p, false))
-                .collect(),
-        ),
+        "modify" => {
+            listed(pairs);
+            msg.stub(
+                StubType::GroupParticipantChangeNumber,
+                child
+                    .children("participant")
+                    .map(|p| participant_json(p, false))
+                    .collect(),
+            )
+        }
         "promote" | "demote" | "remove" | "add" | "leave" => {
             let mut kind = match child.tag.as_str() {
                 "promote" => StubType::GroupParticipantPromote,
@@ -263,6 +305,7 @@ fn group(
                 "add" => StubType::GroupParticipantAdd,
                 _ => StubType::GroupParticipantLeave,
             };
+            listed(pairs);
             let participants: Vec<_> = child.children("participant").collect();
             // Keyed by the LID when the stanza gives one, like message keys.
             usernames.push(
@@ -397,7 +440,19 @@ fn group(
             ],
         ),
         "revoked_membership_requests" => {
-            let denied = same_user(affected_lid.as_deref(), acting_lid.as_deref());
+            // Upstream master #3284: also by the requester's own number, as
+            // the affected PN falls back to the acting one.
+            let requester_pn = affected.and_then(|p| {
+                truthy(p, "phone_number").or_else(|| {
+                    truthy(p, "jid").filter(|jid| {
+                        jid::Jid::parse(jid)
+                            .is_some_and(|j| j.is_pn_user() || j.is_hosted_pn_user())
+                    })
+                })
+            });
+            let denied = same_user(affected_lid.as_deref(), acting_lid.as_deref())
+                || (requester_pn.is_some()
+                    && same_user(requester_pn.as_deref(), acting_pn.as_deref()));
             msg.stub(
                 StubType::GroupMembershipJoinApprovalRequestNonAdminAdd,
                 vec![
@@ -415,6 +470,7 @@ fn group(
 pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
     let mut effects = vec![];
     let mut usernames = vec![];
+    let mut lid_mappings = vec![];
     let mut msg = Partial::default();
     let child = node.all_children().first();
     let from = node
@@ -423,7 +479,14 @@ pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
         .map(|s| jid::normalized_user(s))
         .unwrap_or_default();
     match node.attrs.get("type").map(String::as_str) {
-        Some("w:gp2") => group(node, child, &mut msg, &mut effects, &mut usernames)?,
+        Some("w:gp2") => group(
+            node,
+            child,
+            &mut msg,
+            &mut effects,
+            &mut usernames,
+            &mut lid_mappings,
+        )?,
         Some("picture") => {
             let set = node.child("set");
             let delete = node.child("delete");
@@ -543,5 +606,6 @@ pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
         message,
         usernames,
         key_usernames,
+        lid_mappings,
     })
 }

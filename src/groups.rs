@@ -251,18 +251,17 @@ pub fn extract_group(group: &BinaryNode) -> Result<Metadata, Error> {
         .children("participant")
         .map(|node| {
             let id = attr(node, "jid");
-            let phone_number = attr(node, "phone_number").filter(|pn| {
-                id.as_deref()
-                    .and_then(Jid::parse)
-                    .is_some_and(|j| j.is_lid_user())
-                    && Jid::parse(pn).is_some_and(|j| j.is_pn_user())
-            });
-            let lid = attr(node, "lid").filter(|lid| {
-                id.as_deref()
-                    .and_then(Jid::parse)
-                    .is_some_and(|j| j.is_pn_user())
-                    && Jid::parse(lid).is_some_and(|j| j.is_lid_user())
-            });
+            // Upstream master #3284: hosted LIDs and numbers count too.
+            let lid_jid = |jid: &str| {
+                Jid::parse(jid).is_some_and(|j| j.is_lid_user() || j.is_hosted_lid_user())
+            };
+            let pn_jid = |jid: &str| {
+                Jid::parse(jid).is_some_and(|j| j.is_pn_user() || j.is_hosted_pn_user())
+            };
+            let phone_number = attr(node, "phone_number")
+                .filter(|pn| id.as_deref().is_some_and(lid_jid) && pn_jid(pn));
+            let lid =
+                attr(node, "lid").filter(|lid| id.as_deref().is_some_and(pn_jid) && lid_jid(lid));
             Participant {
                 id,
                 phone_number,

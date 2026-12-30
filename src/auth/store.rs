@@ -232,6 +232,11 @@ pub trait KeyStore: Send + Sync {
 
 /// Durable-inbox rows this process has delivered, shared by a store's clones.
 pub(crate) type DeliveredRows = Arc<Mutex<std::collections::HashSet<i64>>>;
+/// Told of each LID-PN pair the mapping store saved (upstream master #3282's
+/// `onMappingUpdate`). A store's clones share it, as every `mapping::Store`
+/// built on them saves into the same rows.
+pub(crate) type MappingListener = Arc<dyn Fn(&[crate::signal::mapping::Mapping]) + Send + Sync>;
+type MappingListenerSlot = Arc<Mutex<Option<(u64, MappingListener)>>>;
 #[derive(Clone)]
 pub struct SqliteAuthStore {
     connection: Arc<Mutex<Connection>>,
@@ -242,6 +247,8 @@ pub struct SqliteAuthStore {
     delivered: DeliveredRows,
     /// Recently used message secrets (see `message_secrets`).
     recent_secrets: Arc<Mutex<message_secrets::Recent>>,
+    /// The socket told of saved LID-PN pairs, with the id it was set under.
+    mapping_listener: MappingListenerSlot,
 }
 impl SqliteAuthStore {
     /// Create auth.sqlite3 under a private directory, or resume existing state.
@@ -384,7 +391,39 @@ impl SqliteAuthStore {
             cipher: cipher.map(Arc::new),
             delivered: Default::default(),
             recent_secrets: Default::default(),
+            mapping_listener: Default::default(),
         })
+    }
+    /// Tell `listener` of every pair the mapping store saves from now on,
+    /// replacing an earlier listener. The id clears it again.
+    pub(crate) fn set_mapping_listener(&self, listener: MappingListener) -> u64 {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+        let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        if let Ok(mut slot) = self.mapping_listener.lock() {
+            *slot = Some((id, listener));
+        }
+        id
+    }
+    /// Remove the listener set under `id`, if a later one hasn't replaced it.
+    pub(crate) fn clear_mapping_listener(&self, id: u64) {
+        if let Ok(mut slot) = self.mapping_listener.lock()
+            && slot.as_ref().is_some_and(|(current, _)| *current == id)
+        {
+            *slot = None;
+        }
+    }
+    pub(crate) fn mappings_saved(&self, pairs: &[crate::signal::mapping::Mapping]) {
+        let listener = self
+            .mapping_listener
+            .lock()
+            .ok()
+            .and_then(|slot| slot.as_ref().map(|(_, listener)| listener.clone()));
+        if let Some(listener) = listener {
+            // The pairs are saved, so a failing listener must not fail the caller.
+            if std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| listener(pairs))).is_err() {
+                tracing::error!("LID mapping listener failed");
+            }
+        }
     }
     pub fn path(&self) -> Option<&Path> {
         self.path.as_deref()

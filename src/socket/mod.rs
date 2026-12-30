@@ -22,7 +22,11 @@ mod inbox;
 mod incoming_messages;
 mod incoming_receipts;
 pub mod initial_sync;
+mod lid_learning;
 mod lifecycle;
+pub(crate) use lid_learning::{
+    add_pair as lid_pair, group_metadata_pairs as lid_learning_group_pairs,
+};
 pub use lifecycle::{Disconnect, SocketStatus};
 mod media;
 mod message_secrets;
@@ -882,7 +886,23 @@ impl std::fmt::Debug for Event {
         }
     }
 }
+/// Clears this socket's `lid-mapping.update` listener from the store when the
+/// socket goes, so a later socket on the same store isn't told twice.
+struct MappingListenerGuard {
+    store: SqliteAuthStore,
+    id: u64,
+}
+impl Drop for MappingListenerGuard {
+    fn drop(&mut self) {
+        self.store.clear_mapping_listener(self.id);
+    }
+}
 struct Inner {
+    /// Upstream master #3282: every pair the mapping store saves goes out as
+    /// `lid-mapping.update`.
+    _mapping_listener: MappingListenerGuard,
+    /// Runs `learn_lid_mappings` calls one at a time.
+    lid_learning_lock: tokio::sync::Mutex<()>,
     call_offer_cache: crate::calls::Cache,
     notification_lock: Arc<tokio::sync::Mutex<()>>,
     devices_lock: tokio::sync::Mutex<()>,
@@ -1287,6 +1307,21 @@ impl Socket {
             patch_message_before_sending: config.patch_message_before_sending.clone(),
             relay_lock: tokio::sync::Mutex::new(()),
             relay_state: std::sync::Mutex::new(Default::default()),
+            lid_learning_lock: tokio::sync::Mutex::new(()),
+            _mapping_listener: MappingListenerGuard {
+                id: store.set_mapping_listener({
+                    let events = events.clone();
+                    Arc::new(move |pairs: &[crate::signal::mapping::Mapping]| {
+                        for pair in pairs {
+                            let _ = events.send(Event::LidMappingUpdated {
+                                lid: Some(pair.lid.clone()),
+                                pn: pair.pn.clone(),
+                            });
+                        }
+                    })
+                }),
+                store: store.clone(),
+            },
             store: store.clone(),
             decryptor: Arc::new(
                 crate::messages::SignalDecryptor::new(store.clone()).with_inbox(true),

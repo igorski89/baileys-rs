@@ -160,7 +160,8 @@ impl Socket {
                     .and_then(|c| c.me.as_ref().map(|me| me.id.clone()));
                 let data = tokio::task::spawn_blocking(move || {
                     if !mappings.is_empty()
-                        && let Err(error) = repository.lid_mapping().store_mappings(&mappings)
+                        && let Err(error) =
+                            repository.lid_mapping().store_mappings_silently(&mappings)
                     {
                         tracing::warn!(?error, "failed to store history PN-LID mappings");
                     }

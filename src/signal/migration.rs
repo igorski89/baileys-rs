@@ -339,3 +339,81 @@ pub(super) fn migrate(
         Ok::<_, Error>(result)
     })
 }
+
+/// Upstream master #3284's `pnsWithSession`: which of these phone numbers may
+/// have a session [`migrate`] can move, so learning the pairs of a large group
+/// tries only those. Checks the phone's row and the named device's (and the
+/// hosted one of device 99), in the chat and status tables. With
+/// `confirm_devices` the other listed devices' rows are checked too and a row
+/// is needed; without it a stored device list, or a session id of the number,
+/// is enough.
+pub(super) fn pns_with_session(
+    store: &SqliteAuthStore,
+    index: &Mutex<Option<DeviceIndex>>,
+    pns: &[String],
+    confirm_devices: bool,
+) -> std::result::Result<Vec<String>, Error> {
+    let candidates: Vec<(String, String, u16)> = pns
+        .iter()
+        .filter_map(|pn| {
+            let jid = Jid::parse(pn)?;
+            (!jid.user.is_empty()).then(|| (pn.clone(), jid.user.clone(), jid.device.unwrap_or(0)))
+        })
+        .collect();
+    let mut users: Vec<String> = candidates.iter().map(|(_, user, _)| user.clone()).collect();
+    users.sort();
+    users.dedup();
+    let lists: HashMap<String, Vec<String>> = store
+        .get(KeyCategory::DeviceList, &users)?
+        .into_iter()
+        .filter_map(|(user, value)| match value {
+            KeyValue::DeviceList(devices) => Some((user, devices)),
+            _ => None,
+        })
+        .collect();
+    let mut found = Vec::new();
+    for (pn, user, device) in candidates {
+        let mut ids = vec![format!("{user}.0")];
+        if device != 0 {
+            ids.push(format!("{user}.{device}"));
+        }
+        if device == 99 {
+            ids.push(format!("{user}_128.99"));
+        }
+        if confirm_devices {
+            let mut devices = lists.get(&user).cloned().unwrap_or_default();
+            if !devices.iter().any(|d| d == "0")
+                && let Some(older) = legacy_devices(store, index, &user)?
+            {
+                devices.extend(older);
+            }
+            for other in devices {
+                if other == "0" || other == device.to_string() {
+                    continue;
+                }
+                ids.push(format!("{user}.{other}"));
+                if js_number(&other) == Some(99.0) {
+                    ids.push(format!("{user}_128.99"));
+                }
+            }
+        }
+        let has_session = store.transaction(|tx| {
+            if !tx.get(KeyCategory::Session, &ids)?.is_empty() {
+                return Ok(true);
+            }
+            for id in &ids {
+                if tx.status_session(id)?.is_some() {
+                    return Ok(true);
+                }
+            }
+            Ok(false)
+        })?;
+        if has_session
+            || (!confirm_devices
+                && (lists.contains_key(&user) || legacy_devices(store, index, &user)?.is_some()))
+        {
+            found.push(pn);
+        }
+    }
+    Ok(found)
+}

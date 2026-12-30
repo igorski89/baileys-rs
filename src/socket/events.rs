@@ -1207,4 +1207,48 @@ mod tests {
                 "progress": 40, "isLatest": true, "chunkOrder": 3, "peerDataRequestSessionId": "P"})
         );
     }
+    /// Upstream master #3282: buffered history chunks keep their LID-PN pairs,
+    /// each once, in the set they are flushed as.
+    #[tokio::test]
+    async fn buffered_history_sets_keep_their_lid_pn_mappings() {
+        let set = |lid: &str| {
+            Event::MessagingHistorySet(history::Set {
+                data: history::Processed {
+                    chats: vec![],
+                    contacts: vec![],
+                    messages: vec![],
+                    message_metadata: vec![],
+                    message_runtime_fields: vec![],
+                    lid_pn_mappings: vec![crate::signal::mapping::Mapping {
+                        lid: lid.into(),
+                        pn: "100@s.whatsapp.net".into(),
+                    }],
+                    past_participants: vec![],
+                    sync_type: 2,
+                    progress: None,
+                },
+                is_latest: Some(true),
+                chunk_order: None,
+                peer_data_request_session_id: None,
+                buffered: false,
+                group_history: false,
+            })
+        };
+        let (emitter, mut receiver) = Emitter::new(16);
+        emitter.buffer();
+        emitter.send(set("900@lid")).unwrap();
+        emitter.send(set("901@lid")).unwrap();
+        emitter.flush().unwrap();
+        let Event::MessagingHistorySet(typed) = receiver.try_recv().unwrap() else {
+            panic!()
+        };
+        assert!(typed.buffered);
+        let lids: Vec<_> = typed
+            .data
+            .lid_pn_mappings
+            .iter()
+            .map(|m| m.lid.as_str())
+            .collect();
+        assert_eq!(lids, ["900@lid", "901@lid"]);
+    }
 }

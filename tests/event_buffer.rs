@@ -365,3 +365,38 @@ fn a_failed_copy_of_a_held_message_keeps_the_readable_one() {
     );
     assert_eq!(message["messageStubType"], 2);
 }
+/// Upstream master #3282: buffered history chunks hand on their LID-PN pairs
+/// together, each pair once, a repeated one moved to the end; a buffer whose
+/// chunks had none has no `lidPnMappings`.
+#[test]
+fn buffered_history_sets_keep_their_lid_pn_mappings() {
+    let mut buffer = Buffer::new();
+    let history = |pairs: Value| json!({"chats":[],"messages":[],"contacts":[],"lidPnMappings":pairs,"syncType":2,"progress":null});
+    let pair =
+        |n: u32| json!({"lid": format!("{n}@lid"), "pn": format!("{}@s.whatsapp.net", n + 100)});
+    buffer.buffer(Duration::ZERO);
+    buffer
+        .emit("messaging-history.set", history(json!([pair(1), pair(2)])))
+        .unwrap();
+    buffer
+        .emit("messaging-history.set", history(json!([])))
+        .unwrap();
+    buffer
+        .emit("messaging-history.set", history(json!([pair(3), pair(1)])))
+        .unwrap();
+    let (_, flushed) = buffer.flush();
+    assert_eq!(
+        flushed[0].events["messaging-history.set"]["lidPnMappings"],
+        json!([pair(2), pair(3), pair(1)])
+    );
+    buffer.buffer(Duration::ZERO);
+    buffer
+        .emit("messaging-history.set", history(json!([])))
+        .unwrap();
+    let (_, flushed) = buffer.flush();
+    assert!(
+        flushed[0].events["messaging-history.set"]
+            .get("lidPnMappings")
+            .is_none()
+    );
+}
