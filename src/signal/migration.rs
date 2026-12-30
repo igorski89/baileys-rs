@@ -205,9 +205,16 @@ pub(super) fn migrate(
         Some(_) => return Err(Error::Invalid),
         None => None,
     };
+    // Upstream master #3269: up to 7.3.0 each login replaced our own list with
+    // only this device. Every account has device 0 (the phone), so a list
+    // without it is incomplete and is filled in from the session ids too.
     let listed = match listed {
-        Some(devices) => devices,
-        None => legacy_devices(store, index, &pn.user)?.unwrap_or_else(|| vec!["0".into()]),
+        Some(devices) if devices.iter().any(|d| d == "0") => devices,
+        listed => listed
+            .unwrap_or_default()
+            .into_iter()
+            .chain(legacy_devices(store, index, &pn.user)?.unwrap_or_else(|| vec!["0".into()]))
+            .collect(),
     };
     // A Set in upstream: insertion order, each device once.
     let mut devices = Vec::new();

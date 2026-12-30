@@ -78,8 +78,19 @@ fn snapshot(store: &SqliteAuthStore) -> Value {
     json!(output)
 }
 
+/// Cases where upstream master #3269 changed 7.3.1's answer: a device list
+/// without device 0 is now filled in from the session ids, so these lists no
+/// longer win over the index. Each is pinned by its own test below.
+const CHANGED_BY_3269: &[&str] = &[
+    "empty-device-list-takes-the-requested-device",
+    "device-list-wins-over-the-index",
+];
+
 fn replay(case: &Value, store: SqliteAuthStore, raw: rusqlite::Connection) {
     let name = case["name"].as_str().unwrap();
+    if CHANGED_BY_3269.contains(&name) {
+        return;
+    }
     put_data(&store, &case["data"]);
     let mut repo = Repository::new(store.clone());
     let mut failed_write = name == "a-failed-write-changes-nothing";
@@ -232,4 +243,65 @@ fn key_ids_are_sorted_in_an_encrypted_store() {
             .unwrap(),
         sorted
     );
+}
+
+/// Upstream master #3269: a device list without device 0 (as 7.3.0's login
+/// left our own) is filled in from the session ids, or with device 0, so the
+/// phone's session and the other listed devices move too. The two 7.3.1
+/// fixture cases this changes, and a list like the lab's own (`["15"]`)
+/// beside a phone session.
+#[test]
+fn a_device_list_without_the_phone_is_filled_in_from_the_sessions() {
+    let case = |name: &str| {
+        fixtures()["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["name"] == name)
+            .unwrap()
+            .clone()
+    };
+    let sessions = |store: &SqliteAuthStore| -> Vec<String> {
+        let mut ids = store
+            .transaction(|tx| tx.key_ids(KeyCategory::Session))
+            .unwrap();
+        ids.sort();
+        ids
+    };
+    // ["1"] with rows for devices 1 and 2: both move.
+    let store = SqliteAuthStore::in_memory().unwrap();
+    put_data(&store, &case("device-list-wins-over-the-index")["data"]);
+    let result = Repository::new(store.clone())
+        .migrate_session("100@s.whatsapp.net", "900@lid")
+        .unwrap();
+    assert_eq!(
+        json!(result),
+        json!({"migrated": 2, "skipped": 0, "total": 2})
+    );
+    assert_eq!(sessions(&store), ["900_1.1", "900_1.2"]);
+    // An empty list takes the stored devices (0 and 7), not only the named one.
+    let store = SqliteAuthStore::in_memory().unwrap();
+    put_data(
+        &store,
+        &case("empty-device-list-takes-the-requested-device")["data"],
+    );
+    let result = Repository::new(store.clone())
+        .migrate_session("100:7@s.whatsapp.net", "900@lid")
+        .unwrap();
+    assert_eq!(
+        json!(result),
+        json!({"migrated": 2, "skipped": 0, "total": 2})
+    );
+    assert_eq!(sessions(&store), ["900_1.0", "900_1.7"]);
+    // Our own list after a 7.3.0 login: only this device (15), and the phone's
+    // session under device 0.
+    let store = SqliteAuthStore::in_memory().unwrap();
+    let data = case("device-list-wins-over-the-index")["data"].clone();
+    put(&store, "session", "100.0", &data["session"]["100.1"]);
+    put(&store, "device-list", "100", &json!(["15"]));
+    let result = Repository::new(store.clone())
+        .migrate_session("100:15@s.whatsapp.net", "900@lid")
+        .unwrap();
+    assert_eq!(result.migrated, 1);
+    assert_eq!(sessions(&store), ["900_1.0"]);
 }
