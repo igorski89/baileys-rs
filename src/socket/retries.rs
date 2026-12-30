@@ -683,7 +683,7 @@ impl Socket {
                 None,
             )?;
         } else {
-            let request_id = Box::pin(self.request_placeholder_resend(&key, None)).await?;
+            let request_id = Box::pin(self.request_placeholder_resend(key, None)).await?;
             tracing::debug!(
                 "sendRetryRequest: requested placeholder resend for message {request_id:?}"
             );
