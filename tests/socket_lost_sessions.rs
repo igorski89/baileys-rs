@@ -143,6 +143,24 @@ fn bundle_reply(query: &BinaryNode, creds: &Credentials, jid: &str) -> BinaryNod
         ]))
 }
 
+fn group_query_result(request: &BinaryNode) -> BinaryNode {
+    BinaryNode::new("iq")
+        .attr("id", &request.attrs["id"])
+        .attr("type", "result")
+        .with_content(NodeContent::Children(vec![
+            BinaryNode::new("group")
+                .attr("id", "group")
+                .attr("subject", "Synthetic")
+                .attr("addressing_mode", "lid")
+                .attr("creation", "0")
+                .attr("s_t", "0")
+                .with_content(NodeContent::Children(vec![
+                    BinaryNode::new("participant").attr("jid", "800@lid"),
+                    BinaryNode::new("ephemeral").attr("expiration", "60"),
+                ])),
+        ]))
+}
+
 fn asked(query: &BinaryNode) -> Vec<String> {
     assert_eq!(query.attrs["xmlns"], "encrypt", "{query:?}");
     let mut asked = query
@@ -260,6 +278,125 @@ async fn a_session_gone_during_a_send_is_set_up_again() {
                 Some("hello")
             );
         }
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
+/// The same for the sender key of a group send.
+#[tokio::test]
+async fn a_session_gone_during_a_group_send_is_set_up_again() {
+    timeout(Duration::from_secs(8), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let me = store
+            .load_credentials()
+            .unwrap()
+            .me_id()
+            .unwrap()
+            .to_owned();
+        let (bob1_store, bob1, bundle1) = receiver();
+        let (bob2_store, bob2, _) = receiver();
+        direct::Repository::new(store.clone())
+            .inject_session("800:1@lid", &bundle1)
+            .unwrap();
+        let (listener, mut config) = listener().await;
+        let device = |jid: &str| {
+            baileys_rs::devices::Device::from(baileys_rs::jid::Jid::parse(jid).unwrap())
+        };
+        config.devices.store = Some(baileys_rs::devices::ExternalStore::new(FixedDevices(
+            [
+                ("987654@lid".to_owned(), vec![device("987654:7@lid")]),
+                (
+                    "800@lid".to_owned(),
+                    vec![
+                        device("800:1@lid"),
+                        device("800:2@lid"),
+                        device("800:3@lid"),
+                    ],
+                ),
+            ]
+            .into(),
+        )));
+        let server_store = store.clone();
+        let (sent_tx, sent_rx) = tokio::sync::oneshot::channel();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let mut queries = vec![];
+            let message = loop {
+                let node = peer.read().await;
+                if node.tag == "message" {
+                    break node;
+                }
+                if node.attrs.get("xmlns").map(String::as_str) == Some("encrypt") {
+                    let jids = asked(&node);
+                    let reply = if queries.is_empty() {
+                        // 800:1 loses its session while the send waits here.
+                        direct::Repository::new(server_store.clone())
+                            .delete_sessions(&["800:1@lid".to_owned()])
+                            .unwrap();
+                        bundle_reply(&node, &bob2_store.load_credentials().unwrap(), "800:2@lid")
+                    } else {
+                        bundle_reply(&node, &bob1_store.load_credentials().unwrap(), "800:1@lid")
+                    };
+                    queries.push(jids);
+                    peer.send(reply).await;
+                    continue;
+                }
+                peer.result(&node).await;
+            };
+            sent_tx.send((queries, message)).unwrap();
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let mut group = options("GGONE");
+        group.cached_group_metadata = Some(
+            baileys_rs::groups::extract_metadata(&group_query_result(
+                &BinaryNode::new("iq").attr("id", "cached"),
+            ))
+            .unwrap(),
+        );
+        socket
+            .relay_message(
+                "group@g.us",
+                proto::Message {
+                    conversation: Some("hello".into()),
+                    ..Default::default()
+                },
+                group,
+            )
+            .await
+            .unwrap();
+        let (queries, message) = sent_rx.await.unwrap();
+        // The device without keys costs no second query.
+        assert_eq!(
+            queries,
+            [vec!["800:2@lid", "800:3@lid"], vec!["800:1@lid"]],
+            "{queries:?}"
+        );
+        let to = message
+            .child("participants")
+            .unwrap()
+            .children("to")
+            .map(|to| (to.attrs["jid"].clone(), to.child("enc").unwrap().clone()))
+            .collect::<std::collections::HashMap<_, _>>();
+        assert_eq!(to.len(), 2, "{message:?}");
+        assert!(message.child("device-identity").is_some(), "{message:?}");
+        for (jid, bob) in [("800:1@lid", &bob1), ("800:2@lid", &bob2)] {
+            assert_eq!(to[jid].attrs["type"], "pkmsg");
+            assert!(
+                plaintext(bob, &me, &to[jid])
+                    .sender_key_distribution_message
+                    .is_some()
+            );
+        }
+        assert_eq!(message.child("enc").unwrap().attrs["type"], "skmsg");
         socket.close().await.unwrap();
         server.await.unwrap();
     })

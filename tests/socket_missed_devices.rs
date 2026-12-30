@@ -155,8 +155,13 @@ fn ack(message: &BinaryNode, extra: &[(&str, &str)]) -> BinaryNode {
 /// the `phash` changes nothing.
 #[tokio::test]
 async fn a_phash_ack_sends_the_message_to_the_devices_it_missed() {
-    // (flag, the phash ack also carries an error)
-    for (enabled, errored) in [(true, false), (false, false), (true, true)] {
+    // (flag, the phash ack also carries an error, the send waits for its ack)
+    for (enabled, errored, waits) in [
+        (true, false, false),
+        (false, false, false),
+        (true, true, false),
+        (true, false, true),
+    ] {
         timeout(Duration::from_secs(8), async {
             let temp = tempfile::tempdir().unwrap();
             let store = store(&temp);
@@ -245,10 +250,16 @@ async fn a_phash_ack_sends_the_message_to_the_devices_it_missed() {
                         conversation: Some("hello".into()),
                         ..Default::default()
                     },
-                    options("MISSED"),
+                    RelayOptions {
+                        await_server_ack: waits,
+                        ..options("MISSED")
+                    },
                 )
                 .await
-                .unwrap();
+                .unwrap_or_else(|error| {
+                    assert!(waits && errored, "{error:?}");
+                    "MISSED".into()
+                });
             let (usyncs, first) = sent_rx.recv().await.unwrap();
             assert_eq!(usyncs, 1);
             let to: Vec<_> = first

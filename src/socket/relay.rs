@@ -788,6 +788,9 @@ impl Socket {
                                 other => other?,
                             };
                             gone.extend(lost(&nodes.participants.failures));
+                            if !gone.is_empty() {
+                                return Ok(Err(std::mem::take(&mut gone)));
+                            }
                             content.push(nodes.encrypted);
                             include_identity |= nodes.participants.should_include_device_identity;
                             log_encrypt_failures(
@@ -1043,7 +1046,10 @@ impl Socket {
         }
         // Upstream master #3483: a revoked message is not sent to devices it
         // missed; a revoke that fails to go out leaves it to them.
-        if let Some(revoked) = &revoked_id {
+        if let Some(revoked) = revoked_id
+            .as_ref()
+            .filter(|_| self.inner.send_to_missed_devices)
+        {
             self.inner
                 .relay_state
                 .lock()
@@ -1079,6 +1085,9 @@ impl Socket {
                 Ok(ack) => ack,
                 Err(error) => return Err(untrack(error)),
             };
+            if let Some((_, pending)) = &tracked {
+                self.send_to_missed_on_phash(&ack, pending);
+            }
             ack.assert_error_free()
                 .map_err(|e| forget_revoke(relay::Error::from(e).into()))?;
             if let Some(error) = ack.attrs.get("error") {

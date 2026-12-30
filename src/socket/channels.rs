@@ -526,8 +526,13 @@ impl Socket {
         pending.finish(Outcome::Ack(node.clone()));
         acks.remove(&key, &pending);
         drop(acks);
-        // Upstream master #3483: an ack without an error that carries a
-        // `phash` says the server knows devices the send didn't go to.
+        self.send_to_missed_on_phash(node, &pending);
+        Ok(())
+    }
+    /// Upstream master #3483: an ack without an error that carries a
+    /// `phash` says the server knows devices the send didn't go to. Runs
+    /// once per send, whichever way its ack came.
+    pub(super) fn send_to_missed_on_phash(&self, node: &BinaryNode, pending: &Pending) {
         let missed = pending.missed.lock().ok().and_then(|mut m| m.take());
         if let (Some(send), Some(hash)) = (
             missed,
@@ -542,7 +547,6 @@ impl Socket {
                 }
             });
         }
-        Ok(())
     }
     /// Upstream master #3483 (WAWebSendUserMsgJob, WAWebResendUserMsg): looks
     /// both device lists up again, at most once a minute per chat and hash,

@@ -257,13 +257,18 @@ impl Transaction<'_, '_> {
         ) {
             // Upstream 7.2.1 (#3089): the skmsg still goes to the devices that
             // already hold the key; it fails only if no device can read it.
-            Err(error @ Error::AllEncryptionsFailed { .. }) if any_device_has_key => {
+            Err(Error::AllEncryptionsFailed { failures }) if any_device_has_key => {
                 tracing::warn!(
-                    ?error,
+                    ?failures,
                     count = recipients.len(),
                     "could not send the sender key to any new device"
                 );
-                super::ParticipantNodes::default()
+                // Kept, so a send can tell a session that went away meanwhile
+                // (upstream master #3458).
+                super::ParticipantNodes {
+                    failures,
+                    ..Default::default()
+                }
             }
             other => other?,
         };
