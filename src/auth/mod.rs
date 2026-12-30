@@ -148,8 +148,26 @@ pub struct Credentials {
     pub my_app_state_key_id: Option<String>,
     pub first_unuploaded_pre_key_id: u32,
     pub next_pre_key_id: u32,
+    /// Upstream master #3450's `pendingPreKeyUpload`: set while an upload of
+    /// one-time keys isn't confirmed. Upstream writes `false` once confirmed;
+    /// that and a missing field both read as `None`.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::prekeys::pending_serde"
+    )]
+    pub pending_pre_key_upload: Option<crate::prekeys::PendingPreKeyUpload>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_account_sync_timestamp: Option<u64>,
+    /// Upstream master #3397: when this device's keys on the server were last
+    /// replaced because they didn't match, in Unix seconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_pre_key_repair_timestamp: Option<u64>,
+    /// Upstream master's `lastPreKeyMatch`, kept as it is read. Ours never
+    /// writes one (every check reads all listed keys); an allocation removes
+    /// it, as upstream's upload does.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_pre_key_match: Option<serde_json::Value>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub platform: Option<String>,
     pub processed_history_messages: Vec<MinimalMessage>,
@@ -229,7 +247,10 @@ impl Credentials {
             my_app_state_key_id: None,
             first_unuploaded_pre_key_id: 1,
             next_pre_key_id: 1,
+            pending_pre_key_upload: None,
             last_account_sync_timestamp: None,
+            last_pre_key_repair_timestamp: None,
+            last_pre_key_match: None,
             platform: None,
             processed_history_messages: Vec::new(),
             account_sync_counter: 0,
