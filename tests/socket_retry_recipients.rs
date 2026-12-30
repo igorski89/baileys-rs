@@ -150,6 +150,8 @@ fn group_result(request: &BinaryNode, lookup: &Lookup) -> BinaryNode {
 struct Rig {
     socket: Socket,
     store: SqliteAuthStore,
+    /// Whether each resend carried a sender-key distribution, in order.
+    distributions: std::sync::Arc<std::sync::Mutex<Vec<bool>>>,
     steps: mpsc::UnboundedSender<Step>,
     server: tokio::task::JoinHandle<()>,
 }
@@ -167,7 +169,21 @@ impl Rig {
         app_store: bool,
         scope: Option<baileys_rs::retry::GroupReconnectScope>,
     ) -> Self {
+        Self::start_full(temp, app_store, scope, false).await
+    }
+    async fn start_full(
+        temp: &tempfile::TempDir,
+        app_store: bool,
+        scope: Option<baileys_rs::retry::GroupReconnectScope>,
+        rotate: bool,
+    ) -> Self {
         let store = store(temp);
+        let me = store
+            .load_credentials()
+            .unwrap()
+            .me_id()
+            .unwrap()
+            .to_owned();
         // Every device that may get a resend already has a session, made from
         // the requester's own bundle so the receipt's registration id matches.
         let bob_store = SqliteAuthStore::in_memory().unwrap();
@@ -232,6 +248,10 @@ impl Rig {
             .into(),
         )));
         config.group_reconnect_scope = scope;
+        config.rotate_group_sender_keys = rotate;
+        let distributions = std::sync::Arc::new(std::sync::Mutex::new(vec![]));
+        let seen = distributions.clone();
+        let bob = direct::Repository::new(bob_store.clone());
         if app_store {
             config.get_message = baileys_rs::relay::MessageLookup::new(|key| async move {
                 Ok(Some(text(&format!(
@@ -303,6 +323,25 @@ impl Rig {
                                 }
                                 "message" => {
                                     assert_eq!(node.attrs["id"], id);
+                                    if let Some(enc) = node.child("enc")
+                                        && let Some(NodeContent::Bytes(bytes)) = &enc.content
+                                    {
+                                        let kind = if enc.attrs["type"] == "pkmsg" {
+                                            direct::MessageType::PreKey
+                                        } else {
+                                            direct::MessageType::Signal
+                                        };
+                                        if let Ok(plain) = bob.decrypt(&me, kind, bytes)
+                                            && let Ok(message) =
+                                                <proto::Message as prost::Message>::decode(
+                                                    baileys_rs::messages::unpad(&plain).unwrap(),
+                                                )
+                                        {
+                                            seen.lock().unwrap().push(
+                                                message.sender_key_distribution_message.is_some(),
+                                            );
+                                        }
+                                    }
                                     resent.push(
                                         node.attrs
                                             .get("participant")
@@ -324,6 +363,7 @@ impl Rig {
         Self {
             socket,
             store,
+            distributions,
             steps,
             server,
         }
@@ -872,6 +912,143 @@ async fn a_group_message_kept_across_sockets_is_resent_only_to_members() {
         let unscoped = Rig::start_scoped(&temp, false, None).await;
         assert!(!unscoped.cached(GROUP, "G1"));
         unscoped.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream 53e1d2bc (with #3298, behind `Config::rotate_group_sender_keys`):
+/// the device that asked forgets the key only after the resends, so a member
+/// listed as holding it still gets it with the resend; one not listed doesn't.
+#[tokio::test]
+async fn a_group_resend_carries_the_key_before_the_device_forgets_it() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start_full(&temp, false, None, true).await;
+        rig.send(
+            GROUP,
+            "S1",
+            text("first"),
+            with_metadata(&[(ALICE, None), (BOB, None)]),
+        )
+        .await;
+        assert_eq!(
+            rig.sender_key_memory().unwrap().get(ALICE_DEVICE),
+            Some(&true)
+        );
+        assert_eq!(
+            rig.retry(GROUP, "S1", ALICE_DEVICE, None).await,
+            (vec![ALICE_DEVICE.to_owned()], 0)
+        );
+        // forgotten after the resend
+        assert_eq!(rig.sender_key_memory().unwrap().get(ALICE_DEVICE), None);
+        // now not listed: a second request gets no key
+        assert_eq!(
+            rig.retry(GROUP, "S1", ALICE_DEVICE, None).await,
+            (vec![ALICE_DEVICE.to_owned()], 0)
+        );
+        assert_eq!(*rig.distributions.lock().unwrap(), [true, false]);
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3298 (behind `Config::rotate_group_sender_keys`): a key
+/// made by a real send is the one replaced when a member leaves, and the next
+/// send makes a new one and gives it to every member again.
+#[tokio::test]
+async fn a_departure_replaces_the_key_a_send_made() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start_full(&temp, false, None, true).await;
+        let own_keys = |rig: &Rig| -> Vec<(String, Vec<u8>)> {
+            let ids = rig
+                .store
+                .transaction(|tx| tx.key_ids(KeyCategory::SenderKey))
+                .unwrap();
+            let mut keys: Vec<_> = rig
+                .store
+                .get(KeyCategory::SenderKey, &ids)
+                .unwrap()
+                .into_iter()
+                .filter(|(id, _)| id.starts_with(GROUP))
+                .map(|(id, value)| match value {
+                    KeyValue::SenderKey(bytes) => (id, bytes),
+                    _ => panic!(),
+                })
+                .collect();
+            keys.sort();
+            keys
+        };
+        let members = [(ALICE, None), (BOB, None)];
+        rig.socket
+            .relay_message(
+                GROUP,
+                text("first"),
+                RelayOptions {
+                    message_id: Some("K1".into()),
+                    ..with_metadata(&members)
+                },
+            )
+            .await
+            .unwrap();
+        let first = loop {
+            let sent = rig.read_sent().await;
+            if sent.tag == "message" {
+                break sent;
+            }
+        };
+        assert!(first.child("participants").is_some(), "{first:?}");
+        let made = own_keys(&rig);
+        assert_eq!(made.len(), 1, "{made:?}");
+        rig.socket
+            .handle_notification(
+                &BinaryNode::new("notification")
+                    .attr("id", "N1")
+                    .attr("type", "w:gp2")
+                    .attr("from", GROUP)
+                    .attr("t", "1700000000")
+                    .attr("participant", ALICE)
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("remove").with_content(NodeContent::Children(vec![
+                            BinaryNode::new("participant").attr("jid", BOB),
+                        ])),
+                    ])),
+            )
+            .await
+            .unwrap();
+        assert!(own_keys(&rig).is_empty());
+        assert_eq!(rig.sender_key_memory(), None);
+        rig.socket
+            .relay_message(
+                GROUP,
+                text("second"),
+                RelayOptions {
+                    message_id: Some("K2".into()),
+                    ..with_metadata(&[(ALICE, None)])
+                },
+            )
+            .await
+            .unwrap();
+        let second = loop {
+            let sent = rig.read_sent().await;
+            if sent.tag == "message" {
+                break sent;
+            }
+        };
+        let keyed: Vec<_> = second
+            .child("participants")
+            .unwrap()
+            .children("to")
+            .map(|to| to.attrs["jid"].clone())
+            .collect();
+        assert!(keyed.contains(&ALICE_DEVICE.to_owned()), "{keyed:?}");
+        let new = own_keys(&rig);
+        assert_eq!(new.len(), 1);
+        assert_eq!(new[0].0, made[0].0);
+        assert_ne!(new[0].1, made[0].1);
+        rig.stop().await;
     })
     .await
     .unwrap();

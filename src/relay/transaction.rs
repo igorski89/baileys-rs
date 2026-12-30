@@ -193,6 +193,24 @@ impl Transaction<'_, '_> {
             .borrow_mut()
             .set(&[KeyMutation::put(jid, KeyValue::SenderKeyMemory(memory))])?)
     }
+    /// Every chat with a stored sender-key memory.
+    pub fn sender_key_memory_chats(&self) -> Result<Vec<String>, Error> {
+        Ok(self.tx.borrow_mut().key_ids(KeyCategory::SenderKeyMemory)?)
+    }
+    /// Replaces our sender key in a group (upstream master #3298's
+    /// `rotateNow`): who holds it is forgotten and our own key, under each of
+    /// our addresses, is deleted, so the next send creates a new key and
+    /// gives it to every device.
+    pub fn replace_own_sender_key(&self, group: &str, own: &[String]) -> Result<(), Error> {
+        let mut mutations = vec![KeyMutation::delete(KeyCategory::SenderKeyMemory, group)];
+        for jid in own {
+            mutations.push(KeyMutation::delete(
+                KeyCategory::SenderKey,
+                SenderKeyName::new(group, jid)?.to_string(),
+            ));
+        }
+        Ok(self.tx.borrow_mut().set(&mutations)?)
+    }
     pub fn delete_sender_key_memory(&self, jid: &str) -> Result<(), Error> {
         Ok(self
             .tx

@@ -473,52 +473,61 @@ impl Socket {
         if !injected && has_message {
             self.assert_sessions(&[participant.into()], false).await?;
         }
-        if remote.ends_with("@g.us") {
-            self.forget_group_sender_key(remote, participant).await?;
-        }
         // Upstream 7.3.0 (9cb5a16c): only the device that asked gets the
         // resend, a primary phone too (WAWebSendRetryMsgJob). Before, a
         // phone's request went out as a new send to every device.
-        for (id, message) in ids.iter().zip(messages) {
-            // Every id was checked and charged once by `accept_retry_ids`.
-            if let (Some(id), Some(message)) = (id.as_deref().filter(|s| !s.is_empty()), message) {
-                let count = count_of(Some(id));
-                if !count.is_finite()
-                    || count < 0.0
-                    || count.fract() != 0.0
-                    || count > u32::MAX as f64
+        let resent = async {
+            for (id, message) in ids.iter().zip(messages) {
+                // Every id was checked and charged once by `accept_retry_ids`.
+                if let (Some(id), Some(message)) =
+                    (id.as_deref().filter(|s| !s.is_empty()), message)
                 {
-                    return Err(Error::Config);
+                    let count = count_of(Some(id));
+                    if !count.is_finite()
+                        || count < 0.0
+                        || count.fract() != 0.0
+                        || count > u32::MAX as f64
+                    {
+                        return Err(Error::Config);
+                    }
+                    let mut options = RelayOptions {
+                        message_id: Some(id.into()),
+                        // Upstream 7.3.1 (b98d672e): a group status add-on is
+                        // resent marked, as it was sent.
+                        group_status: match &self.inner.retry_manager {
+                            Some(manager) => manager.is_group_status_message(remote, id)?,
+                            None => false,
+                        },
+                        ..Default::default()
+                    };
+                    options.stanza.retry = Some(relay::Retry {
+                        jid: participant.into(),
+                        count: count as u32,
+                    });
+                    // A group history bundle we sent is resent as media, as it
+                    // was sent (upstream 7.3.1 sends every bundle as media).
+                    if let Some(manager) = &self.inner.retry_manager
+                        && manager.is_group_direct_message(remote, id)?
+                        && relay::message_type(Some(&message)) == "text"
+                    {
+                        options
+                            .stanza
+                            .additional_attributes
+                            .insert("type".into(), "media".into());
+                    }
+                    self.relay_message(remote, message, options).await?;
                 }
-                let mut options = RelayOptions {
-                    message_id: Some(id.into()),
-                    // Upstream 7.3.1 (b98d672e): a group status add-on is
-                    // resent marked, as it was sent.
-                    group_status: match &self.inner.retry_manager {
-                        Some(manager) => manager.is_group_status_message(remote, id)?,
-                        None => false,
-                    },
-                    ..Default::default()
-                };
-                options.stanza.retry = Some(relay::Retry {
-                    jid: participant.into(),
-                    count: count as u32,
-                });
-                // A group history bundle we sent is resent as media, as it
-                // was sent (upstream 7.3.1 sends every bundle as media).
-                if let Some(manager) = &self.inner.retry_manager
-                    && manager.is_group_direct_message(remote, id)?
-                    && relay::message_type(Some(&message)) == "text"
-                {
-                    options
-                        .stanza
-                        .additional_attributes
-                        .insert("type".into(), "media".into());
-                }
-                self.relay_message(remote, message, options).await?;
             }
+            Ok::<(), Error>(())
         }
-        Ok(())
+        .await;
+        // Upstream 53e1d2bc: after the resends, which carry the key only to a
+        // device listed as holding it, the device forgets it, so the next send
+        // to the group gives it the key again.
+        if remote.ends_with("@g.us") {
+            self.forget_group_sender_key(remote, participant).await?;
+        }
+        resent
     }
 }
 /// WhatsApp Web's highest retry count (`WAWebPostMessageHighRetryCountMetric.MAX_RETRY`).

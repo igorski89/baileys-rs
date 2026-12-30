@@ -17,6 +17,7 @@ mod events;
 mod group_effects;
 mod group_history;
 mod group_history_send;
+mod group_sender_keys;
 mod groups;
 mod inbox;
 mod incoming_messages;
@@ -285,6 +286,15 @@ pub struct Config {
     /// (upstream master #3483, WAWebSendUserMsgJob / WAWebResendUserMsg).
     /// Off by default: it adds a stanza to existing sends.
     pub send_to_missed_devices: bool,
+    /// Replace our group sender key when a member who holds it leaves or is
+    /// removed, removes a device, reinstalls WhatsApp (identity change) or
+    /// changes their number, so they can't read later messages with it; the
+    /// next send to the group gives a new key to every device. A resend
+    /// carries the key only to a device listed as holding it. An identity
+    /// change also drops the user's cached devices, or, when it arrived
+    /// offline, deletes their sessions (upstream master #3298, 53e1d2bc).
+    /// Off by default: it adds sender-key distributions to existing sends.
+    pub rotate_group_sender_keys: bool,
     pub process_receipts: bool,
     /// Automatically process incoming calls, including offline calls.
     pub process_calls: bool,
@@ -513,6 +523,7 @@ impl Default for Config {
             seed_retry_count_from_message: false,
             group_reconnect_scope: None,
             send_to_missed_devices: false,
+            rotate_group_sender_keys: false,
             process_receipts: true,
             process_calls: true,
             call_offer_cache: None,
@@ -999,6 +1010,8 @@ struct Inner {
     enable_auto_session_recreation: bool,
     seed_retry_count_from_message: bool,
     send_to_missed_devices: bool,
+    rotate_group_sender_keys: bool,
+    group_keys: std::sync::Mutex<group_sender_keys::State>,
     /// Per 1:1 chat, the `phash` that last caused a fresh device lookup and
     /// until when it stands (upstream master #3483's `deviceRefreshes`).
     missed_device_refreshes:
@@ -1346,6 +1359,8 @@ impl Socket {
             enable_auto_session_recreation: config.enable_auto_session_recreation,
             seed_retry_count_from_message: config.seed_retry_count_from_message,
             send_to_missed_devices: config.send_to_missed_devices,
+            rotate_group_sender_keys: config.rotate_group_sender_keys,
+            group_keys: Default::default(),
             missed_device_refreshes: Default::default(),
             privacy_settings: std::sync::Mutex::new(None),
             known_usernames: Default::default(),
