@@ -822,3 +822,15 @@ None needs a `Config` switch: upstream has none for any of them (R10 rule). Ping
 - **#3614/#3615:** only the end state matters: `key.device`, no `fromDevice`. Don't port `fromDevice`.
 - **Perf PRs checked for observable effects:** #3622 (the prop hash, ported), #3595 (all three observable, ported), #3597 (the prop filter is internal), #3608/#3611 (bytes and acceptance unchanged), #3600 (TTLs unchanged), #3610 (sender-key id string unchanged), #3517 (results unchanged), #3589 (JS decode queue), #3588/#3451/#3249 (Bun/core).
 - Not re-read by hand: `Signal/libsignal.ts` of #3529 beyond its hunk headers and the shared-helper hunks (`decryptArchivedStatus`, `sessionRowLoader`, `validateSession`, `migrateSession` routes). They read as a split into standard and `lidLayout` repositories. The 600-line `lid-mapping.ts` of #3578 was read at `storeLIDPNMappings` (`:225-380`) and in its commit messages, not line by line. The #3611 decode rewrite was judged from its tests: a changed rejection would end the connection here, as E10's did, so compare its `throw` sites with `src/binary/codec.rs` before closing the row.
+
+## R12 oracle follow-ups (2026-12-30, owner: R14)
+
+Checked by regenerating R12's hand-edited fixture cases from upstream 11fdcd7b (patched generators, scratch only). event_buffer 20/20 and relay 1/1 match. Open items:
+
+1. REGRESSION (R12, ae53f8c/216c7ad): a vote whose senderTimestampMs is an explicit 0 on the wire must keep `senderTimestampMs: 0` (protobufjs Long(0) is truthy); only an absent field stays unset. Fix message_addon_events.json cases[100] back to upstream's value, buffered and unbuffered.
+2. history.json protocolCases 29/31/45/47/61/63 (failed download): `events` (unbuffered) still has a pre-R12 creds.update that upstream doesn't emit. Check our real behaviour, fix the code if it emits one, and take upstream's value for the fixture. Upstream also emits messaging-history.error (E11) there; consider recording it in the fixture shape.
+3. history `cases` 7/27/37/67 (conversation with messages:[{}]): the error text and mutated wire differ, from d13294f5 (the history half of #3275, in R12 scope). Check what's observable.
+4. Event buffer b13be229 / 07f6eeac (inside #3518, row above, triaged N/A for our timer design), where buffer() flushes a pending flush (event_buffer case 15). Triage it and port it.
+5. Already scheduled for Round 3: #3313 hidden types (relay cases 88/94/95/96), 3398j editTimestampMs (message_addon 62–83 and 109, 0 kept as Long(0)), and poll add-option invalid-payload (68/69/88, message-addon.ts:651-673): check it is in a triage row.
+
+Also open from R12: whether revealing a scheduled message sends its own unread update (owner: Round 3, with #3398).
