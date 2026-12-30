@@ -132,6 +132,9 @@ pub struct Buffer {
     absorbed: IndexMap<String, Absorbed>,
     /// Recovered messages that replaced a buffered one, by key, until the flush.
     recovered: IndexMap<String, Value>,
+    /// Upstream master #3520: the chats read while buffering, each with the
+    /// keys of the messages counted after the read, until the flush.
+    read_chats: IndexMap<String, IndexSet<String>>,
     /// `agent.update` and `chat-assignment.update` while buffering: single
     /// updates, each sent on its own after the flushed events, in order
     /// (upstream's `assignmentEvents`).
@@ -239,19 +242,36 @@ impl Buffer {
         if self.history_cache.len() > 10000 {
             self.history_cache.clear();
         }
+        // Upstream master #3520: a count above 0 adds to the one the app has,
+        // so a read goes out on its own before the messages that came after it.
+        let reads = self
+            .read_chats
+            .keys()
+            .filter(|id| {
+                self.data
+                    .chat_updates
+                    .get(*id)
+                    .and_then(|u| u.data["unreadCount"].as_f64())
+                    .is_some_and(|n| n > 0.0)
+            })
+            .map(|id| json!({"id": id, "unreadCount": 0}))
+            .collect::<Vec<_>>();
         // Conditional chat updates wait in their own queue, which a flush keeps.
         let batch = consolidate(&self.data);
         self.data = Data::default();
         self.absorbed.clear();
         self.recovered.clear();
-        let mut batches = if batch.is_empty() {
-            vec![]
-        } else {
-            vec![Batch {
+        self.read_chats.clear();
+        let mut batches = vec![];
+        if !reads.is_empty() {
+            batches.push(single("chats.update", Value::Array(reads)));
+        }
+        if !batch.is_empty() {
+            batches.push(Batch {
                 events: batch,
                 chat_conditions: vec![],
-            }]
-        };
+            });
+        }
         batches.append(&mut self.assignments);
         (true, batches)
     }
@@ -266,6 +286,7 @@ impl Buffer {
         self.data = Data::default();
         self.absorbed.clear();
         self.recovered.clear();
+        self.read_chats.clear();
         self.assignments.clear();
         self.active = false;
         self.count = 0;
@@ -316,7 +337,9 @@ impl Buffer {
         for message in messages {
             let key = message_key(&message["key"])?;
             // What reached the buffered placeholder after it, not its content.
+            let mut off_count = false;
             if let Some(absorbed) = self.absorbed.shift_remove(&key) {
+                off_count = absorbed.off_count;
                 merge(message, &Value::Object(absorbed.update))?;
                 for reaction in &absorbed.reactions {
                     update_list(message, reaction, true)?;
@@ -330,8 +353,9 @@ impl Buffer {
                 merge(message, &update["update"])?;
             }
             // The buffered placeholder is superseded. Its unread increment stays,
-            // now for the recovered message, so a read of it must still undo that.
-            if self.data.message_upserts.shift_remove(&key).is_some() {
+            // now for the recovered message, so a read of it must still undo
+            // that, once (upstream master #3520).
+            if self.data.message_upserts.shift_remove(&key).is_some() && !off_count {
                 self.recovered.insert(key.clone(), message.clone());
             }
             self.data.history_messages.shift_remove(&key);
@@ -384,17 +408,28 @@ impl Buffer {
                 update.condition = None;
                 object_mut(&mut update.data)?.remove("conditional");
                 self.supersede_pending(&id, &update.data)?;
+                // The chat has been updated, so a buffered delete of it is void
+                // (upstream master #3527: only an applied update does that).
+                self.data.chat_deletes.shift_remove(&id);
+                self.note_read(&id, &update.data);
                 if let Some(chat) = self
                     .data
                     .history_chats
                     .get_mut(&id)
                     .or_else(|| self.data.chat_upserts.get_mut(&id))
                 {
-                    *chat = concat(chat.clone(), update.data)?;
+                    let mut base = chat.clone();
+                    if update.data.get("unreadCount").and_then(Value::as_f64) == Some(0.0) {
+                        base["unreadCount"] = json!(0);
+                    }
+                    *chat = concat(base, update.data)?;
                 } else {
                     let prior = self.data.chat_updates.get(&id).cloned();
                     update.condition = prior.as_ref().and_then(|u| u.condition.clone());
-                    let prior = prior.map(|u| u.data).unwrap_or(json!({}));
+                    let mut prior = prior.map(|u| u.data).unwrap_or(json!({}));
+                    if update.data.get("unreadCount").and_then(Value::as_f64) == Some(0.0) {
+                        prior["unreadCount"] = json!(0);
+                    }
                     update.data = concat(prior, update.data)?;
                     self.data.chat_updates.insert(id.clone(), update);
                 }
@@ -408,8 +443,27 @@ impl Buffer {
                 .push(update),
             Some(false) => {}
         }
-        self.data.chat_deletes.shift_remove(&id);
         Ok(())
+    }
+    /// Upstream master #3520's `applyChatUpdate` bookkeeping: a read (0) starts
+    /// the chat's count again; messages counted after it are remembered, so a
+    /// later read receipt only takes those off.
+    fn note_read(&mut self, id: &str, update: &Value) {
+        match update.get("unreadCount").and_then(Value::as_f64) {
+            Some(n) if n == 0.0 => {
+                self.read_chats.insert(id.to_owned(), IndexSet::new());
+            }
+            Some(n) if n > 0.0 => {
+                if let Some(since) = self.read_chats.get_mut(id) {
+                    for message in update["messages"].as_array().into_iter().flatten() {
+                        if let Ok(key) = message_key(&message["message"]["key"]) {
+                            since.insert(key);
+                        }
+                    }
+                }
+            }
+            _ => {}
+        }
     }
     /// App state is the source of truth for a chat's settings, so its updates go on
     /// top of what history says about the chat: the queued initial-sync ones first,
@@ -434,6 +488,8 @@ impl Buffer {
                         object_mut(&mut update.data)?.remove("conditional");
                         if let Some(chat) = map(&mut self.data, history).get_mut(id) {
                             *chat = concat(chat.clone(), update.data)?;
+                            // Upstream master #3527: an applied update voids a delete.
+                            self.data.chat_deletes.shift_remove(id);
                         }
                     }
                     Some(false) => {}
@@ -448,6 +504,11 @@ impl Buffer {
             && let Some(chat) = map(&mut self.data, history).get_mut(id)
         {
             let mut update = update.data;
+            // Upstream master #3520: the chat was read while buffering, so only
+            // the messages after the read count.
+            if self.read_chats.contains_key(id) {
+                chat["unreadCount"] = json!(0);
+            }
             // History may already have a newer last message than the buffered one.
             let older = truth(&update["conversationTimestamp"])
                 && truth(&chat["conversationTimestamp"])
@@ -703,6 +764,7 @@ impl Buffer {
                     self.data.chat_deletes.insert(id.clone());
                     self.data.chat_updates.shift_remove(&id);
                     self.pending_chat_updates.shift_remove(&id);
+                    self.read_chats.shift_remove(&id);
                     self.data.chat_upserts.shift_remove(&id);
                     self.data.history_chats.shift_remove(&id);
                 }
@@ -949,6 +1011,14 @@ impl Buffer {
     }
     fn decrement(&mut self, message: &Value) -> Result<bool, Error> {
         let id = property(message["key"].get("remoteJid"));
+        // Upstream master #3520: the read of the chat already took this message
+        // off the count.
+        let since_read = self.read_chats.get(&id);
+        let key = message_key(&message["key"])?;
+        if since_read.is_some_and(|since| !since.contains(&key)) {
+            return Ok(false);
+        }
+        let read = since_read.is_some();
         let chat = self
             .data
             .chat_updates
@@ -961,7 +1031,7 @@ impl Buffer {
             && !truth(&message["messageStubType"])
             && let Some(count) = chat["unreadCount"].as_f64().filter(|v| *v > 0.0)
         {
-            if count == 1.0 {
+            if count == 1.0 && !read {
                 object_mut(chat)?.remove("unreadCount");
             } else {
                 chat["unreadCount"] = json!(count - 1.0);
