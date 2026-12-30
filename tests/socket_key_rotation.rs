@@ -211,10 +211,15 @@ async fn pre_key_upload_waiters_time_out_while_the_upload_itself_continues() {
         timed_out_tx.send(()).unwrap();
         // A later upload does not wait for the abandoned one.
         socket.upload_pre_keys(7).await.unwrap();
-        // Keys the server has not confirmed are offered again, so seven keys add two.
+        // Upstream master 6c0ced8b ("replaces an upload that timed out by the
+        // next one, so the keys are sent once"): the abandoned keys count as
+        // sent, so the next upload makes seven new ones.
         let after = store.load_credentials().unwrap();
-        assert_eq!(after.next_pre_key_id, before + 7);
-        assert_eq!(after.first_unuploaded_pre_key_id, before + 7);
+        assert_eq!(after.next_pre_key_id, before + 12);
+        assert_eq!(after.first_unuploaded_pre_key_id, before + 12);
+        // The newer upload's confirmation ends the pending one; the late
+        // answer to the older one changes nothing.
+        assert_eq!(after.pending_pre_key_upload, None);
         socket.close().await.unwrap();
         server.await.unwrap();
     })

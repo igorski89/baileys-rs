@@ -1064,6 +1064,103 @@ impl AuthTransaction<'_> {
         self.save_credentials(&credentials)?;
         self.allocate_prekeys(count)
     }
+    /// Upstream master's `startPreKeyUpload` up to the send (#3450, #3397,
+    /// 6c0ced8b), in one transaction: an upload is remembered as pending, a
+    /// repair leaves IDs behind that the server may know with other keys,
+    /// and the keys count as uploaded before they are sent, so an upload
+    /// without an answer is followed by one with new keys.
+    pub fn prepare_pre_key_upload(
+        &mut self,
+        count: u32,
+        repair: bool,
+        now: u64,
+        random: impl FnOnce(u32, u32) -> u32,
+    ) -> Result<PreparedUpload, Error> {
+        let mut credentials = self.load_credentials()?;
+        // Keys that an earlier release left unconfirmed count as uploaded,
+        // as in WAWebUploadPreKeysJob.
+        if credentials.pending_pre_key_upload.is_none() {
+            credentials.pending_pre_key_upload = Some(Default::default());
+            credentials.first_unuploaded_pre_key_id = credentials.next_pre_key_id;
+            self.save_credentials(&credentials)?;
+        }
+        if repair {
+            let first = credentials.first_unuploaded_pre_key_id;
+            let next = credentials.next_pre_key_id;
+            // A whole waiting batch is sent again; one with a missing key
+            // can't be, so the repair starts at a random ID like the others.
+            let whole = next.saturating_sub(first) >= count && {
+                let ids: Vec<_> = (first..first.saturating_add(count))
+                    .map(|id| id.to_string())
+                    .collect();
+                self.get(KeyCategory::PreKey, &ids)?.len() == ids.len()
+            };
+            let first = if whole { first } else { next };
+            credentials.first_unuploaded_pre_key_id = first;
+            if let Some(id) = crate::prekeys::reserve_repair_id(next, first, count, random) {
+                credentials.next_pre_key_id = id;
+                credentials.first_unuploaded_pre_key_id = id;
+            }
+            self.save_credentials(&credentials)?;
+        }
+        let batch = self.allocate_prekeys(count)?;
+        let ids: Vec<_> = (batch.first_pre_key_id..=batch.last_pre_key_id)
+            .map(|n| n.to_string())
+            .collect();
+        let keys = self.get(KeyCategory::PreKey, &ids)?;
+        let mut credentials = self.load_credentials()?;
+        let first_before = credentials.first_unuploaded_pre_key_id;
+        let pending_before = credentials.pending_pre_key_upload;
+        credentials.first_unuploaded_pre_key_id = first_before.max(
+            batch
+                .last_pre_key_id
+                .checked_add(1)
+                .ok_or(Error::PreKeyRange)?,
+        );
+        credentials.pending_pre_key_upload = Some(crate::prekeys::PendingPreKeyUpload {
+            since: pending_before
+                .and_then(|p| p.since)
+                .filter(|s| *s > 0)
+                .or(Some(now)),
+            sent_at: Some(now),
+        });
+        self.save_credentials(&credentials)?;
+        Ok(PreparedUpload {
+            first_sent: credentials.first_unuploaded_pre_key_id,
+            batch,
+            keys,
+            credentials,
+            first_before,
+            pending_before,
+        })
+    }
+    /// The server was too busy to look at the keys, so they stay for the
+    /// next try: the cursor goes back, unless something moved it since the
+    /// send (a retry receipt's key), as that key must never be sent again.
+    pub fn revert_pre_key_upload(&mut self, upload: &UploadRevert) -> Result<bool, Error> {
+        let mut credentials = self.load_credentials()?;
+        if credentials.first_unuploaded_pre_key_id != upload.first_sent {
+            return Ok(false);
+        }
+        credentials.first_unuploaded_pre_key_id = upload.first_before;
+        credentials.pending_pre_key_upload = upload.pending_before;
+        self.save_credentials(&credentials)?;
+        Ok(true)
+    }
+    /// The server confirmed an upload: nothing is pending any more, and a
+    /// repair of the keys that are current now is done.
+    pub fn confirm_pre_key_upload(
+        &mut self,
+        repaired_signed_key: Option<u32>,
+        now: u64,
+    ) -> Result<(), Error> {
+        let mut credentials = self.load_credentials()?;
+        credentials.pending_pre_key_upload = None;
+        if repaired_signed_key == Some(credentials.signed_pre_key.key_id) {
+            credentials.last_pre_key_repair_timestamp = Some(now);
+        }
+        self.save_credentials(&credentials)
+    }
     pub fn allocate_prekeys(&mut self, count: u32) -> Result<super::PreKeyBatch, Error> {
         let mut credentials = self.load_credentials()?;
         // Upstream master #3413: a key of the unconfirmed range that is gone
@@ -1083,7 +1180,32 @@ impl AuthTransaction<'_> {
                 credentials.first_unuploaded_pre_key_id = credentials.next_pre_key_id;
             }
         }
-        let batch = credentials.generate_or_get_prekeys(count)?;
+        let mut batch = credentials.generate_or_get_prekeys(count)?;
+        // Upstream master 7f8398f0 and 80b14e4c: a saved key is never
+        // replaced, as a session may have started with it. If new IDs are
+        // taken, these credentials are older than the keys, so the batch
+        // continues after every saved key, a whole batch of reads at a time.
+        let new_ids: Vec<_> = batch.new_pre_keys.keys().map(u32::to_string).collect();
+        let taken = self.get(KeyCategory::PreKey, &new_ids)?;
+        if let Some(newest) = taken.keys().filter_map(|id| id.parse::<u32>().ok()).max() {
+            let mut next = newest.checked_add(1).ok_or(Error::PreKeyRange)?;
+            loop {
+                let ids: Vec<_> = (next..next
+                    .saturating_add(crate::defaults::INITIAL_PREKEY_COUNT))
+                    .map(|id| id.to_string())
+                    .collect();
+                let saved = self.get(KeyCategory::PreKey, &ids)?;
+                match saved.keys().filter_map(|id| id.parse::<u32>().ok()).max() {
+                    Some(newest) => next = newest.checked_add(1).ok_or(Error::PreKeyRange)?,
+                    None => break,
+                }
+            }
+            credentials.next_pre_key_id = next;
+            credentials.first_unuploaded_pre_key_id = next;
+            batch = credentials.generate_or_get_prekeys(count)?;
+        }
+        // New keys on the server have to be compared with the saved ones again.
+        credentials.last_pre_key_match = None;
         let mutations: Vec<_> = batch
             .new_pre_keys
             .iter()
@@ -1234,4 +1356,31 @@ impl<S: KeyStore> KeyStore for CachedKeyStore<S> {
         cache.clear();
         Ok(())
     }
+}
+
+/// An upload made by [`AuthTransaction::prepare_pre_key_upload`].
+#[derive(Debug)]
+pub struct PreparedUpload {
+    pub batch: super::PreKeyBatch,
+    pub keys: BTreeMap<String, KeyValue>,
+    pub credentials: super::Credentials,
+    pub first_before: u32,
+    pub pending_before: Option<crate::prekeys::PendingPreKeyUpload>,
+    pub first_sent: u32,
+}
+impl PreparedUpload {
+    pub fn revert(&self) -> UploadRevert {
+        UploadRevert {
+            first_before: self.first_before,
+            pending_before: self.pending_before,
+            first_sent: self.first_sent,
+        }
+    }
+}
+/// What a busy server's answer puts back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct UploadRevert {
+    pub first_before: u32,
+    pub pending_before: Option<crate::prekeys::PendingPreKeyUpload>,
+    pub first_sent: u32,
 }

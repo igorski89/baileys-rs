@@ -199,6 +199,21 @@ impl Socket {
             tracing::debug!(?id, "encrypt notification without a count");
             return Ok(None);
         };
+        // Upstream master #3450: while the last upload waits for its pause,
+        // the keys are checked when it ends instead.
+        let credentials = super::load_credentials(self.inner.store.clone()).await?;
+        let wait = crate::prekeys::upload_wait(
+            credentials.pending_pre_key_upload.as_ref(),
+            crate::prekeys::now_seconds(),
+        );
+        if wait > 0 {
+            tracing::debug!(
+                count = ?count.attrs.get("value"),
+                wait,
+                "recv pre-key count, but the last upload got no confirmation yet"
+            );
+            return Ok(None);
+        }
         // As WhatsApp Web (upstream 7.2.0, #3012): any <count> uploads a full
         // batch, because the server decides when the pool is low. It runs on its
         // own, so this notification's ack and the next ones don't wait for it.

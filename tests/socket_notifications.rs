@@ -930,3 +930,50 @@ async fn admin_reports_setting_changes_are_emitted_only_when_switched_on() {
         .unwrap();
     }
 }
+/// Upstream master #3450 ("lets a request of the server wait too"): during
+/// the pause after an upload without a confirmation, a `<count>` is acked
+/// and uploads nothing.
+#[tokio::test]
+async fn a_prekey_count_during_the_upload_pause_uploads_nothing() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let (listener, config, store) = setup(&temp).await;
+        let mut creds = store.load_credentials().unwrap();
+        let now = baileys_rs::prekeys::now_seconds();
+        creds.pending_pre_key_upload = Some(baileys_rs::prekeys::PendingPreKeyUpload {
+            since: Some(now - 60),
+            sent_at: Some(now - 60),
+        });
+        store.save_credentials(&creds).unwrap();
+        let before = creds.next_pre_key_id;
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let node = encrypt(
+                "LOW",
+                "@s.whatsapp.net",
+                vec![BinaryNode::new("count").attr("value", "4")],
+            );
+            peer.send(node.clone()).await;
+            assert_eq!(
+                peer.read().await,
+                receipts::acknowledgement(&node, None, None)
+            );
+            assert!(
+                timeout(Duration::from_millis(300), peer.read())
+                    .await
+                    .is_err()
+            );
+            peer.closed().await;
+        });
+        let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(500)).await;
+        assert_eq!(store.load_credentials().unwrap().next_pre_key_id, before);
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

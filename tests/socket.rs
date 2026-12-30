@@ -1390,7 +1390,7 @@ async fn a_registration_refresh_rotates_the_secret_and_shows_the_same_reference(
 }
 
 #[tokio::test]
-async fn prekey_retry_reuses_keys_and_missing_digest_uploads_again() {
+async fn a_busy_server_gets_the_same_keys_again_and_missing_digest_uploads_again() {
     timeout(Duration::from_secs(8), async {
         let temp = tempfile::tempdir().unwrap();
         let store = store(&temp, true);
@@ -1416,7 +1416,7 @@ async fn prekey_retry_reuses_keys_and_missing_digest_uploads_again() {
                     .attr("id", &upload.attrs["id"])
                     .attr("type", "error")
                     .with_content(NodeContent::Children(vec![
-                        BinaryNode::new("error").attr("code", "500"),
+                        BinaryNode::new("error").attr("code", "503"),
                     ])),
             )
             .await;

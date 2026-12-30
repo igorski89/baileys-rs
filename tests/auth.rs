@@ -867,3 +867,233 @@ fn forgetting_the_pairing_resets_credentials_and_keys_and_keeps_the_inbox() {
     reopened.forget_pairing(None).unwrap();
     assert_eq!(count(&raw, "inbox"), 1);
 }
+
+/// Upstream master 7f8398f0 and 80b14e4c (`prekeys-node-update.test.ts`,
+/// "never replaces a key that another process saved"): IDs that already hold
+/// a key are taken, so the batch continues after every saved key.
+#[test]
+fn a_saved_prekey_is_never_replaced() {
+    let store = SqliteAuthStore::in_memory().unwrap();
+    store.transaction(|tx| tx.allocate_prekeys(5)).unwrap();
+    let saved = store
+        .get(KeyCategory::PreKey, &ids("3"))
+        .unwrap()
+        .remove("3")
+        .unwrap();
+    // These credentials are older than the keys, as after a restored backup.
+    let mut credentials = store.load_credentials().unwrap();
+    credentials.next_pre_key_id = 2;
+    credentials.first_unuploaded_pre_key_id = 2;
+    credentials.last_pre_key_match = Some(json!({"timestamp": 1}));
+    store.save_credentials(&credentials).unwrap();
+    let batch = store.transaction(|tx| tx.allocate_prekeys(3)).unwrap();
+    assert_eq!((batch.first_pre_key_id, batch.last_pre_key_id), (6, 8));
+    assert_eq!(batch.new_pre_keys.len(), 3);
+    eq_key(
+        &store.get(KeyCategory::PreKey, &ids("3")).unwrap()["3"],
+        &saved,
+    );
+    let credentials = store.load_credentials().unwrap();
+    assert_eq!(
+        (
+            credentials.first_unuploaded_pre_key_id,
+            credentials.next_pre_key_id
+        ),
+        (6, 9)
+    );
+    // An allocation removes the last match, as upstream's upload does.
+    assert_eq!(credentials.last_pre_key_match, None);
+    // A gap between saved keys is skipped too: it was used up.
+    let store = SqliteAuthStore::in_memory().unwrap();
+    store.transaction(|tx| tx.allocate_prekeys(5)).unwrap();
+    store
+        .set(&[KeyMutation::delete(KeyCategory::PreKey, "4")])
+        .unwrap();
+    let mut credentials = store.load_credentials().unwrap();
+    credentials.next_pre_key_id = 1;
+    credentials.first_unuploaded_pre_key_id = 1;
+    store.save_credentials(&credentials).unwrap();
+    let batch = store.transaction(|tx| tx.allocate_prekeys(2)).unwrap();
+    assert_eq!(batch.first_pre_key_id, 6);
+}
+
+fn pending() -> baileys_rs::prekeys::PendingPreKeyUpload {
+    baileys_rs::prekeys::PendingPreKeyUpload {
+        since: Some(100),
+        sent_at: Some(100),
+    }
+}
+
+/// Upstream master 6c0ced8b and #3450 (`pre-key-reconnect.test.ts`): an
+/// upload is remembered as pending and its keys count as uploaded before
+/// they are sent; a confirmation clears it; a busy server's answer puts
+/// the keys back for the next try, unless a key was handed out since.
+#[test]
+fn keys_count_as_uploaded_when_they_are_sent() {
+    let store = SqliteAuthStore::in_memory().unwrap();
+    // An earlier release left keys unconfirmed: they count as uploaded.
+    store.transaction(|tx| tx.allocate_prekeys(3)).unwrap();
+    let prepared = store
+        .transaction(|tx| tx.prepare_pre_key_upload(5, false, 200, |_, _| unreachable!()))
+        .unwrap();
+    assert_eq!(
+        (
+            prepared.batch.first_pre_key_id,
+            prepared.batch.last_pre_key_id
+        ),
+        (4, 8)
+    );
+    assert_eq!(prepared.keys.len(), 5);
+    let credentials = store.load_credentials().unwrap();
+    assert_eq!(credentials.first_unuploaded_pre_key_id, 9);
+    assert_eq!(
+        credentials.pending_pre_key_upload,
+        Some(baileys_rs::prekeys::PendingPreKeyUpload {
+            since: Some(200),
+            sent_at: Some(200)
+        })
+    );
+    // A busy server: the same keys go out again, and the first time stays.
+    assert!(
+        store
+            .transaction(|tx| tx.revert_pre_key_upload(&prepared.revert()))
+            .unwrap()
+    );
+    let credentials = store.load_credentials().unwrap();
+    assert_eq!(credentials.first_unuploaded_pre_key_id, 4);
+    assert_eq!(credentials.pending_pre_key_upload, Some(Default::default()));
+    let again = store
+        .transaction(|tx| tx.prepare_pre_key_upload(5, false, 300, |_, _| unreachable!()))
+        .unwrap();
+    assert_eq!(again.batch.first_pre_key_id, 4);
+    assert!(again.batch.new_pre_keys.is_empty());
+    assert_eq!(
+        store.load_credentials().unwrap().pending_pre_key_upload,
+        Some(baileys_rs::prekeys::PendingPreKeyUpload {
+            since: Some(300),
+            sent_at: Some(300)
+        })
+    );
+    // A retry receipt took a key in the meantime: the cursor stays, so that
+    // key is never uploaded again.
+    store
+        .transaction(|tx| {
+            let batch = tx.allocate_fresh_prekeys(1)?;
+            tx.mark_prekeys_uploaded(batch.last_pre_key_id)
+        })
+        .unwrap();
+    assert!(
+        !store
+            .transaction(|tx| tx.revert_pre_key_upload(&again.revert()))
+            .unwrap()
+    );
+    let credentials = store.load_credentials().unwrap();
+    assert_eq!(credentials.first_unuploaded_pre_key_id, 10);
+    // A later unconfirmed upload keeps the first time.
+    let mut credentials = store.load_credentials().unwrap();
+    credentials.pending_pre_key_upload = Some(pending());
+    store.save_credentials(&credentials).unwrap();
+    store
+        .transaction(|tx| tx.prepare_pre_key_upload(2, false, 400, |_, _| unreachable!()))
+        .unwrap();
+    assert_eq!(
+        store.load_credentials().unwrap().pending_pre_key_upload,
+        Some(baileys_rs::prekeys::PendingPreKeyUpload {
+            since: Some(100),
+            sent_at: Some(400)
+        })
+    );
+    // The confirmation: nothing pending; only a repair of the current
+    // signed key counts as done.
+    let key = store.load_credentials().unwrap().signed_pre_key.key_id;
+    store
+        .transaction(|tx| tx.confirm_pre_key_upload(Some(key + 1), 500))
+        .unwrap();
+    let credentials = store.load_credentials().unwrap();
+    assert_eq!(credentials.pending_pre_key_upload, None);
+    assert_eq!(credentials.last_pre_key_repair_timestamp, None);
+    store
+        .transaction(|tx| tx.confirm_pre_key_upload(Some(key), 600))
+        .unwrap();
+    assert_eq!(
+        store
+            .load_credentials()
+            .unwrap()
+            .last_pre_key_repair_timestamp,
+        Some(600)
+    );
+    store
+        .transaction(|tx| tx.confirm_pre_key_upload(None, 700))
+        .unwrap();
+    assert_eq!(
+        store
+            .load_credentials()
+            .unwrap()
+            .last_pre_key_repair_timestamp,
+        Some(600)
+    );
+}
+
+/// Upstream master's repair IDs (`prekey-digest.test.ts`, "the IDs of a
+/// repair"): a whole waiting batch is sent again; otherwise the repair
+/// starts at a random higher ID.
+#[test]
+fn a_repair_sends_a_whole_waiting_batch_again_or_jumps() {
+    let store = SqliteAuthStore::in_memory().unwrap();
+    let mut credentials = store.load_credentials().unwrap();
+    credentials.pending_pre_key_upload = Some(pending());
+    store.save_credentials(&credentials).unwrap();
+    store.transaction(|tx| tx.allocate_prekeys(4)).unwrap();
+    let mut asked = None;
+    let prepared = store
+        .transaction(|tx| {
+            tx.prepare_pre_key_upload(3, true, 200, |min, max| {
+                asked = Some((min, max));
+                unreachable!()
+            })
+        })
+        .unwrap();
+    assert_eq!(asked, None);
+    assert_eq!(
+        (
+            prepared.batch.first_pre_key_id,
+            prepared.batch.last_pre_key_id
+        ),
+        (1, 3)
+    );
+    assert!(prepared.batch.new_pre_keys.is_empty());
+    // Not a whole batch waits (two of three): the repair jumps.
+    let prepared = store
+        .transaction(|tx| {
+            tx.prepare_pre_key_upload(3, true, 300, |min, max| {
+                assert_eq!((min, max), (5, 1 << 23));
+                1000
+            })
+        })
+        .unwrap();
+    assert_eq!(
+        (
+            prepared.batch.first_pre_key_id,
+            prepared.batch.last_pre_key_id
+        ),
+        (1000, 1002)
+    );
+    // A whole batch with a missing key can't be sent again either.
+    let store = SqliteAuthStore::in_memory().unwrap();
+    let mut credentials = store.load_credentials().unwrap();
+    credentials.pending_pre_key_upload = Some(pending());
+    store.save_credentials(&credentials).unwrap();
+    store.transaction(|tx| tx.allocate_prekeys(3)).unwrap();
+    store
+        .set(&[KeyMutation::delete(KeyCategory::PreKey, "2")])
+        .unwrap();
+    let prepared = store
+        .transaction(|tx| tx.prepare_pre_key_upload(3, true, 200, |_, _| 50))
+        .unwrap();
+    assert_eq!(prepared.batch.first_pre_key_id, 50);
+    // An ordinary upload never jumps.
+    let prepared = store
+        .transaction(|tx| tx.prepare_pre_key_upload(3, false, 200, |_, _| unreachable!()))
+        .unwrap();
+    assert_eq!(prepared.batch.first_pre_key_id, 53);
+}
