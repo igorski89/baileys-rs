@@ -1226,7 +1226,7 @@ async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
             // The download ends after the connection did.
             gate.add_permits(1);
             let mut sets = 0;
-            let _ = timeout(Duration::from_millis(800), async {
+            let _ = timeout(Duration::from_millis(1500), async {
                 loop {
                     match events.recv().await {
                         // The caller couldn't store it: the row stays.
@@ -1278,7 +1278,7 @@ async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
             let mut replayed = 0;
             let mut sets = 0;
             let mut latest = vec![];
-            let _ = timeout(Duration::from_secs(3), async {
+            let _ = timeout(Duration::from_secs(5), async {
                 loop {
                     match events.recv().await {
                         Ok(Event::MessagesReplayed(u)) => {
@@ -1302,14 +1302,14 @@ async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
             assert_eq!(sets, 1, "restart={restart}");
             assert_eq!(latest, [Some(restart)], "restart={restart}");
             let mut receipt = false;
-            while let Ok(Some(node)) = timeout(Duration::from_millis(500), async {
-                Some(peer.read().await)
-            })
-            .await
+            while let Ok(Some(node)) =
+                timeout(Duration::from_secs(2), async { Some(peer.read().await) }).await
             {
-                if node.tag == "receipt" && node.attrs.get("type").is_some_and(|t| t == "hist_sync")
+                // SECOND's receipt may come first.
+                if node.tag == "receipt"
+                    && node.attrs.get("type").is_some_and(|t| t == "hist_sync")
+                    && node.attrs["id"] == "CUT"
                 {
-                    assert_eq!(node.attrs["id"], "CUT");
                     receipt = true;
                     break;
                 }

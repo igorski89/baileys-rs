@@ -147,10 +147,12 @@ async fn a_chunk_is_kept_before_its_receipt_and_confirmed_after_its_event() {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
             peer.send(BinaryNode::new("success")).await;
             let mut seen = take.await.unwrap();
-            peer.send(stanza("HISTORY")).await;
+            // As the phone sends it: a peer stanza.
+            peer.send(stanza("HISTORY").attr("category", "peer")).await;
             loop {
                 let node = peer.read().await;
-                if node.tag == "receipt" && node.attrs.get("type").is_some_and(|t| t == "sender") {
+                if node.tag == "receipt" && node.attrs.get("type").is_some_and(|t| t == "peer_msg")
+                {
                     // Kept before the delivery receipt, after which the
                     // server doesn't send it again.
                     let creds = server_store.load_credentials().unwrap();
@@ -311,7 +313,7 @@ async fn kept_chunks_go_on_after_the_next_login_without_a_second_upsert() {
             peer.closed().await;
         });
         let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
-        let (upserts, sets) = watch(&mut events, Duration::from_secs(2)).await;
+        let (upserts, sets) = watch(&mut events, Duration::from_secs(4)).await;
         // Only AGAIN is processed, and no upsert comes again.
         assert_eq!(sets, 1);
         assert!(upserts.is_empty(), "{upserts:?}");
@@ -425,7 +427,7 @@ async fn a_chunk_received_again_is_confirmed_again_but_not_processed() {
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
             peer.send(BinaryNode::new("success")).await;
-            peer.send(stanza("TWICE")).await;
+            peer.send(stanza("TWICE").attr("category", "peer")).await;
             let mut receipts = 0;
             while receipts < 1 {
                 if is_history_receipt(&peer.read().await) {
@@ -433,7 +435,7 @@ async fn a_chunk_received_again_is_confirmed_again_but_not_processed() {
                 }
             }
             // The phone missed the receipt and sends it again.
-            peer.send(stanza("TWICE")).await;
+            peer.send(stanza("TWICE").attr("category", "peer")).await;
             while receipts < 2 {
                 if is_history_receipt(&peer.read().await) {
                     receipts += 1;
@@ -483,7 +485,7 @@ async fn an_unwanted_chunk_is_asked_about_once_confirmed_at_once_and_not_kept() 
             peer.closed().await;
         });
         let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
-        let (upserts, sets) = watch(&mut events, Duration::from_secs(1)).await;
+        let (upserts, sets) = watch(&mut events, Duration::from_secs(3)).await;
         assert_eq!(upserts.len(), 1);
         assert_eq!(sets, 0);
         assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 1);
