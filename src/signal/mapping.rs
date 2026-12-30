@@ -726,12 +726,17 @@ mod tests {
         thread,
         time::Duration,
     };
-    type Hook = Box<dyn Fn() + Send + Sync>;
-    static AFTER_LOOKUP_READ: StdMutex<Option<Hook>> = StdMutex::new(None);
+    type Hook = Box<dyn Fn()>;
+    thread_local! {
+        // Per thread, so other tests' lookups never run or wait on it.
+        static AFTER_LOOKUP_READ: std::cell::RefCell<Option<Hook>> = const { std::cell::RefCell::new(None) };
+    }
     pub(super) fn after_lookup_read() {
-        if let Some(hook) = AFTER_LOOKUP_READ.lock().unwrap().as_ref() {
-            hook();
-        }
+        AFTER_LOOKUP_READ.with(|hook| {
+            if let Some(hook) = hook.borrow().as_ref() {
+                hook();
+            }
+        });
     }
     fn pair(pn: &str, lid: &str) -> Mapping {
         Mapping {
@@ -851,16 +856,15 @@ mod tests {
             let lookup = {
                 let store = store.clone();
                 thread::spawn(move || {
-                    let me = thread::current().id();
-                    let read = StdMutex::new(Some(read));
-                    *AFTER_LOOKUP_READ.lock().unwrap() = Some(Box::new(move || {
-                        if thread::current().id() == me
-                            && let Some(read) = read.lock().unwrap().take()
-                        {
-                            read.send(()).unwrap();
-                            thread::sleep(Duration::from_millis(300));
-                        }
-                    }));
+                    let read = std::cell::Cell::new(Some(read));
+                    AFTER_LOOKUP_READ.with(|hook| {
+                        *hook.borrow_mut() = Some(Box::new(move || {
+                            if let Some(read) = read.take() {
+                                read.send(()).unwrap();
+                                thread::sleep(Duration::from_millis(300));
+                            }
+                        }));
+                    });
                     if forward {
                         store.get_lid_for_pn("1111@s.whatsapp.net").unwrap()
                     } else {
@@ -873,7 +877,6 @@ mod tests {
                 .store_mappings(&[pair("1111@s.whatsapp.net", "3333@lid")])
                 .unwrap();
             assert!(lookup.join().unwrap().is_some(), "{forward}");
-            *AFTER_LOOKUP_READ.lock().unwrap() = None;
             assert_eq!(row(&database, "1111").as_deref(), Some("3333"));
             assert_eq!(
                 store
