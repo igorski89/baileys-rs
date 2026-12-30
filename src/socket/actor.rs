@@ -1265,9 +1265,14 @@ impl Actor<'_> {
                         pn: me.id.clone(),
                         lid: lid.clone(),
                     };
-                    let store = self.store.clone();
+                    // The socket's own repository, so its long-lived mapping
+                    // cache sees the new own pair (upstream has one LID mapping
+                    // store per socket, #3578).
+                    let repository = match self.socket_inner.upgrade() {
+                        Some(inner) => inner.decryptor.direct.clone(),
+                        None => crate::signal::direct::Repository::new(self.store.clone()),
+                    };
                     let outcome = tokio::task::spawn_blocking(move || {
-                        let repository = crate::signal::direct::Repository::new(store.clone());
                         repository
                             .lid_mapping()
                             .store_mappings(std::slice::from_ref(&mapping))?;

@@ -807,3 +807,65 @@ fn history_message_add_ons_become_votes_and_responses() {
         2
     );
 }
+/// Upstream master #3275 (`hydrateLegacyAddOns`): an explicit 0 sender time on
+/// an event-response add-on is a truthy protobufjs Long and replaces the
+/// response's own time; an absent one leaves it.
+#[test]
+fn history_event_response_keeps_an_explicit_zero_sender_time() {
+    use proto::message_add_on::MessageAddOnType;
+    for (sender, expected) in [(Some(0), Some(0)), (None, Some(7_000))] {
+        let message = proto::WebMessageInfo {
+            key: Some(proto::MessageKey {
+                remote_jid: Some("200@s.whatsapp.net".into()),
+                from_me: Some(true),
+                id: Some("EVENT".into()),
+                ..Default::default()
+            }),
+            message_timestamp: Some(10),
+            message_add_ons: vec![proto::MessageAddOn {
+                message_add_on_type: Some(MessageAddOnType::EventResponse as i32),
+                message_add_on_key: Some(proto::MessageKey {
+                    remote_jid: Some("200@s.whatsapp.net".into()),
+                    from_me: Some(false),
+                    id: Some("R".into()),
+                    ..Default::default()
+                }),
+                sender_timestamp_ms: sender,
+                server_timestamp_ms: Some(5_000),
+                legacy_message: Some(proto::LegacyMessage {
+                    event_response_message: Some(proto::message::EventResponseMessage {
+                        response: Some(1),
+                        timestamp_ms: Some(7_000),
+                        ..Default::default()
+                    }),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let mut item = proto::HistorySync {
+            sync_type: 3,
+            conversations: vec![proto::Conversation {
+                id: "200@s.whatsapp.net".into(),
+                messages: vec![proto::HistorySyncMsg {
+                    message: Some(message),
+                    msg_order_id: None,
+                }],
+                ..Default::default()
+            }],
+            ..Default::default()
+        };
+        let result = process(&mut item).unwrap();
+        let response = &result.messages[0].event_responses[0];
+        assert_eq!(
+            response
+                .event_response_message
+                .as_ref()
+                .unwrap()
+                .timestamp_ms,
+            expected,
+            "{sender:?}"
+        );
+    }
+}

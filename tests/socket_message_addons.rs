@@ -716,10 +716,11 @@ async fn flag_off_reactions_keep_todays_events() {
     .unwrap();
 }
 
-/// Upstream master #3275: a vote whose envelope has no time (0) leaves
-/// `senderTimestampMs` unset, as 0 would read as older than any stored vote.
+/// Upstream master #3275: a vote without a time leaves `senderTimestampMs`
+/// unset, but an explicit 0 on the wire is a truthy protobufjs Long and is
+/// kept as 0.
 #[tokio::test]
-async fn a_vote_without_a_time_has_no_sender_timestamp() {
+async fn a_vote_keeps_an_explicit_zero_time_and_leaves_an_absent_one_unset() {
     timeout(Duration::from_secs(20), async {
         for ms in [Some(0), None] {
             let auth = account();
@@ -736,7 +737,10 @@ async fn a_vote_without_a_time_has_no_sender_timestamp() {
             let votes = entries(&seen, "pollUpdates");
             assert_eq!(votes.len(), 1, "{seen:?}");
             let update = &votes[0]["update"]["pollUpdates"][0];
-            assert!(update.get("senderTimestampMs").is_none(), "{update}");
+            match ms {
+                Some(ms) => assert_eq!(update["senderTimestampMs"], json!(ms as f64), "{update}"),
+                None => assert!(update.get("senderTimestampMs").is_none(), "{update}"),
+            }
             socket.close().await.unwrap();
             server.abort();
         }
