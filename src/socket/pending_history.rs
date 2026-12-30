@@ -146,21 +146,23 @@ impl Socket {
             _ => Ok(()),
         }
     }
-    /// Upstream's `onReported`: the chunk's event went out.
-    pub(super) fn history_reported(&self, message: &proto::WebMessageInfo, conversation: bool) {
-        let Some(id) = message.key.as_ref().and_then(|k| k.id.as_deref()) else {
-            return;
-        };
-        let generation = {
-            let Ok(mut chunks) = self.inner.history_chunks.lock() else {
-                return;
-            };
-            let Some(chunk) = chunks.get_mut(id) else {
-                return;
-            };
-            chunk.reported = Some(conversation);
-            chunk.generation
-        };
+    /// Upstream's `onReported`: the chunk's event went out. `chunk` is the
+    /// one the processing started with, so a publish that already ended (a
+    /// first sync whose app state failed) still finishes it.
+    pub(super) fn history_reported(
+        &self,
+        message: &proto::WebMessageInfo,
+        chunk: Option<&Chunk>,
+        conversation: bool,
+    ) {
+        let Some(chunk) = chunk else { return };
+        if let Some(id) = message.key.as_ref().and_then(|k| k.id.as_deref())
+            && let Ok(mut chunks) = self.inner.history_chunks.lock()
+            && let Some(current) = chunks.get_mut(id)
+        {
+            current.reported = Some(conversation);
+        }
+        let generation = chunk.generation;
         {
             let mut session = self.inner.store.history_session();
             if session.generation == generation {

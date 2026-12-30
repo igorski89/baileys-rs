@@ -230,7 +230,7 @@ impl Socket {
                         buffered: false,
                         group_history: false,
                     }));
-                self.history_reported(message, conversation);
+                self.history_reported(message, chunk.as_ref(), conversation);
                 let _ = self.inner.events.first_sync_chats(&seen);
             }
             Some(Type::AppStateSyncKeyShare) => {

@@ -1218,7 +1218,7 @@ async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
             let mut peer = accepted.recv().await.unwrap();
             peer.send(BinaryNode::new("success")).await;
             opening.await.unwrap().unwrap();
-            peer.send(stanza).await;
+            peer.send(stanza.clone()).await;
             // Kept and answered; its download waits.
             receipt_for(&mut peer, "CUT").await;
             socket.disconnect().await.unwrap();
@@ -1262,6 +1262,13 @@ async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
             let mut peer = accepted.recv().await.unwrap();
             peer.send(BinaryNode::new("success")).await;
             opening.await.unwrap().unwrap();
+            // Same process: a new conversation chunk before the catch-up
+            // ends. The cut-off chunk isn't recorded yet, but it was reported
+            // in this session, so the new one isn't the latest.
+            if !restart {
+                gate.add_permits(1);
+                peer.send(stanza.clone().attr("id", "SECOND")).await;
+            }
             peer.send(
                 BinaryNode::new("ib").with_content(NodeContent::Children(vec![
                     BinaryNode::new("offline").attr("count", "0"),
@@ -1270,6 +1277,7 @@ async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
             .await;
             let mut replayed = 0;
             let mut sets = 0;
+            let mut latest = vec![];
             let _ = timeout(Duration::from_secs(3), async {
                 loop {
                     match events.recv().await {
@@ -1277,7 +1285,10 @@ async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
                             assert_eq!(id(&u), "CUT");
                             replayed += 1;
                         }
-                        Ok(Event::MessagingHistorySet(_)) => sets += 1,
+                        Ok(Event::MessagingHistorySet(set)) => {
+                            sets += 1;
+                            latest.push(set.is_latest);
+                        }
                         Ok(_) | Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
                         Err(_) => return,
                     }
@@ -1286,7 +1297,10 @@ async fn a_chunk_cut_off_by_the_close_is_finished_once_after_the_next_login() {
             .await;
             // This process delivered the row already; a new one replays it.
             assert_eq!(replayed, usize::from(restart), "restart={restart}");
-            assert_eq!(sets, usize::from(restart), "restart={restart}");
+            // After a restart the cut-off chunk comes again, the first of
+            // the new session; in the same process only the new chunk does.
+            assert_eq!(sets, 1, "restart={restart}");
+            assert_eq!(latest, [Some(restart)], "restart={restart}");
             let mut receipt = false;
             while let Ok(Some(node)) = timeout(Duration::from_millis(500), async {
                 Some(peer.read().await)
