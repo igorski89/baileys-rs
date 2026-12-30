@@ -26,6 +26,7 @@ pub mod newsletters;
 pub mod noise;
 pub mod notifications;
 pub mod offline;
+pub mod prekeys;
 pub mod privacy;
 pub mod privacy_settings;
 pub mod proto_json;

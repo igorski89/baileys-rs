@@ -729,6 +729,7 @@ impl Command {
             | Command::MeUsername { reply, .. }
             | Command::UnarchiveChats { reply, .. }
             | Command::UploadPreKeys { reply, .. }
+            | Command::DigestKeyBundle { reply }
             | Command::DisappearingMode { reply, .. }
             | Command::SignedPreKey { reply, .. }
             | Command::IncrementAccountSync { reply }

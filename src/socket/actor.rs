@@ -13,15 +13,26 @@ enum PendingKind {
         timeout: Duration,
     },
     Heartbeat,
-    InitCount,
+    /// The pre-key count of a login, or of a later check (`later`).
+    InitCount {
+        later: bool,
+    },
     InitUpload {
-        last: u32,
         count: u32,
         attempt: u8,
         after: After,
+        /// Upstream's `isRepair`, with the signed key it sent.
+        repair: Option<u32>,
+        /// Which upload this is; only the newest one's answer clears the
+        /// pending upload.
+        seq: u64,
+        revert: crate::auth::UploadRevert,
     },
     InitActive,
-    InitDigest,
+    /// A digest of the keys on the server; `second` after a first mismatch.
+    Digest {
+        second: bool,
+    },
     InitMediaConn,
     CodeFinish,
     /// `companion_hello`, with what it replaced in the credentials.
@@ -35,12 +46,22 @@ enum PendingKind {
 /// What follows a completed pre-key upload.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum After {
-    Open,
     Active,
     /// A server-requested upload; only its waiters are notified.
     Waiters,
+    /// A later check of the keys (upstream's `checkPreKeysLater`), which
+    /// ends with a digest check.
+    Later,
     /// An upload that outlived its timeout: it runs on, but nothing waits for it.
     Detached,
+}
+/// An upload's next try after a busy server.
+struct UploadRetry {
+    at: Instant,
+    count: u32,
+    attempt: u8,
+    after: After,
+    repair: Option<u32>,
 }
 /// Upstream master #3577's `MAX_OFFLINE_END_WAIT_MS`.
 const OFFLINE_END_WAIT: Duration = Duration::from_secs(20);
@@ -81,7 +102,18 @@ struct Actor<'a> {
     offline_batches: OfflineCatchUp,
     qr_first: bool,
     close_reply: Option<oneshot::Sender<Result<(), Error>>>,
-    upload_retry: Vec<(Instant, u32, u8, After)>,
+    upload_retry: Vec<UploadRetry>,
+    /// The newest upload started on this connection.
+    upload_seq: u64,
+    /// Upstream master's `preKeyCheckTimer`: when the keys are checked again
+    /// after an upload without a confirmation.
+    pre_key_check_at: Option<Instant>,
+    /// The digest check that runs now, with the signed key it started with;
+    /// a connection runs one at a time.
+    digest_check: Option<(u32, [u8; 32])>,
+    digest_waiters: Vec<oneshot::Sender<Result<(), Error>>>,
+    /// A repair that waits for the upload in flight.
+    repair_waiting: bool,
     upload_waiters: Vec<oneshot::Sender<Result<(), Error>>>,
     upload_deadline: Option<Instant>,
     last_token_prune: Option<Instant>,
@@ -161,6 +193,11 @@ pub(super) async fn run(
         qr_first: true,
         close_reply: None,
         upload_retry: vec![],
+        upload_seq: 0,
+        pre_key_check_at: None,
+        digest_check: None,
+        digest_waiters: vec![],
+        repair_waiting: false,
         upload_waiters: vec![],
         upload_deadline: None,
         last_token_prune: None,
@@ -706,17 +743,15 @@ impl Actor<'_> {
             Command::UploadPreKeys { count, reply } => {
                 // A caller arriving during an upload waits for it instead of starting another.
                 // An upload that outlived its timeout no longer counts, as upstream.
-                let busy = self
-                    .upload_retry
-                    .iter()
-                    .any(|(.., after)| !matches!(after, After::Detached))
-                    || self.pending.values().any(|p| {
-                        matches!(&p.kind, PendingKind::InitUpload { after, .. } if !matches!(after, After::Detached))
-                    });
+                let busy = self.upload_busy();
                 self.upload_waiters.push(reply);
                 if !busy {
-                    self.upload(count, 0, After::Waiters).await?;
+                    self.upload(count, 0, After::Waiters, None).await?;
                 }
+            }
+            Command::DigestKeyBundle { reply } => {
+                self.digest_waiters.push(reply);
+                self.start_digest().await?;
             }
             Command::SignedPreKey { key, reply } => {
                 self.credentials.signed_pre_key = *key;
@@ -1241,11 +1276,7 @@ impl Actor<'_> {
                     }
                 }
                 if self.config.initialize_session {
-                    self.internal_query(
-                        crate::signal::wire::encrypt_get("count"),
-                        PendingKind::InitCount,
-                    )
-                    .await?;
+                    self.count_pre_keys(false).await?;
                 } else {
                     self.open().await?;
                 }
@@ -1533,7 +1564,7 @@ impl Actor<'_> {
                     tracing::error!(?error, "unexpected error in 'handling notification'")
                 }
             },
-            PendingKind::InitCount => {
+            PendingKind::InitCount { later } => {
                 // Upstream throws on an error reply or a missing count child,
                 // not on an unparsable count.
                 match node.assert_error_free() {
@@ -1550,102 +1581,82 @@ impl Actor<'_> {
                     .child("count")
                     .and_then(|n| n.attrs.get("value"))
                     .and_then(|n| n.parse::<u32>().ok());
+                let after = if later { After::Later } else { After::Active };
                 if valid && let Some(count) = count {
-                    let last = self.credentials.next_pre_key_id.saturating_sub(1);
-                    let store = self.store.clone();
-                    let exists = tokio::task::spawn_blocking(move || {
-                        store
-                            .get(KeyCategory::PreKey, &[last.to_string()])
-                            .map(|keys| last > 0 && keys.contains_key(&last.to_string()))
-                    })
-                    .await
-                    .map_err(|_| Error::Task)
-                    .and_then(|r| r.map_err(Error::from));
-                    // Upstream logs a failed check and carries on.
-                    let exists = match exists {
-                        Ok(exists) => exists,
-                        Err(error) => {
-                            tracing::error!(
-                                ?error,
-                                "Failed to check/upload pre-keys during initialization"
-                            );
-                            return self.active().await;
-                        }
-                    };
-                    let missing = last > 0 && !exists;
-                    tracing::info!("{count} pre-keys found on server");
-                    tracing::info!("Current prekey ID: {last}, exists in storage: {exists}");
-                    let low = count <= crate::defaults::MIN_PREKEY_COUNT;
-                    if low || missing {
-                        let mut reasons = Vec::new();
-                        if low {
-                            reasons.push(format!("server count low ({count})"));
-                        }
-                        if missing {
-                            reasons.push(format!("current prekey {last} missing from storage"));
-                        }
-                        tracing::info!("Uploading PreKeys due to: {}", reasons.join(", "));
-                        // A full batch, as WhatsApp Web (upstream 7.2.0, #3012); keys
-                        // generated but never uploaded are reused.
-                        self.upload(crate::defaults::INITIAL_PREKEY_COUNT, 0, After::Active)
-                            .await?;
-                        return Ok(());
-                    }
-                    tracing::info!(
-                        "PreKey validation passed - Server: {count}, Current prekey {last} exists"
-                    );
+                    return self.check_pre_key_count(count, after).await;
                 }
-                self.active().await?;
+                self.after_check(after).await?;
             }
             PendingKind::InitUpload {
-                last,
                 count,
                 attempt,
                 after,
+                repair,
+                seq,
+                revert,
             } => {
                 if valid {
+                    tracing::info!(count, "uploaded pre-keys successfully");
+                    // A newer upload still waits for its own confirmation.
+                    if seq == self.upload_seq {
+                        self.pre_key_check_at = None;
+                        let store = self.store.clone();
+                        let now = crate::prekeys::now_seconds();
+                        self.credentials = tokio::task::spawn_blocking(move || {
+                            store.transaction(|tx| {
+                                tx.confirm_pre_key_upload(repair, now)?;
+                                tx.load_credentials()
+                            })
+                        })
+                        .await
+                        .map_err(|_| Error::Task)??;
+                        self.emit(Event::CredentialsUpdated);
+                    }
+                    return self.finish_upload(after, Ok(())).await;
+                }
+                let error = node.assert_error_free().err();
+                tracing::error!(?error, count, "Failed to upload pre-keys to server");
+                // Upstream master #3450: the server was too busy to look at
+                // the keys, so they stay for the next try; after any other
+                // failure they don't.
+                let busy = matches!(
+                    error,
+                    Some(crate::binary::Error::Stanza {
+                        code: Some(429 | 503),
+                        ..
+                    })
+                );
+                if busy && seq == self.upload_seq {
                     let store = self.store.clone();
-                    tokio::task::spawn_blocking(move || {
-                        store.transaction(|tx| tx.mark_prekeys_uploaded(last))
+                    self.credentials = tokio::task::spawn_blocking(move || {
+                        store.transaction(|tx| {
+                            tx.revert_pre_key_upload(&revert)?;
+                            tx.load_credentials()
+                        })
                     })
                     .await
                     .map_err(|_| Error::Task)??;
-                    self.credentials = load_credentials(self.store.clone()).await?;
                     self.emit(Event::CredentialsUpdated);
-                    tracing::info!(count, "uploaded pre-keys successfully");
+                    // A repair of an earlier signed key would send an old bundle.
+                    let stale =
+                        repair.is_some_and(|id| id != self.credentials.signed_pre_key.key_id);
+                    // No try follows the time limit.
+                    if !stale && !matches!(after, After::Detached) {
+                        return self.retry_upload(count, attempt, after, repair).await;
+                    }
                 }
-                if let Err(error) = node.assert_error_free() {
-                    tracing::error!(?error, count, "Failed to upload pre-keys to server");
-                }
-                if !valid {
-                    self.retry_upload(count, attempt, after).await?;
-                } else {
-                    self.finish_upload(after, Ok(())).await?;
-                }
+                self.finish_upload(after, Err(Error::PreKeyUpload)).await?;
             }
             PendingKind::InitActive => {
-                // Upstream's passive IQ throws past the digest check.
+                // Upstream master a980b747: the keys are checked after the
+                // connection opens, so nothing waits for the digest.
                 if let Err(error) = node.assert_error_free() {
                     tracing::warn!(?error, "failed to send initial passive iq");
                     return self.open().await;
                 }
-                self.internal_query(
-                    crate::signal::wire::encrypt_get("digest"),
-                    PendingKind::InitDigest,
-                )
-                .await?;
+                self.fetch_media_connection().await?;
             }
-            PendingKind::InitDigest => {
-                if let Err(error) = node.assert_error_free() {
-                    tracing::warn!(?error, "failed to run digest after login");
-                }
-                if valid && node.child("digest").is_none() {
-                    self.upload(crate::defaults::INITIAL_PREKEY_COUNT, 0, After::Open)
-                        .await?;
-                } else {
-                    self.fetch_media_connection().await?;
-                }
-            }
+            PendingKind::Digest { second } => self.digest_reply(node, second).await?,
             PendingKind::InitMediaConn => {
                 let connection = node
                     .assert_error_free()
@@ -1674,22 +1685,299 @@ impl Actor<'_> {
         }
         Ok(())
     }
+    /// Upstream master's `uploadPreKeysToServerIfRequired` after its count:
+    /// a low count, a missing current key or an upload the server never
+    /// confirmed (fewer than half a batch on the server) uploads a full
+    /// batch, unless the pause after an unconfirmed upload still runs.
+    /// Upstream master's `uploadPreKeysToServerIfRequired` up to its count
+    /// query. Even with enough keys then: a request of the server is ignored
+    /// during the pause, so the keys are looked at again after it, also if
+    /// this check fails.
+    async fn count_pre_keys(&mut self, later: bool) -> Result<(), Error> {
+        let now = crate::prekeys::now_seconds();
+        if crate::prekeys::upload_wait(self.credentials.pending_pre_key_upload.as_ref(), now) > 0 {
+            self.schedule_pre_key_check();
+        }
+        self.internal_query(
+            crate::signal::wire::encrypt_get("count"),
+            PendingKind::InitCount { later },
+        )
+        .await
+    }
+    async fn check_pre_key_count(&mut self, count: u32, after: After) -> Result<(), Error> {
+        let now = crate::prekeys::now_seconds();
+        let last = self.credentials.next_pre_key_id.saturating_sub(1);
+        tracing::info!("{count} pre-keys found on server");
+        let low = count <= crate::defaults::MIN_PREKEY_COUNT;
+        let upload_missing = self.credentials.pending_pre_key_upload.is_some()
+            && count < crate::defaults::INITIAL_PREKEY_COUNT / 2;
+        let mut reasons = Vec::new();
+        if low {
+            reasons.push(format!("server count low ({count})"));
+        }
+        if upload_missing {
+            reasons.push(format!("upload not confirmed ({count} on server)"));
+        }
+        if !low && !upload_missing {
+            let store = self.store.clone();
+            let exists = tokio::task::spawn_blocking(move || {
+                store
+                    .get(KeyCategory::PreKey, &[last.to_string()])
+                    .map(|keys| last > 0 && keys.contains_key(&last.to_string()))
+            })
+            .await
+            .map_err(|_| Error::Task)
+            .and_then(|r| r.map_err(Error::from));
+            // Upstream logs a failed check and carries on.
+            let exists = match exists {
+                Ok(exists) => exists,
+                Err(error) => {
+                    tracing::error!(
+                        ?error,
+                        "Failed to check/upload pre-keys during initialization"
+                    );
+                    return self.after_check(after).await;
+                }
+            };
+            tracing::info!("Current prekey ID: {last}, exists in storage: {exists}");
+            if exists || last == 0 {
+                tracing::info!(
+                    "PreKey validation passed - Server: {count}, Current prekey {last} exists"
+                );
+                return self.after_check(after).await;
+            }
+            reasons.push(format!("current prekey {last} missing from storage"));
+        }
+        if crate::prekeys::upload_wait(self.credentials.pending_pre_key_upload.as_ref(), now) > 0 {
+            tracing::info!(
+                count,
+                "the last pre-key upload got no confirmation, waiting before the next one"
+            );
+            return self.after_check(after).await;
+        }
+        tracing::info!("Uploading PreKeys due to: {}", reasons.join(", "));
+        // A full batch, as WhatsApp Web (upstream 7.2.0, #3012).
+        self.upload(crate::defaults::INITIAL_PREKEY_COUNT, 0, after, None)
+            .await
+    }
+    /// What follows a pre-key check: the login goes on with `active`; a
+    /// later check ends there.
+    async fn after_check(&mut self, after: After) -> Result<(), Error> {
+        match after {
+            After::Active => self.active().await,
+            After::Later => self.start_digest().await,
+            _ => Ok(()),
+        }
+    }
+    /// Upstream master's `makePreKeyDigestCheck` (#3397): starts the check,
+    /// or joins the one that runs now.
+    async fn start_digest(&mut self) -> Result<(), Error> {
+        if self.digest_check.is_some() {
+            return Ok(());
+        }
+        let signed = &self.credentials.signed_pre_key;
+        self.digest_check = Some((signed.key_id, signed.key_pair.public));
+        self.internal_query(
+            crate::signal::wire::encrypt_get("digest"),
+            PendingKind::Digest { second: false },
+        )
+        .await
+    }
+    fn end_digest(&mut self, result: Result<(), Error>) {
+        self.digest_check = None;
+        for waiter in self.digest_waiters.drain(..) {
+            let _ = waiter.send(match &result {
+                Ok(()) => Ok(()),
+                Err(Error::DigestMissing) => Err(Error::DigestMissing),
+                Err(Error::DigestMalformed(tag)) => Err(Error::DigestMalformed(tag)),
+                Err(Error::Timeout) => Err(Error::Timeout),
+                Err(Error::Binary(crate::binary::Error::Stanza { code, text })) => {
+                    Err(Error::Binary(crate::binary::Error::Stanza {
+                        code: *code,
+                        text: text.clone(),
+                    }))
+                }
+                Err(_) => Err(Error::Task),
+            });
+        }
+    }
+    /// Whether the connection's signed key is still the one the check
+    /// started with (upstream's `isCurrent`).
+    fn digest_current(&self) -> bool {
+        let signed = &self.credentials.signed_pre_key;
+        self.digest_check == Some((signed.key_id, signed.key_pair.public))
+    }
+    /// Upstream's `compare` on one digest answer.
+    async fn compare_digest(
+        &mut self,
+        node: &BinaryNode,
+    ) -> Result<crate::prekeys::DigestResult, Error> {
+        use crate::prekeys::{DigestError, DigestResult};
+        if let Err(error) = node.assert_error_free() {
+            if matches!(
+                error,
+                crate::binary::Error::Stanza {
+                    code: Some(404),
+                    ..
+                }
+            ) {
+                return Ok(DigestResult::NotFound);
+            }
+            return Err(error.into());
+        }
+        let digest = crate::prekeys::parse_digest(node).map_err(|error| match error {
+            DigestError::Missing => Error::DigestMissing,
+            DigestError::Malformed(tag) => Error::DigestMalformed(tag),
+        })?;
+        if let Some(result) = crate::prekeys::compare_bundle(&digest, &self.credentials) {
+            return Ok(result);
+        }
+        let store = self.store.clone();
+        let ids: Vec<_> = digest.pre_key_ids.iter().map(u32::to_string).collect();
+        // A store that can't be read says nothing about the keys.
+        let keys = tokio::task::spawn_blocking(move || store.get(KeyCategory::PreKey, &ids))
+            .await
+            .map_err(|_| Error::Task)??;
+        let stored = keys
+            .into_iter()
+            .filter_map(|(id, value)| match (id.parse::<u32>(), value) {
+                (Ok(id), KeyValue::PreKey(pair)) => Some((id, pair.public)),
+                _ => None,
+            })
+            .collect();
+        Ok(crate::prekeys::compare(&digest, &self.credentials, &stored))
+    }
+    async fn digest_reply(&mut self, node: BinaryNode, second: bool) -> Result<(), Error> {
+        use crate::prekeys::DigestResult;
+        let result = match self.compare_digest(&node).await {
+            Ok(result) => result,
+            Err(error) => {
+                tracing::warn!(?error, "failed to run digest after login");
+                self.end_digest(Err(error));
+                return Ok(());
+            }
+        };
+        if !result.needs_repair() {
+            tracing::debug!(result = result.as_str(), "checked the keys on the server");
+            self.end_digest(Ok(()));
+            return Ok(());
+        }
+        if !self.digest_current() {
+            tracing::debug!(
+                result = result.as_str(),
+                "the connection or the signed key changed during the check of the keys"
+            );
+            self.end_digest(Ok(()));
+            return Ok(());
+        }
+        if crate::prekeys::in_repair_cooldown(&self.credentials, crate::prekeys::now_seconds()) {
+            tracing::warn!(
+                result = result.as_str(),
+                "keys on the server do not match again, waiting before the next upload"
+            );
+            self.end_digest(Ok(()));
+            return Ok(());
+        }
+        // A message can use up a listed key before we read it, so only a
+        // second difference counts.
+        if !second && result != DigestResult::NotFound {
+            return self
+                .internal_query(
+                    crate::signal::wire::encrypt_get("digest"),
+                    PendingKind::Digest { second: true },
+                )
+                .await;
+        }
+        tracing::warn!(
+            result = result.as_str(),
+            "keys on the server do not match, uploading new ones"
+        );
+        // Upstream's `repairPreKeys`: a batch of its own, after the upload
+        // already on its way, which was made before the mismatch was known.
+        if self.upload_busy() {
+            self.repair_waiting = true;
+            return Ok(());
+        }
+        self.repair().await
+    }
+    /// The repair, if it is still needed now that no other upload runs.
+    async fn repair(&mut self) -> Result<(), Error> {
+        self.repair_waiting = false;
+        let now = crate::prekeys::now_seconds();
+        if !self.digest_current() || crate::prekeys::in_repair_cooldown(&self.credentials, now) {
+            self.end_digest(Ok(()));
+            return Ok(());
+        }
+        if crate::prekeys::upload_wait(self.credentials.pending_pre_key_upload.as_ref(), now) > 0 {
+            self.schedule_pre_key_check();
+            self.end_digest(Ok(()));
+            return Ok(());
+        }
+        // The check's callers wait for the repair's upload.
+        self.digest_check = None;
+        let waiters = std::mem::take(&mut self.digest_waiters);
+        self.upload_waiters.extend(waiters);
+        let key = self.credentials.signed_pre_key.key_id;
+        // Boxed: an upload's end can start a repair.
+        Box::pin(self.upload(
+            crate::defaults::INITIAL_PREKEY_COUNT,
+            0,
+            After::Waiters,
+            Some(key),
+        ))
+        .await
+    }
+    /// Whether an upload that others can wait for runs now: not one that
+    /// outlived its time limit.
+    fn upload_busy(&self) -> bool {
+        self.upload_retry
+            .iter()
+            .any(|retry| !matches!(retry.after, After::Detached))
+            || self.pending.values().any(|p| {
+                matches!(&p.kind, PendingKind::InitUpload { after, .. } if !matches!(after, After::Detached))
+            })
+    }
+    /// Upstream master's `checkPreKeysLater`: after an upload without a
+    /// confirmation, the keys are looked at again once its pause ends, or
+    /// in ten minutes if the server was only busy.
+    fn schedule_pre_key_check(&mut self) {
+        let wait = crate::prekeys::upload_wait(
+            self.credentials.pending_pre_key_upload.as_ref(),
+            crate::prekeys::now_seconds(),
+        );
+        let wait = if wait == 0 {
+            crate::prekeys::MIN_PREKEY_UPLOAD_PAUSE_SECONDS
+        } else {
+            wait
+        };
+        self.pre_key_check_at = Some(Instant::now() + Duration::from_secs(wait));
+    }
     /// Upload `count` pre-keys. As upstream, a failure to generate them is
     /// not retried: it fails the upload at once, and startup carries on.
-    async fn upload(&mut self, count: u32, attempt: u8, after: After) -> Result<(), Error> {
+    async fn upload(
+        &mut self,
+        count: u32,
+        attempt: u8,
+        after: After,
+        repair: Option<u32>,
+    ) -> Result<(), Error> {
         if attempt == 0 {
             self.upload_deadline = Some(Instant::now() + self.config.pre_key_upload_timeout);
+            self.upload_seq += 1;
         }
         tracing::info!(count, retry_count = attempt, "uploading pre-keys");
-        match self.upload_node(count).await {
-            Ok((node, last)) => {
+        match self.upload_node(count, repair.is_some()).await {
+            Ok((node, revert)) => {
+                let seq = self.upload_seq;
                 self.internal_query(
                     node,
                     PendingKind::InitUpload {
-                        last,
                         count,
                         attempt,
                         after,
+                        repair,
+                        seq,
+                        revert,
                     },
                 )
                 .await
@@ -1697,26 +1985,28 @@ impl Actor<'_> {
             Err(error) => self.finish_upload(after, Err(error)).await,
         }
     }
-    /// Generate and store the next `count` pre-keys, and build their upload.
-    async fn upload_node(&mut self, count: u32) -> Result<(BinaryNode, u32), Error> {
+    /// Generate and store the next `count` pre-keys, count them as sent, and
+    /// build their upload.
+    async fn upload_node(
+        &mut self,
+        count: u32,
+        repair: bool,
+    ) -> Result<(BinaryNode, crate::auth::UploadRevert), Error> {
         let store = self.store.clone();
-        let (batch, keys, credentials) = tokio::task::spawn_blocking(move || {
+        let now = crate::prekeys::now_seconds();
+        let prepared = tokio::task::spawn_blocking(move || {
             store.transaction(|tx| {
-                let batch = tx.allocate_prekeys(count)?;
-                let ids: Vec<_> = (batch.first_pre_key_id..=batch.last_pre_key_id)
-                    .map(|n| n.to_string())
-                    .collect();
-                let keys = tx.get(KeyCategory::PreKey, &ids)?;
-                Ok((batch, keys, tx.load_credentials()?))
+                tx.prepare_pre_key_upload(count, repair, now, crate::prekeys::random_id)
             })
         })
         .await
         .map_err(|_| Error::Task)??;
-        self.credentials = credentials;
+        self.credentials = prepared.credentials.clone();
         self.emit(Event::CredentialsUpdated);
+        let batch = &prepared.batch;
         let mut list = Vec::new();
         for id in batch.first_pre_key_id..=batch.last_pre_key_id {
-            let Some(KeyValue::PreKey(pair)) = keys.get(&id.to_string()) else {
+            let Some(KeyValue::PreKey(pair)) = prepared.keys.get(&id.to_string()) else {
                 return Err(Error::Closed(500));
             };
             list.push((id, pair.public));
@@ -1727,7 +2017,7 @@ impl Actor<'_> {
             list,
             &self.credentials.signed_pre_key,
         );
-        Ok((node, batch.last_pre_key_id))
+        Ok((node, prepared.revert()))
     }
     /// Continue startup after its upload, and release callers waiting for any upload.
     async fn finish_upload(
@@ -1740,20 +2030,24 @@ impl Actor<'_> {
             "baileys_prekey_uploads_total",
             &[("result", if uploaded { "ok" } else { "failed" })],
         );
+        // Upstream master's `checkPreKeysLater` after a failed upload of
+        // this connection.
+        if !uploaded {
+            self.schedule_pre_key_check();
+        }
         if matches!(after, After::Detached) {
             // Whoever waited on this upload was released when it timed out.
+            if self.repair_waiting && !self.upload_busy() {
+                self.repair().await?;
+            }
             return Ok(());
         }
         self.upload_deadline = None;
-        match (after, &result) {
-            // Upstream's digest throws after its upload whether or not it succeeded.
-            (After::Open, Ok(())) => tracing::warn!(uploaded, "failed to run digest after login"),
-            (After::Open, Err(error)) => tracing::warn!(?error, "failed to run digest after login"),
-            (After::Active, Err(error)) => tracing::error!(
+        if let (After::Active, Err(error)) = (after, &result) {
+            tracing::error!(
                 ?error,
                 "Failed to check/upload pre-keys during initialization"
-            ),
-            _ => (),
+            );
         }
         for waiter in self.upload_waiters.drain(..) {
             let _ = waiter.send(if uploaded {
@@ -1762,21 +2056,32 @@ impl Actor<'_> {
                 Err(Error::PreKeyUpload)
             });
         }
+        if self.repair_waiting {
+            self.repair().await?;
+        }
         match after {
-            After::Open => self.fetch_media_connection().await,
             After::Active => self.active().await,
-            After::Waiters | After::Detached => Ok(()),
+            // Upstream's `.then(digestKeyBundle)`.
+            After::Later if uploaded => self.start_digest().await,
+            After::Waiters | After::Detached | After::Later => Ok(()),
         }
     }
-    async fn retry_upload(&mut self, count: u32, attempt: u8, after: After) -> Result<(), Error> {
+    async fn retry_upload(
+        &mut self,
+        count: u32,
+        attempt: u8,
+        after: After,
+        repair: Option<u32>,
+    ) -> Result<(), Error> {
         if attempt < 3 {
             tracing::info!("Retrying pre-key upload in {}ms", 1000u64 << attempt);
-            self.upload_retry.push((
-                Instant::now() + Duration::from_secs(1 << attempt),
+            self.upload_retry.push(UploadRetry {
+                at: Instant::now() + Duration::from_secs(1 << attempt),
                 count,
-                attempt + 1,
+                attempt: attempt + 1,
                 after,
-            ));
+                repair,
+            });
         } else {
             self.finish_upload(after, Err(Error::PreKeyUpload)).await?;
         }
@@ -1831,7 +2136,13 @@ impl Actor<'_> {
         {
             tracing::error!(?error, "unexpected error in 'presence update requests'");
         }
-        self.unified_session().await
+        self.unified_session().await?;
+        // Upstream master a980b747: the connection is open already, so
+        // nothing waits for the check of the keys.
+        if self.config.initialize_session {
+            self.start_digest().await?;
+        }
+        Ok(())
     }
     async fn presence(
         &mut self,
@@ -1971,37 +2282,46 @@ impl Actor<'_> {
         while let Some(index) = self
             .upload_retry
             .iter()
-            .position(|(deadline, ..)| *deadline <= Instant::now())
+            .position(|retry| retry.at <= Instant::now())
         {
-            let (_, count, attempt, after) = self.upload_retry.remove(index);
-            self.upload(count, attempt, after).await?;
+            let retry = self.upload_retry.remove(index);
+            self.upload(retry.count, retry.attempt, retry.after, retry.repair)
+                .await?;
+        }
+        if self.pre_key_check_at.is_some_and(|t| t <= Instant::now()) {
+            self.pre_key_check_at = None;
+            self.count_pre_keys(true).await?;
         }
         if self.upload_deadline.is_some_and(|t| t <= Instant::now()) {
             self.upload_deadline = None;
             // As upstream, the upload and its retries keep running; only what
             // waits on it moves on.
+            // Upstream master: no more tries once the time limit has passed;
+            // an answer to what was sent still counts.
             let mut after = After::Waiters;
-            let retries = self.upload_retry.iter_mut().map(|(.., after)| after);
+            for retry in self.upload_retry.drain(..) {
+                if !matches!(retry.after, After::Detached) {
+                    after = retry.after;
+                }
+            }
             let sent = self.pending.values_mut().filter_map(|p| match &mut p.kind {
                 PendingKind::InitUpload { after, .. } => Some(after),
                 _ => None,
             });
-            for pending in retries.chain(sent) {
+            for pending in sent {
                 if !matches!(pending, After::Detached) {
                     after = std::mem::replace(pending, After::Detached);
                 }
             }
+            self.schedule_pre_key_check();
             for waiter in self.upload_waiters.drain(..) {
                 let _ = waiter.send(Err(Error::PreKeyUploadTimeout));
             }
+            // Upstream's repair doesn't wait for an upload past its limit.
+            if self.repair_waiting && !self.upload_busy() {
+                self.repair().await?;
+            }
             match after {
-                After::Open => {
-                    tracing::warn!(
-                        error = ?Error::PreKeyUploadTimeout,
-                        "failed to run digest after login"
-                    );
-                    self.fetch_media_connection().await?
-                }
                 After::Active => {
                     tracing::error!(
                         error = ?Error::PreKeyUploadTimeout,
@@ -2009,7 +2329,7 @@ impl Actor<'_> {
                     );
                     self.active().await?
                 }
-                After::Waiters | After::Detached => {}
+                After::Waiters | After::Detached | After::Later => {}
             }
         }
         if self.qr_deadline.is_some_and(|t| t <= Instant::now()) {
@@ -2037,33 +2357,31 @@ impl Actor<'_> {
                             timeout_ms: timeout.as_millis().try_into().unwrap_or(u64::MAX),
                         }));
                     }
-                    PendingKind::InitCount => {
+                    PendingKind::InitCount { later } => {
                         tracing::error!(
                             error = ?Error::Timeout,
                             "Failed to check/upload pre-keys during initialization"
                         );
-                        self.active().await?
+                        self.after_check(if later { After::Later } else { After::Active })
+                            .await?
                     }
-                    PendingKind::InitUpload {
-                        count,
-                        attempt,
-                        after,
-                        ..
-                    } => {
+                    PendingKind::InitUpload { count, after, .. } => {
+                        // Upstream master: a timed-out request is no busy
+                        // server, so it isn't tried again.
                         tracing::error!(
                             error = ?Error::Timeout,
                             count,
                             "Failed to upload pre-keys to server"
                         );
-                        self.retry_upload(count, attempt, after).await?
+                        self.finish_upload(after, Err(Error::PreKeyUpload)).await?
                     }
                     PendingKind::InitActive => {
                         tracing::warn!(error = ?Error::Timeout, "failed to send initial passive iq");
                         self.open().await?
                     }
-                    PendingKind::InitDigest => {
+                    PendingKind::Digest { .. } => {
                         tracing::warn!(error = ?Error::Timeout, "failed to run digest after login");
-                        self.fetch_media_connection().await?
+                        self.end_digest(Err(Error::Timeout));
                     }
                     PendingKind::InitMediaConn => {
                         tracing::warn!(
