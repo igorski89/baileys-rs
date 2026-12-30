@@ -1097,3 +1097,27 @@ fn a_repair_sends_a_whole_waiting_batch_again_or_jumps() {
         .unwrap();
     assert_eq!(prepared.batch.first_pre_key_id, 53);
 }
+/// Upstream master #3427: opening one new file from several connections at
+/// once no longer fails with "database is locked". SQLite reports the switch
+/// to WAL as locked at once, without waiting for `busy_timeout`, so it is
+/// retried.
+#[test]
+fn concurrent_opens_of_a_new_store_all_succeed() {
+    let mut failures = vec![];
+    for _ in 0..40 {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("auth.sqlite3");
+        let opens: Vec<_> = (0..8)
+            .map(|_| {
+                let path = path.clone();
+                std::thread::spawn(move || {
+                    baileys_rs::auth::SqliteAuthStore::open_file(&path)
+                        .map(|_| ())
+                        .map_err(|e| e.to_string())
+                })
+            })
+            .collect();
+        failures.extend(opens.into_iter().filter_map(|o| o.join().unwrap().err()));
+    }
+    assert!(failures.is_empty(), "{failures:?}");
+}
