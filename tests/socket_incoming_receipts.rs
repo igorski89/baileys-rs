@@ -50,7 +50,8 @@ async fn listener() -> (TcpListener, Config) {
     };
     (listener, config)
 }
-/// A case's buffered events as upstream master ad4b9dd9 has them for group
+/// With `Config::receipt_fields_by_status`, a case's buffered events as
+/// upstream master ad4b9dd9 has them for group
 /// and status receipts: a sender receipt has no receipt update, a played one
 /// is `playedTimestamp` (7.3.1 said `readTimestamp`), and one without a whole
 /// positive time has none.
@@ -89,8 +90,14 @@ fn master_events(case: &serde_json::Value) -> Vec<serde_json::Value> {
     });
     events
 }
+/// Off (the default) the 7.3.1 fixture as it is, on with master's group and
+/// status receipt fields.
 #[tokio::test]
 async fn incoming_receipts_automatically_emit_status_and_user_updates_then_ack() {
+    receipts_round(false).await;
+    receipts_round(true).await;
+}
+async fn receipts_round(by_status: bool) {
     timeout(Duration::from_secs(10), async {
         let temp = tempfile::tempdir().unwrap();
         let store = store(&temp);
@@ -106,8 +113,16 @@ async fn incoming_receipts_automatically_emit_status_and_user_updates_then_ack()
             .filter(|c| c["node"]["attrs"]["type"] != "retry")
             .cloned()
             .collect();
-        let expected: Vec<_> = cases.iter().flat_map(master_events).collect();
-        let (listener, config) = listener().await;
+        let expected: Vec<_> = if by_status {
+            cases.iter().flat_map(master_events).collect()
+        } else {
+            cases
+                .iter()
+                .flat_map(|c| c["bufferedEvents"].as_array().unwrap().clone())
+                .collect()
+        };
+        let (listener, mut config) = listener().await;
+        config.receipt_fields_by_status = by_status;
         let (done_tx, done_rx) = tokio::sync::oneshot::channel();
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
