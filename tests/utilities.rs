@@ -260,3 +260,91 @@ async fn version_lookups_fetch_parse_and_fall_back() {
     let refused = version::fetch_baileys_version_from(&client, "http://127.0.0.1:1/").await;
     assert!(!refused.is_latest && refused.error.is_some());
 }
+/// Upstream master #3275: the newest vote or event response per voter wins,
+/// whatever order they arrive in, when both have a time.
+#[test]
+fn the_newest_vote_and_response_of_a_voter_wins() {
+    use baileys_rs::proto::{self, message::PollVoteMessage};
+    let voter = |id: &str| proto::MessageKey {
+        remote_jid: Some("g@g.us".into()),
+        participant: Some(format!("{id}@s.whatsapp.net")),
+        id: Some(format!("vote-{id}")),
+        from_me: Some(false),
+        ..Default::default()
+    };
+    let vote = |id: &str, option: &[u8], ms: Option<i64>| proto::PollUpdate {
+        poll_update_message_key: Some(voter(id)),
+        vote: Some(PollVoteMessage {
+            selected_options: if option.is_empty() {
+                vec![]
+            } else {
+                vec![option.to_vec()]
+            },
+        }),
+        sender_timestamp_ms: ms,
+        ..Default::default()
+    };
+    let options = |m: &proto::WebMessageInfo| {
+        m.poll_updates
+            .iter()
+            .map(|u| {
+                (
+                    u.poll_update_message_key
+                        .as_ref()
+                        .unwrap()
+                        .participant
+                        .clone()
+                        .unwrap(),
+                    u.vote.as_ref().unwrap().selected_options.clone(),
+                )
+            })
+            .collect::<Vec<_>>()
+    };
+    let a = "1@s.whatsapp.net".to_owned();
+    let b = "2@s.whatsapp.net".to_owned();
+    // An older vote after a newer one is ignored.
+    let mut m = proto::WebMessageInfo::default();
+    updates::update_with_poll_update(&mut m, vote("1", b"new", Some(200)));
+    updates::update_with_poll_update(&mut m, vote("1", b"old", Some(100)));
+    assert_eq!(options(&m), [(a.clone(), vec![b"new".to_vec()])]);
+    // An older empty unvote after a newer vote is ignored too.
+    updates::update_with_poll_update(&mut m, vote("1", b"", Some(150)));
+    assert_eq!(options(&m), [(a.clone(), vec![b"new".to_vec()])]);
+    // A newer or equal vote replaces it; a newer unvote removes it.
+    updates::update_with_poll_update(&mut m, vote("1", b"same", Some(200)));
+    assert_eq!(options(&m), [(a.clone(), vec![b"same".to_vec()])]);
+    updates::update_with_poll_update(&mut m, vote("2", b"other", Some(50)));
+    updates::update_with_poll_update(&mut m, vote("1", b"", Some(300)));
+    assert_eq!(options(&m), [(b.clone(), vec![b"other".to_vec()])]);
+    // Without a time on either side, the later one wins as before.
+    updates::update_with_poll_update(&mut m, vote("2", b"untimed", None));
+    assert_eq!(options(&m), [(b.clone(), vec![b"untimed".to_vec()])]);
+
+    let response =
+        |id: &str, kind: i32, ms: Option<i64>, entry_ms: Option<i64>| proto::EventResponse {
+            event_response_message_key: Some(voter(id)),
+            timestamp_ms: entry_ms,
+            event_response_message: Some(proto::message::EventResponseMessage {
+                response: Some(kind),
+                timestamp_ms: ms,
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+    let kinds = |m: &proto::WebMessageInfo| {
+        m.event_responses
+            .iter()
+            .map(|r| r.event_response_message.as_ref().unwrap().response.unwrap())
+            .collect::<Vec<_>>()
+    };
+    let mut m = proto::WebMessageInfo::default();
+    updates::update_with_event_response(&mut m, response("1", 1, Some(200), None));
+    updates::update_with_event_response(&mut m, response("1", 2, Some(100), None));
+    assert_eq!(kinds(&m), [1]);
+    // The response's own time comes before the entry's (server) time.
+    updates::update_with_event_response(&mut m, response("1", 3, Some(150), Some(999)));
+    assert_eq!(kinds(&m), [1]);
+    updates::update_with_event_response(&mut m, response("2", 2, Some(10), None));
+    updates::update_with_event_response(&mut m, response("1", 3, Some(200), None));
+    assert_eq!(kinds(&m), [2, 3]);
+}
