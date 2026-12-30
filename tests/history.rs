@@ -859,7 +859,11 @@ fn history_event_response_keeps_an_explicit_zero_sender_time() {
         let result = process(&mut item).unwrap();
         let response = &result.messages[0].event_responses[0];
         assert_eq!(
-            response.event_response_message.as_ref().unwrap().timestamp_ms,
+            response
+                .event_response_message
+                .as_ref()
+                .unwrap()
+                .timestamp_ms,
             expected,
             "{sender:?}"
         );

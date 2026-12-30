@@ -1,6 +1,7 @@
 //! The own LID pair saved at login reaches the socket's mapping cache
 //! (upstream master #3578: one LID mapping store per socket).
 #[path = "support/socket_peer.rs"]
+#[allow(dead_code)]
 mod socket_peer;
 use baileys_rs::{
     auth::{Contact, SqliteAuthStore},
@@ -55,7 +56,10 @@ async fn a_new_own_lid_at_login_replaces_the_cached_old_pair() {
                 lid: "111@lid".into(),
             }])
             .unwrap();
-        assert_eq!(mapping.get_lid_for_pn(ME).unwrap().as_deref(), Some("111@lid"));
+        assert_eq!(
+            mapping.get_lid_for_pn(ME).unwrap().as_deref(),
+            Some("111@lid")
+        );
         go.send(()).unwrap();
         socket.wait_for_open(Duration::from_secs(5)).await.unwrap();
         // The login saves the new pair; give its blocking task a moment.
