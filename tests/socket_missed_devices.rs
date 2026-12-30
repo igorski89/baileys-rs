@@ -155,7 +155,8 @@ fn ack(message: &BinaryNode, extra: &[(&str, &str)]) -> BinaryNode {
 /// the `phash` changes nothing.
 #[tokio::test]
 async fn a_phash_ack_sends_the_message_to_the_devices_it_missed() {
-    for enabled in [true, false] {
+    // (flag, the phash ack also carries an error)
+    for (enabled, errored) in [(true, false), (false, false), (true, true)] {
         timeout(Duration::from_secs(8), async {
             let temp = tempfile::tempdir().unwrap();
             let store = store(&temp);
@@ -200,10 +201,26 @@ async fn a_phash_ack_sends_the_message_to_the_devices_it_missed() {
                                 .lock()
                                 .unwrap()
                                 .insert("800@lid".into(), vec![1, 2]);
-                            peer.send(ack(&node, &[("phash", "2:abc")])).await;
+                            let extra: &[(&str, &str)] = if errored {
+                                &[("phash", "2:abc"), ("error", "479")]
+                            } else {
+                                &[("phash", "2:abc")]
+                            };
+                            peer.send(ack(&node, extra)).await;
                             first = Some(node);
-                            if enabled {
+                            if enabled && !errored {
                                 continue;
+                            }
+                            // Nothing else may follow: no lookup, no resend.
+                            let quiet = tokio::time::Instant::now() + Duration::from_millis(300);
+                            while let Ok(node) = tokio::time::timeout_at(quiet, peer.read()).await {
+                                assert!(
+                                    !is_usync(&node) && node.tag != "message",
+                                    "unexpected {node:?}"
+                                );
+                                if node.tag == "iq" {
+                                    peer.result(&node).await;
+                                }
                             }
                         } else {
                             peer.send(ack(&node, &[])).await;
@@ -242,7 +259,7 @@ async fn a_phash_ack_sends_the_message_to_the_devices_it_missed() {
                 .collect();
             assert_eq!(to, ["800:1@lid"]);
             assert!(!first.attrs.contains_key("device_fanout"));
-            if !enabled {
+            if !enabled || errored {
                 assert!(
                     timeout(Duration::from_millis(300), sent_rx.recv())
                         .await
@@ -287,7 +304,7 @@ async fn a_phash_ack_sends_the_message_to_the_devices_it_missed() {
             })
             .await
             .is_ok();
-            assert_eq!(failed, !enabled);
+            assert_eq!(failed, !enabled || errored);
             socket.close().await.unwrap();
             server.await.unwrap();
         })
