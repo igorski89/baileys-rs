@@ -740,6 +740,21 @@ async fn the_background_sync_holds_no_events_while_it_waits_and_reports_settings
             assert!(!socket.is_buffering_events());
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
+        // A message meanwhile goes out at once (upstream's "keeps messages
+        // flowing").
+        socket
+            .upsert_message(&envelope(None), messages::own::UpsertKind::Notify)
+            .await
+            .unwrap();
+        let flowing = timeout(Duration::from_secs(20), async {
+            loop {
+                if let Event::MessagesUpserted(_) = events.recv().await.unwrap() {
+                    return;
+                }
+            }
+        })
+        .await;
+        assert!(flowing.is_ok(), "the message waited for the sync");
         release.send(()).unwrap();
         let pinned = timeout(Duration::from_secs(20), async {
             loop {
