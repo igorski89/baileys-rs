@@ -648,7 +648,7 @@ async fn someone_elses_history_notification_does_not_end_the_wait() {
 /// and a synced setting, not being an initial sync's, goes out at once even
 /// for a chat that never arrives.
 #[tokio::test]
-async fn the_background_sync_holds_no_events_while_it_waits_and_reports_settings_at_once() {
+async fn the_background_sync_lets_messages_through_and_reports_settings_at_once() {
     use baileys_rs::{
         app_state::{self, KeyProvider, PatchCreate},
         auth::{KeyMutation, KeyValue},
