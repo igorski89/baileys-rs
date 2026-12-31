@@ -99,8 +99,11 @@ pub enum ActionEvent {
     Chat(Box<ChatUpdate>),
     DeleteMessages(Vec<proto::MessageKey>),
     Contacts(Vec<Contact>),
-    /// A contact's mutation was removed: upstream's `contacts.update` with the
-    /// name and notify name cleared (7.3.0, 6d854213).
+    /// A contact's or LID contact's mutation was removed: upstream's
+    /// `contacts.update` with the name cleared (7.3.0, 6d854213; lid_contact
+    /// from 8cce3772). Upstream also clears notify for a `contact`; a partial
+    /// `Contact` can't tell an unset field from a cleared one, so both are `None`
+    /// here and the JSON is the same.
     ContactRemoved(String),
     PushName(String),
     UnarchiveChats(bool),
@@ -170,7 +173,8 @@ pub fn process_action(
     // WhatsApp Web does, by clearing its name.
     if mutation.operation == proto::syncd_mutation::SyncdOperation::Remove as i32 {
         return Ok(match id.filter(|id| !id.is_empty()) {
-            Some(id) if kind.as_deref() == Some("contact") => {
+            // Upstream 8cce3772: a removed lid_contact clears the name too.
+            Some(id) if matches!(kind.as_deref(), Some("contact" | "lid_contact")) => {
                 vec![ActionEvent::ContactRemoved(id)]
             }
             _ => vec![],

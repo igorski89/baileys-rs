@@ -66,7 +66,10 @@ fn modification(v: &Value) -> Option<ChatModification> {
             timestamp: d["timestamp"].as_i64().unwrap(),
         }
     } else if object.contains_key("clear") {
-        ChatModification::Clear { last_messages }
+        ChatModification::Clear {
+            last_messages,
+            keep_starred: v["keepStarred"].as_bool().unwrap_or(false),
+        }
     } else if object.contains_key("pin") {
         ChatModification::Pin(v["pin"].as_bool().unwrap())
     } else if let Some(c) = object.get("contact") {
@@ -90,6 +93,7 @@ fn modification(v: &Value) -> Option<ChatModification> {
                 .map(|m| StarredMessage {
                     id: text(&m["id"]).unwrap(),
                     from_me: m["fromMe"].as_bool(),
+                    participant: text(&m["participant"]),
                 })
                 .collect(),
             star: s["star"].as_bool().unwrap(),
@@ -146,7 +150,7 @@ fn chat_modifications_match_original_patches_and_errors() {
         serde_json::from_str(include_str!("fixtures/chat_modifications.json")).unwrap();
     let now = fixture["now"].as_i64().unwrap();
     let cases = fixture["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 347);
+    assert_eq!(cases.len(), 1241);
     let mut unsupported = 0;
     for case in cases {
         let Some(input) = modification(&case["mod"]) else {

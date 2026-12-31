@@ -406,6 +406,28 @@ impl Socket {
         modification: app_state::ChatModification,
         jid: &str,
     ) -> Result<(), Error> {
+        // Upstream 8cce3772: an app-state action covers one message, so a star
+        // sends one patch per message, in order, and stops at the first error.
+        if let app_state::ChatModification::Star { messages, star } = modification {
+            for message in messages {
+                self.modify_one(
+                    app_state::ChatModification::Star {
+                        messages: vec![message],
+                        star,
+                    },
+                    jid,
+                )
+                .await?;
+            }
+            return Ok(());
+        }
+        self.modify_one(modification, jid).await
+    }
+    async fn modify_one(
+        &self,
+        modification: app_state::ChatModification,
+        jid: &str,
+    ) -> Result<(), Error> {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_err(|_| Error::Config)?
@@ -425,7 +447,8 @@ impl Socket {
         )
         .await
     }
-    /// Star or unstar a message; only the first listed message is sent, as upstream.
+    /// Star or unstar messages: one patch per message (see `chat_modify`); an
+    /// empty list sends nothing.
     pub async fn star(
         &self,
         jid: &str,
