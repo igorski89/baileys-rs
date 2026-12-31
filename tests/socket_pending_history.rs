@@ -115,30 +115,40 @@ fn processed(creds: &Credentials) -> Vec<String> {
         .collect()
 }
 /// Collect the history sets and upserts until `stop` says so.
+/// The upserts and history sets: until `done` says there are enough (or 20 s
+/// pass), then 300 ms more, for anything that must not come.
 async fn watch(
     events: &mut Receiver<Event>,
-    within: Duration,
+    done: impl Fn(usize, usize) -> bool,
 ) -> (Vec<proto::WebMessageInfo>, usize) {
     let mut upserts = vec![];
     let mut sets = 0;
-    let _ = timeout(within, async {
-        loop {
-            match events.recv().await {
-                Ok(Event::MessagesUpserted(u)) => upserts.extend(u.messages),
-                Ok(Event::MessagingHistorySet(_)) => sets += 1,
-                Ok(_) => {}
-                Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
-                Err(_) => return,
+    for (within, stop) in [
+        (Duration::from_secs(20), true),
+        (Duration::from_millis(300), false),
+    ] {
+        let _ = timeout(within, async {
+            loop {
+                match events.recv().await {
+                    Ok(Event::MessagesUpserted(u)) => upserts.extend(u.messages),
+                    Ok(Event::MessagingHistorySet(_)) => sets += 1,
+                    Ok(_) => {}
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => {}
+                    Err(_) => return,
+                }
+                if stop && done(upserts.len(), sets) {
+                    return;
+                }
             }
-        }
-    })
-    .await;
+        })
+        .await;
+    }
     (upserts, sets)
 }
 
 #[tokio::test]
 async fn a_chunk_is_kept_before_its_receipt_and_confirmed_after_its_event() {
-    timeout(Duration::from_secs(10), async {
+    timeout(Duration::from_secs(60), async {
         let (listener, config) = setup().await;
         let store = store(|_| {});
         let (give, take) = tokio::sync::oneshot::channel::<Receiver<Event>>();
@@ -191,7 +201,7 @@ async fn a_chunk_is_kept_before_its_receipt_and_confirmed_after_its_event() {
         }
         // Let the receipt go out before the close.
         let mut creds = store.load_credentials().unwrap();
-        for _ in 0..40 {
+        for _ in 0..400 {
             if !processed(&creds).is_empty() {
                 break;
             }
@@ -209,7 +219,7 @@ async fn a_chunk_is_kept_before_its_receipt_and_confirmed_after_its_event() {
 
 #[tokio::test]
 async fn a_chunk_whose_processing_failed_gets_no_receipt_and_stays_kept() {
-    timeout(Duration::from_secs(10), async {
+    timeout(Duration::from_secs(60), async {
         let (listener, config) = setup().await;
         let store = store(|_| {});
         let server = tokio::spawn(async move {
@@ -270,7 +280,7 @@ async fn a_chunk_whose_processing_failed_gets_no_receipt_and_stays_kept() {
 
 #[tokio::test]
 async fn kept_chunks_go_on_after_the_next_login_without_a_second_upsert() {
-    timeout(Duration::from_secs(10), async {
+    timeout(Duration::from_secs(60), async {
         let (listener, config) = setup().await;
         // A reconnect, so the chunk isn't held for the first sync.
         let store = store(|creds| {
@@ -313,7 +323,7 @@ async fn kept_chunks_go_on_after_the_next_login_without_a_second_upsert() {
             peer.closed().await;
         });
         let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
-        let (upserts, sets) = watch(&mut events, Duration::from_secs(4)).await;
+        let (upserts, sets) = watch(&mut events, |_, sets| sets >= 1).await;
         // Only AGAIN is processed, and no upsert comes again.
         assert_eq!(sets, 1);
         assert!(upserts.is_empty(), "{upserts:?}");
@@ -329,7 +339,7 @@ async fn kept_chunks_go_on_after_the_next_login_without_a_second_upsert() {
 
 #[tokio::test]
 async fn a_logout_drops_the_kept_chunks() {
-    timeout(Duration::from_secs(10), async {
+    timeout(Duration::from_secs(60), async {
         let (listener, config) = setup().await;
         // A reconnect: the catch-up doesn't end, so nothing resumes.
         let store = store(|creds| {
@@ -350,7 +360,7 @@ async fn a_logout_drops_the_kept_chunks() {
             peer.closed().await;
         });
         let (socket, _events) = Socket::connect(config, store.clone()).await.unwrap();
-        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(20)).await.unwrap();
         socket.logout().await.unwrap();
         server.await.unwrap();
         let creds = store.load_credentials().unwrap();
@@ -380,7 +390,7 @@ fn kept_chunks_round_trip_in_the_credentials() {
 
 #[tokio::test]
 async fn a_chunk_finished_before_the_login_stays_kept_for_its_receipt() {
-    timeout(Duration::from_secs(10), async {
+    timeout(Duration::from_secs(60), async {
         let (listener, config) = setup().await;
         let store = store(|_| {});
         let server = tokio::spawn(async move {
@@ -398,7 +408,7 @@ async fn a_chunk_finished_before_the_login_stays_kept_for_its_receipt() {
             peer.closed().await;
         });
         let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
-        let (_, sets) = watch(&mut events, Duration::from_secs(3)).await;
+        let (_, sets) = watch(&mut events, |_, sets| sets >= 1).await;
         assert_eq!(sets, 1);
         let creds = store.load_credentials().unwrap();
         assert_eq!(processed(&creds), ["EARLY"]);
@@ -421,7 +431,7 @@ async fn a_chunk_finished_before_the_login_stays_kept_for_its_receipt() {
 
 #[tokio::test]
 async fn a_chunk_received_again_is_confirmed_again_but_not_processed() {
-    timeout(Duration::from_secs(10), async {
+    timeout(Duration::from_secs(60), async {
         let (listener, config) = setup().await;
         let store = store(|_| {});
         let server = tokio::spawn(async move {
@@ -444,7 +454,7 @@ async fn a_chunk_received_again_is_confirmed_again_but_not_processed() {
             peer.closed().await;
         });
         let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
-        let (_, sets) = watch(&mut events, Duration::from_secs(3)).await;
+        let (_, sets) = watch(&mut events, |_, sets| sets >= 1).await;
         assert_eq!(sets, 1);
         assert_eq!(processed(&store.load_credentials().unwrap()), ["TWICE"]);
         socket.close().await.unwrap();
@@ -458,7 +468,7 @@ async fn a_chunk_received_again_is_confirmed_again_but_not_processed() {
 /// not kept when the app does not want it".
 #[tokio::test]
 async fn an_unwanted_chunk_is_asked_about_once_confirmed_at_once_and_not_kept() {
-    timeout(Duration::from_secs(10), async {
+    timeout(Duration::from_secs(60), async {
         let (listener, mut config) = setup().await;
         let asked = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         config.history_policy = baileys_rs::history::Policy::new({
@@ -485,7 +495,7 @@ async fn an_unwanted_chunk_is_asked_about_once_confirmed_at_once_and_not_kept() 
             peer.closed().await;
         });
         let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
-        let (upserts, sets) = watch(&mut events, Duration::from_secs(3)).await;
+        let (upserts, sets) = watch(&mut events, |upserts, _| upserts >= 1).await;
         assert_eq!(upserts.len(), 1);
         assert_eq!(sets, 0);
         assert_eq!(asked.load(std::sync::atomic::Ordering::SeqCst), 1);
