@@ -57,6 +57,12 @@ impl Socket {
             } else if parsed.key.from_me != Some(true) {
                 tracing::info!(key_id = ?parsed.key.id, "recv retry for not fromMe message");
             } else if let Some(participant) = parsed.key.participant.clone() {
+                // Upstream master #3651: the chat, for lookups and the resend,
+                // is the one without the device that asked, and a hosted
+                // domain's plain chat (WAWebRetryRequestChatResolution).
+                if let Some(remote) = parsed.key.remote_jid.as_mut() {
+                    *remote = retry_chat_jid(remote);
+                }
                 let accepted = self.accept_retry_ids(&parsed.ids, &participant, node).await;
                 if accepted.is_empty() {
                     tracing::info!(
@@ -329,8 +335,11 @@ impl Socket {
                 && !broadcast
                 && let (Some(manager), Some(id)) = (&self.inner.retry_manager, id)
             {
-                // A status stays cached, so the rest of its audience can still ask.
-                manager.mark_retry_success(id, Some(remote))?;
+                // A status stays cached, so the rest of its audience can still
+                // ask; and since upstream master #3651 any other message too,
+                // for the contact's other devices and ours (the cache is
+                // bounded, and cleared on a revoke and when the socket ends).
+                manager.mark_retry_success_keeping(id)?;
             }
             messages.push(message);
         }
@@ -653,4 +662,22 @@ impl Socket {
         injected?;
         Ok(())
     }
+}
+
+/// Upstream master #3651's `normalizeRetryChatJid`: a chat without its
+/// device, and a hosted domain's plain one; groups and others as they are.
+fn retry_chat_jid(jid: &str) -> String {
+    let Some(parsed) = crate::jid::Jid::parse(jid) else {
+        return jid.to_owned();
+    };
+    if parsed.is_hosted_lid_user() {
+        return crate::jid::encode(&parsed.user, "lid", None, None);
+    }
+    if parsed.is_hosted_pn_user() {
+        return crate::jid::encode(&parsed.user, "s.whatsapp.net", None, None);
+    }
+    if parsed.is_pn_user() || parsed.is_lid_user() {
+        return parsed.normalized();
+    }
+    jid.to_owned()
 }
