@@ -160,15 +160,12 @@ impl Socket {
         let Some(node) = response.child("props") else {
             return Ok(props);
         };
-        let mut values = saved
-            .as_ref()
-            .map(|s| s.values.clone())
-            .unwrap_or_else(|| {
-                SERVER_PROP_CODES
-                    .iter()
-                    .map(|(_, code)| ((*code).to_owned(), None))
-                    .collect()
-            });
+        let mut values = saved.as_ref().map(|s| s.values.clone()).unwrap_or_else(|| {
+            SERVER_PROP_CODES
+                .iter()
+                .map(|(_, code)| ((*code).to_owned(), None))
+                .collect()
+        });
         for (code, value) in pick_server_props(node) {
             values.insert(code, Some(value));
         }

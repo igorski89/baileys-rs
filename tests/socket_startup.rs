@@ -132,7 +132,12 @@ fn saved_settings_apply_at_start_only_while_complete_and_current() {
         if let Some(saved) = startup::saved_server_props(&creds) {
             props.apply_saved(&saved.values);
         }
-        assert_eq!(flags(props), case["expected"]["startProps"], "{}", case["label"]);
+        assert_eq!(
+            flags(props),
+            case["expected"]["startProps"],
+            "{}",
+            case["label"]
+        );
     }
 }
 /// Upstream master #3646: the query carries the saved hash only while the
@@ -265,7 +270,10 @@ async fn a_new_socket_starts_from_the_saved_settings() {
     auth.save_credentials(&creds).unwrap();
     let (_listener, config) = setup(false).await;
     let (socket, _events) = Socket::new(config, auth).unwrap();
-    assert_eq!(flags(socket.server_props().unwrap()), flags(ServerProps::default()));
+    assert_eq!(
+        flags(socket.server_props().unwrap()),
+        flags(ServerProps::default())
+    );
 }
 #[tokio::test]
 async fn startup_queries_run_on_open_and_survive_one_query_failure() {
@@ -336,9 +344,9 @@ async fn a_login_saves_our_lid_only_when_it_changed() {
             socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
             socket
                 .query(
-                    BinaryNode::new("iq").attr("type", "get").with_content(
-                        NodeContent::Children(vec![BinaryNode::new("probe")]),
-                    ),
+                    BinaryNode::new("iq")
+                        .attr("type", "get")
+                        .with_content(NodeContent::Children(vec![BinaryNode::new("probe")])),
                     None,
                 )
                 .await

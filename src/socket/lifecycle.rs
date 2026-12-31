@@ -418,6 +418,7 @@ impl Task {
     /// Upstream's `afterConnectionEnded`: a [`Socket::open`] that came while
     /// the connection was closing starts the next one at once; otherwise the
     /// policy decides.
+    #[allow(clippy::too_many_arguments)]
     async fn after_close(
         &mut self,
         reconnect: &Reconnect,

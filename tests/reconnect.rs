@@ -5,8 +5,8 @@
 use baileys_rs::{
     connection::disconnect_reason,
     reconnect::{
-        self, Context, FATAL_STATUS_CODES, Initiator, MAX_BACKOFF, Reconnect, backoff,
-        IMMEDIATE_JITTER, JITTER_RATIO, LOST_STATUS_CODES, STABLE_AFTER, default_policy,
+        self, Context, FATAL_STATUS_CODES, IMMEDIATE_JITTER, Initiator, JITTER_RATIO,
+        LOST_STATUS_CODES, MAX_BACKOFF, Reconnect, STABLE_AFTER, backoff, default_policy,
         default_policy_with_random,
     },
     socket::SocketStatus,
@@ -132,7 +132,10 @@ fn a_stable_connection_that_was_lost_reconnects_at_once() {
     for code in LOST_STATUS_CODES {
         let mut stable = context(code, Initiator::Transport, 1, true);
         stable.open_for = Some(STABLE_AFTER);
-        assert_eq!(default_policy_with_random(&stable, 0.0), Some(Duration::ZERO));
+        assert_eq!(
+            default_policy_with_random(&stable, 0.0),
+            Some(Duration::ZERO)
+        );
         assert_eq!(
             default_policy_with_random(&stable, 0.999999),
             Some(IMMEDIATE_JITTER - Duration::from_millis(1))
