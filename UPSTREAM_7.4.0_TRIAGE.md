@@ -842,7 +842,7 @@ Deferred from R14 (owner: the round before #3615 if it changes relay fixtures, e
 
 ## Appendix F: upstream master 5de1d210 → b3c2d0c5 (60 PRs, triaged 2026-12-31)
 
-Order agreed with the user on 2026-12-31: R19 is #3327 (view-once thumbnails, first). The fix round after it takes #3609, #3647, #3593, #3651, #3664(c), the server-props-after-reconnect bug found while reading #3646, and #3666 (reconnect jitter, 515 backoff).
+Order agreed with the user on 2026-12-31: R19 is #3327 (view-once thumbnails, first). The fix round after it takes #3609, #3647, #3593, #3651, #3664(c), the server-props-after-reconnect bug found while reading #3646, and #3666 (reconnect jitter, 515 backoff). R20 (merge `2cebe43`) ported #3609, #3647, #3593 and #3651, plus the view-once inner flag; #3664(c), the server-props bug and #3666 are deferred to the next round.
 
 
 Written 2026-12-31, read-only. Upstream clone `up74`, `origin/master` at b3c2d0c5 (2026-12-31 12:47 +0200). No `v7.4*` tag exists yet. Ours: baileys-rs master `9eb419e` (after R17). The PR list is `git log --first-parent --merges 5de1d210..origin/master` (60 merges, all first-parent commits are merges). Each PR was read with `git diff M^1 M -- packages/baileys/src packages/libsignal/src`, with tests read only as an oracle. **Upstream file:line is cited at b3c2d0c5.** Paths are relative to `packages/baileys/src/` unless they start with `packages/`. Our paths are at `9eb419e`. The table is in three blocks: socket/perf, receive/store/retries, then send/media/groups/props. Within each block, rows keep the order they were triaged in.
