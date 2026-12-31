@@ -316,3 +316,31 @@ fn failed_database_batch_never_publishes_new_cache_values() {
         Some("900@lid")
     );
 }
+
+/// What a first-retry key fetch (upstream master #3593's `replaceSession`)
+/// asks for when a phone-number device retries: its LID with the same
+/// device, the phone without one (upstream's `getLIDForPN` leaves out `:0`).
+#[test]
+fn a_phone_numbers_device_maps_to_the_lid_with_the_same_device() {
+    let store = Store::new(SqliteAuthStore::in_memory().unwrap());
+    store
+        .store_mappings(&[Mapping {
+            lid: "800@lid".into(),
+            pn: "555@s.whatsapp.net".into(),
+        }])
+        .unwrap();
+    assert_eq!(
+        store
+            .get_lid_for_pn("555:1@s.whatsapp.net")
+            .unwrap()
+            .as_deref(),
+        Some("800:1@lid")
+    );
+    assert_eq!(
+        store
+            .get_lid_for_pn("555@s.whatsapp.net")
+            .unwrap()
+            .as_deref(),
+        Some("800@lid")
+    );
+}
