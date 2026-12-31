@@ -563,6 +563,16 @@ impl Actor<'_> {
             None => self.close_reply = Some(reply),
         }
     }
+    /// Upstream master #3273's `syncAppStateInBackground`, on its own task.
+    fn start_background_app_state_sync(&self) {
+        if let Some(inner) = self.socket_inner.upgrade() {
+            super::supervisor::detach("background app-state sync", async move {
+                (super::Socket { inner })
+                    .sync_app_state_in_background()
+                    .await;
+            });
+        }
+    }
     fn emit(&self, event: Event) {
         let _ = self.events.send(event);
     }
@@ -817,7 +827,14 @@ impl Actor<'_> {
                 };
                 let _ = reply.send(result);
             }
-            Command::IncrementAccountSync { reply } => {
+            Command::IncrementAccountSync {
+                only_first: true,
+                reply,
+            } if self.credentials.account_sync_counter > 0 => {
+                let _ = reply.send(Ok(()));
+            }
+            Command::BackgroundAppStateSync => self.start_background_app_state_sync(),
+            Command::IncrementAccountSync { reply, .. } => {
                 let result =
                     if let Some(counter) = self.credentials.account_sync_counter.checked_add(1) {
                         self.credentials.account_sync_counter = counter;
@@ -1545,10 +1562,12 @@ impl Actor<'_> {
                             ..Default::default()
                         };
                         let will_sync = self.config.history_policy.should_process(&recent);
-                        self.events.select_initial_history(
+                        if self.events.select_initial_history(
                             will_sync,
                             self.credentials.account_sync_counter,
-                        );
+                        ) {
+                            self.start_background_app_state_sync();
+                        }
                     }
                     // Upstream master #3577: the first login reports the end
                     // at once, as the history wait starts with it; a

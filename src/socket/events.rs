@@ -48,7 +48,10 @@ impl Shared {
                 let (reply, response) = tokio::sync::oneshot::channel();
                 let result = async {
                     command
-                        .send(super::Command::IncrementAccountSync { reply })
+                        .send(super::Command::IncrementAccountSync {
+                            only_first: false,
+                            reply,
+                        })
                         .await
                         .map_err(|_| Error::Closed(428))?;
                     response.await.map_err(|_| Error::Closed(428))?
@@ -57,6 +60,21 @@ impl Shared {
                 if let Err(error) = result {
                     tracing::warn!(?error, "initial sync counter update failed");
                 }
+            });
+        }
+    }
+    /// Upstream master #3273's `syncAppStateInBackground`, from the timer:
+    /// the connection's actor starts it.
+    fn background_sync(&self) {
+        let command = self
+            .counter_command
+            .lock()
+            .expect("counter command mutex")
+            .as_ref()
+            .and_then(tokio::sync::mpsc::WeakSender::upgrade);
+        if let Some(command) = command {
+            super::supervisor::detach("background app-state sync", async move {
+                let _ = command.send(super::Command::BackgroundAppStateSync).await;
             });
         }
     }
@@ -102,6 +120,9 @@ impl Shared {
                 }
                 if effects.increment_counter {
                     self.increment_counter();
+                }
+                if effects.background_sync {
+                    self.background_sync();
                 }
             } else if let Err(error) = self.deliver(buffer.tick(deadline), buffer.is_buffering()) {
                 tracing::error!(?error, "buffered event delivery failed");
@@ -389,27 +410,34 @@ impl Emitter {
         self.0.changed.notify_one();
         effects.buffer
     }
-    pub fn select_initial_history(&self, will_sync: bool, counter: u32) {
-        self.0
+    /// Whether app state is to be synced in the background (upstream master
+    /// #3273: a first login with history off).
+    pub fn select_initial_history(&self, will_sync: bool, counter: u32) -> bool {
+        let effects = self
+            .0
             .initial
             .lock()
             .expect("initial sync mutex")
             .select_history(will_sync, counter, self.0.origin.elapsed());
         self.0.changed.notify_one();
+        effects.background_sync
     }
-    pub fn initial_history(&self, eligible: bool) -> Result<(), Error> {
+    /// Our own initial history notification. Whether app state is to be
+    /// synced in the background (upstream master #3273: a skipped one on a
+    /// first login).
+    pub fn initial_history(&self, eligible: bool, counter: u32) -> Result<bool, Error> {
         let mut buffer = self.0.buffer.lock().expect("event buffer mutex");
         let effects = self
             .0
             .initial
             .lock()
             .expect("initial sync mutex")
-            .history_notification(eligible);
+            .history_notification(eligible, counter);
         if effects.flush {
             self.0.deliver(buffer.flush().1, buffer.is_buffering())?;
         }
         self.0.changed.notify_one();
-        Ok(())
+        Ok(effects.background_sync)
     }
     pub fn initial_sync_complete(&self) -> Result<(), Error> {
         let mut buffer = self.0.buffer.lock().expect("event buffer mutex");

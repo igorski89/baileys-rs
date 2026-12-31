@@ -12,6 +12,10 @@ fn actions(effects: Effects) -> Vec<&'static str> {
     if effects.increment_counter {
         out.push("increment");
     }
+    // Upstream master #3273's `syncAppStateInBackground`.
+    if effects.background_sync {
+        out.push("background");
+    }
     out
 }
 #[test]
@@ -42,7 +46,7 @@ fn complete_initial_sync_phase_streams_match_original_chat_socket() {
                 "history" => {
                     if op["present"] == true {
                         events.extend(actions(
-                            state.history_notification(op["eligible"].as_bool().unwrap()),
+                            state.history_notification(op["eligible"].as_bool().unwrap(), counter),
                         ));
                     }
                 }

@@ -41,17 +41,17 @@
         {
           "phase": 3,
           "deadline": null,
-          "counter": 1,
+          "counter": 0,
           "events": [
             "flush",
-            "increment"
+            "background"
           ],
           "error": false
         },
         {
           "phase": 3,
           "deadline": null,
-          "counter": 1,
+          "counter": 0,
           "events": [],
           "error": false
         }
@@ -75,7 +75,8 @@
           "deadline": 0,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -155,7 +156,8 @@
           "deadline": null,
           "counter": 0,
           "events": [
-            "flush"
+            "flush",
+            "background"
           ],
           "error": false
         },
@@ -355,10 +357,10 @@
         {
           "phase": 3,
           "deadline": null,
-          "counter": 5,
+          "counter": 4,
           "events": [
             "flush",
-            "increment"
+            "background"
           ],
           "error": false
         }
@@ -571,7 +573,8 @@
           "deadline": 18872,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -671,7 +674,8 @@
           "deadline": null,
           "counter": 0,
           "events": [
-            "flush"
+            "flush",
+            "background"
           ],
           "error": false
         },
@@ -1021,7 +1025,8 @@
           "deadline": 50115,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -1118,7 +1123,8 @@
           "deadline": null,
           "counter": 0,
           "events": [
-            "flush"
+            "flush",
+            "background"
           ],
           "error": false
         }
@@ -1344,7 +1350,8 @@
           "deadline": 23527,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -1660,7 +1667,8 @@
           "deadline": 12496,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -2253,7 +2261,8 @@
           "deadline": 19833,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         }
@@ -2849,7 +2858,8 @@
           "deadline": 31092,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -3657,7 +3667,8 @@
           "deadline": 54973,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -4856,7 +4867,8 @@
           "deadline": 62375,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -5404,7 +5416,8 @@
           "deadline": 0,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -5774,7 +5787,8 @@
           "deadline": 0,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -5841,7 +5855,8 @@
           "deadline": 3043,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -6266,7 +6281,8 @@
           "deadline": null,
           "counter": 0,
           "events": [
-            "flush"
+            "flush",
+            "background"
           ],
           "error": false
         },
@@ -7331,7 +7347,8 @@
           "deadline": 17727,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -7695,7 +7712,8 @@
           "deadline": null,
           "counter": 0,
           "events": [
-            "flush"
+            "flush",
+            "background"
           ],
           "error": false
         },
@@ -8434,7 +8452,8 @@
           "deadline": 16748,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -8900,7 +8919,8 @@
           "deadline": 30754,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -9166,7 +9186,8 @@
           "deadline": 0,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -10820,7 +10841,8 @@
           "deadline": 122181,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -11461,7 +11483,8 @@
           "deadline": 8450,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -11811,7 +11834,8 @@
           "deadline": 4849,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -11899,7 +11923,8 @@
           "deadline": 25379,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -12147,7 +12172,8 @@
           "deadline": 0,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -13776,7 +13802,8 @@
           "deadline": null,
           "counter": 0,
           "events": [
-            "flush"
+            "flush",
+            "background"
           ],
           "error": false
         },
@@ -14119,24 +14146,24 @@
         {
           "phase": 3,
           "deadline": null,
-          "counter": 1,
+          "counter": 0,
           "events": [
             "flush",
-            "increment"
+            "background"
           ],
           "error": false
         },
         {
           "phase": 3,
           "deadline": null,
-          "counter": 1,
+          "counter": 0,
           "events": [],
           "error": false
         },
         {
           "phase": 3,
           "deadline": null,
-          "counter": 1,
+          "counter": 0,
           "events": [],
           "error": false
         },
@@ -14459,7 +14486,8 @@
           "deadline": 26950,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -15338,7 +15366,8 @@
           "deadline": 102069,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -15532,7 +15561,8 @@
           "deadline": 0,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -15583,7 +15613,8 @@
           "deadline": 0,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -16721,10 +16752,10 @@
         {
           "phase": 3,
           "deadline": null,
-          "counter": 1,
+          "counter": 0,
           "events": [
             "flush",
-            "increment"
+            "background"
           ],
           "error": false
         },
@@ -17102,7 +17133,8 @@
           "deadline": 39282,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -17503,7 +17535,8 @@
           "deadline": null,
           "counter": 0,
           "events": [
-            "flush"
+            "flush",
+            "background"
           ],
           "error": false
         },
@@ -17647,7 +17680,8 @@
           "deadline": 53337,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         }
@@ -18012,7 +18046,8 @@
           "deadline": 52326,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -19726,10 +19761,10 @@
         {
           "phase": 3,
           "deadline": null,
-          "counter": 2,
+          "counter": 1,
           "events": [
             "flush",
-            "increment"
+            "background"
           ],
           "error": false
         },
@@ -19810,7 +19845,8 @@
           "deadline": 31328,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -22363,7 +22399,8 @@
           "deadline": 8780,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -22780,7 +22817,8 @@
           "deadline": null,
           "counter": 0,
           "events": [
-            "flush"
+            "flush",
+            "background"
           ],
           "error": false
         },
@@ -22905,7 +22943,8 @@
           "deadline": 123170,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         }
@@ -23448,17 +23487,17 @@
         {
           "phase": 3,
           "deadline": null,
-          "counter": 1,
+          "counter": 0,
           "events": [
             "flush",
-            "increment"
+            "background"
           ],
           "error": false
         },
         {
           "phase": 3,
           "deadline": null,
-          "counter": 1,
+          "counter": 0,
           "events": [],
           "error": false
         },
@@ -23864,7 +23903,8 @@
           "deadline": 45868,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -26536,7 +26576,8 @@
           "deadline": 33657,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -27268,7 +27309,8 @@
           "deadline": 28527,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -28407,7 +28449,8 @@
           "deadline": 0,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },
@@ -29587,7 +29630,8 @@
           "deadline": null,
           "counter": 0,
           "events": [
-            "flush"
+            "flush",
+            "background"
           ],
           "error": false
         },
@@ -29992,7 +30036,8 @@
           "deadline": 49021,
           "counter": 0,
           "events": [
-            "buffer"
+            "buffer",
+            "background"
           ],
           "error": false
         },

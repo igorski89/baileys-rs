@@ -108,6 +108,9 @@ async fn pending_notifications_wait_skip_reconnect_timeout_and_persist_account_c
             config.history_policy = history::Policy::new(move |n| {
                 mode != "disabled" && (mode != "skip" || n.sync_type == Some(3))
             });
+            // Upstream master #3273: a first login without history syncs
+            // every collection in the background.
+            let (asked, mut collections) = tokio::sync::mpsc::unbounded_channel();
             let server = tokio::spawn(async move {
                 let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
                 peer.send(
@@ -115,7 +118,18 @@ async fn pending_notifications_wait_skip_reconnect_timeout_and_persist_account_c
                         .with_content(NodeContent::Children(vec![BinaryNode::new("offline")])),
                 )
                 .await;
-                peer.closed().await;
+                loop {
+                    let node = peer.read().await;
+                    if node.tag == "iq"
+                        && node.attrs.get("xmlns").is_some_and(|x| x == "w:sync:app:state")
+                    {
+                        let name = node.child("sync").unwrap().child("collection").unwrap().attrs
+                            ["name"]
+                            .clone();
+                        let _ = asked.send(name);
+                        peer.send(sync_reply(&node, None)).await;
+                    }
+                }
             });
             let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
             pending(&mut events).await;
@@ -167,13 +181,34 @@ async fn pending_notifications_wait_skip_reconnect_timeout_and_persist_account_c
                 assert_eq!(socket.initial_sync_phase(), Phase::Online);
                 assert!(!socket.is_buffering_events());
             }
-            assert_eq!(
-                auth.load_credentials().unwrap().account_sync_counter,
-                u32::from(mode == "reconnect" || mode == "timeout")
-            );
+            if mode == "disabled" || mode == "skip" {
+                counter_updated(&mut events, &auth).await;
+            }
+            // Every first login now counts its sync, once it is complete.
+            assert_eq!(auth.load_credentials().unwrap().account_sync_counter, 1);
+            let mut names = vec![];
+            while let Ok(name) = collections.try_recv() {
+                names.push(name);
+            }
+            names.sort();
+            if mode == "reconnect" {
+                assert!(names.is_empty(), "{names:?}");
+            } else {
+                assert_eq!(
+                    names,
+                    [
+                        "critical_block",
+                        "critical_unblock_low",
+                        "regular",
+                        "regular_high",
+                        "regular_low"
+                    ],
+                    "{mode}"
+                );
+            }
             socket.close().await.unwrap();
             assert_eq!(socket.initial_sync_phase(), Phase::Connecting);
-            server.await.unwrap();
+            server.abort();
         }
     })
     .await
@@ -489,6 +524,106 @@ async fn startup_sync_stops_with_the_connection_and_a_key_unblocks_or_resyncs() 
             }
             server.await.unwrap();
         }
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3273: an unfinished background sync doesn't count; it runs
+/// again on the next connection. Messages keep flowing meanwhile.
+#[tokio::test]
+async fn an_unfinished_background_sync_leaves_the_counter_and_holds_no_events() {
+    timeout(Duration::from_secs(20), async {
+        let auth = store(0);
+        let (listener, mut config) = setup().await;
+        config.history_policy = history::Policy::new(|_| false);
+        let fixtures: serde_json::Value =
+            serde_json::from_str(include_str!("fixtures/app_state_codec.json")).unwrap();
+        let good = fixtures["batches"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["variant"] == "good" && c["validate"] == true && c["minimum"].is_null())
+            .unwrap();
+        let text = good["input"][0].as_str().unwrap();
+        // A patch whose key we don't have: that collection is blocked.
+        let patch: Vec<u8> = (0..text.len())
+            .step_by(2)
+            .map(|i| u8::from_str_radix(&text[i..i + 2], 16).unwrap())
+            .collect();
+        let (asked, mut collections) = tokio::sync::mpsc::unbounded_channel();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(
+                BinaryNode::new("ib")
+                    .with_content(NodeContent::Children(vec![BinaryNode::new("offline")])),
+            )
+            .await;
+            loop {
+                let node = peer.read().await;
+                if node.tag == "iq"
+                    && node.attrs.get("xmlns").is_some_and(|x| x == "w:sync:app:state")
+                {
+                    let name = node.child("sync").unwrap().child("collection").unwrap().attrs
+                        ["name"]
+                        .clone();
+                    let blocked = (name == "critical_block").then(|| patch.clone());
+                    let _ = asked.send(name);
+                    peer.send(sync_reply(&node, blocked)).await;
+                }
+            }
+        });
+        let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
+        pending(&mut events).await;
+        assert_eq!(socket.initial_sync_phase(), Phase::Online);
+        let mut names = std::collections::BTreeSet::new();
+        while names.len() < 5 {
+            names.insert(collections.recv().await.unwrap());
+        }
+        tokio::time::sleep(Duration::from_millis(300)).await;
+        assert!(!socket.is_buffering_events());
+        assert_eq!(auth.load_credentials().unwrap().account_sync_counter, 0);
+        socket.close().await.unwrap();
+        server.abort();
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3273: only our own phone sends history; someone else's
+/// history notification doesn't end the wait for ours.
+#[tokio::test]
+async fn someone_elses_history_notification_does_not_end_the_wait() {
+    timeout(Duration::from_secs(20), async {
+        let auth = store(0);
+        let (listener, config) = setup().await;
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(
+                BinaryNode::new("ib")
+                    .with_content(NodeContent::Children(vec![BinaryNode::new("offline")])),
+            )
+            .await;
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
+        pending(&mut events).await;
+        assert_eq!(socket.initial_sync_phase(), Phase::AwaitingInitialSync);
+        let mut foreign = envelope(Some(2));
+        if let Some(key) = foreign.message.key.as_mut() {
+            key.from_me = Some(false);
+            key.remote_jid = Some("200@s.whatsapp.net".into());
+        }
+        foreign.author = "200@s.whatsapp.net".into();
+        foreign.sender = "200@s.whatsapp.net".into();
+        socket
+            .upsert_message(&foreign, messages::own::UpsertKind::Notify)
+            .await
+            .unwrap();
+        assert_eq!(socket.initial_sync_phase(), Phase::AwaitingInitialSync);
+        assert!(socket.is_buffering_events());
+        socket.close().await.unwrap();
+        server.await.unwrap();
     })
     .await
     .unwrap();

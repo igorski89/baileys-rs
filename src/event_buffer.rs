@@ -135,9 +135,10 @@ pub struct Buffer {
     /// Upstream master #3520: the chats read while buffering, each with the
     /// keys of the messages counted after the read, until the flush.
     read_chats: IndexMap<String, IndexSet<String>>,
-    /// `agent.update` and `chat-assignment.update` while buffering: single
-    /// updates, each sent on its own after the flushed events, in order
-    /// (upstream's `assignmentEvents`).
+    /// `agent.update`, `chat-assignment.update` and `chats.clear` while
+    /// buffering: single updates, each sent on its own after the flushed
+    /// events, in order (upstream's `singleEvents`). Star changes after a held
+    /// clear wait here too (upstream master #3291).
     assignments: Vec<Batch>,
     active: bool,
     count: usize,
@@ -312,7 +313,20 @@ impl Buffer {
                 self.data.message_upserts.clear();
             }
         }
-        if self.active && matches!(event, "agent.update" | "chat-assignment.update") {
+        // Upstream master #3291: a clear can keep starred messages, so a star
+        // changed after it must not be delivered before it.
+        let star_after_clear = event == "messages.update"
+            && self
+                .assignments
+                .iter()
+                .any(|held| held.events.iter().any(|(name, _)| name == "chats.clear"))
+            && payload
+                .as_array()
+                .is_some_and(|updates| updates.iter().any(|u| u["update"]["starred"].is_boolean()));
+        if self.active
+            && (star_after_clear
+                || matches!(event, "agent.update" | "chat-assignment.update" | "chats.clear"))
+        {
             self.assignments.push(single(event, payload));
             return Ok(output);
         }
@@ -594,8 +608,12 @@ impl Buffer {
                         merge(existing, contact)?;
                     } else {
                         let cache = format!("c:{id}");
+                        // Upstream master #3273: a username, LID or phone
+                        // number is news too. (Its `trimUndefined` of a
+                        // contact seen before has nothing to do here: an
+                        // unset field is absent, not undefined.)
                         if !self.history_cache.contains(&cache)
-                            || ["notify", "name", "verifiedName"]
+                            || ["notify", "name", "verifiedName", "username", "lid", "phoneNumber"]
                                 .iter()
                                 .any(|k| truth(&contact[*k]))
                         {

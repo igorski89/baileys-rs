@@ -546,6 +546,17 @@ pub enum Event {
     /// pairs can't overrun the event channel.
     LidMappingsSaved(Vec<crate::signal::mapping::Mapping>),
     ChatLocked(crate::app_state::ChatLock),
+    /// A chat was cleared on another device (upstream master #3291's
+    /// `chats.clear`). While events are buffered it is held, in order, until
+    /// after the buffered events, as a cleared chat may still have messages
+    /// there; star changes after it wait behind it.
+    ChatsCleared(crate::app_state::ChatClear),
+    /// The settings of the locked chats folder changed (upstream master
+    /// #3291's `chats.lock-settings`).
+    ChatLockSettingsUpdated(crate::app_state::ChatLockSettings),
+    /// The whole list of favorite chats, in order (upstream master #3291's
+    /// `favorites.update`).
+    FavoritesUpdated(Vec<String>),
     /// A WhatsApp Business agent was added, changed or removed (upstream's
     /// `agent.update`). Only for business accounts.
     AgentUpdated(crate::app_state::BusinessAgentUpdate),
@@ -671,6 +682,11 @@ impl std::fmt::Debug for Event {
                 .field("pn", pn)
                 .finish(),
             Self::ChatLocked(v) => f.debug_tuple("ChatLocked").field(v).finish(),
+            Self::ChatsCleared(v) => f.debug_tuple("ChatsCleared").field(&v.id).finish(),
+            Self::ChatLockSettingsUpdated(v) => {
+                f.debug_tuple("ChatLockSettingsUpdated").field(v).finish()
+            }
+            Self::FavoritesUpdated(v) => f.debug_tuple("FavoritesUpdated").field(&v.len()).finish(),
             Self::AgentUpdated(v) => f.debug_tuple("AgentUpdated").field(v).finish(),
             Self::ChatAssignmentUpdated(v) => {
                 f.debug_tuple("ChatAssignmentUpdated").field(v).finish()
@@ -982,8 +998,13 @@ enum Command {
         reply: oneshot::Sender<Result<(), Error>>,
     },
     IncrementAccountSync {
+        /// Upstream master #3273's background sync: raise it only from 0, to 1.
+        only_first: bool,
         reply: oneshot::Sender<Result<(), Error>>,
     },
+    /// Upstream master #3273: start the background app-state sync of a first
+    /// login without history (from the 20 s timer).
+    BackgroundAppStateSync,
     Presence {
         presence: presence::Presence,
         to: Option<String>,

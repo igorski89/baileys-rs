@@ -65,6 +65,22 @@ pub struct ChatLock {
     pub id: Option<String>,
     pub locked: bool,
 }
+/// A chat cleared on another device (upstream master #3291's `chats.clear`):
+/// its messages up to the end of `message_range` are gone, except starred
+/// ones if `keep_starred`.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ChatClear {
+    pub id: String,
+    pub keep_starred: bool,
+    pub message_range: action::SyncActionMessageRange,
+}
+/// The settings of the locked chats folder (upstream master #3291's
+/// `chats.lock-settings`). The secret code itself is never passed on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ChatLockSettings {
+    pub hide_locked_chats: bool,
+    pub has_secret_code: bool,
+}
 #[derive(Debug, Clone, PartialEq)]
 pub enum SettingUpdate {
     Locale(String),
@@ -98,6 +114,13 @@ pub enum ActionEvent {
         pn: String,
     },
     Lock(ChatLock),
+    /// Upstream master #3291: `chats.clear`.
+    ClearChat(ChatClear),
+    /// Upstream master #3291: `chats.lock-settings`.
+    LockSettings(ChatLockSettings),
+    /// Upstream master #3291: `favorites.update`, the whole list of favorite
+    /// chats in order.
+    Favorites(Vec<String>),
     /// A business agent or chat assignment action handled on its own
     /// (upstream's `processSyncAction` branch for them). A sync reports these
     /// through `CollectionSync::assignment_updates` instead.
@@ -307,6 +330,30 @@ pub fn process_action(
             vec![ActionEvent::DeleteChats(vec![id])]
         });
     }
+    if a.is_some_and(|a| a.clear_chat_action.is_some()) || kind.as_deref() == Some("clearChat") {
+        // WAWebClearChatSync: the index holds deleteStarred, and a clear
+        // without a message range is malformed (upstream master #3291).
+        let range = a
+            .and_then(|a| a.clear_chat_action.as_ref())
+            .and_then(|c| c.message_range.clone());
+        return Ok(match (id.filter(|id| !id.is_empty()), range) {
+            (Some(id), Some(message_range)) => {
+                if context.initial_sync {
+                    vec![]
+                } else {
+                    vec![ActionEvent::ClearChat(ChatClear {
+                        id,
+                        keep_starred: msg_id.as_deref() != Some("1"),
+                        message_range,
+                    })]
+                }
+            }
+            (id, _) => {
+                tracing::debug!(?id, "ignoring malformed chat clear");
+                vec![]
+            }
+        });
+    }
     if let Some(label) = a.and_then(|a| a.label_edit_action.as_ref()) {
         return Ok(vec![ActionEvent::LabelEdit(LabelEdit {
             id,
@@ -389,6 +436,30 @@ pub fn process_action(
             id,
             locked: lock.locked.unwrap_or(false),
         })]);
+    }
+    if let Some(settings) = a.and_then(|a| a.chat_lock_settings.as_ref()) {
+        // WAWebChatLockSettingsSync (upstream master #3291). The secret code
+        // itself (a hash and its salt) is not passed on.
+        return Ok(match settings.hide_locked_chats {
+            Some(hide_locked_chats) => vec![ActionEvent::LockSettings(ChatLockSettings {
+                hide_locked_chats,
+                has_secret_code: settings.secret_code.is_some(),
+            })],
+            None => {
+                tracing::debug!("ignoring malformed chat lock settings");
+                vec![]
+            }
+        });
+    }
+    if let Some(favorites) = a.and_then(|a| a.favorites_action.as_ref()) {
+        // WAWebFavoritesSync: every change carries the whole list.
+        return Ok(vec![ActionEvent::Favorites(
+            favorites
+                .favorites
+                .iter()
+                .filter_map(|f| nonempty(&f.id))
+                .collect(),
+        )]);
     }
     if let Some(setting) = a.and_then(|a| a.privacy_setting_disable_link_previews_action) {
         return Ok(vec![ActionEvent::Setting(

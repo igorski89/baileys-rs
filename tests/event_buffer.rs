@@ -476,3 +476,36 @@ fn a_recent_conversations_snapshot_sends_known_chats_again() {
         .collect();
     assert_eq!(ids, [json!("C")]);
 }
+
+/// Upstream master #3273 (scripts/probe-history-contacts.mjs at 11fdcd7b): a
+/// history contact seen before goes out again when it brings a username, LID
+/// or phone number, not only a name.
+#[test]
+fn a_history_contact_seen_before_goes_out_again_with_a_username_lid_or_number() {
+    let mut buffer = Buffer::new();
+    let mut seen = vec![];
+    for contacts in [
+        json!([{"id":"1@s.whatsapp.net","name":"A"}]),
+        json!([{"id":"1@s.whatsapp.net","username":"u"}]),
+        json!([{"id":"1@s.whatsapp.net"}]),
+        json!([{"id":"1@s.whatsapp.net","lid":"9@lid"}]),
+        json!([{"id":"1@s.whatsapp.net","phoneNumber":"1@s.whatsapp.net","name":null}]),
+    ] {
+        buffer.buffer(std::time::Duration::ZERO);
+        buffer
+            .emit(
+                "messaging-history.set",
+                json!({"chats":[],"contacts":contacts,"messages":[],"syncType":2,"progress":null,"isLatest":false}),
+            )
+            .unwrap();
+        for batch in buffer.flush().1 {
+            if let Some(set) = batch.events.get("messaging-history.set") {
+                seen.push(set["contacts"].clone());
+            }
+        }
+    }
+    assert_eq!(
+        json!(seen),
+        json!([[{"id":"1@s.whatsapp.net","name":"A"}],[{"id":"1@s.whatsapp.net","username":"u"}],[],[{"id":"1@s.whatsapp.net","lid":"9@lid"}],[{"id":"1@s.whatsapp.net","phoneNumber":"1@s.whatsapp.net","name":null}]])
+    );
+}

@@ -80,9 +80,7 @@ impl Socket {
                 })
                 .await?;
             if let Some(rebuilt) = rebuilt {
-                socket
-                    .apply_app_state_mutations(&rebuilt.mutations, false)
-                    .await?;
+                socket.apply_collection_sync(&rebuilt, false).await?;
                 socket.publish_assignment_updates(rebuilt.assignment_updates);
             }
             directory.ok_or(app_state::Error::AssignmentsNotSynchronized.into())
