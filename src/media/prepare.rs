@@ -645,7 +645,7 @@ pub async fn prepare(
         None => None,
     };
     let cached = match cached {
-        Some(message) if usable(&message, hooks.now_ms()?.div_euclid(1000)) => Some(message),
+        Some(message) if usable(&message, kind, hooks.now_ms()?.div_euclid(1000)) => Some(message),
         Some(_) => {
             tracing::debug!("media cache entry expired, re-uploading");
             None
@@ -817,7 +817,7 @@ pub async fn prepare(
 /// WA Web only reuses an upload while its media key is at most two days old
 /// and it has a direct path; past that the path may already be gone
 /// (upstream #3327). `now` is in seconds.
-fn usable(message: &proto::Message, now: i64) -> bool {
+fn usable(message: &proto::Message, kind: MediaType, now: i64) -> bool {
     let media = |direct_path: &Option<String>, timestamp: Option<i64>| {
         let timestamp = timestamp.unwrap_or(0);
         let age = now - timestamp;
@@ -825,25 +825,34 @@ fn usable(message: &proto::Message, now: i64) -> bool {
             && timestamp > 0
             && (0..=2 * 24 * 60 * 60).contains(&age)
     };
+    // As upstream: a video note is cached as `ptvMessage`, anything else
+    // under the request's own type; an entry of another type is a miss.
     if let Some(p) = &message.ptv_message {
         return media(&p.direct_path, p.media_key_timestamp);
     }
-    if let Some(p) = &message.image_message {
-        return media(&p.direct_path, p.media_key_timestamp);
+    match kind {
+        MediaType::Image => message
+            .image_message
+            .as_ref()
+            .is_some_and(|p| media(&p.direct_path, p.media_key_timestamp)),
+        MediaType::Video => message
+            .video_message
+            .as_ref()
+            .is_some_and(|p| media(&p.direct_path, p.media_key_timestamp)),
+        MediaType::Audio => message
+            .audio_message
+            .as_ref()
+            .is_some_and(|p| media(&p.direct_path, p.media_key_timestamp)),
+        MediaType::Document => message
+            .document_message
+            .as_ref()
+            .is_some_and(|p| media(&p.direct_path, p.media_key_timestamp)),
+        MediaType::Sticker => message
+            .sticker_message
+            .as_ref()
+            .is_some_and(|p| media(&p.direct_path, p.media_key_timestamp)),
+        _ => false,
     }
-    if let Some(p) = &message.video_message {
-        return media(&p.direct_path, p.media_key_timestamp);
-    }
-    if let Some(p) = &message.audio_message {
-        return media(&p.direct_path, p.media_key_timestamp);
-    }
-    if let Some(p) = &message.document_message {
-        return media(&p.direct_path, p.media_key_timestamp);
-    }
-    if let Some(p) = &message.sticker_message {
-        return media(&p.direct_path, p.media_key_timestamp);
-    }
-    false
 }
 /// The thumbnail fields a view-once send leaves out (upstream #3327).
 /// Images and videos have no thumbnail dimensions in the schema.

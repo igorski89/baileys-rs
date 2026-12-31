@@ -544,3 +544,21 @@ async fn a_json_view_once_image_has_no_thumbnail() {
         assert_eq!(inner.image_message.unwrap().jpeg_thumbnail, None, "{flag}");
     }
 }
+
+/// Upstream reads a cached `ptvMessage`, or the request's own media type; an
+/// entry holding another type is not reused.
+#[tokio::test]
+async fn an_entry_of_another_media_type_is_uploaded_again() {
+    let other = proto::Message {
+        video_message: Some(Box::new(proto::message::VideoMessage {
+            direct_path: Some("/cached".into()),
+            media_key_timestamp: Some(NOW),
+            ..Default::default()
+        })),
+        ..Default::default()
+    }
+    .encode_to_vec();
+    let (image, uploads, _) = cached_send(Some(other), false).await;
+    assert_eq!(uploads, 1);
+    assert_eq!(image.direct_path.as_deref(), Some("/media/file"));
+}
