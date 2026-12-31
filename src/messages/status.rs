@@ -210,6 +210,8 @@ pub fn is_group_status_addon(message: &proto::Message) -> bool {
             &m.view_once_message_v2,
             &m.view_once_message_v2_extension,
             &m.document_with_caption_message,
+            // Upstream master #3309.
+            &m.limit_sharing_message,
         ]
         .into_iter()
         .filter_map(future_proof_inner)

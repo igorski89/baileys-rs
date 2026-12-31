@@ -189,53 +189,6 @@ pub fn compress(bytes: &[u8]) -> Vec<u8> {
     encoder.finish().unwrap_or_default()
 }
 
-/// Whether the message is view-once media, looking through ephemeral and
-/// the other wrappers upstream's `isViewOnceContent` opens.
-fn is_view_once_content(message: Option<&proto::Message>, depth: usize) -> bool {
-    let Some(message) = message else {
-        return false;
-    };
-    if message.view_once_message.is_some()
-        || message.view_once_message_v2.is_some()
-        || message.view_once_message_v2_extension.is_some()
-    {
-        return true;
-    }
-    let inner = [
-        message.ephemeral_message.as_deref(),
-        message.document_with_caption_message.as_deref(),
-        message.edited_message.as_deref(),
-    ]
-    .into_iter()
-    .flatten()
-    .find_map(|wrapper| wrapper.message.as_deref())
-    .or_else(|| {
-        message
-            .device_sent_message
-            .as_deref()
-            .and_then(|d| d.message.as_deref())
-    });
-    // Upstream recurses without a bound; a message nests at most this deep
-    // before prost refuses to decode it.
-    if depth < 100 && inner.is_some_and(|inner| is_view_once_content(Some(inner), depth + 1)) {
-        return true;
-    }
-    crate::relay::normalize(Some(message)).is_some_and(|content| {
-        content
-            .image_message
-            .as_ref()
-            .is_some_and(|m| m.view_once == Some(true))
-            || content
-                .video_message
-                .as_ref()
-                .is_some_and(|m| m.view_once == Some(true))
-            || content
-                .audio_message
-                .as_ref()
-                .is_some_and(|m| m.view_once == Some(true))
-    })
-}
-
 /// Upstream's `isGroupHistoryShareableMessage`
 /// (WAWebGroupHistorySupportedMessageTypesUtil): text, image, audio, voice
 /// note, video note, video, contacts, location, document, sticker, group
@@ -254,7 +207,7 @@ pub fn is_shareable(message: &StoredMessage) -> bool {
     {
         return false;
     }
-    if is_view_once_content(info.message.as_ref(), 0) {
+    if crate::relay::is_view_once_content(info.message.as_ref()) {
         return false;
     }
     let Some(c) = crate::relay::normalize(info.message.as_ref()) else {

@@ -331,20 +331,13 @@ pub fn unschedulable_reason(message: Option<&proto::Message>) -> Option<&'static
     let Some(message) = message else {
         return Some("the message is empty");
     };
-    if message.view_once_message.is_some()
-        || message.view_once_message_v2.is_some()
-        || message.view_once_message_v2_extension.is_some()
-    {
+    // Upstream master #3309: view once at any depth, audio too.
+    if crate::relay::is_view_once_content(Some(message)) {
         return Some("view once media cannot be scheduled");
     }
     let Some(content) = crate::relay::normalize(Some(message)) else {
         return Some("the message is empty");
     };
-    if content.image_message.as_ref().and_then(|m| m.view_once) == Some(true)
-        || content.video_message.as_ref().and_then(|m| m.view_once) == Some(true)
-    {
-        return Some("view once media cannot be scheduled");
-    }
     let kinds: Vec<_> = crate::messages::generation::set_fields(content)
         .into_iter()
         .filter(|name| *name != "messageContextInfo")

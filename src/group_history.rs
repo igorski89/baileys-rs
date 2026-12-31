@@ -349,42 +349,7 @@ fn nonempty(value: &Option<String>) -> Option<&str> {
 /// `normalizeMessageContent`, mutable (`relay::normalize`'s wrappers). A
 /// wrapper without a message leaves no content, as upstream's.
 fn normalize_mut(message: &mut proto::Message) -> Option<&mut proto::Message> {
-    let mut message = message;
-    for _ in 0..5 {
-        let index = [
-            message.ephemeral_message.is_some(),
-            message.view_once_message.is_some(),
-            message.document_with_caption_message.is_some(),
-            message.view_once_message_v2.is_some(),
-            message.view_once_message_v2_extension.is_some(),
-            message.edited_message.is_some(),
-            message.associated_child_message.is_some(),
-            message.poll_creation_option_image_message.is_some(),
-            message.group_status_message.is_some(),
-            message.group_status_message_v2.is_some(),
-            message.audio_sticker_message.is_some(),
-        ]
-        .into_iter()
-        .position(|present| present);
-        let Some(index) = index else {
-            break;
-        };
-        let wrapper = match index {
-            0 => &mut message.ephemeral_message,
-            1 => &mut message.view_once_message,
-            2 => &mut message.document_with_caption_message,
-            3 => &mut message.view_once_message_v2,
-            4 => &mut message.view_once_message_v2_extension,
-            5 => &mut message.edited_message,
-            6 => &mut message.associated_child_message,
-            7 => &mut message.poll_creation_option_image_message,
-            8 => &mut message.group_status_message,
-            9 => &mut message.group_status_message_v2,
-            _ => &mut message.audio_sticker_message,
-        };
-        message = wrapper.as_mut()?.message.as_deref_mut()?;
-    }
-    Some(message)
+    crate::relay::normalize_mut(message)
 }
 
 /// Upstream's `processGroupHistoryBundle`: a decoded bundle as messages of

@@ -255,38 +255,8 @@ pub struct Options {
     pub sound_sticker_quotes: bool,
 }
 
-pub(crate) fn normalize_mut(mut message: &mut proto::Message) -> Option<&mut proto::Message> {
-    for _ in 0..5 {
-        if message.ephemeral_message.is_none()
-            && message.view_once_message.is_none()
-            && message.document_with_caption_message.is_none()
-            && message.view_once_message_v2.is_none()
-            && message.view_once_message_v2_extension.is_none()
-            && message.edited_message.is_none()
-            && message.associated_child_message.is_none()
-            && message.poll_creation_option_image_message.is_none()
-            && message.group_status_message.is_none()
-            && message.group_status_message_v2.is_none()
-            && message.audio_sticker_message.is_none()
-        {
-            break;
-        }
-        let wrapper = message
-            .ephemeral_message
-            .as_deref_mut()
-            .or(message.view_once_message.as_deref_mut())
-            .or(message.document_with_caption_message.as_deref_mut())
-            .or(message.view_once_message_v2.as_deref_mut())
-            .or(message.view_once_message_v2_extension.as_deref_mut())
-            .or(message.edited_message.as_deref_mut())
-            .or(message.associated_child_message.as_deref_mut())
-            .or(message.poll_creation_option_image_message.as_deref_mut())
-            .or(message.group_status_message.as_deref_mut())
-            .or(message.group_status_message_v2.as_deref_mut())
-            .or(message.audio_sticker_message.as_deref_mut())?;
-        message = wrapper.message.as_deref_mut()?;
-    }
-    Some(message)
+pub(crate) fn normalize_mut(message: &mut proto::Message) -> Option<&mut proto::Message> {
+    crate::relay::normalize_mut(message)
 }
 
 /// Build an outgoing message, applying quote/expiration context to the normalized payload.

@@ -171,30 +171,110 @@ impl Encryptor for direct::Repository {
     }
 }
 
+/// The future-proof wrappers upstream unwraps, in its priority order
+/// (`getFutureProofMessage`, upstream master #3309 de04b4d6, which follows
+/// WAWebFutureproofProtoUtils). `forwardedInteractiveA2UiMessage` (c97a095e)
+/// is not in our schema yet.
+macro_rules! future_proof_wrapper {
+    ($message:expr, $as:ident) => {
+        $message
+            .ephemeral_message
+            .$as()
+            .or($message.view_once_message.$as())
+            .or($message.document_with_caption_message.$as())
+            .or($message.view_once_message_v2.$as())
+            .or($message.view_once_message_v2_extension.$as())
+            .or($message.edited_message.$as())
+            .or($message.group_mentioned_message.$as())
+            .or($message.bot_invoke_message.$as())
+            .or($message.lottie_sticker_message.$as())
+            .or($message.associated_child_message.$as())
+            .or($message.poll_creation_option_image_message.$as())
+            .or($message.poll_creation_message_v4.$as())
+            .or($message.group_status_message.$as())
+            .or($message.group_status_message_v2.$as())
+            .or($message.limit_sharing_message.$as())
+            .or($message.question_message.$as())
+            .or($message.bot_forwarded_message.$as())
+            .or($message.question_reply_message.$as())
+            .or($message.newsletter_admin_profile_message.$as())
+            .or($message.spoiler_message.$as())
+            .or($message.newsletter_admin_profile_status_message.$as())
+            .or($message.newsletter_scheduled_message.$as())
+            .or($message.acp2_setting_message.$as())
+            // Stickers with sound and their packs, wrapped so that older clients skip them.
+            .or($message.audio_sticker_message.$as())
+            .or($message.bot_group_participant_message.$as())
+            .or($message.audio_sticker_pack_message.$as())
+    };
+}
+
+/// Upstream's `getFutureProofMessage`: the wrapper around the real content
+/// of a message, if it has one.
+pub fn future_proof_wrapper(
+    message: &proto::Message,
+) -> Option<&proto::message::FutureProofMessage> {
+    future_proof_wrapper!(message, as_deref)
+}
+
+/// [`future_proof_wrapper`], mutable.
+pub(crate) fn future_proof_wrapper_mut(
+    message: &mut proto::Message,
+) -> Option<&mut proto::message::FutureProofMessage> {
+    future_proof_wrapper!(message, as_deref_mut)
+}
+
 /// Unwrap at most five future-proof layers, in the upstream priority order.
 pub fn normalize(mut message: Option<&proto::Message>) -> Option<&proto::Message> {
     for _ in 0..5 {
         let content = message?;
-        let wrapper = content
-            .ephemeral_message
-            .as_deref()
-            .or(content.view_once_message.as_deref())
-            .or(content.document_with_caption_message.as_deref())
-            .or(content.view_once_message_v2.as_deref())
-            .or(content.view_once_message_v2_extension.as_deref())
-            .or(content.edited_message.as_deref())
-            .or(content.associated_child_message.as_deref())
-            .or(content.poll_creation_option_image_message.as_deref())
-            .or(content.group_status_message.as_deref())
-            .or(content.group_status_message_v2.as_deref())
-            // A sticker with sound, wrapped so that older clients skip it.
-            .or(content.audio_sticker_message.as_deref());
-        let Some(wrapper) = wrapper else {
+        let Some(wrapper) = future_proof_wrapper(content) else {
             break;
         };
         message = wrapper.message.as_deref();
     }
     message
+}
+
+/// [`normalize`], mutable. A wrapper without a message leaves no content,
+/// as upstream's.
+pub fn normalize_mut(mut message: &mut proto::Message) -> Option<&mut proto::Message> {
+    for _ in 0..5 {
+        if future_proof_wrapper(message).is_none() {
+            break;
+        }
+        message = future_proof_wrapper_mut(message)?.message.as_deref_mut()?;
+    }
+    Some(message)
+}
+
+/// Upstream's `isViewOnceContent` (#3309): view-once media at this level, or
+/// inside the first future-proof wrapper, or else inside `deviceSentMessage`,
+/// at any depth (a message nests at most about 100 deep before prost refuses
+/// to decode it; deeper is taken as not view once).
+pub fn is_view_once_content(message: Option<&proto::Message>) -> bool {
+    let mut message = message;
+    for _ in 0..128 {
+        let Some(m) = message else {
+            return false;
+        };
+        if m.view_once_message.is_some()
+            || m.view_once_message_v2.is_some()
+            || m.view_once_message_v2_extension.is_some()
+        {
+            return true;
+        }
+        if m.image_message.as_ref().and_then(|i| i.view_once) == Some(true)
+            || m.video_message.as_ref().and_then(|v| v.view_once) == Some(true)
+            || m.audio_message.as_ref().and_then(|a| a.view_once) == Some(true)
+        {
+            return true;
+        }
+        message = future_proof_wrapper(m)
+            .and_then(|w| w.message.as_deref())
+            .or_else(|| m.device_sent_message.as_deref().and_then(|d| d.message.as_deref()));
+    }
+    false
 }
 /// Whether a device is one of this account's. LIDs are compared with our LID
 /// and phone numbers with our number: a number can share its digits with our

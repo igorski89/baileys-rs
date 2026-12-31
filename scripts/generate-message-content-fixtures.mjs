@@ -8,7 +8,9 @@ const upstream = resolve(process.argv[2] ?? '../Baileys')
 const require = createRequire(resolve('.cache/fixture-tools/package.json'))
 const temp = await mkdtemp(join(tmpdir(), 'baileys-content-'))
 try {
-  const source = (await readFile(join(upstream, 'WAProto/index.js'), 'utf8')).replace('"protobufjs/minimal.js"', JSON.stringify(pathToFileURL(require.resolve('protobufjs/minimal.js')).href))
+  let source = (await readFile(join(upstream, 'WAProto/index.js'), 'utf8'))
+  if (source.includes("'protococktail'")) source = "export { default, proto } from " + JSON.stringify(pathToFileURL(join(upstream, 'node_modules/protococktail/index.js')).href)
+  else source = source.replace('"protobufjs/minimal.js"', JSON.stringify(pathToFileURL(require.resolve('protobufjs/minimal.js')).href))
   await writeFile(join(temp, 'proto.mjs'), source)
   for (const name of ['constants', 'jid-utils']) {
     let text = await readFile(join(upstream, `src/WABinary/${name}.ts`), 'utf8')
@@ -19,9 +21,11 @@ try {
   const reporting=await readFile(join(upstream,'src/Utils/reporting-utils.ts'),'utf8')
   const defaults=await readFile(join(upstream,'src/Defaults/index.ts'),'utf8')
   const helpers=messages.slice(messages.indexOf('export const extractUrlFromText'),messages.indexOf('export const prepareWAMessageMedia'))+messages.slice(messages.indexOf('export const prepareDisappearingMessageSettingContent'),messages.indexOf('export const generateWAMessageFromContent'))+messages.slice(messages.indexOf('export const getContentType'),messages.indexOf('export const extractMessageContent'))
+  let sticker='';try{sticker=await readFile(join(upstream,'src/Utils/sticker-sound.ts'),'utf8');sticker=sticker.slice(sticker.indexOf('export const canCarryStickerSound'))}catch{}
+  let future='';try{future=await readFile(join(upstream,'src/Utils/future-proof-message.ts'),'utf8');future=future.slice(future.indexOf('export const getFutureProofMessage'))}catch{}
   const sourceReporting=reporting.slice(reporting.indexOf('export const shouldIncludeReportingToken'),reporting.indexOf('const generateMsgSecretKey'))
   const url=defaults.split('\n').find(line=>line.startsWith('export const URL_REGEX'))
-  await writeFile(join(temp,'helpers.mjs'),`import {proto} from './proto.mjs';let random=0,clock=0,prepared;export function reset(value){random=0;clock=0;prepared=value};const randomBytes=n=>Buffer.alloc(n,++random);class Date extends globalThis.Date {static now(){return 1700000000123+ ++clock}};const WAProto=proto,WA_DEFAULT_EPHEMERAL=604800,CALL_AUDIO_PREFIX='https://call.whatsapp.com/voice/',CALL_VIDEO_PREFIX='https://call.whatsapp.com/video/';class Boom extends Error {constructor(message,options){super(message);this.status=options?.statusCode}};const prepareWAMessageMedia=async()=>prepared;let http;export function setHttp(fn){http=fn};const fetch=(...args)=>http(...args);`+stripTypeScriptTypes([url,sourceReporting,helpers].join('\n')))
+  await writeFile(join(temp,'helpers.mjs'),`import {proto} from './proto.mjs';let random=0,clock=0,prepared;export function reset(value){random=0;clock=0;prepared=value};const randomBytes=n=>Buffer.alloc(n,++random);class Date extends globalThis.Date {static now(){return 1700000000123+ ++clock}};const WAProto=proto,WA_DEFAULT_EPHEMERAL=604800,CALL_AUDIO_PREFIX='https://call.whatsapp.com/voice/',CALL_VIDEO_PREFIX='https://call.whatsapp.com/video/';class Boom extends Error {constructor(message,options){super(message);this.status=options?.statusCode}};const prepareWAMessageMedia=async()=>prepared;let http;export function setHttp(fn){http=fn};const fetch=(...args)=>http(...args);`+stripTypeScriptTypes([url,sourceReporting,helpers,sticker,future].join('\n')))
   const {proto}=await import(pathToFileURL(join(temp,'proto.mjs')))
   const h=await import(pathToFileURL(join(temp,'helpers.mjs')))
   const hex=b=>Buffer.from(b).toString('hex'),wire=m=>hex(proto.Message.encode(m).finish()),obj=m=>proto.Message.fromObject(m)

@@ -14,7 +14,7 @@ message_fields! {
     ProtocolMessage, protocol_message, "protocolMessage", true;
     ContactsArrayMessage, contacts_array_message, "contactsArrayMessage", true;
     HighlyStructuredMessage, highly_structured_message, "highlyStructuredMessage", true;
-    FastRatchetKeySenderKeyDistributionMessage, fast_ratchet_key_sender_key_distribution_message, "fastRatchetKeySenderKeyDistributionMessage", true;
+    FastRatchetKeySenderKeyDistributionMessage, fast_ratchet_key_sender_key_distribution_message, "fastRatchetKeySenderKeyDistributionMessage", false;
     SendPaymentMessage, send_payment_message, "sendPaymentMessage", true;
     LiveLocationMessage, live_location_message, "liveLocationMessage", true;
     RequestPaymentMessage, request_payment_message, "requestPaymentMessage", true;
