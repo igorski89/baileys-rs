@@ -27,7 +27,11 @@ struct Hooks {
     broken: &'static str,
 }
 impl PrepareHooks for Hooks {
-    fn thumbnail(&self, _path: PathBuf, _kind: MediaType) -> BoxFuture<'_, Result<Thumbnail, Error>> {
+    fn thumbnail(
+        &self,
+        _path: PathBuf,
+        _kind: MediaType,
+    ) -> BoxFuture<'_, Result<Thumbnail, Error>> {
         self.calls.lock().unwrap().push("thumbnail");
         Box::pin(async {
             Ok(Thumbnail {
@@ -36,7 +40,10 @@ impl PrepareHooks for Hooks {
             })
         })
     }
-    fn video_metadata(&self, _path: PathBuf) -> BoxFuture<'_, Result<Option<VideoMetadata>, Error>> {
+    fn video_metadata(
+        &self,
+        _path: PathBuf,
+    ) -> BoxFuture<'_, Result<Option<VideoMetadata>, Error>> {
         self.calls.lock().unwrap().push("video");
         Box::pin(async {
             Ok(Some(VideoMetadata {
@@ -273,7 +280,10 @@ async fn drops_a_caller_supplied_document_thumbnail_on_view_once_media() {
     let document = m.document_message.unwrap();
     assert_eq!(document.jpeg_thumbnail, None);
     assert_eq!(document.thumbnail_direct_path, None);
-    assert_eq!((document.thumbnail_width, document.thumbnail_height), (None, None));
+    assert_eq!(
+        (document.thumbnail_width, document.thumbnail_height),
+        (None, None)
+    );
 }
 
 #[tokio::test]
@@ -284,14 +294,26 @@ async fn does_not_process_view_once_media_again_when_its_metadata_is_complete() 
         height: Some(2),
         ..Default::default()
     }));
-    run(&bytes_request(image), &options(true), &hooks, &Uploader::default()).await;
+    run(
+        &bytes_request(image),
+        &options(true),
+        &hooks,
+        &Uploader::default(),
+    )
+    .await;
     let video = Payload::Video(Box::new(proto::message::VideoMessage {
         seconds: Some(1),
         width: Some(1),
         height: Some(2),
         ..Default::default()
     }));
-    run(&bytes_request(video), &options(true), &hooks, &Uploader::default()).await;
+    run(
+        &bytes_request(video),
+        &options(true),
+        &hooks,
+        &Uploader::default(),
+    )
+    .await;
     assert!(hooks.calls.lock().unwrap().is_empty());
 }
 
@@ -306,7 +328,13 @@ async fn one_caller_dimension_with_a_duration_reads_no_video_metadata() {
         jpeg_thumbnail: Some(vec![1]),
         ..Default::default()
     }));
-    run(&bytes_request(video), &options(false), &hooks, &Uploader::default()).await;
+    run(
+        &bytes_request(video),
+        &options(false),
+        &hooks,
+        &Uploader::default(),
+    )
+    .await;
     assert!(hooks.calls.lock().unwrap().is_empty());
 }
 
@@ -339,7 +367,11 @@ async fn cached_send(
     let file = file();
     let hooks = Hooks::default();
     if let Some(stored) = stored {
-        hooks.cache.lock().unwrap().insert(key(&file, view_once), stored);
+        hooks
+            .cache
+            .lock()
+            .unwrap()
+            .insert(key(&file, view_once), stored);
     }
     let uploader = Uploader::default();
     let m = run(
@@ -363,7 +395,8 @@ async fn uploads_again_when_a_fresh_cache_entry_has_no_direct_path() {
 #[tokio::test]
 async fn reuses_a_fresh_entry_and_one_exactly_two_days_old() {
     for timestamp in [NOW, NOW - TWO_DAYS] {
-        let (image, uploads, _) = cached_send(Some(entry(Some("/cached"), Some(timestamp))), false).await;
+        let (image, uploads, _) =
+            cached_send(Some(entry(Some("/cached"), Some(timestamp))), false).await;
         assert_eq!(uploads, 0, "{timestamp}");
         assert_eq!(image.direct_path.as_deref(), Some("/cached"));
     }
@@ -371,8 +404,11 @@ async fn reuses_a_fresh_entry_and_one_exactly_two_days_old() {
 
 #[tokio::test]
 async fn re_uploads_and_replaces_an_entry_older_than_two_days() {
-    let (image, uploads, hooks) =
-        cached_send(Some(entry(Some("/cached"), Some(NOW - TWO_DAYS - 1))), false).await;
+    let (image, uploads, hooks) = cached_send(
+        Some(entry(Some("/cached"), Some(NOW - TWO_DAYS - 1))),
+        false,
+    )
+    .await;
     assert_eq!(uploads, 1);
     assert_eq!(image.direct_path.as_deref(), Some("/media/file"));
     // Left in place and overwritten by the new upload.
