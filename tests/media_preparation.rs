@@ -35,6 +35,9 @@ struct Hooks {
     mode: String,
     calls: Arc<Mutex<Vec<Value>>>,
     cache: Arc<Mutex<BTreeMap<String, Vec<u8>>>>,
+    /// The clock, which decides whether a cache entry is fresh (upstream
+    /// #3327 reuses one for two days).
+    now_ms: i64,
 }
 impl Hooks {
     fn new(mode: &str) -> Self {
@@ -42,6 +45,7 @@ impl Hooks {
             mode: mode.into(),
             calls: Default::default(),
             cache: Default::default(),
+            now_ms: 1700000000123,
         }
     }
 }
@@ -113,7 +117,7 @@ impl PrepareHooks for Hooks {
         Box::pin(async { Ok(Some(vec![1, 2, 3])) })
     }
     fn now_ms(&self) -> Result<i64, Error> {
-        Ok(1700000000123)
+        Ok(self.now_ms)
     }
     fn media_key(&self) -> Result<[u8; 32], Error> {
         Ok(std::array::from_fn(|i| i as u8))
@@ -612,11 +616,11 @@ async fn cache_population_corrupt_entries_and_video_note_type_mismatch_are_handl
         .lock()
         .unwrap()
         .insert(format!("document:{url}"), vec![0xff]);
-    assert!(
-        prepare(&request, &options, &http, &uploader, &hooks)
-            .await
-            .is_err()
-    );
+    // An unreadable entry is uploaded again (upstream #3327), not an error.
+    prepare(&request, &options, &http, &uploader, &hooks)
+        .await
+        .unwrap();
+    assert_eq!(uploader.calls.lock().unwrap().len(), 2);
     let video = Request {
         input: Input::Url(url.into()),
         payload: Payload::Video(Box::default()),
@@ -639,7 +643,12 @@ async fn explicit_nulls_and_empty_lists_match_every_upstream_media_field() {
     let http = HttpClient::new().unwrap();
     for case in cases.as_array().unwrap() {
         let cached = case["cache"] == true;
-        let hooks = Hooks::new(case["mode"].as_str().unwrap_or("ok"));
+        let mut hooks = Hooks::new(case["mode"].as_str().unwrap_or("ok"));
+        if cached {
+            // The seeded entries were uploaded at 7 s (their mediaKeyTimestamp),
+            // so the cached rows run at that time.
+            hooks.now_ms = 7_000;
+        }
         let uploader = Uploader::default();
         let kind = case["type"].as_str().unwrap();
         if cached {
@@ -1055,6 +1064,9 @@ async fn streaming_sidecar_switch_replaces_the_callers_and_keeps_a_cached_one() 
             video_message: Some(Box::new(proto::message::VideoMessage {
                 streaming_sidecar: Some(vec![1, 2, 3]),
                 mimetype: Some("video/mp4".into()),
+                // A usable entry (upstream #3327): a direct path, uploaded now.
+                direct_path: Some("/cached".into()),
+                media_key_timestamp: Some(1700000000),
                 ..Default::default()
             })),
             ..Default::default()

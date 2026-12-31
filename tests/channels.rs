@@ -879,6 +879,13 @@ impl media::PrepareHooks for Cached {
         let cached = proto::Message {
             image_message: Some(Box::new(proto::message::ImageMessage {
                 direct_path: Some("/cached".into()),
+                // A fresh upload: upstream #3327 reuses one for two days.
+                media_key_timestamp: Some(
+                    std::time::SystemTime::now()
+                        .duration_since(std::time::UNIX_EPOCH)
+                        .unwrap()
+                        .as_secs() as i64,
+                ),
                 ..Default::default()
             })),
             ..Default::default()

@@ -169,6 +169,10 @@ pub struct PrepareOptions {
     /// of the media functions; the socket's sends always set it, as upstream
     /// always computes the sidecar.
     pub streaming_sidecar: bool,
+    /// The media goes out view once (upstream master #3327): no thumbnail
+    /// is sent, not even one the caller set, none is computed, and the
+    /// upload is cached apart from the same file sent normally.
+    pub view_once: bool,
 }
 pub trait MediaUploader: Send + Sync {
     fn upload_media<'a>(
@@ -434,19 +438,32 @@ struct Wanted {
     animation: bool,
 }
 impl Wanted {
-    fn new(payload: &Payload, clear: &[MediaField]) -> Self {
+    fn new(payload: &Payload, clear: &[MediaField], view_once: bool) -> Self {
         // An explicit null counts as set.
         let open = |field| !clear.contains(&field);
         match payload {
+            // A view-once thumbnail is dropped, so generating one is only
+            // worth it for an image's dimensions (upstream #3327).
+            Payload::Image(p) if view_once => Self {
+                thumbnail: p.width.is_none() && open(MediaField::Width)
+                    || p.height.is_none() && open(MediaField::Height),
+                ..Default::default()
+            },
             Payload::Image(p) => Self {
                 thumbnail: p.jpeg_thumbnail.is_none() && open(MediaField::JpegThumbnail),
                 ..Default::default()
             },
+            // Dimensions are only read as a pair, so one caller dimension
+            // with a duration needs nothing from the file (upstream #3327).
             Payload::Video(p) => Self {
-                thumbnail: p.jpeg_thumbnail.is_none() && open(MediaField::JpegThumbnail),
+                thumbnail: !view_once
+                    && p.jpeg_thumbnail.is_none()
+                    && open(MediaField::JpegThumbnail),
                 video: p.seconds.is_none() && open(MediaField::Seconds)
-                    || p.width.is_none() && open(MediaField::Width)
-                    || p.height.is_none() && open(MediaField::Height),
+                    || p.width.is_none()
+                        && open(MediaField::Width)
+                        && p.height.is_none()
+                        && open(MediaField::Height),
                 ..Default::default()
             },
             Payload::Audio(p) => Self {
@@ -497,7 +514,9 @@ async fn enrich(
             Payload::Video(p) => (&mut p.jpeg_thumbnail, &mut p.width, &mut p.height),
             _ => return Ok(()),
         };
-        *jpeg = thumbnail.jpeg;
+        if !options.view_once {
+            *jpeg = thumbnail.jpeg;
+        }
         if let Some((w, h)) = thumbnail.dimensions {
             width.get_or_insert(w);
             height.get_or_insert(h);
@@ -573,6 +592,12 @@ pub async fn prepare(
     {
         p.background_argb = color_argb(color);
     }
+    let view_once = options.view_once;
+    if view_once {
+        // WA Web sends no thumbnail with view-once media; one would preview
+        // the content before the recipient opens it (upstream #3327).
+        strip_thumbnail(&mut payload);
+    }
     let kind = payload.kind();
     let raw = options
         .destination
@@ -585,25 +610,53 @@ pub async fn prepare(
         match &request.input {
             // Kept apart, as an entry of the other kind can hold a type the caller set.
             Input::Url(url) if !url.is_empty() => Some(format!(
-                "{}:{url}",
+                "{}{}:{url}",
                 if detect_mimetype {
                     "audio-detected"
                 } else {
                     kind.as_str()
-                }
+                },
+                if view_once { "-viewonce" } else { "" }
             )),
             _ => None,
         }
     } else {
         None
     };
-    if let Some(key) = &cache_key
-        && let Some(bytes) = match &options.media_cache {
+    // The cache is an optimisation: a broken store or entry must not fail the
+    // send, and the key can carry a signed URL, so it is never logged
+    // (upstream #3327).
+    let cached = match &cache_key {
+        Some(key) => match &options.media_cache {
             Some(store) => store.get(key).await,
-            None => hooks.cache_get(key.clone()).await?,
+            None => hooks.cache_get(key.clone()).await.unwrap_or_else(|error| {
+                tracing::warn!(%error, "failed to read media cache");
+                None
+            }),
+        },
+        None => None,
+    };
+    let cached = match cached.map(|bytes| proto::Message::decode(bytes.as_slice())) {
+        Some(Ok(message)) => Some(message),
+        Some(Err(error)) => {
+            tracing::warn!(%error, "media cache entry is unreadable, re-uploading");
+            None
         }
-    {
-        let mut message = proto::Message::decode(bytes.as_slice())?;
+        None => None,
+    };
+    let cached = match cached {
+        Some(message) if usable(&message, kind, hooks.now_ms()?.div_euclid(1000)) => Some(message),
+        Some(_) => {
+            tracing::debug!("media cache entry expired, re-uploading");
+            None
+        }
+        None => None,
+    };
+    if let Some(mut message) = cached {
+        tracing::debug!("got media cache hit");
+        if view_once {
+            strip_message_thumbnail(&mut message);
+        }
         // The cached copy may carry the color of the send that uploaded it.
         if let Some(audio) = message.audio_message.as_mut() {
             audio.background_argb = None;
@@ -619,7 +672,7 @@ pub async fn prepare(
     }
     let wanted = Wanted {
         mimetype: detect_mimetype,
-        ..Wanted::new(&payload, &options.clear_fields)
+        ..Wanted::new(&payload, &options.clear_fields, view_once)
     };
     let save_original = wanted.original();
     let input = request.input.open(http, options).await?;
@@ -633,7 +686,7 @@ pub async fn prepare(
     };
     let cipher_kind = options.media_type_override.unwrap_or(kind);
     let file = if raw {
-        tracing::info!(key = ?cache_key, "Preparing raw media for newsletter");
+        tracing::info!("Preparing raw media for newsletter");
         tokio::task::spawn_blocking(move || RawFile::copy(input).map(File::Raw))
             .await
             .map_err(|_| Error::Task)??
@@ -721,6 +774,7 @@ pub async fn prepare(
     // The thumbnail the server made for a channel image or video (upstream
     // 7.2.1, #3069), which channel previews load.
     if channel
+        && !view_once
         && let Some(info) = &response.thumbnail_info
         && let (Some(path), Some(sha256)) = (
             info.thumbnail_direct_path
@@ -746,10 +800,94 @@ pub async fn prepare(
     }
     let message = payload.message(request.video_note);
     if let Some(key) = cache_key {
+        tracing::debug!("set cache");
         match &options.media_cache {
             Some(store) => store.set(&key, message.encode_to_vec()).await,
-            None => hooks.cache_set(key, message.encode_to_vec()).await?,
+            // The upload already succeeded; failing to cache it must not
+            // fail the send (upstream #3327).
+            None => {
+                if let Err(error) = hooks.cache_set(key, message.encode_to_vec()).await {
+                    tracing::warn!(%error, "failed to write media cache");
+                }
+            }
         }
     }
     Ok(message)
+}
+/// WA Web only reuses an upload while its media key is at most two days old
+/// and it has a direct path; past that the path may already be gone
+/// (upstream #3327). `now` is in seconds.
+fn usable(message: &proto::Message, kind: MediaType, now: i64) -> bool {
+    let media = |direct_path: &Option<String>, timestamp: Option<i64>| {
+        let timestamp = timestamp.unwrap_or(0);
+        let age = now - timestamp;
+        direct_path.as_ref().is_some_and(|p| !p.is_empty())
+            && timestamp > 0
+            && (0..=2 * 24 * 60 * 60).contains(&age)
+    };
+    // As upstream: a video note is cached as `ptvMessage`, anything else
+    // under the request's own type; an entry of another type is a miss.
+    if let Some(p) = &message.ptv_message {
+        return media(&p.direct_path, p.media_key_timestamp);
+    }
+    match kind {
+        MediaType::Image => message
+            .image_message
+            .as_ref()
+            .is_some_and(|p| media(&p.direct_path, p.media_key_timestamp)),
+        MediaType::Video => message
+            .video_message
+            .as_ref()
+            .is_some_and(|p| media(&p.direct_path, p.media_key_timestamp)),
+        MediaType::Audio => message
+            .audio_message
+            .as_ref()
+            .is_some_and(|p| media(&p.direct_path, p.media_key_timestamp)),
+        MediaType::Document => message
+            .document_message
+            .as_ref()
+            .is_some_and(|p| media(&p.direct_path, p.media_key_timestamp)),
+        MediaType::Sticker => message
+            .sticker_message
+            .as_ref()
+            .is_some_and(|p| media(&p.direct_path, p.media_key_timestamp)),
+        _ => false,
+    }
+}
+/// The thumbnail fields a view-once send leaves out (upstream #3327).
+/// Images and videos have no thumbnail dimensions in the schema.
+macro_rules! clear_thumbnail {
+    ($p:expr) => {{
+        $p.jpeg_thumbnail = None;
+        $p.thumbnail_direct_path = None;
+        $p.thumbnail_sha256 = None;
+        $p.thumbnail_enc_sha256 = None;
+    }};
+}
+fn clear_document_thumbnail(p: &mut proto::message::DocumentMessage) {
+    clear_thumbnail!(p);
+    p.thumbnail_width = None;
+    p.thumbnail_height = None;
+}
+fn strip_thumbnail(payload: &mut Payload) {
+    match payload {
+        Payload::Image(p) => clear_thumbnail!(p),
+        Payload::Video(p) => clear_thumbnail!(p),
+        Payload::Document(p) => clear_document_thumbnail(p),
+        Payload::Audio(_) | Payload::Sticker(_) => {}
+    }
+}
+fn strip_message_thumbnail(message: &mut proto::Message) {
+    if let Some(p) = message.image_message.as_mut() {
+        clear_thumbnail!(p);
+    }
+    if let Some(p) = message.video_message.as_mut() {
+        clear_thumbnail!(p);
+    }
+    if let Some(p) = message.ptv_message.as_mut() {
+        clear_thumbnail!(p);
+    }
+    if let Some(p) = message.document_message.as_mut() {
+        clear_document_thumbnail(p);
+    }
 }
