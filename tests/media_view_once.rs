@@ -598,3 +598,110 @@ async fn an_entry_of_another_media_type_is_uploaded_again() {
     assert_eq!(uploads, 1);
     assert_eq!(image.direct_path.as_deref(), Some("/media/file"));
 }
+
+/// Upstream spreads the caller's content, `viewOnce` included, into the media
+/// message (`prepareWAMessageMedia`'s `...uploadData`, since 7.0.2; a video
+/// note goes the same way since it lost its own path), so the inner image,
+/// video, audio or video note says `viewOnce: true` too
+/// (`messages.viewonce-cache.test.ts`).
+#[tokio::test]
+async fn the_inner_media_message_says_view_once_too() {
+    let hooks = Generate(Hooks::default(), Uploader::default());
+    let modifiers = Modifiers {
+        view_once: true,
+        ..Default::default()
+    };
+    let inner = |m: proto::Message| *m.view_once_message.unwrap().message.unwrap();
+    for payload in [
+        Payload::Image(Box::default()),
+        Payload::Video(Box::default()),
+        Payload::Audio(Box::default()),
+    ] {
+        let m = generation::content(
+            &Content::Media(Box::new(bytes_request(payload))),
+            &modifiers,
+            &ContentOptions::default(),
+            &hooks,
+        )
+        .await
+        .unwrap();
+        let m = inner(m);
+        let flag = m
+            .image_message
+            .map(|p| p.view_once)
+            .or(m.video_message.map(|p| p.view_once))
+            .or(m.audio_message.map(|p| p.view_once))
+            .unwrap();
+        assert_eq!(flag, Some(true));
+    }
+    let m = generation::content(
+        &Content::VideoNote(Input::bytes(b"media bytes".to_vec())),
+        &modifiers,
+        &ContentOptions::default(),
+        &hooks,
+    )
+    .await
+    .unwrap();
+    assert_eq!(inner(m).ptv_message.unwrap().view_once, Some(true));
+    // The JSON reader the connector uses.
+    let (content, modifiers) = generation::content_from_json(&serde_json::json!({
+        "image": {"type": "Buffer", "data": "bWVkaWEgYnl0ZXM="},
+        "viewOnce": true,
+    }))
+    .unwrap();
+    let m = generation::content(&content, &modifiers, &ContentOptions::default(), &hooks)
+        .await
+        .unwrap();
+    assert_eq!(inner(m).image_message.unwrap().view_once, Some(true));
+}
+
+/// What must stay without the flag: ordinary media, a normal send of a URL
+/// sent view-once before (the entries are kept apart), and a product image,
+/// which upstream prepares from `{ image }` alone.
+#[tokio::test]
+async fn ordinary_media_and_product_images_say_nothing_about_view_once() {
+    let hooks = Generate(Hooks::default(), Uploader::default());
+    let file = file();
+    let once = Modifiers {
+        view_once: true,
+        ..Default::default()
+    };
+    let request = || Content::Media(Box::new(url_request(&file, Payload::Image(Box::default()))));
+    let options = ContentOptions {
+        media: options(false),
+        ..Default::default()
+    };
+    generation::content(&request(), &once, &options, &hooks)
+        .await
+        .unwrap();
+    let m = generation::content(&request(), &Modifiers::default(), &options, &hooks)
+        .await
+        .unwrap();
+    assert_eq!(m.image_message.unwrap().view_once, None);
+    let m = generation::content(
+        &Content::Product {
+            image: Input::bytes(b"media bytes".to_vec()),
+            template: Box::default(),
+        },
+        &once,
+        &ContentOptions::default(),
+        &hooks,
+    )
+    .await
+    .unwrap();
+    let product = inner_product(m);
+    assert_eq!(product.view_once, None);
+    assert_eq!(product.jpeg_thumbnail, Some(vec![9, 8]));
+}
+fn inner_product(m: proto::Message) -> proto::message::ImageMessage {
+    *m.view_once_message
+        .unwrap()
+        .message
+        .unwrap()
+        .product_message
+        .unwrap()
+        .product
+        .unwrap()
+        .product_image
+        .unwrap()
+}
