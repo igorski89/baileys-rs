@@ -348,11 +348,7 @@ pub struct AdminReporter {
 }
 /// A whole number as a JSON integer, as JavaScript writes it.
 fn js_number<S: serde::Serializer>(value: &f64, serializer: S) -> Result<S::Ok, S::Error> {
-    if value.is_finite() && value.fract() == 0.0 && value.abs() < 9_007_199_254_740_992.0 {
-        serializer.serialize_i64(*value as i64)
-    } else {
-        serializer.serialize_f64(*value)
-    }
+    serde::Serialize::serialize(&crate::proto_json::js_number(*value), serializer)
 }
 /// Upstream's `extractGroupAdminReports`: the `<report>`s of the answer's
 /// `<reports>`, skipping those without a `message_id` and reporters without

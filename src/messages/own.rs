@@ -274,15 +274,26 @@ impl crate::proto_json::JsonField for ChatUpdate {
                 }
             };
         }
+        // Times as JavaScript writes them: `7`, not `7.0`.
+        let number = |v: &f64| crate::proto_json::js_number(*v);
+        let maybe = |v: &Option<f64>| v.as_ref().map_or(serde_json::Value::Null, number);
         field!(name, "name");
         field!(description, "description");
-        field!(conversation_timestamp, "conversationTimestamp");
+        if let Some(v) = &self.conversation_timestamp {
+            fields.insert("conversationTimestamp".into(), number(v));
+        }
         field!(unread_count, "unreadCount");
         field!(archived, "archived");
-        field!(mute_end_time, "muteEndTime");
-        field!(pinned, "pinned");
+        if let Some(v) = &self.mute_end_time {
+            fields.insert("muteEndTime".into(), maybe(v));
+        }
+        if let Some(v) = &self.pinned {
+            fields.insert("pinned".into(), maybe(v));
+        }
         field!(read_only, "readOnly");
-        field!(ephemeral_setting_timestamp, "ephemeralSettingTimestamp");
+        if let Some(v) = &self.ephemeral_setting_timestamp {
+            fields.insert("ephemeralSettingTimestamp".into(), number(v));
+        }
         field!(ephemeral_expiration, "ephemeralExpiration");
         field!(group_history_toggle, "groupHistoryToggle");
         if let Some(mode) = &self.disappearing_mode {
