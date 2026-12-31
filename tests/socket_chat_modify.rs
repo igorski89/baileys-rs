@@ -211,6 +211,95 @@ async fn chat_modifications_resync_upload_persist_and_publish_own_effects() {
     .unwrap();
 }
 #[tokio::test]
+async fn a_star_sends_one_regular_high_patch_per_message_with_the_group_sender() {
+    timeout(Duration::from_secs(10), async {
+        let (listener, config, store) = setup(true).await;
+        let server_store = store.clone();
+        let group = "120363000000000001@g.us";
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let provider = KeyProvider::from_store(server_store);
+            let mut state = app_state::new_lthash_state();
+            let mut indexes = vec![];
+            for version in 0u64..2 {
+                let resync = peer.read().await;
+                assert_eq!(collection(&resync).attrs["name"], "regular_high");
+                peer.send(unchanged(&resync, "regular_high")).await;
+                let upload = peer.read().await;
+                let sent = collection(&upload);
+                assert_eq!(sent.attrs["name"], "regular_high");
+                let Some(NodeContent::Bytes(bytes)) = &sent.child("patch").unwrap().content else {
+                    panic!("patch must be binary")
+                };
+                let mut patch = proto::SyncdPatch::decode(bytes.as_slice()).unwrap();
+                assert_eq!(patch.mutations.len(), 1);
+                patch.version = Some(proto::SyncdVersion {
+                    version: Some(version + 1),
+                });
+                let decoded = app_state::decode_patches(
+                    &mut [patch],
+                    "regular_high",
+                    &state,
+                    &provider,
+                    None,
+                    true,
+                )
+                .await
+                .unwrap();
+                state = decoded.state;
+                indexes.push(decoded.mutations.values().next().unwrap().index.clone());
+                peer.result(&upload).await;
+            }
+            peer.closed().await;
+            indexes
+        });
+        let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        socket
+            .star(
+                group,
+                vec![
+                    app_state::StarredMessage {
+                        id: "A".into(),
+                        from_me: None,
+                        participant: Some("300:4@s.whatsapp.net".into()),
+                    },
+                    app_state::StarredMessage {
+                        id: "B".into(),
+                        from_me: Some(true),
+                        participant: None,
+                    },
+                ],
+                true,
+            )
+            .await
+            .unwrap();
+        // Both own effects arrive; the event buffer may merge them into one
+        // messages.update.
+        let mut starred = String::new();
+        while !(starred.contains("\"A\"") && starred.contains("\"B\"")) {
+            match events.recv().await.unwrap() {
+                Event::MessagesStarred(updates) => starred += &format!("{updates:?}"),
+                Event::MessageUpdates(updates) => starred += &format!("{updates:?}"),
+                _ => {}
+            }
+        }
+        socket.close().await.unwrap();
+        let indexes = server.await.unwrap();
+        assert_eq!(
+            indexes,
+            vec![
+                serde_json::json!(["star", group, "A", "0", "300@s.whatsapp.net"]),
+                serde_json::json!(["star", group, "B", "1", "0"]),
+            ]
+        );
+    })
+    .await
+    .unwrap();
+}
+#[tokio::test]
 async fn chat_modifications_require_an_app_state_key_and_valid_input() {
     timeout(Duration::from_secs(10), async {
         let (listener, config, store) = setup(false).await;
@@ -228,8 +317,21 @@ async fn chat_modifications_require_an_app_state_key_and_valid_input() {
             .unwrap_err();
         assert_eq!(missing_key.status_code(), Some(400));
         assert_eq!(missing_key.to_string(), "App state key not present!");
-        let invalid = socket
+        // Upstream 8cce3772: a star sends one patch per message, so an empty
+        // list sends nothing and succeeds, even without a key.
+        socket
             .star("200@s.whatsapp.net", vec![], true)
+            .await
+            .unwrap();
+        let invalid = socket
+            .chat_modify(
+                ChatModification::DeleteForMe {
+                    delete_media: false,
+                    key: proto::MessageKey::default(),
+                    timestamp: 1,
+                },
+                "200@s.whatsapp.net",
+            )
             .await
             .unwrap_err();
         assert_eq!(invalid.status_code(), Some(400));

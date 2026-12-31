@@ -81,6 +81,48 @@ pub struct ChatLockSettings {
     pub hide_locked_chats: bool,
     pub has_secret_code: bool,
 }
+/// A chat joined or left a sublist of a predefined business label (upstream
+/// master #3399's `labels.sublist`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LabelSublistUpdate {
+    Set {
+        predefined_id: i64,
+        chat_id: String,
+        sub_list_id: i32,
+    },
+    Remove {
+        predefined_id: i64,
+        chat_id: String,
+    },
+}
+/// A private business note changed (upstream master #3399's
+/// `chat-notes.update`). A deletion only names the note.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ChatNoteUpdate {
+    Deleted {
+        id: String,
+    },
+    Edited {
+        id: String,
+        /// The chat as the other device wrote it.
+        chat_jid: String,
+        /// Plain text (`unstructured`), else `structured`.
+        unstructured: bool,
+        content: String,
+        /// Milliseconds.
+        created_at: Option<i64>,
+        /// The action's timestamp, in milliseconds.
+        modified_at: Option<i64>,
+    },
+}
+/// A quick reply saved or deleted (upstream master #3399's
+/// `quick-replies.update`). `id` is the timestamp to edit or remove it with.
+#[derive(Debug, Clone, PartialEq)]
+pub struct QuickReplyUpdate {
+    pub id: String,
+    pub deleted: bool,
+    pub action: action::QuickReplyAction,
+}
 #[derive(Debug, Clone, PartialEq)]
 pub enum SettingUpdate {
     Locale(String),
@@ -99,8 +141,11 @@ pub enum ActionEvent {
     Chat(Box<ChatUpdate>),
     DeleteMessages(Vec<proto::MessageKey>),
     Contacts(Vec<Contact>),
-    /// A contact's mutation was removed: upstream's `contacts.update` with the
-    /// name and notify name cleared (7.3.0, 6d854213).
+    /// A contact's or LID contact's mutation was removed: upstream's
+    /// `contacts.update` with the name cleared (7.3.0, 6d854213; lid_contact
+    /// from 8cce3772). Upstream also clears notify for a `contact`; a partial
+    /// `Contact` can't tell an unset field from a cleared one, so both are `None`
+    /// here and the JSON is the same.
     ContactRemoved(String),
     PushName(String),
     UnarchiveChats(bool),
@@ -121,6 +166,14 @@ pub enum ActionEvent {
     /// Upstream master #3291: `favorites.update`, the whole list of favorite
     /// chats in order.
     Favorites(Vec<String>),
+    /// Upstream master #3399: `labels.sublist`.
+    LabelSublist(LabelSublistUpdate),
+    /// Upstream master #3399: `chat-notes.update`.
+    ChatNote(ChatNoteUpdate),
+    /// Upstream master #3399: `labels.reorder`, the label IDs in display order.
+    LabelsReordered(Vec<i32>),
+    /// Upstream master #3399: `quick-replies.update`.
+    QuickReply(QuickReplyUpdate),
     /// A business agent or chat assignment action handled on its own
     /// (upstream's `processSyncAction` branch for them). A sync reports these
     /// through `CollectionSync::assignment_updates` instead.
@@ -130,6 +183,43 @@ pub struct ActionContext<'a> {
     pub me: Option<&'a Contact>,
     pub initial_sync: bool,
     pub account_settings: Option<&'a mut AccountSettings>,
+}
+/// JavaScript's `Number(text)` kept only when `Number.isSafeInteger`: white
+/// space around it is ignored, and hexadecimal, binary and octal prefixes,
+/// exponents and `1.0` are read as JavaScript reads them.
+fn js_safe_integer(text: &str) -> Option<i64> {
+    let text = text.trim_matches(super::js_space);
+    let radix = match text.get(..2) {
+        Some("0x" | "0X") => Some(16),
+        Some("0b" | "0B") => Some(2),
+        Some("0o" | "0O") => Some(8),
+        _ => None,
+    };
+    let value = match radix {
+        Some(radix) => {
+            let digits = &text[2..];
+            if digits.is_empty() || !digits.chars().all(|c| c.is_digit(radix)) {
+                return None;
+            }
+            digits.chars().fold(0f64, |n, c| {
+                n * radix as f64 + c.to_digit(radix).unwrap_or(0) as f64
+            })
+        }
+        None => {
+            // Rust's float syntax is JavaScript's decimal literal syntax, apart
+            // from the spellings of infinity and NaN, which are never safe
+            // integers anyway.
+            if !text
+                .chars()
+                .all(|c| c.is_ascii_digit() || matches!(c, '+' | '-' | '.' | 'e' | 'E'))
+            {
+                return None;
+            }
+            text.parse::<f64>().ok()?
+        }
+    };
+    const MAX_SAFE: f64 = 9_007_199_254_740_991.0;
+    (value.is_finite() && value.fract() == 0.0 && value.abs() <= MAX_SAFE).then_some(value as i64)
 }
 fn nonempty(s: &Option<String>) -> Option<String> {
     s.as_ref().filter(|s| !s.is_empty()).cloned()
@@ -157,6 +247,43 @@ pub fn process_action(
     let id = at(1);
     let msg_id = at(2);
     let from_me = at(3).as_deref() == Some("1");
+    // Upstream master #3399, WAWebLabelSublistSync: membership is removed by
+    // index, without a value, so this comes before the REMOVE rule.
+    if kind.as_deref() == Some("label_sublist") {
+        let chat = at(2).filter(|c| !c.is_empty());
+        let predefined_id = id
+            .as_deref()
+            .filter(|id| !id.trim_matches(super::js_space).is_empty())
+            .and_then(js_safe_integer);
+        let (Some(predefined_id), Some(chat_id)) = (predefined_id, chat) else {
+            return Ok(vec![]);
+        };
+        if super::chat_jid(&chat_id).is_none() {
+            return Ok(vec![]);
+        }
+        let sub_list_id = mutation
+            .sync_action
+            .value
+            .as_ref()
+            .and_then(|a| a.label_sublist_action.as_deref())
+            .and_then(|a| a.sub_list_id);
+        return Ok(
+            if mutation.operation == proto::syncd_mutation::SyncdOperation::Remove as i32 {
+                vec![ActionEvent::LabelSublist(LabelSublistUpdate::Remove {
+                    predefined_id,
+                    chat_id,
+                })]
+            } else if let Some(sub_list_id) = sub_list_id {
+                vec![ActionEvent::LabelSublist(LabelSublistUpdate::Set {
+                    predefined_id,
+                    chat_id,
+                    sub_list_id,
+                })]
+            } else {
+                vec![]
+            },
+        );
+    }
     // Upstream exempts the assignment indexes from the REMOVE rule: an
     // agent's REMOVE drops it.
     if matches!(kind.as_deref(), Some("deviceAgent" | "agentChatAssignment")) {
@@ -170,7 +297,8 @@ pub fn process_action(
     // WhatsApp Web does, by clearing its name.
     if mutation.operation == proto::syncd_mutation::SyncdOperation::Remove as i32 {
         return Ok(match id.filter(|id| !id.is_empty()) {
-            Some(id) if kind.as_deref() == Some("contact") => {
+            // Upstream 8cce3772: a removed lid_contact clears the name too.
+            Some(id) if matches!(kind.as_deref(), Some("contact" | "lid_contact")) => {
                 vec![ActionEvent::ContactRemoved(id)]
             }
             _ => vec![],
@@ -450,6 +578,70 @@ pub fn process_action(
                 vec![]
             }
         });
+    }
+    // Upstream master #3399: keyed on the index, between the lock settings and
+    // the favorites. Its call-log and sticker branches here are not ported
+    // (calls are not wanted; favourite stickers are parked).
+    match kind.as_deref() {
+        Some("note_edit") => {
+            if let (Some(id), Some(note)) = (
+                id.clone().filter(|id| !id.is_empty()),
+                a.and_then(|a| a.note_edit_action.as_ref()),
+            ) {
+                if note.deleted == Some(true) {
+                    return Ok(vec![ActionEvent::ChatNote(ChatNoteUpdate::Deleted { id })]);
+                }
+                let chat = note.chat_jid.clone().filter(|c| {
+                    !c.is_empty()
+                        && super::chat_jid(c).is_some()
+                        && (c.ends_with("@lid") || c.ends_with("@s.whatsapp.net"))
+                });
+                return Ok(match (note.r#type, chat) {
+                    (Some(kind), Some(chat_jid)) => {
+                        vec![ActionEvent::ChatNote(ChatNoteUpdate::Edited {
+                            id,
+                            chat_jid,
+                            unstructured: kind
+                                == action::note_edit_action::NoteType::Unstructured as i32,
+                            content: note.unstructured_content.clone().unwrap_or_default(),
+                            created_at: note.created_at,
+                            modified_at: a.and_then(|a| a.timestamp),
+                        })]
+                    }
+                    _ => vec![],
+                });
+            }
+        }
+        Some("label_reordering") => {
+            let ids = a
+                .and_then(|a| a.label_reordering_action.as_ref())
+                .map(|a| a.sorted_label_ids.clone())
+                .unwrap_or_default();
+            return Ok(if ids.is_empty() {
+                vec![]
+            } else {
+                vec![ActionEvent::LabelsReordered(ids)]
+            });
+        }
+        Some("quick_reply") => {
+            let reply = a.and_then(|a| a.quick_reply_action.as_ref());
+            let id = id.clone().filter(|id| !id.is_empty());
+            return Ok(match (id, reply) {
+                (Some(id), Some(reply))
+                    if reply.deleted == Some(true)
+                        || (nonempty(&reply.shortcut).is_some()
+                            && nonempty(&reply.message).is_some()) =>
+                {
+                    vec![ActionEvent::QuickReply(QuickReplyUpdate {
+                        id,
+                        deleted: reply.deleted == Some(true),
+                        action: reply.clone(),
+                    })]
+                }
+                _ => vec![],
+            });
+        }
+        _ => {}
     }
     if let Some(favorites) = a.and_then(|a| a.favorites_action.as_ref()) {
         // WAWebFavoritesSync: every change carries the whole list.

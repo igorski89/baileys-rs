@@ -1,0 +1,317 @@
+{
+ "source": "processSyncAction at upstream b3c2d0c5",
+ "cases": [
+  {
+   "action": "ea0300",
+   "index": [
+    "lid_contact",
+    "123@lid"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "123@lid"
+      }
+     ],
+     "keys": [
+      [
+       "id",
+       "name"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "action": "ea0300",
+   "index": [
+    "lid_contact",
+    "123@lid"
+   ],
+   "mode": "initial",
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "123@lid"
+      }
+     ],
+     "keys": [
+      [
+       "id",
+       "name"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "action": "ea03050a034f6c64",
+   "index": [
+    "lid_contact",
+    "123@lid"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "123@lid"
+      }
+     ],
+     "keys": [
+      [
+       "id",
+       "name"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "action": "ea03050a034f6c64",
+   "index": [
+    "lid_contact",
+    "123@lid"
+   ],
+   "mode": "initial",
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "123@lid"
+      }
+     ],
+     "keys": [
+      [
+       "id",
+       "name"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "action": "",
+   "index": [
+    "lid_contact",
+    "123@lid"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "123@lid"
+      }
+     ],
+     "keys": [
+      [
+       "id",
+       "name"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "action": "",
+   "index": [
+    "lid_contact",
+    "123@lid"
+   ],
+   "mode": "initial",
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "123@lid"
+      }
+     ],
+     "keys": [
+      [
+       "id",
+       "name"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "action": "ea0300",
+   "index": [
+    "lid_contact",
+    ""
+   ],
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "ea0300",
+   "index": [
+    "lid_contact",
+    ""
+   ],
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "ea0300",
+   "index": [
+    "lid_contact"
+   ],
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "ea0300",
+   "index": [
+    "lid_contact"
+   ],
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "1a050a034f6c64",
+   "index": [
+    "contact",
+    "200@s.whatsapp.net"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "200@s.whatsapp.net"
+      }
+     ],
+     "keys": [
+      [
+       "id",
+       "name",
+       "notify"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "action": "1a050a034f6c64",
+   "index": [
+    "contact",
+    "200@s.whatsapp.net"
+   ],
+   "mode": "initial",
+   "events": [
+    {
+     "event": "contacts.update",
+     "data": [
+      {
+       "id": "200@s.whatsapp.net"
+      }
+     ],
+     "keys": [
+      [
+       "id",
+       "name",
+       "notify"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "action": "",
+   "index": [
+    "contact",
+    ""
+   ],
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "",
+   "index": [
+    "contact",
+    ""
+   ],
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "12020801",
+   "index": [
+    "star",
+    "200@s.whatsapp.net",
+    "S",
+    "0",
+    "0"
+   ],
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "12020801",
+   "index": [
+    "star",
+    "200@s.whatsapp.net",
+    "S",
+    "0",
+    "0"
+   ],
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "920100",
+   "index": [
+    "deleteMessageForMe",
+    "g@g.us",
+    "D",
+    "0",
+    "300@s.whatsapp.net"
+   ],
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "920100",
+   "index": [
+    "deleteMessageForMe",
+    "g@g.us",
+    "D",
+    "0",
+    "300@s.whatsapp.net"
+   ],
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "22020801",
+   "index": [
+    "mute",
+    "200@s.whatsapp.net"
+   ],
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "22020801",
+   "index": [
+    "mute",
+    "200@s.whatsapp.net"
+   ],
+   "mode": "initial",
+   "events": []
+  }
+ ]
+}

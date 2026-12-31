@@ -17,6 +17,8 @@ pub enum LastMessages {
 pub struct StarredMessage {
     pub id: String,
     pub from_me: Option<bool>,
+    /// Who sent it. Needed for someone else's message in a group.
+    pub participant: Option<String>,
 }
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct QuickReply {
@@ -46,13 +48,16 @@ pub enum ChatModification {
     Mute(Option<i64>),
     Clear {
         last_messages: Option<LastMessages>,
+        /// Keep starred messages (upstream's `keepStarred`, default false).
+        keep_starred: bool,
     },
     DeleteForMe {
         delete_media: bool,
         key: proto::MessageKey,
         timestamp: i64,
     },
-    /// Only the first message is used, as upstream does.
+    /// Only the first message is used, as upstream's chatModificationToAppPatch
+    /// does; the socket's `star` sends one patch per message.
     Star {
         messages: Vec<StarredMessage>,
         star: bool,
@@ -99,10 +104,15 @@ fn range(last: Option<LastMessages>) -> Result<Option<SyncActionMessageRange>, E
         Some(LastMessages::Range(range)) => return Ok(Some(range)),
         Some(LastMessages::List(list)) => list,
     };
-    let last_message_timestamp = list
-        .last()
-        .and_then(|m| m.message_timestamp)
-        .map(|t| t as i64);
+    // Upstream a17d093d: callers pass the messages in either order, so the
+    // newest time is the largest.
+    let last_message_timestamp = (!list.is_empty())
+        .then(|| {
+            list.iter()
+                .map(|m| m.message_timestamp.unwrap_or(0) as i64)
+                .max()
+        })
+        .flatten();
     let mut messages = vec![];
     for message in list {
         let mut key = message.key.unwrap_or_default();
@@ -127,10 +137,10 @@ fn range(last: Option<LastMessages>) -> Result<Option<SyncActionMessageRange>, E
         if let Some(participant) = participant {
             key.participant = Some(jid::normalized_user(participant));
         }
-        // The source passes the minimal message through; only its key is a range field.
+        // Upstream a17d093d: each message keeps its time.
         messages.push(action::SyncActionMessage {
             key: Some(key),
-            timestamp: None,
+            timestamp: message.message_timestamp.map(|t| t as i64),
         });
     }
     Ok(Some(SyncActionMessageRange {
@@ -138,6 +148,19 @@ fn range(last: Option<LastMessages>) -> Result<Option<SyncActionMessageRange>, E
         last_system_message_timestamp: None,
         messages,
     }))
+}
+/// WAWebSyncdUtils.extractParticipantForSync (upstream 8cce3772): the sender of
+/// someone else's message in a group, else "0". WhatsApp Web ignores the action
+/// without it.
+fn sync_participant(jid: &str, from_me: Option<bool>, participant: Option<&str>) -> String {
+    let user_chat = ["@s.whatsapp.net", "@lid", "@hosted", "@hosted.lid"]
+        .iter()
+        .any(|suffix| jid.ends_with(suffix));
+    participant
+        .filter(|p| !user_chat && from_me != Some(true) && !p.is_empty())
+        .map(jid::normalized_user)
+        .filter(|p| !p.is_empty())
+        .unwrap_or_else(|| "0".into())
 }
 fn flag(value: Option<bool>) -> String {
     if value == Some(true) { "1" } else { "0" }.into()
@@ -191,25 +214,30 @@ pub fn chat_modification_patch(
                 delete_media: Some(delete_media),
                 message_timestamp: Some(timestamp),
             });
+            let participant = sync_participant(&jid, key.from_me, key.participant.as_deref());
             (
                 vec![
                     "deleteMessageForMe".into(),
                     jid,
                     key.id.ok_or(Error::Modification("Incomplete key"))?,
                     flag(key.from_me),
-                    "0".into(),
+                    participant,
                 ],
                 "regular_high",
                 3,
             )
         }
-        M::Clear { last_messages } => {
+        M::Clear {
+            last_messages,
+            keep_starred,
+        } => {
             value.clear_chat_action = Some(action::ClearChatAction {
                 message_range: range(last_messages)?,
             });
-            // The option is 0 when starred messages are kept.
+            // WAWebClearChatSync: ['clearChat', jid, deleteStarred, deleteMedia].
+            let delete_starred = if keep_starred { "0" } else { "1" };
             (
-                vec!["clearChat".into(), jid, "1".into(), "0".into()],
+                vec!["clearChat".into(), jid, delete_starred.into(), "0".into()],
                 "regular_high",
                 6,
             )
@@ -237,9 +265,11 @@ pub fn chat_modification_patch(
             value.star_action = Some(action::StarAction {
                 starred: Some(star),
             });
+            let participant = sync_participant(&jid, key.from_me, key.participant.as_deref());
+            // WAWebStarMessageSync uses CollectionName.RegularHigh.
             (
-                vec!["star".into(), jid, key.id, flag(key.from_me), "0".into()],
-                "regular_low",
+                vec!["star".into(), jid, key.id, flag(key.from_me), participant],
+                "regular_high",
                 2,
             )
         }

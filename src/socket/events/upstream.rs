@@ -215,6 +215,53 @@ fn native(event: &Event) -> Result<Vec<(&'static str, Value)>, Error> {
             json!({"hideLockedChats":settings.hide_locked_chats,"hasSecretCode":settings.has_secret_code}),
         ),
         Event::FavoritesUpdated(ids) => ("favorites.update", json!({ "ids": ids })),
+        Event::LabelSublistUpdated(update) => (
+            "labels.sublist",
+            match update {
+                crate::app_state::LabelSublistUpdate::Set {
+                    predefined_id,
+                    chat_id,
+                    sub_list_id,
+                } => {
+                    json!({"type":"set","predefinedId":predefined_id,"chatId":chat_id,"subListId":sub_list_id})
+                }
+                crate::app_state::LabelSublistUpdate::Remove {
+                    predefined_id,
+                    chat_id,
+                } => json!({"type":"remove","predefinedId":predefined_id,"chatId":chat_id}),
+            },
+        ),
+        Event::ChatNotesUpdated(update) => (
+            "chat-notes.update",
+            match update {
+                crate::app_state::ChatNoteUpdate::Deleted { id } => {
+                    json!({"id":id,"deleted":true})
+                }
+                crate::app_state::ChatNoteUpdate::Edited {
+                    id,
+                    chat_jid,
+                    unstructured,
+                    content,
+                    created_at,
+                    modified_at,
+                } => {
+                    let mut value = json!({"id":id,"deleted":false,"type":if *unstructured {"unstructured"} else {"structured"},"chatJid":chat_jid,"content":content});
+                    if let Some(at) = created_at {
+                        value["createdAt"] = json!(at);
+                    }
+                    if let Some(at) = modified_at {
+                        value["modifiedAt"] = json!(at);
+                    }
+                    value
+                }
+            },
+        ),
+        Event::LabelsReordered(ids) => ("labels.reorder", json!({ "sortedLabelIds": ids })),
+        // The synced action as protobufjs's JSON gives it.
+        Event::QuickRepliesUpdated(update) => (
+            "quick-replies.update",
+            json!({"id":update.id,"deleted":update.deleted,"action":crate::proto_json::protobuf(||update.action.to_value())}),
+        ),
         Event::ChatLocked(lock) => {
             let mut value = json!({"locked":lock.locked});
             if let Some(id) = &lock.id {

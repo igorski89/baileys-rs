@@ -557,6 +557,18 @@ pub enum Event {
     /// The whole list of favorite chats, in order (upstream master #3291's
     /// `favorites.update`).
     FavoritesUpdated(Vec<String>),
+    /// A chat joined or left a sublist of a predefined business label
+    /// (upstream master #3399's `labels.sublist`).
+    LabelSublistUpdated(crate::app_state::LabelSublistUpdate),
+    /// A private business note changed (upstream master #3399's
+    /// `chat-notes.update`). The content is the user's: it is not logged.
+    ChatNotesUpdated(crate::app_state::ChatNoteUpdate),
+    /// The label IDs in their new display order (upstream master #3399's
+    /// `labels.reorder`).
+    LabelsReordered(Vec<i32>),
+    /// A quick reply was saved or deleted (upstream master #3399's
+    /// `quick-replies.update`).
+    QuickRepliesUpdated(crate::app_state::QuickReplyUpdate),
     /// A WhatsApp Business agent was added, changed or removed (upstream's
     /// `agent.update`). Only for business accounts.
     AgentUpdated(crate::app_state::BusinessAgentUpdate),
@@ -687,6 +699,18 @@ impl std::fmt::Debug for Event {
                 f.debug_tuple("ChatLockSettingsUpdated").field(v).finish()
             }
             Self::FavoritesUpdated(v) => f.debug_tuple("FavoritesUpdated").field(&v.len()).finish(),
+            Self::LabelSublistUpdated(v) => f.debug_tuple("LabelSublistUpdated").field(v).finish(),
+            Self::ChatNotesUpdated(v) => f
+                .debug_tuple("ChatNotesUpdated")
+                .field(&match v {
+                    crate::app_state::ChatNoteUpdate::Deleted { id }
+                    | crate::app_state::ChatNoteUpdate::Edited { id, .. } => id,
+                })
+                .finish(),
+            Self::LabelsReordered(v) => f.debug_tuple("LabelsReordered").field(&v.len()).finish(),
+            Self::QuickRepliesUpdated(v) => {
+                f.debug_tuple("QuickRepliesUpdated").field(&v.id).finish()
+            }
             Self::AgentUpdated(v) => f.debug_tuple("AgentUpdated").field(v).finish(),
             Self::ChatAssignmentUpdated(v) => {
                 f.debug_tuple("ChatAssignmentUpdated").field(v).finish()

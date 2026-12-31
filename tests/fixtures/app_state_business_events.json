@@ -1,0 +1,2559 @@
+{
+ "source": "processSyncAction at upstream b3c2d0c5",
+ "cases": [
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 5,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 5,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 5,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 5,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    " 12 ",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 12,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    " 12 ",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 12,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    " 12 ",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 12,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    " 12 ",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 12,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "1e3",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 1000,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "1e3",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 1000,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "1e3",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 1000,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "1e3",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 1000,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "0x10",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 16,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "0x10",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 16,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "0x10",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 16,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "0x10",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 16,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "1.0",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 1,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "1.0",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 1,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "1.0",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 1,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "1.0",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 1,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "  ",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "  ",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "  ",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "  ",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "-3",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": -3,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "-3",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": -3,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "-3",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": -3,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "-3",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": -3,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "9007199254740993",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "9007199254740993",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "9007199254740993",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "9007199254740993",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "9007199254740991",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 9007199254740991,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "9007199254740991",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 9007199254740991,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 7
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "9007199254740991",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 9007199254740991,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "9007199254740991",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 9007199254740991,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "abc",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "abc",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "abc",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "abc",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "Infinity",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "Infinity",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "Infinity",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020807",
+   "index": [
+    "label_sublist",
+    "Infinity",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 5,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 2
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 5,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 2
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "300@lid"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 5,
+      "chatId": "300@lid",
+      "subListId": 2
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "300@lid"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 5,
+      "chatId": "300@lid",
+      "subListId": 2
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "g@g.us"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 5,
+      "chatId": "g@g.us",
+      "subListId": 2
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "g@g.us"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 5,
+      "chatId": "g@g.us",
+      "subListId": 2
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "200:3@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 5,
+      "chatId": "200:3@s.whatsapp.net",
+      "subListId": 2
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "200:3@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 5,
+      "chatId": "200:3@s.whatsapp.net",
+      "subListId": 2
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "bad"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "bad"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "a@b@c"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "a@b@c"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    " 200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    " 200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    ""
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    ""
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5",
+    "@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "da05020800",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 5,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 0
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020800",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "set",
+      "predefinedId": 5,
+      "chatId": "200@s.whatsapp.net",
+      "subListId": 0
+     }
+    }
+   ]
+  },
+  {
+   "action": "da0500",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da0500",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 5,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.sublist",
+     "data": {
+      "type": "remove",
+      "predefinedId": 5,
+      "chatId": "200@s.whatsapp.net"
+     }
+    }
+   ]
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "da05020802",
+   "index": [
+    "label_sublist",
+    "5"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "22020801",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "22020801",
+   "index": [
+    "label_sublist",
+    "5",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "ba03022001",
+   "index": [
+    "note_edit",
+    "N1"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N1",
+      "deleted": true
+     }
+    }
+   ]
+  },
+  {
+   "action": "ba03022001",
+   "index": [
+    "note_edit",
+    "N1"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N1",
+      "deleted": true
+     }
+    }
+   ]
+  },
+  {
+   "action": "ba03180800121232303040732e77686174736170702e6e65742001",
+   "index": [
+    "note_edit",
+    "N1"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N1",
+      "deleted": true
+     }
+    }
+   ]
+  },
+  {
+   "action": "ba03180800121232303040732e77686174736170702e6e65742001",
+   "index": [
+    "note_edit",
+    "N1"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N1",
+      "deleted": true
+     }
+    }
+   ]
+  },
+  {
+   "action": "ba03022001",
+   "index": [
+    "note_edit",
+    ""
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "ba03022001",
+   "index": [
+    "note_edit",
+    ""
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "ba03022001",
+   "index": [
+    "note_edit",
+    "N1"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "ba03022001",
+   "index": [
+    "note_edit",
+    "N1"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba03280800121232303040732e77686174736170702e6e657418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N2",
+      "deleted": false,
+      "type": "structured",
+      "chatJid": "200@s.whatsapp.net",
+      "content": "Hello ☕",
+      "createdAt": 1700000000123,
+      "modifiedAt": 1700000000999
+     }
+    }
+   ]
+  },
+  {
+   "action": "08e7d795ffbc31ba03280800121232303040732e77686174736170702e6e657418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N2",
+      "deleted": false,
+      "type": "structured",
+      "chatJid": "200@s.whatsapp.net",
+      "content": "Hello ☕",
+      "createdAt": 1700000000123,
+      "modifiedAt": 1700000000999
+     }
+    }
+   ]
+  },
+  {
+   "action": "08e7d795ffbc31ba031d08001207333030406c696418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N2",
+      "deleted": false,
+      "type": "structured",
+      "chatJid": "300@lid",
+      "content": "Hello ☕",
+      "createdAt": 1700000000123,
+      "modifiedAt": 1700000000999
+     }
+    }
+   ]
+  },
+  {
+   "action": "08e7d795ffbc31ba031d08001207333030406c696418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N2",
+      "deleted": false,
+      "type": "structured",
+      "chatJid": "300@lid",
+      "content": "Hello ☕",
+      "createdAt": 1700000000123,
+      "modifiedAt": 1700000000999
+     }
+    }
+   ]
+  },
+  {
+   "action": "08e7d795ffbc31ba031c080012066740672e757318fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba031c080012066740672e757318fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba032a080012143230303a3240732e77686174736170702e6e657418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N2",
+      "deleted": false,
+      "type": "structured",
+      "chatJid": "200:2@s.whatsapp.net",
+      "content": "Hello ☕",
+      "createdAt": 1700000000123,
+      "modifiedAt": 1700000000999
+     }
+    }
+   ]
+  },
+  {
+   "action": "08e7d795ffbc31ba032a080012143230303a3240732e77686174736170702e6e657418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N2",
+      "deleted": false,
+      "type": "structured",
+      "chatJid": "200:2@s.whatsapp.net",
+      "content": "Hello ☕",
+      "createdAt": 1700000000123,
+      "modifiedAt": 1700000000999
+     }
+    }
+   ]
+  },
+  {
+   "action": "08e7d795ffbc31ba03190800120362616418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba03190800120362616418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba0314080018fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba0314080018fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba03280801121232303040732e77686174736170702e6e657418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N2",
+      "deleted": false,
+      "type": "unstructured",
+      "chatJid": "200@s.whatsapp.net",
+      "content": "Hello ☕",
+      "createdAt": 1700000000123,
+      "modifiedAt": 1700000000999
+     }
+    }
+   ]
+  },
+  {
+   "action": "08e7d795ffbc31ba03280801121232303040732e77686174736170702e6e657418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N2",
+      "deleted": false,
+      "type": "unstructured",
+      "chatJid": "200@s.whatsapp.net",
+      "content": "Hello ☕",
+      "createdAt": 1700000000123,
+      "modifiedAt": 1700000000999
+     }
+    }
+   ]
+  },
+  {
+   "action": "08e7d795ffbc31ba031d08011207333030406c696418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N2",
+      "deleted": false,
+      "type": "unstructured",
+      "chatJid": "300@lid",
+      "content": "Hello ☕",
+      "createdAt": 1700000000123,
+      "modifiedAt": 1700000000999
+     }
+    }
+   ]
+  },
+  {
+   "action": "08e7d795ffbc31ba031d08011207333030406c696418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N2",
+      "deleted": false,
+      "type": "unstructured",
+      "chatJid": "300@lid",
+      "content": "Hello ☕",
+      "createdAt": 1700000000123,
+      "modifiedAt": 1700000000999
+     }
+    }
+   ]
+  },
+  {
+   "action": "08e7d795ffbc31ba031c080112066740672e757318fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba031c080112066740672e757318fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba032a080112143230303a3240732e77686174736170702e6e657418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N2",
+      "deleted": false,
+      "type": "unstructured",
+      "chatJid": "200:2@s.whatsapp.net",
+      "content": "Hello ☕",
+      "createdAt": 1700000000123,
+      "modifiedAt": 1700000000999
+     }
+    }
+   ]
+  },
+  {
+   "action": "08e7d795ffbc31ba032a080112143230303a3240732e77686174736170702e6e657418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N2",
+      "deleted": false,
+      "type": "unstructured",
+      "chatJid": "200:2@s.whatsapp.net",
+      "content": "Hello ☕",
+      "createdAt": 1700000000123,
+      "modifiedAt": 1700000000999
+     }
+    }
+   ]
+  },
+  {
+   "action": "08e7d795ffbc31ba03190801120362616418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba03190801120362616418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba0314080118fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba0314080118fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba0326121232303040732e77686174736170702e6e657418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba0326121232303040732e77686174736170702e6e657418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba031b1207333030406c696418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba031b1207333030406c696418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba031a12066740672e757318fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba031a12066740672e757318fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba032812143230303a3240732e77686174736170702e6e657418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba032812143230303a3240732e77686174736170702e6e657418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba0317120362616418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba0317120362616418fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba031218fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "08e7d795ffbc31ba031218fbd095ffbc312a0948656c6c6f20e29895",
+   "index": [
+    "note_edit",
+    "N2"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "ba03160800121232303040732e77686174736170702e6e6574",
+   "index": [
+    "note_edit",
+    "N3"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N3",
+      "deleted": false,
+      "type": "structured",
+      "chatJid": "200@s.whatsapp.net",
+      "content": ""
+     }
+    }
+   ]
+  },
+  {
+   "action": "ba03160800121232303040732e77686174736170702e6e6574",
+   "index": [
+    "note_edit",
+    "N3"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N3",
+      "deleted": false,
+      "type": "structured",
+      "chatJid": "200@s.whatsapp.net",
+      "content": ""
+     }
+    }
+   ]
+  },
+  {
+   "action": "ba030d08011207333030406c69642a00",
+   "index": [
+    "note_edit",
+    "N3"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N3",
+      "deleted": false,
+      "type": "unstructured",
+      "chatJid": "300@lid",
+      "content": ""
+     }
+    }
+   ]
+  },
+  {
+   "action": "ba030d08011207333030406c69642a00",
+   "index": [
+    "note_edit",
+    "N3"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N3",
+      "deleted": false,
+      "type": "unstructured",
+      "chatJid": "300@lid",
+      "content": ""
+     }
+    }
+   ]
+  },
+  {
+   "action": "0800ba030f08001207333030406c696418002000",
+   "index": [
+    "note_edit",
+    "N3"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N3",
+      "deleted": false,
+      "type": "structured",
+      "chatJid": "300@lid",
+      "content": "",
+      "createdAt": 0,
+      "modifiedAt": 0
+     }
+    }
+   ]
+  },
+  {
+   "action": "0800ba030f08001207333030406c696418002000",
+   "index": [
+    "note_edit",
+    "N3"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chat-notes.update",
+     "data": {
+      "id": "N3",
+      "deleted": false,
+      "type": "structured",
+      "chatJid": "300@lid",
+      "content": "",
+      "createdAt": 0,
+      "modifiedAt": 0
+     }
+    }
+   ]
+  },
+  {
+   "action": "22020801",
+   "index": [
+    "note_edit",
+    "N4"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chats.update",
+     "data": [
+      {
+       "id": "N4",
+       "muteEndTime": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": "22020801",
+   "index": [
+    "note_edit",
+    "N4"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chats.update",
+     "data": [
+      {
+       "id": "N4",
+       "muteEndTime": 0
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": "",
+   "index": [
+    "note_edit",
+    "N4"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "",
+   "index": [
+    "note_edit",
+    "N4"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "fa0211080308010894f8ffffffffffffff010802",
+   "index": [
+    "label_reordering"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "labels.reorder",
+     "data": {
+      "sortedLabelIds": [
+       3,
+       1,
+       -1004,
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "action": "fa0211080308010894f8ffffffffffffff010802",
+   "index": [
+    "label_reordering"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "labels.reorder",
+     "data": {
+      "sortedLabelIds": [
+       3,
+       1,
+       -1004,
+       2
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "action": "fa0200",
+   "index": [
+    "label_reordering"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "fa0200",
+   "index": [
+    "label_reordering"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "fa0200",
+   "index": [
+    "label_reordering"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "fa0200",
+   "index": [
+    "label_reordering"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "",
+   "index": [
+    "label_reordering"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "",
+   "index": [
+    "label_reordering"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "22020800",
+   "index": [
+    "label_reordering",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chats.update",
+     "data": [
+      {
+       "id": "200@s.whatsapp.net",
+       "muteEndTime": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": "22020800",
+   "index": [
+    "label_reordering",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chats.update",
+     "data": [
+      {
+       "id": "200@s.whatsapp.net",
+       "muteEndTime": null
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "action": "fa02020801",
+   "index": [
+    "label_reordering"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "fa02020801",
+   "index": [
+    "label_reordering"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "421a0a026869120948656c6c6f20e298951a01611a01622003320137",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "quick-replies.update",
+     "data": {
+      "id": "1699990000",
+      "deleted": false,
+      "action": {
+       "shortcut": "hi",
+       "message": "Hello ☕",
+       "keywords": [
+        "a",
+        "b"
+       ],
+       "count": 3,
+       "associatedLabelIds": [
+        "7"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "421a0a026869120948656c6c6f20e298951a01611a01622003320137",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "quick-replies.update",
+     "data": {
+      "id": "1699990000",
+      "deleted": false,
+      "action": {
+       "shortcut": "hi",
+       "message": "Hello ☕",
+       "keywords": [
+        "a",
+        "b"
+       ],
+       "count": 3,
+       "associatedLabelIds": [
+        "7"
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "420b0a026869120548656c6c6f",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "quick-replies.update",
+     "data": {
+      "id": "1699990000",
+      "deleted": false,
+      "action": {
+       "shortcut": "hi",
+       "message": "Hello"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "420b0a026869120548656c6c6f",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "quick-replies.update",
+     "data": {
+      "id": "1699990000",
+      "deleted": false,
+      "action": {
+       "shortcut": "hi",
+       "message": "Hello"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "42022801",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": [
+    {
+     "event": "quick-replies.update",
+     "data": {
+      "id": "1699990000",
+      "deleted": true,
+      "action": {
+       "deleted": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "42022801",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": [
+    {
+     "event": "quick-replies.update",
+     "data": {
+      "id": "1699990000",
+      "deleted": true,
+      "action": {
+       "deleted": true
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "42060a0268692800",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "42060a0268692800",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "4207120548656c6c6f",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "4207120548656c6c6f",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "42050a00120178",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "42050a00120178",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "420b0a026869120548656c6c6f",
+   "index": [
+    "quick_reply",
+    ""
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "420b0a026869120548656c6c6f",
+   "index": [
+    "quick_reply",
+    ""
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "420b0a026869120548656c6c6f",
+   "index": [
+    "quick_reply"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "420b0a026869120548656c6c6f",
+   "index": [
+    "quick_reply"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "c203140a120a106140732e77686174736170702e6e6574",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "c203140a120a106140732e77686174736170702e6e6574",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "420b0a026869120548656c6c6f",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 1,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "420b0a026869120548656c6c6f",
+   "index": [
+    "quick_reply",
+    "1699990000"
+   ],
+   "operation": 1,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "420b0a026869120548656c6c6f",
+   "index": [
+    "mute",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "420b0a026869120548656c6c6f",
+   "index": [
+    "mute",
+    "200@s.whatsapp.net"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "ba03022001",
+   "index": [
+    "favorites"
+   ],
+   "operation": 0,
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "ba03022001",
+   "index": [
+    "favorites"
+   ],
+   "operation": 0,
+   "mode": "initial",
+   "events": []
+  }
+ ]
+}
