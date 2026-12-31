@@ -150,7 +150,7 @@ fn chat_modifications_match_original_patches_and_errors() {
         serde_json::from_str(include_str!("fixtures/chat_modifications.json")).unwrap();
     let now = fixture["now"].as_i64().unwrap();
     let cases = fixture["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 1241);
+    assert_eq!(cases.len(), 1297);
     let mut unsupported = 0;
     for case in cases {
         let Some(input) = modification(&case["mod"]) else {

@@ -851,6 +851,287 @@
     "lastMessages": [
      {
       "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "200@s.whatsapp.net",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "200@s.whatsapp.net"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "200@s.whatsapp.net",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "200@s.whatsapp.net"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "200@s.whatsapp.net",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "200@s.whatsapp.net"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "200@s.whatsapp.net",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "200@s.whatsapp.net"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "200@s.whatsapp.net",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "200@s.whatsapp.net",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": true
+   },
+   "jid": "200@s.whatsapp.net",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "200@s.whatsapp.net",
+     "0",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": false
+   },
+   "jid": "200@s.whatsapp.net",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "200@s.whatsapp.net",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "delete": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "200@s.whatsapp.net",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "deleteChat",
+     "200@s.whatsapp.net",
+     "1"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31b2014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": true,
+    "lastMessages": [
+     {
+      "key": {
        "remoteJid": "group@g.us",
        "id": "G",
        "fromMe": false,
@@ -5087,6 +5368,287 @@
     "lastMessages": [
      {
       "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "group@g.us",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "group@g.us"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "group@g.us",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "group@g.us"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "group@g.us",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "group@g.us"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "group@g.us",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "group@g.us"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "group@g.us",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "group@g.us",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": true
+   },
+   "jid": "group@g.us",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "group@g.us",
+     "0",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": false
+   },
+   "jid": "group@g.us",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "group@g.us",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "delete": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "group@g.us",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "deleteChat",
+     "group@g.us",
+     "1"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31b2014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": true,
+    "lastMessages": [
+     {
+      "key": {
        "remoteJid": "group@g.us",
        "id": "G",
        "fromMe": false,
@@ -9323,6 +9885,287 @@
     "lastMessages": [
      {
       "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "300@lid",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "300@lid"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "300@lid",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "300@lid"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "300@lid",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "300@lid"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "300@lid",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "300@lid"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "300@lid",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "300@lid",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": true
+   },
+   "jid": "300@lid",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "300@lid",
+     "0",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": false
+   },
+   "jid": "300@lid",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "300@lid",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "delete": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "300@lid",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "deleteChat",
+     "300@lid",
+     "1"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31b2014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": true,
+    "lastMessages": [
+     {
+      "key": {
        "remoteJid": "group@g.us",
        "id": "G",
        "fromMe": false,
@@ -13559,6 +14402,287 @@
     "lastMessages": [
      {
       "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "400@hosted",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "400@hosted"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "400@hosted",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "400@hosted"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "400@hosted",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "400@hosted"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "400@hosted",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "400@hosted"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "400@hosted",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "400@hosted",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": true
+   },
+   "jid": "400@hosted",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "400@hosted",
+     "0",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": false
+   },
+   "jid": "400@hosted",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "400@hosted",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "delete": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "400@hosted",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "deleteChat",
+     "400@hosted",
+     "1"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31b2014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": true,
+    "lastMessages": [
+     {
+      "key": {
        "remoteJid": "group@g.us",
        "id": "G",
        "fromMe": false,
@@ -17795,6 +18919,287 @@
     "lastMessages": [
      {
       "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "401@hosted.lid",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "401@hosted.lid"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "401@hosted.lid",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "401@hosted.lid"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "401@hosted.lid",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "401@hosted.lid"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "401@hosted.lid",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "401@hosted.lid"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "401@hosted.lid",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "401@hosted.lid",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": true
+   },
+   "jid": "401@hosted.lid",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "401@hosted.lid",
+     "0",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": false
+   },
+   "jid": "401@hosted.lid",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "401@hosted.lid",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "delete": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "401@hosted.lid",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "deleteChat",
+     "401@hosted.lid",
+     "1"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31b2014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": true,
+    "lastMessages": [
+     {
+      "key": {
        "remoteJid": "group@g.us",
        "id": "G",
        "fromMe": false,
@@ -22031,6 +23436,287 @@
     "lastMessages": [
      {
       "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "status@broadcast",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "status@broadcast"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "status@broadcast",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "status@broadcast"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "status@broadcast",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "status@broadcast"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "status@broadcast",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "status@broadcast"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "status@broadcast",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "status@broadcast",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": true
+   },
+   "jid": "status@broadcast",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "status@broadcast",
+     "0",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": false
+   },
+   "jid": "status@broadcast",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "status@broadcast",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "delete": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "status@broadcast",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "deleteChat",
+     "status@broadcast",
+     "1"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31b2014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": true,
+    "lastMessages": [
+     {
+      "key": {
        "remoteJid": "group@g.us",
        "id": "G",
        "fromMe": false,
@@ -26259,6 +27945,287 @@
     "apiVersion": 6,
     "operation": 0,
     "action": "08fbd095ffbc31b2014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "123@newsletter",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "123@newsletter"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "archive": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "123@newsletter",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "archive",
+     "123@newsletter"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc318a01500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "123@newsletter",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "123@newsletter"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500801124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "markRead": false,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "123@newsletter",
+   "expected": {
+    "type": "regular_low",
+    "index": [
+     "markChatAsRead",
+     "123@newsletter"
+    ],
+    "apiVersion": 3,
+    "operation": 0,
+    "action": "08fbd095ffbc31a201500800124c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "123@newsletter",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "123@newsletter",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": true
+   },
+   "jid": "123@newsletter",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "123@newsletter",
+     "0",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "clear": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ],
+    "keepStarred": false
+   },
+   "jid": "123@newsletter",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "clearChat",
+     "123@newsletter",
+     "1",
+     "0"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31aa014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
+   }
+  },
+  {
+   "mod": {
+    "delete": true,
+    "lastMessages": [
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "B",
+       "fromMe": false
+      },
+      "messageTimestamp": 1700000001
+     },
+     {
+      "key": {
+       "remoteJid": "200@s.whatsapp.net",
+       "id": "A",
+       "fromMe": true
+      },
+      "messageTimestamp": 1699999990
+     }
+    ]
+   },
+   "jid": "123@newsletter",
+   "expected": {
+    "type": "regular_high",
+    "index": [
+     "deleteChat",
+     "123@newsletter",
+     "1"
+    ],
+    "apiVersion": 6,
+    "operation": 0,
+    "action": "08fbd095ffbc31b2014e0a4c0881e2cfaa061a210a190a1232303040732e77686174736170702e6e657410001a01421081e2cfaa061a210a190a1232303040732e77686174736170702e6e657410011a014110f6e1cfaa06"
    }
   },
   {
