@@ -61,11 +61,32 @@ fn serve(listener: TcpListener) -> mpsc::UnboundedSender<BinaryNode> {
             let mut peer = Peer::accept(stream).await;
             peer.send(BinaryNode::new("success")).await;
             loop {
-                match queue.recv().await {
-                    // the next connection takes the queue
-                    Some(node) if node.tag == "next-connection" => break,
-                    Some(node) => peer.send(node).await,
-                    None => return,
+                tokio::select! {
+                    queued = queue.recv() => match queued {
+                        // the next connection takes the queue
+                        Some(node) if node.tag == "next-connection" => break,
+                        Some(node) => peer.send(node).await,
+                        None => return,
+                    },
+                    // Upstream master #3273: a first sync without history
+                    // syncs app state; every collection is empty here.
+                    node = peer.read() => {
+                        if node.tag == "iq"
+                            && node.attrs.get("xmlns").is_some_and(|x| x == "w:sync:app:state")
+                        {
+                            let name = node.child("sync").unwrap().child("collection").unwrap().attrs["name"].clone();
+                            peer.send(
+                                BinaryNode::new("iq")
+                                    .attr("type", "result")
+                                    .attr("id", node.attrs["id"].clone())
+                                    .with_content(NodeContent::Children(vec![BinaryNode::new("sync")
+                                        .with_content(NodeContent::Children(vec![BinaryNode::new("collection")
+                                            .attr("name", name)
+                                            .attr("version", "0")]))])),
+                            )
+                            .await;
+                        }
+                    }
                 }
             }
         }
