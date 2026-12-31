@@ -628,3 +628,112 @@ async fn someone_elses_history_notification_does_not_end_the_wait() {
     .await
     .unwrap();
 }
+
+/// Upstream master #3273 ("keeps messages flowing while the background sync
+/// runs"): while the server hasn't answered a collection, no events are held;
+/// and a synced setting, not being an initial sync's, goes out at once even
+/// for a chat that never arrives.
+#[tokio::test]
+async fn the_background_sync_holds_no_events_while_it_waits_and_reports_settings_at_once() {
+    use baileys_rs::{
+        app_state::{self, KeyProvider, PatchCreate},
+        auth::{KeyMutation, KeyValue},
+    };
+    use prost::Message as _;
+    timeout(Duration::from_secs(60), async {
+        let auth = store(0);
+        auth.set(&[KeyMutation::put(
+            "AQID",
+            KeyValue::AppStateSyncKey(proto::message::AppStateSyncKeyData {
+                key_data: Some(vec![7; 32]),
+                ..Default::default()
+            }),
+        )])
+        .unwrap();
+        let provider = KeyProvider::from_store(auth.clone());
+        let mut pin = app_state::encode_patch(
+            &PatchCreate {
+                name: "regular_low".into(),
+                index: vec!["pin_v1".into(), "7@s.whatsapp.net".into()],
+                sync_action: proto::SyncActionValue {
+                    pin_action: Some(proto::sync_action_value::PinAction { pinned: Some(true) }),
+                    timestamp: Some(1_700_000_000_000),
+                    ..Default::default()
+                },
+                api_version: 5,
+                operation: proto::syncd_mutation::SyncdOperation::Set as i32,
+            },
+            "AQID",
+            &app_state::new_lthash_state(),
+            &provider,
+        )
+        .await
+        .unwrap();
+        pin.patch.version = Some(proto::SyncdVersion { version: Some(1) });
+        let pin = pin.patch.encode_to_vec();
+        let (listener, mut config) = setup().await;
+        config.history_policy = history::Policy::new(|_| false);
+        let (held_tx, held) = oneshot::channel::<()>();
+        let (release, released) = oneshot::channel::<()>();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(
+                BinaryNode::new("ib")
+                    .with_content(NodeContent::Children(vec![BinaryNode::new("offline")])),
+            )
+            .await;
+            let (mut held_tx, mut released) = (Some(held_tx), Some(released));
+            loop {
+                let node = peer.read().await;
+                if node.tag != "iq"
+                    || node.attrs.get("xmlns").is_none_or(|x| x != "w:sync:app:state")
+                {
+                    continue;
+                }
+                let name = node.child("sync").unwrap().child("collection").unwrap().attrs["name"]
+                    .clone();
+                if name == "critical_unblock_low"
+                    && let (Some(tx), Some(rx)) = (held_tx.take(), released.take())
+                {
+                    tx.send(()).unwrap();
+                    rx.await.unwrap();
+                }
+                let patch = (name == "regular_low").then(|| pin.clone());
+                peer.send(sync_reply(&node, patch)).await;
+            }
+        });
+        let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
+        pending(&mut events).await;
+        held.await.unwrap();
+        // The deferred flush of the connection's own buffer goes first.
+        timeout(Duration::from_secs(20), async {
+            while socket.is_buffering_events() {
+                tokio::time::sleep(Duration::from_millis(10)).await;
+            }
+        })
+        .await
+        .unwrap();
+        // The server holds a collection: nothing is buffered meanwhile.
+        for _ in 0..10 {
+            assert!(!socket.is_buffering_events());
+            tokio::time::sleep(Duration::from_millis(20)).await;
+        }
+        release.send(()).unwrap();
+        let pinned = timeout(Duration::from_secs(20), async {
+            loop {
+                if let Event::ChatsUpdated(chats) = events.recv().await.unwrap()
+                    && chats.iter().any(|c| c.id == "7@s.whatsapp.net" && c.pinned.is_some())
+                {
+                    return;
+                }
+            }
+        })
+        .await;
+        assert!(pinned.is_ok(), "the pin of a chat that never came went out");
+        counter_updated(&mut events, &auth).await;
+        socket.close().await.unwrap();
+        server.abort();
+    })
+    .await
+    .unwrap();
+}

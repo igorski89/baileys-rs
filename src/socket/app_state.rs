@@ -55,11 +55,24 @@ impl Socket {
                 break;
             }
             let socket = self.clone();
-            // Rust-only: on its own task, as `resync_app_state`.
+            // Rust-only: on its own task, as `resync_app_state`. Only the
+            // collection's events are buffered, not the wait for the server.
             let one = tokio::spawn(async move {
+                let sync = socket.app_state_synchronizer().await?;
+                let _lock = sync.lock(name).await;
+                let one = sync
+                    .sync_collection(name, &socket.inner.app_state_options, &|| {
+                        socket.app_state_connection_active(connection)
+                    })
+                    .await?;
                 socket
-                    .with_buffered_events(socket.resync_collection(name, false, connection))
-                    .await
+                    .with_buffered_events(async {
+                        socket.apply_collection_sync(&one, false).await?;
+                        socket.publish_assignment_updates(one.assignment_updates.clone());
+                        Ok(())
+                    })
+                    .await?;
+                Ok::<_, Error>(one)
             })
             .await;
             match one {
