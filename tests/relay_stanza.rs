@@ -481,11 +481,12 @@ fn the_encrypted_media_type_looks_inside_wrappers() {
             "document",
             "media",
         ),
+        // The stanza type unwraps it since upstream master #3309.
         (
             "group mention",
             of(&|x| x.group_mentioned_message = wrap(&image)),
             "image",
-            "text",
+            "media",
         ),
         (
             "associated child",

@@ -98,7 +98,7 @@ fn history_absorbs_typed_conditions_and_runtime_values_without_protocol_wrapping
     assert_eq!(chat.conversation.pinned, None);
     assert_eq!(chat.conversation.unread_count, None);
     assert_eq!(chat.conversation.archived, None);
-    assert_eq!(chat.runtime_fields["pinned"], json!(1_791_799_695_000.0));
+    assert_eq!(chat.runtime_fields["pinned"], json!(1_791_799_695_000_u64));
     assert_eq!(chat.runtime_fields["unreadCount"], json!(-1));
     assert_eq!(chat.runtime_fields["archived"], Value::Null);
     assert_eq!(chat.runtime_fields["ephemeralExpiration"], Value::Null);
@@ -115,7 +115,7 @@ fn update_projection_distinguishes_missing_null_and_runtime_extensions() {
     let value = json!({
         "id":"200@s.whatsapp.net", "name":null, "description":null,
         "unreadCount":null, "archived":null, "muteEndTime":null,
-        "pinned":1_791_799_695_000.0, "ephemeralExpiration":null,
+        "pinned":1_791_799_695_000_u64, "ephemeralExpiration":null,
         "unreadExtension":{"count":-1},
         "messages":[{"message":{"key":{"id":"M"},"message":{"conversation":"body"}}, "futureWrapperField":true}]
     });

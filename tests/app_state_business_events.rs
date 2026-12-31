@@ -23,17 +23,6 @@ fn event(action: ActionEvent) -> Event {
         other => panic!("unexpected action {other:?}"),
     }
 }
-/// `chats.update`'s times are floats here; JSON prints a whole one the same.
-fn whole(v: Value) -> Value {
-    match v {
-        Value::Number(n) if n.is_f64() && n.as_f64().unwrap().fract() == 0.0 => {
-            json!(n.as_f64().unwrap() as i64)
-        }
-        Value::Array(a) => Value::Array(a.into_iter().map(whole).collect()),
-        Value::Object(o) => Value::Object(o.into_iter().map(|(k, v)| (k, whole(v))).collect()),
-        v => v,
-    }
-}
 #[test]
 fn business_sync_events_are_reported_as_upstream() {
     let fixture: Value =
@@ -78,7 +67,7 @@ fn business_sync_events_are_reported_as_upstream() {
         }
         reported += got.len();
         assert_eq!(
-            whole(json!(got)),
+            json!(got),
             case["events"],
             "case {i} {} {}",
             case["index"],

@@ -827,18 +827,26 @@ pub async fn content(
             m.request_location_message = Some(Box::default());
             Field::RequestLocationMessage
         }
+        // Upstream master #3309 (9ca6daac): inside `limitSharingMessage`, as
+        // WAWebGenerateProtocolLimitSharingMessageProto sends it.
         Content::LimitSharing(limited) => {
-            m.protocol_message = Some(Box::new(p::ProtocolMessage {
+            let protocol = p::ProtocolMessage {
                 r#type: Some(p::protocol_message::Type::LimitSharing as i32),
                 limit_sharing: Some(proto::LimitSharing {
                     sharing_limited: Some(*limited),
-                    trigger: Some(1),
+                    trigger: Some(proto::limit_sharing::TriggerType::ChatSetting as i32),
                     limit_sharing_setting_timestamp: Some(hooks.now_ms()?),
                     initiated_by_me: Some(true),
                 }),
                 ..Default::default()
+            };
+            m.limit_sharing_message = Some(Box::new(p::FutureProofMessage {
+                message: Some(Box::new(proto::Message {
+                    protocol_message: Some(Box::new(protocol)),
+                    ..Default::default()
+                })),
             }));
-            Field::ProtocolMessage
+            Field::LimitSharingMessage
         }
         Content::VideoNote(input) => {
             // Upstream 7.1.1: a channel video note is uploaded as one (to its

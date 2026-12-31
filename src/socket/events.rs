@@ -1286,7 +1286,7 @@ mod tests {
                     assert_eq!(set.peer_data_request_session_id.as_deref(), Some(""));
                     assert_eq!(
                         set.data.chats[0].to_value()["pinned"],
-                        json!(1_791_799_695_000.0)
+                        json!(1_791_799_695_000_u64)
                     );
                     history_seen = true;
                 }

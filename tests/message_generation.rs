@@ -76,7 +76,9 @@ fn forwarding_matches_upstream_without_mutating_original() {
             }
         } else {
             assert_eq!(
-                result.unwrap().encode_to_vec(),
+                result
+                    .unwrap_or_else(|e| panic!("{e:?} {case}"))
+                    .encode_to_vec(),
                 hex(case["output"].as_str().unwrap()),
                 "{case}"
             );
@@ -110,7 +112,9 @@ fn outgoing_envelopes_quote_context_and_expiration_match_upstream() {
             assert!(actual.is_err(), "{case}");
         } else {
             assert_eq!(
-                actual.unwrap().encode_to_vec(),
+                actual
+                    .unwrap_or_else(|e| panic!("{e:?} {case}"))
+                    .encode_to_vec(),
                 hex(case["output"].as_str().unwrap()),
                 "{case}"
             );

@@ -435,3 +435,13 @@ impl<K: JsonField + Eq + std::hash::Hash, V: JsonField> JsonField
     }
 }
 include!(concat!(env!("OUT_DIR"), "/proto_json.rs"));
+
+/// A number as JavaScript writes it in JSON: a whole one (below 2^53) without
+/// a fraction, `7` and not `7.0`.
+pub(crate) fn js_number(value: f64) -> serde_json::Value {
+    if value.is_finite() && value.fract() == 0.0 && value.abs() < 9_007_199_254_740_992.0 {
+        serde_json::Value::from(value as i64)
+    } else {
+        serde_json::Value::from(value)
+    }
+}

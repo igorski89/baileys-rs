@@ -343,7 +343,7 @@ fn settings_go_out_in_the_chat_when_it_comes_in_the_same_buffer() {
         // upstream also has `archived: false` from 70e11a9a (a synced pin
         // unarchives), which comes with #3397's round
         vec![vec![
-            json!({"id": CHAT, "name": "Peer", "muteEndTime": 7.0, "pinned": 5.0})
+            json!({"id": CHAT, "name": "Peer", "muteEndTime": 7, "pinned": 5})
         ]]
     );
 }
@@ -371,8 +371,8 @@ fn settings_go_out_together_after_a_later_history_part_that_is_not_held_back() {
     assert_eq!(
         settings,
         vec![
-            json!({"id": CHAT, "muteEndTime": 7.0, "pinned": 5.0}),
-            json!({"id": OTHER, "muteEndTime": 8.0}),
+            json!({"id": CHAT, "muteEndTime": 7, "pinned": 5}),
+            json!({"id": OTHER, "muteEndTime": 8}),
         ]
     );
 }
@@ -471,7 +471,7 @@ fn settings_wait_for_a_chat_that_only_had_a_new_message_so_far() {
     app.flush();
     assert_eq!(
         app.events[1],
-        vec![json!({"id": CHAT, "lastMessageRecvTimestamp": 25, "muteEndTime": 7.0})]
+        vec![json!({"id": CHAT, "lastMessageRecvTimestamp": 25, "muteEndTime": 7})]
     );
 }
 
@@ -492,7 +492,7 @@ fn settings_do_not_wait_any_longer_once_their_chat_has_a_newer_message() {
     assert_eq!(
         app.events[1],
         vec![
-            json!({"id": CHAT, "lastMessageRecvTimestamp": 10, "unreadCount": 3, "muteEndTime": 7.0})
+            json!({"id": CHAT, "lastMessageRecvTimestamp": 10, "unreadCount": 3, "muteEndTime": 7})
         ]
     );
 }
@@ -636,7 +636,7 @@ fn settings_go_out_with_a_live_timer_without_a_time_not_with_the_time_of_an_olde
         assert_eq!(
             app.events.last().unwrap(),
             &vec![
-                json!({"id": CHAT, "muteEndTime": if between { 8.0 } else { 7.0 }, "ephemeralExpiration": 60})
+                json!({"id": CHAT, "muteEndTime": if between { 8 } else { 7 }, "ephemeralExpiration": 60})
             ],
             "{between}"
         );
@@ -711,7 +711,7 @@ fn settings_keep_the_time_of_a_live_timer_that_comes_again_without_one() {
     ]);
     assert_eq!(
         app.events.last().unwrap(),
-        &vec![json!({"id": CHAT, "muteEndTime": 7.0})]
+        &vec![json!({"id": CHAT, "muteEndTime": 7})]
     );
 }
 
@@ -791,8 +791,8 @@ fn settings_reach_a_chat_that_comes_again_after_it_was_deleted() {
     assert_eq!(
         app.events[1..].to_vec(),
         vec![
-            vec![json!({"id": CHAT, "muteEndTime": 7.0})],
-            vec![json!({"id": OTHER, "muteEndTime": 8.0})],
+            vec![json!({"id": CHAT, "muteEndTime": 7})],
+            vec![json!({"id": OTHER, "muteEndTime": 8})],
         ]
     );
 }
@@ -828,8 +828,8 @@ fn settings_beyond_the_chat_limit_are_left_to_the_event_buffer() {
     assert_eq!(
         app.events,
         vec![vec![
-            json!({"id": OTHER, "muteEndTime": 8.0}),
-            json!({"id": CHAT, "lastMessageRecvTimestamp": 30, "muteEndTime": 7.0}),
+            json!({"id": OTHER, "muteEndTime": 8}),
+            json!({"id": CHAT, "lastMessageRecvTimestamp": 30, "muteEndTime": 7}),
         ]]
     );
 }
@@ -864,7 +864,7 @@ fn ten_thousand_chats_are_remembered_at_most() {
     // the buffer has sent the last chat, so it keeps the setting
     assert_eq!(
         app.events.last().unwrap(),
-        &vec![json!({"id": "9999@lid", "muteEndTime": 7.0})]
+        &vec![json!({"id": "9999@lid", "muteEndTime": 7})]
     );
 }
 
