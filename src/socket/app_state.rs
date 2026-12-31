@@ -685,6 +685,10 @@ impl Socket {
                     ActionEvent::ClearChat(clear) => Event::ChatsCleared(clear),
                     ActionEvent::LockSettings(settings) => Event::ChatLockSettingsUpdated(settings),
                     ActionEvent::Favorites(ids) => Event::FavoritesUpdated(ids),
+                    ActionEvent::LabelSublist(update) => Event::LabelSublistUpdated(update),
+                    ActionEvent::ChatNote(update) => Event::ChatNotesUpdated(update),
+                    ActionEvent::LabelsReordered(ids) => Event::LabelsReordered(ids),
+                    ActionEvent::QuickReply(update) => Event::QuickRepliesUpdated(update),
                     ActionEvent::Assignment(update) => assignment_event(update),
                     ActionEvent::PushName(name) => {
                         let (reply, response) = tokio::sync::oneshot::channel();

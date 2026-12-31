@@ -334,7 +334,7 @@ Background, read once:
 | #3383 f28309df | Merges past participants per history chunk without rescanning | event_buffer.rs:556-600 does the same merge (quadratic) | PERF-ONLY | none |
 | #3380 d8c684dd | Compares an upsert with the last type instead of scanning held messages | event_buffer.rs:272-286 compares with the first buffered upsert; same result | PERF-ONLY | none |
 | #3399 c0a39ac0 (a) history | Retries a failed INITIAL_BOOTSTRAP download up to 3 times on network errors, emits a new `messaging-history.error` event, keeps downloads across reconnects, and stops after a timeout (c9bf1ae8, ad589195, 2b428445, 0a84207b, f2508b74) | `Downloader::download_and_process_raw` (history.rs:442-470, called from protocol_messages.rs:121) tries once. The phone already has our receipt, so a lost chunk never comes back, and callers get no error event | PORT-EARLY: a transient ECONNRESET loses an initial history chunk (past messages) for good | medium |
-| #3399 c0a39ac0 (b) app state | Reports quick replies, customer notes, label order and favorites from sync; edits favorites and label order | No such events. Quick-reply sends exist (socket/app_state.rs:362). 1a49f03 (favourite stickers) is parked at SHORTCOMINGS.md:203; fcf2f81 (types) at :242 | PORTED (R18, 2026-12-31): new events, no switch | low |
+| #3399 c0a39ac0 (b) app state | Reports quick replies, customer notes, label order and favorites from sync; edits favorites and label order | No such events. Quick-reply sends exist (socket/app_state.rs:362). 1a49f03 (favourite stickers) is parked at SHORTCOMINGS.md:203; fcf2f81 (types) at :242 | PORTED, events only: favorites in R18 (#3291's), `labels.sublist`, `chat-notes.update`, `labels.reorder` and `quick-replies.update` in R22 (2026-12-31), no switch. Not ported: the sends (setFavorites, reorderLabels, upsertChatNote, the 409 counters, `associatedLabelIds`, label `type`/`isActive`); `call-log.sync` (calls not wanted); sticker events (parked) | low |
 | #3399 c0a39ac0 (c) catalog | Catalog collections, products, carts, orders | Not wanted (standing decision) | OUT-OF-SCOPE | none |
 | #3355 4dd76bc6 | Converts a stored session at most once to check it is open | JS conversion | PERF-ONLY | none |
 | #3344 77281627 | Lets LRU caches grow instead of preallocating | JS memory | PERF-ONLY | none |
@@ -401,7 +401,7 @@ Counts: N/A 13, PERF-ONLY 16, PORT 14, PORT-EARLY 4 (#3413, #3562, #3317, #3399a
 | #3273: background app-state sync when there is no history, counter raised only once complete; `from_me` test on the history notification; first sync skips `deleteChat`; history-contact rule | M | ported in R18 |
 | #3291: `chats.clear`, `chats.lock-settings`, `favorites.update`, plus the buffer's single-event queue for clears | M | ported in R18 |
 | #3288: star and delete-for-me participant index, star `regular_high` with one patch per message, `keepStarred`, `lid_contact` REMOVE. **Ported in R22, no flag** | S-M | no (the 2026-12-30 rule) |
-| #3399b: quick-reply, note, label-order and favorites sync events | M | no |
+| #3399b: quick-reply, note, label-order and favorites sync events. **Events ported (R18, R22); sends not** | M | no |
 
 **Round B4 (features, low)**
 

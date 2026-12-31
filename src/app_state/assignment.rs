@@ -104,7 +104,7 @@ pub fn normalized_chat(jid: &str) -> String {
 }
 /// JavaScript's white space (`\s`, `trim`): Unicode's, but with U+FEFF and
 /// without U+0085.
-fn js_space(c: char) -> bool {
+pub(crate) fn js_space(c: char) -> bool {
     (c.is_whitespace() && c != '\u{85}') || c == '\u{feff}'
 }
 /// Upstream's `chatJid`: one `@` with text and no white space on either side
