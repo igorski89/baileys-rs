@@ -4,11 +4,11 @@
 //! (tests/fixtures/app_state_chat_events.json, written by
 //! scripts/probe-app-state-chat-events.mjs).
 use baileys_rs::{
-    socket::Event,
     app_state::*,
     auth::Contact,
     event_buffer::{Batch, Buffer},
     proto,
+    socket::Event,
 };
 use prost::Message as _;
 use serde_json::{Value, json};
@@ -128,8 +128,7 @@ fn a_clear_waits_behind_the_buffered_messages_and_stars_after_it_wait_behind_it(
         .unwrap()
         .iter()
         .map(|b| {
-            let mut b: Vec<String> =
-                serde_json::from_value(b.clone()).unwrap();
+            let mut b: Vec<String> = serde_json::from_value(b.clone()).unwrap();
             b.sort();
             b
         })

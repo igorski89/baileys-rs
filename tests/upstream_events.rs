@@ -66,6 +66,9 @@ fn expected(event: &Event) -> &'static [&'static str] {
         Event::MessagingHistorySet(_) => &["messaging-history.set"],
         Event::MessagingHistoryStatus(_) => &["messaging-history.status"],
         Event::MessagingHistoryError(_) => &["messaging-history.error"],
+        Event::ChatsCleared(_) => &["chats.clear"],
+        Event::ChatLockSettingsUpdated(_) => &["chats.lock-settings"],
+        Event::FavoritesUpdated(_) => &["favorites.update"],
     }
 }
 

@@ -325,7 +325,10 @@ impl Buffer {
                 .is_some_and(|updates| updates.iter().any(|u| u["update"]["starred"].is_boolean()));
         if self.active
             && (star_after_clear
-                || matches!(event, "agent.update" | "chat-assignment.update" | "chats.clear"))
+                || matches!(
+                    event,
+                    "agent.update" | "chat-assignment.update" | "chats.clear"
+                ))
         {
             self.assignments.push(single(event, payload));
             return Ok(output);
@@ -613,9 +616,16 @@ impl Buffer {
                         // contact seen before has nothing to do here: an
                         // unset field is absent, not undefined.)
                         if !self.history_cache.contains(&cache)
-                            || ["notify", "name", "verifiedName", "username", "lid", "phoneNumber"]
-                                .iter()
-                                .any(|k| truth(&contact[*k]))
+                            || [
+                                "notify",
+                                "name",
+                                "verifiedName",
+                                "username",
+                                "lid",
+                                "phoneNumber",
+                            ]
+                            .iter()
+                            .any(|k| truth(&contact[*k]))
                         {
                             self.data
                                 .history_contacts

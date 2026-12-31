@@ -121,10 +121,17 @@ async fn pending_notifications_wait_skip_reconnect_timeout_and_persist_account_c
                 loop {
                     let node = peer.read().await;
                     if node.tag == "iq"
-                        && node.attrs.get("xmlns").is_some_and(|x| x == "w:sync:app:state")
+                        && node
+                            .attrs
+                            .get("xmlns")
+                            .is_some_and(|x| x == "w:sync:app:state")
                     {
-                        let name = node.child("sync").unwrap().child("collection").unwrap().attrs
-                            ["name"]
+                        let name = node
+                            .child("sync")
+                            .unwrap()
+                            .child("collection")
+                            .unwrap()
+                            .attrs["name"]
                             .clone();
                         let _ = asked.send(name);
                         peer.send(sync_reply(&node, None)).await;
@@ -562,10 +569,17 @@ async fn an_unfinished_background_sync_leaves_the_counter_and_holds_no_events() 
             loop {
                 let node = peer.read().await;
                 if node.tag == "iq"
-                    && node.attrs.get("xmlns").is_some_and(|x| x == "w:sync:app:state")
+                    && node
+                        .attrs
+                        .get("xmlns")
+                        .is_some_and(|x| x == "w:sync:app:state")
                 {
-                    let name = node.child("sync").unwrap().child("collection").unwrap().attrs
-                        ["name"]
+                    let name = node
+                        .child("sync")
+                        .unwrap()
+                        .child("collection")
+                        .unwrap()
+                        .attrs["name"]
                         .clone();
                     let blocked = (name == "critical_block").then(|| patch.clone());
                     let _ = asked.send(name);
@@ -686,11 +700,19 @@ async fn the_background_sync_holds_no_events_while_it_waits_and_reports_settings
             loop {
                 let node = peer.read().await;
                 if node.tag != "iq"
-                    || node.attrs.get("xmlns").is_none_or(|x| x != "w:sync:app:state")
+                    || node
+                        .attrs
+                        .get("xmlns")
+                        .is_none_or(|x| x != "w:sync:app:state")
                 {
                     continue;
                 }
-                let name = node.child("sync").unwrap().child("collection").unwrap().attrs["name"]
+                let name = node
+                    .child("sync")
+                    .unwrap()
+                    .child("collection")
+                    .unwrap()
+                    .attrs["name"]
                     .clone();
                 if name == "critical_unblock_low"
                     && let (Some(tx), Some(rx)) = (held_tx.take(), released.take())
@@ -722,7 +744,9 @@ async fn the_background_sync_holds_no_events_while_it_waits_and_reports_settings
         let pinned = timeout(Duration::from_secs(20), async {
             loop {
                 if let Event::ChatsUpdated(chats) = events.recv().await.unwrap()
-                    && chats.iter().any(|c| c.id == "7@s.whatsapp.net" && c.pinned.is_some())
+                    && chats
+                        .iter()
+                        .any(|c| c.id == "7@s.whatsapp.net" && c.pinned.is_some())
                 {
                     return;
                 }

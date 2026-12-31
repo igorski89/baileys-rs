@@ -426,11 +426,7 @@ async fn an_encrypted_store_seals_kept_messages() {
             paired(&store);
             let (socket, mut events, server) =
                 connect(store, vec![plaintext("SEALED", secret)]).await;
-            assert!(
-                next_unstored(&mut events, SHOULD)
-                    .await
-                    .is_some()
-            );
+            assert!(next_unstored(&mut events, SHOULD).await.is_some());
             assert_eq!(kept(&socket, 1).await, 1);
             finish(socket, server).await;
             let mut bytes = Vec::new();
@@ -470,11 +466,7 @@ async fn encrypting_a_store_in_place_seals_its_kept_messages() {
         paired(&store);
         let (socket, mut events, server) =
             connect(store, vec![plaintext("MOVED", "before the key")]).await;
-        assert!(
-            next_unstored(&mut events, SHOULD)
-                .await
-                .is_some()
-        );
+        assert!(next_unstored(&mut events, SHOULD).await.is_some());
         finish(socket, server).await;
         // Opened with a key, the store is encrypted in place, rows included.
         let store = SqliteAuthStore::open_file_with_key(&path, &[9; 32]).unwrap();
@@ -503,11 +495,7 @@ async fn an_unstored_message_survives_more_restarts_than_the_attempts_cap() {
         paired(&store);
         let (socket, mut events, server) =
             connect(store, vec![plaintext("OUTAGE", "queue down")]).await;
-        assert!(
-            next_unstored(&mut events, SHOULD)
-                .await
-                .is_some()
-        );
+        assert!(next_unstored(&mut events, SHOULD).await.is_some());
         finish(socket, server).await;
         // The caller can't store it (say its queue is down) through five restarts.
         for _ in 0..5 {
@@ -530,11 +518,7 @@ async fn kept_messages_past_the_maximum_age_are_dropped() {
         let store = open(&temp);
         paired(&store);
         let (socket, mut events, server) = connect(store, vec![plaintext("OLD", "too old")]).await;
-        assert!(
-            next_unstored(&mut events, SHOULD)
-                .await
-                .is_some()
-        );
+        assert!(next_unstored(&mut events, SHOULD).await.is_some());
         finish(socket, server).await;
         tokio::time::sleep(Duration::from_millis(1100)).await;
         let (socket, mut events, server) = connect_with(open(&temp), vec![], |config| {
@@ -641,11 +625,7 @@ async fn a_replayed_message_brings_its_raw_bytes() {
         };
         let raw = |config: &mut Config| config.emit_raw_messages = true;
         let (socket, mut events, server) = connect_with(store, vec![node], raw).await;
-        assert!(
-            next_unstored(&mut events, SHOULD)
-                .await
-                .is_some()
-        );
+        assert!(next_unstored(&mut events, SHOULD).await.is_some());
         finish(socket, server).await;
         let (socket, mut events, server) = connect_with(open(&temp), vec![], raw).await;
         let bytes = timeout(SHOULD, async {
@@ -693,9 +673,7 @@ async fn messages_a_lagging_receiver_never_took_stay_kept() {
         // After a restart the ones it never took come back.
         let (socket, mut events, server) = connect(open(&temp), vec![]).await;
         for _ in 0..4 - received {
-            let (_, replayed) = next_upsert(&mut events, SHOULD)
-                .await
-                .unwrap();
+            let (_, replayed) = next_upsert(&mut events, SHOULD).await.unwrap();
             assert!(replayed);
         }
         finish(socket, server).await;

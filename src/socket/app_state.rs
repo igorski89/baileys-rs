@@ -31,9 +31,9 @@ impl Socket {
         self.inner
             .commands
             .send(super::Command::IncrementAccountSync {
-                            only_first: false,
-                            reply,
-                        })
+                only_first: false,
+                reply,
+            })
             .await
             .map_err(|_| Error::Closed(428))?;
         response.await.map_err(|_| Error::Closed(428))?
@@ -625,7 +625,9 @@ impl Socket {
             // chat may have new messages since (upstream master #3273, #3291).
             let value = mutation.sync_action.value.as_ref();
             if first_sync
-                && value.is_some_and(|v| v.delete_chat_action.is_some() || v.clear_chat_action.is_some())
+                && value.is_some_and(|v| {
+                    v.delete_chat_action.is_some() || v.clear_chat_action.is_some()
+                })
             {
                 continue;
             }

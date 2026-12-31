@@ -27,7 +27,9 @@ fn reply(request: &BinaryNode, patches: Vec<proto::SyncdPatch>) -> BinaryNode {
             BinaryNode::new("patches").with_content(NodeContent::Children(
                 patches
                     .into_iter()
-                    .map(|p| BinaryNode::new("patch").with_content(NodeContent::Bytes(p.encode_to_vec())))
+                    .map(|p| {
+                        BinaryNode::new("patch").with_content(NodeContent::Bytes(p.encode_to_vec()))
+                    })
                     .collect(),
             )),
         ]));
@@ -42,7 +44,11 @@ fn reply(request: &BinaryNode, patches: Vec<proto::SyncdPatch>) -> BinaryNode {
 fn action(index: [&str; 4], value: proto::SyncActionValue) -> PatchCreate {
     PatchCreate {
         name: "regular_high".into(),
-        index: index.iter().filter(|s| !s.is_empty()).map(|s| s.to_string()).collect(),
+        index: index
+            .iter()
+            .filter(|s| !s.is_empty())
+            .map(|s| s.to_string())
+            .collect(),
         sync_action: value,
         api_version: 6,
         operation: proto::syncd_mutation::SyncdOperation::Set as i32,
@@ -184,7 +190,12 @@ async fn a_first_sync_skips_past_deletions_and_clears_and_a_later_one_reports_th
             for page in [patches, later] {
                 let request = loop {
                     let node = peer.read().await;
-                    if node.tag == "iq" && node.attrs.get("xmlns").is_some_and(|x| x == "w:sync:app:state") {
+                    if node.tag == "iq"
+                        && node
+                            .attrs
+                            .get("xmlns")
+                            .is_some_and(|x| x == "w:sync:app:state")
+                    {
                         break node;
                     }
                 };
@@ -196,7 +207,12 @@ async fn a_first_sync_skips_past_deletions_and_clears_and_a_later_one_reports_th
         let collections = ["regular_high".to_string()];
         let first = socket.resync_app_state(&collections, false).await.unwrap();
         assert_eq!(first.blocked, Vec::<String>::new());
-        eprintln!("DEBUG outcomes {:?} gave_up {:?} mutations {}", first.outcomes, first.gave_up, first.mutations.len());
+        eprintln!(
+            "DEBUG outcomes {:?} gave_up {:?} mutations {}",
+            first.outcomes,
+            first.gave_up,
+            first.mutations.len()
+        );
         tokio::time::sleep(Duration::from_millis(100)).await;
         assert_eq!(
             take(&mut events),
