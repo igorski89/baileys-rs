@@ -720,7 +720,9 @@ impl Command {
     pub(super) fn fail(self, error: Error) {
         let code = error.disconnect_code();
         match self {
-            Command::WorkerPanicked { .. } | Command::OfflineDrained { .. } => {}
+            Command::WorkerPanicked { .. }
+            | Command::OfflineDrained { .. }
+            | Command::BackgroundAppStateSync => {}
             Command::Connect { reply } => {
                 let _ = reply.send(Err(Error::Closed(code)));
             }
@@ -732,7 +734,7 @@ impl Command {
             | Command::DigestKeyBundle { reply }
             | Command::DisappearingMode { reply, .. }
             | Command::SignedPreKey { reply, .. }
-            | Command::IncrementAccountSync { reply }
+            | Command::IncrementAccountSync { reply, .. }
             | Command::Presence { reply, .. }
             | Command::LastPropHash { reply, .. }
             | Command::RetryReceipt { reply, .. }

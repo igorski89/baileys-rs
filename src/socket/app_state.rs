@@ -30,10 +30,82 @@ impl Socket {
         let (reply, response) = tokio::sync::oneshot::channel();
         self.inner
             .commands
-            .send(super::Command::IncrementAccountSync { reply })
+            .send(super::Command::IncrementAccountSync {
+                only_first: false,
+                reply,
+            })
             .await
             .map_err(|_| Error::Closed(428))?;
         response.await.map_err(|_| Error::Closed(428))?
+    }
+    /// Upstream master #3273's `syncAppStateInBackground`: the first sync of
+    /// an account that gets no history. It leaves the event buffer alone, so
+    /// messages keep flowing; each collection goes out as one batch. It isn't
+    /// an initial sync: chat settings would then wait for chats that never
+    /// come. Once every collection is up to date, and only then, the counter
+    /// goes to 1, after what was synced; an unfinished sync runs again on the
+    /// next connection.
+    pub(super) async fn sync_app_state_in_background(&self) {
+        tracing::info!("No history sync to wait for, syncing app state in the background");
+        let connection = self.app_state_connection();
+        let mut complete = true;
+        for name in app_state::ALL_COLLECTIONS {
+            if !self.app_state_connection_active(connection) {
+                complete = false;
+                break;
+            }
+            let socket = self.clone();
+            // Rust-only: on its own task, as `resync_app_state`. Only the
+            // collection's events are buffered, not the wait for the server.
+            let one = tokio::spawn(async move {
+                let sync = socket.app_state_synchronizer().await?;
+                let _lock = sync.lock(name).await;
+                let one = sync
+                    .sync_collection(name, &socket.inner.app_state_options, &|| {
+                        socket.app_state_connection_active(connection)
+                    })
+                    .await?;
+                socket
+                    .with_buffered_events(async {
+                        socket.apply_collection_sync(&one, false).await?;
+                        socket.publish_assignment_updates(one.assignment_updates.clone());
+                        Ok(())
+                    })
+                    .await?;
+                Ok::<_, Error>(one)
+            })
+            .await;
+            match one {
+                Ok(Ok(one)) => complete &= one.outcome == app_state::Outcome::Synced,
+                Ok(Err(error)) => {
+                    tracing::warn!(?error, "initial app state sync failed");
+                    return;
+                }
+                Err(_) => return,
+            }
+        }
+        if !complete || !self.app_state_connection_active(connection) {
+            return;
+        }
+        // Deliver what was synced before the counter says there is nothing
+        // left to sync.
+        if let Err(error) = self.inner.events.flush() {
+            tracing::warn!(?error, "initial app state sync flush failed");
+        }
+        let (reply, response) = tokio::sync::oneshot::channel();
+        let sent = self
+            .inner
+            .commands
+            .send(super::Command::IncrementAccountSync {
+                only_first: true,
+                reply,
+            })
+            .await;
+        if sent.is_ok()
+            && let Ok(Err(error)) = response.await
+        {
+            tracing::warn!(?error, "initial sync counter update failed");
+        }
     }
     /// Upstream's `appStateConnection`: which connection this is. It goes up
     /// when one ends.
@@ -181,8 +253,7 @@ impl Socket {
                     assignment,
                 )
                 .await?;
-            self.apply_app_state_mutations(&synced.mutations, false)
-                .await?;
+            self.apply_collection_sync(&synced, false).await?;
             let contested = conflicted
                 && contestable
                 && synced
@@ -503,8 +574,7 @@ impl Socket {
                 self.app_state_connection_active(connection)
             })
             .await?;
-        self.apply_app_state_mutations(&one.mutations, initial_sync)
-            .await?;
+        self.apply_collection_sync(&one, initial_sync).await?;
         self.publish_assignment_updates(one.assignment_updates.clone());
         Ok(one)
     }
@@ -522,12 +592,26 @@ impl Socket {
         initial_sync: bool,
     ) -> Result<(), Error> {
         let _serial = self.inner.app_state_apply_lock.lock().await;
-        self.apply_app_state_actions(mutations, initial_sync).await
+        self.apply_app_state_actions(mutations, initial_sync, false)
+            .await
+    }
+    /// A synced collection's mutations, as upstream's `emitAppStateMutations`:
+    /// a collection synced for the first time skips its chat deletions and
+    /// clears, which are past ones (upstream master #3273, #3291).
+    pub(super) async fn apply_collection_sync(
+        &self,
+        sync: &app_state::CollectionSync,
+        initial_sync: bool,
+    ) -> Result<(), Error> {
+        let _serial = self.inner.app_state_apply_lock.lock().await;
+        self.apply_app_state_actions(&sync.mutations, initial_sync, sync.first)
+            .await
     }
     async fn apply_app_state_actions(
         &self,
         mutations: &app_state::MutationMap,
         initial_sync: bool,
+        first_sync: bool,
     ) -> Result<(), Error> {
         use super::{Command, Event};
         use app_state::ActionEvent;
@@ -537,6 +621,16 @@ impl Socket {
             // Upstream 7.3.1: WhatsApp Web drops the secrets of messages these
             // actions delete; done before the action, as upstream's onMutation.
             self.apply_secret_sync_actions(&[mutation]).await;
+            // A collection synced for the first time holds past deletions; the
+            // chat may have new messages since (upstream master #3273, #3291).
+            let value = mutation.sync_action.value.as_ref();
+            if first_sync
+                && value.is_some_and(|v| {
+                    v.delete_chat_action.is_some() || v.clear_chat_action.is_some()
+                })
+            {
+                continue;
+            }
             let credentials = super::load_credentials(self.inner.store.clone()).await?;
             let events = app_state::process_action(
                 mutation,
@@ -565,6 +659,9 @@ impl Socket {
                     }
                     ActionEvent::Setting(setting) => Event::SettingUpdated(setting),
                     ActionEvent::Lock(lock) => Event::ChatLocked(lock),
+                    ActionEvent::ClearChat(clear) => Event::ChatsCleared(clear),
+                    ActionEvent::LockSettings(settings) => Event::ChatLockSettingsUpdated(settings),
+                    ActionEvent::Favorites(ids) => Event::FavoritesUpdated(ids),
                     ActionEvent::Assignment(update) => assignment_event(update),
                     ActionEvent::PushName(name) => {
                         let (reply, response) = tokio::sync::oneshot::channel();

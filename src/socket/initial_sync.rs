@@ -13,6 +13,10 @@ pub struct Effects {
     pub buffer: bool,
     pub flush: bool,
     pub increment_counter: bool,
+    /// Upstream master #3273: a first login that gets no history syncs app
+    /// state in the background, and raises the counter only once that is
+    /// complete.
+    pub background_sync: bool,
 }
 #[derive(Debug, Default)]
 pub struct Coordinator {
@@ -43,9 +47,11 @@ impl Coordinator {
         account_sync_counter: u32,
         now: Duration,
     ) -> Effects {
-        let effects = self.begin_pending_notifications();
+        let mut effects = self.begin_pending_notifications();
         if effects.buffer {
-            self.select_history(will_sync_history, account_sync_counter, now);
+            effects.background_sync = self
+                .select_history(will_sync_history, account_sync_counter, now)
+                .background_sync;
         }
         effects
     }
@@ -60,32 +66,42 @@ impl Coordinator {
             ..Default::default()
         }
     }
+    /// Upstream master #3273: a reconnect goes online at once; a first login
+    /// with history off goes online and syncs app state in the background.
     pub fn select_history(
         &mut self,
         will_sync_history: bool,
         account_sync_counter: u32,
         now: Duration,
-    ) {
-        if !will_sync_history || account_sync_counter > 0 {
-            if !will_sync_history {
-                tracing::info!(
-                    "History sync is disabled by config, not waiting for notification. Transitioning to Online."
-                );
-            } else {
-                tracing::info!(
-                    "Reconnection with existing sync data, skipping history sync wait. Transitioning to Online."
-                );
-            }
+    ) -> Effects {
+        if account_sync_counter > 0 {
+            tracing::info!(
+                "Reconnection with existing sync data, skipping history sync wait. Transitioning to Online."
+            );
             self.phase = Phase::Online;
             self.deferred.push(now);
+            Effects::default()
+        } else if !will_sync_history {
+            tracing::info!(
+                "History sync is disabled by config, not waiting for notification. Transitioning to Online."
+            );
+            self.phase = Phase::Online;
+            self.deferred.push(now);
+            Effects {
+                background_sync: true,
+                ..Default::default()
+            }
         } else {
             tracing::info!(
                 "First connection, awaiting history sync notification with a 20s timeout."
             );
             self.awaiting = Some(now + Duration::from_secs(20));
+            Effects::default()
         }
     }
-    pub fn history_notification(&mut self, eligible: bool) -> Effects {
+    /// `account_sync_counter`: a skipped notification on a first login (0)
+    /// syncs app state in the background (upstream master #3273).
+    pub fn history_notification(&mut self, eligible: bool, account_sync_counter: u32) -> Effects {
         if self.phase != Phase::AwaitingInitialSync {
             return Effects::default();
         }
@@ -101,6 +117,7 @@ impl Coordinator {
             );
             Effects {
                 flush: true,
+                background_sync: account_sync_counter == 0,
                 ..Default::default()
             }
         }
@@ -141,9 +158,11 @@ impl Coordinator {
             );
             self.phase = Phase::Online;
         }
+        // Upstream master #3273: the counter goes up once the background
+        // app-state sync is complete, no longer at the timeout.
         Effects {
             flush: true,
-            increment_counter: wait,
+            background_sync: wait,
             ..Default::default()
         }
     }

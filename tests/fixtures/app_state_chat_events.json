@@ -1,0 +1,515 @@
+{
+ "actions": [
+  {
+   "action": "aa01080a060880e2cfaa06",
+   "index": [
+    "clearChat",
+    "chat@s.whatsapp.net",
+    "0",
+    "0"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chats.clear",
+     "data": {
+      "id": "chat@s.whatsapp.net",
+      "keepStarred": true,
+      "messageRange": {
+       "lastMessageTimestamp": "1700000000"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "aa01080a060880e2cfaa06",
+   "index": [
+    "clearChat",
+    "chat@s.whatsapp.net",
+    "0",
+    "0"
+   ],
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "aa012e0a2c0880e2cfaa0610051a220a1a0a136368617440732e77686174736170702e6e657410011a014d10ffe1cfaa06",
+   "index": [
+    "clearChat",
+    "chat@s.whatsapp.net",
+    "1",
+    "0"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chats.clear",
+     "data": {
+      "id": "chat@s.whatsapp.net",
+      "keepStarred": false,
+      "messageRange": {
+       "lastMessageTimestamp": "1700000000",
+       "lastSystemMessageTimestamp": "5",
+       "messages": [
+        {
+         "key": {
+          "remoteJid": "chat@s.whatsapp.net",
+          "fromMe": true,
+          "id": "M"
+         },
+         "timestamp": "1699999999"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "aa012e0a2c0880e2cfaa0610051a220a1a0a136368617440732e77686174736170702e6e657410011a014d10ffe1cfaa06",
+   "index": [
+    "clearChat",
+    "chat@s.whatsapp.net",
+    "1",
+    "0"
+   ],
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "aa0100",
+   "index": [
+    "clearChat",
+    "chat@s.whatsapp.net",
+    "0",
+    "0"
+   ],
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "aa0100",
+   "index": [
+    "clearChat",
+    "chat@s.whatsapp.net",
+    "0",
+    "0"
+   ],
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "",
+   "index": [
+    "clearChat",
+    "chat@s.whatsapp.net",
+    "0",
+    "0"
+   ],
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "",
+   "index": [
+    "clearChat",
+    "chat@s.whatsapp.net",
+    "0",
+    "0"
+   ],
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "aa01040a020801",
+   "index": [
+    "clearChat",
+    "",
+    "0",
+    "0"
+   ],
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "aa01040a020801",
+   "index": [
+    "clearChat",
+    "",
+    "0",
+    "0"
+   ],
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "aa01040a020800",
+   "index": [
+    "clearChat",
+    "chat@s.whatsapp.net"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chats.clear",
+     "data": {
+      "id": "chat@s.whatsapp.net",
+      "keepStarred": true,
+      "messageRange": {
+       "lastMessageTimestamp": "0"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "action": "aa01040a020800",
+   "index": [
+    "clearChat",
+    "chat@s.whatsapp.net"
+   ],
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "9a0309080112052203010203",
+   "index": [
+    "setting_chatLock"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chats.lock-settings",
+     "data": {
+      "hideLockedChats": true,
+      "hasSecretCode": true
+     }
+    }
+   ]
+  },
+  {
+   "action": "9a0309080112052203010203",
+   "index": [
+    "setting_chatLock"
+   ],
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chats.lock-settings",
+     "data": {
+      "hideLockedChats": true,
+      "hasSecretCode": true
+     }
+    }
+   ]
+  },
+  {
+   "action": "9a03020800",
+   "index": [
+    "setting_chatLock"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chats.lock-settings",
+     "data": {
+      "hideLockedChats": false,
+      "hasSecretCode": false
+     }
+    }
+   ]
+  },
+  {
+   "action": "9a03020800",
+   "index": [
+    "setting_chatLock"
+   ],
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chats.lock-settings",
+     "data": {
+      "hideLockedChats": false,
+      "hasSecretCode": false
+     }
+    }
+   ]
+  },
+  {
+   "action": "9a0300",
+   "index": [
+    "setting_chatLock"
+   ],
+   "mode": "normal",
+   "events": []
+  },
+  {
+   "action": "9a0300",
+   "index": [
+    "setting_chatLock"
+   ],
+   "mode": "initial",
+   "events": []
+  },
+  {
+   "action": "c203230a120a106140732e77686174736170702e6e65740a000a020a000a070a0562406c6964",
+   "index": [
+    "favorites"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "favorites.update",
+     "data": {
+      "ids": [
+       "a@s.whatsapp.net",
+       "b@lid"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "action": "c203230a120a106140732e77686174736170702e6e65740a000a020a000a070a0562406c6964",
+   "index": [
+    "favorites"
+   ],
+   "mode": "initial",
+   "events": [
+    {
+     "event": "favorites.update",
+     "data": {
+      "ids": [
+       "a@s.whatsapp.net",
+       "b@lid"
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "action": "c20300",
+   "index": [
+    "favorites"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "favorites.update",
+     "data": {
+      "ids": []
+     }
+    }
+   ]
+  },
+  {
+   "action": "c20300",
+   "index": [
+    "favorites"
+   ],
+   "mode": "initial",
+   "events": [
+    {
+     "event": "favorites.update",
+     "data": {
+      "ids": []
+     }
+    }
+   ]
+  },
+  {
+   "action": "c20300",
+   "index": [
+    "favorites"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "favorites.update",
+     "data": {
+      "ids": []
+     }
+    }
+   ]
+  },
+  {
+   "action": "c20300",
+   "index": [
+    "favorites"
+   ],
+   "mode": "initial",
+   "events": [
+    {
+     "event": "favorites.update",
+     "data": {
+      "ids": []
+     }
+    }
+   ]
+  },
+  {
+   "action": "92030208019a03020801",
+   "index": [
+    "setting_chatLock"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chats.lock",
+     "data": {
+      "locked": true
+     }
+    }
+   ]
+  },
+  {
+   "action": "92030208019a03020801",
+   "index": [
+    "setting_chatLock"
+   ],
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chats.lock",
+     "data": {
+      "locked": true
+     }
+    }
+   ]
+  },
+  {
+   "action": "9a03020801c203090a070a0578406c6964",
+   "index": [
+    "favorites"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chats.lock-settings",
+     "data": {
+      "hideLockedChats": true,
+      "hasSecretCode": false
+     }
+    }
+   ]
+  },
+  {
+   "action": "9a03020801c203090a070a0578406c6964",
+   "index": [
+    "favorites"
+   ],
+   "mode": "initial",
+   "events": [
+    {
+     "event": "chats.lock-settings",
+     "data": {
+      "hideLockedChats": true,
+      "hasSecretCode": false
+     }
+    }
+   ]
+  },
+  {
+   "action": "aa01040a020801b20100",
+   "index": [
+    "clearChat",
+    "chat@s.whatsapp.net",
+    "0",
+    "0"
+   ],
+   "mode": "normal",
+   "events": [
+    {
+     "event": "chats.delete",
+     "data": [
+      "chat@s.whatsapp.net"
+     ]
+    }
+   ]
+  },
+  {
+   "action": "aa01040a020801b20100",
+   "index": [
+    "clearChat",
+    "chat@s.whatsapp.net",
+    "0",
+    "0"
+   ],
+   "mode": "initial",
+   "events": []
+  }
+ ],
+ "buffer": [
+  {
+   "name": "clear after upsert",
+   "seen": [
+    [
+     "chats.update",
+     "messages.upsert"
+    ],
+    [
+     "chats.clear"
+    ]
+   ]
+  },
+  {
+   "name": "stars around a clear",
+   "seen": [
+    {
+     "messages.update": [
+      {
+       "key": {
+        "remoteJid": "15550000001@s.whatsapp.net",
+        "id": "A"
+       },
+       "update": {
+        "starred": true
+       }
+      },
+      {
+       "key": {
+        "remoteJid": "15550000001@s.whatsapp.net",
+        "id": "D"
+       },
+       "update": {
+        "status": 4
+       }
+      }
+     ]
+    },
+    {
+     "chats.clear": {
+      "id": "15550000001@s.whatsapp.net",
+      "keepStarred": true,
+      "messageRange": {
+       "lastMessageTimestamp": 1700000000
+      }
+     }
+    },
+    {
+     "messages.update": [
+      {
+       "key": {
+        "remoteJid": "15550000001@s.whatsapp.net",
+        "id": "B"
+       },
+       "update": {
+        "starred": false
+       }
+      },
+      {
+       "key": {
+        "remoteJid": "15550000001@s.whatsapp.net",
+        "id": "C"
+       },
+       "update": {
+        "status": 3
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

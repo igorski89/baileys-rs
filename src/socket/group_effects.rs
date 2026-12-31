@@ -318,12 +318,24 @@ impl Socket {
                 .history_notification(notification, history_eligible);
         }
         // Upstream master #3286: an answer to one of our own requests is not
-        // the initial sync.
-        if history_notification
+        // the initial sync. #3273: only our own phone sends history.
+        let from_me = message
+            .key
             .as_ref()
-            .is_some_and(|n| !crate::history::is_on_demand(n.sync_type))
+            .is_some_and(|k| k.from_me == Some(true));
+        if from_me
+            && history_notification
+                .as_ref()
+                .is_some_and(|n| !crate::history::is_on_demand(n.sync_type))
+            && self
+                .inner
+                .events
+                .initial_history(history_eligible, credentials.account_sync_counter)?
         {
-            self.inner.events.initial_history(history_eligible)?;
+            let socket = self.clone();
+            super::supervisor::detach("background app-state sync", async move {
+                socket.sync_app_state_in_background().await;
+            });
         }
         if history_eligible && self.initial_sync_phase() == super::initial_sync::Phase::Syncing {
             let sync_socket = self.clone();

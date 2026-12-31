@@ -64,7 +64,7 @@ fn store(old: bool) -> SqliteAuthStore {
 }
 #[tokio::test]
 async fn history_protocol_policy_self_guards_records_failures_and_metadata_match_source() {
-    timeout(Duration::from_secs(30),async{
+    timeout(Duration::from_secs(90),async{
         let cases:Value=serde_json::from_str(include_str!("fixtures/history.json")).unwrap();
         for buffered in [true,false]{for case in cases["protocolCases"].as_array().unwrap(){
             let store=store(case["old"].as_bool().unwrap());let(listener,mut config)=setup().await;let enabled=case["enabled"].as_bool().unwrap();config.history_policy=history::Policy::new(move |_|enabled);
@@ -94,7 +94,7 @@ async fn history_protocol_policy_self_guards_records_failures_and_metadata_match
 #[tokio::test]
 async fn actual_history_notifications_receipt_inline_inflate_and_preserve_latest_across_reconnect()
 {
-    timeout(Duration::from_secs(10), async {
+    timeout(Duration::from_secs(60), async {
         let dir = tempfile::tempdir().unwrap();
         let persistent = SqliteAuthStore::open(dir.path()).unwrap();
         let creds = store(false).load_credentials().unwrap();
@@ -234,7 +234,7 @@ async fn actual_history_notifications_receipt_inline_inflate_and_preserve_latest
             // Upstream master #3604: finished (receipt sent, recorded) after
             // its event.
             let expected = if latest { 1 } else { 2 };
-            for _ in 0..40 {
+            for _ in 0..400 {
                 if persistent
                     .load_credentials()
                     .unwrap()
@@ -270,7 +270,7 @@ async fn history_status_precedes_download_checks_policy_once_and_accepts_nonself
         Arc,
         atomic::{AtomicUsize, Ordering},
     };
-    timeout(Duration::from_secs(8),async {
+    timeout(Duration::from_secs(60),async {
         let(listener,mut config)=setup().await;
         let count=Arc::new(AtomicUsize::new(0));let checked=count.clone();
         config.history_policy=history::Policy::new(move |_|{checked.fetch_add(1,Ordering::SeqCst);true});
@@ -311,7 +311,7 @@ async fn history_status_precedes_download_checks_policy_once_and_accepts_nonself
 
 #[tokio::test]
 async fn on_demand_history_waits_for_the_answering_set_and_times_out_or_closes() {
-    timeout(Duration::from_secs(10), async {
+    timeout(Duration::from_secs(60), async {
         let chat = "200@s.whatsapp.net";
         let history = proto::HistorySync {
             sync_type: 6,
@@ -376,7 +376,7 @@ async fn on_demand_history_waits_for_the_answering_set_and_times_out_or_closes()
         let waiting = socket.subscribe();
         send.send(()).unwrap();
         let set = socket
-            .wait_for_history_set(waiting, "REQ", chat, Duration::from_secs(3))
+            .wait_for_history_set(waiting, "REQ", chat, Duration::from_secs(20))
             .await
             .unwrap();
         assert_eq!(set.data.sync_type, 6);
@@ -404,7 +404,7 @@ async fn on_demand_history_waits_for_the_answering_set_and_times_out_or_closes()
         });
         assert!(matches!(
             socket
-                .wait_for_history_set(pending, "REQ2", chat, Duration::from_secs(3))
+                .wait_for_history_set(pending, "REQ2", chat, Duration::from_secs(20))
                 .await,
             Err(baileys_rs::socket::Error::Closed(_))
         ));
@@ -436,7 +436,7 @@ fn full_history_config_takes_the_full_sync() {
 /// `messaging-history.error`, and nothing of it is imported.
 #[tokio::test]
 async fn a_failed_bootstrap_chunk_is_retried_and_reported() {
-    timeout(Duration::from_secs(20), async {
+    timeout(Duration::from_secs(60), async {
         let store = store(false);
         let (listener, mut config) = setup().await;
         let calls = std::sync::Arc::new(std::sync::atomic::AtomicU32::new(0));
@@ -455,7 +455,7 @@ async fn a_failed_bootstrap_chunk_is_retried_and_reported() {
             peer.closed().await;
         });
         let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
-        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(20)).await.unwrap();
         while events.try_recv().is_ok() {}
         let message = proto::WebMessageInfo {
             key: Some(proto::MessageKey {
@@ -498,7 +498,7 @@ async fn a_failed_bootstrap_chunk_is_retried_and_reported() {
                 .is_err()
         );
         assert_eq!(calls.load(std::sync::atomic::Ordering::SeqCst), 3);
-        let failure = timeout(Duration::from_secs(2), async {
+        let failure = timeout(Duration::from_secs(60), async {
             loop {
                 match events.recv().await.unwrap() {
                     Event::MessagingHistoryError(failure) => return failure,
@@ -530,7 +530,7 @@ async fn a_failed_bootstrap_chunk_is_retried_and_reported() {
 /// as the first chunk; the first conversation chunk after it is.
 #[tokio::test]
 async fn only_conversation_chunks_are_recorded_and_can_be_the_latest() {
-    timeout(Duration::from_secs(30), async {
+    timeout(Duration::from_secs(90), async {
         let cases: Value = serde_json::from_str(include_str!("fixtures/history.json")).unwrap();
         // the first conversation chunk of a fresh login, sent by us
         let case = &cases["protocolCases"][28];

@@ -70,6 +70,10 @@ pub struct CollectionSync {
     /// report, after `mutations` (upstream's `agent.update` and
     /// `chat-assignment.update`). Empty after a failed rebuild.
     pub assignment_updates: Vec<AssignmentUpdate>,
+    /// The collection had never been synced (saved version 0, upstream's
+    /// `!initialVersion`): its chat deletions and clears are past ones,
+    /// which a first sync skips (upstream master #3273, #3291).
+    pub first: bool,
 }
 #[derive(Default)]
 pub struct SyncResult {
@@ -310,6 +314,7 @@ impl Synchronizer {
     ) -> Result<CollectionSync, Error> {
         let saved = self.read_state(name).await?;
         let minimum = saved.version;
+        let first = saved.version == 0;
         let complete_in = |state: &LtHashState| {
             state
                 .chat_assignments
@@ -367,6 +372,7 @@ impl Synchronizer {
                         outcome,
                         attempts,
                         assignment_updates: vec![],
+                        first,
                     };
                 }
                 // Compare with the final directory, as pages after the
@@ -394,6 +400,7 @@ impl Synchronizer {
                     outcome,
                     attempts,
                     assignment_updates,
+                    first,
                 }
             }
         };

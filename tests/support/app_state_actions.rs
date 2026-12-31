@@ -113,6 +113,15 @@ pub fn normalized(event: &ActionEvent, me: &Contact) -> Value {
             }
             ("chats.lock", v)
         }
+        ActionEvent::ClearChat(c) => (
+            "chats.clear",
+            json!({"id":c.id,"keepStarred":c.keep_starred,"messageRange":{"lastMessageTimestamp":c.message_range.last_message_timestamp}}),
+        ),
+        ActionEvent::LockSettings(s) => (
+            "chats.lock-settings",
+            json!({"hideLockedChats":s.hide_locked_chats,"hasSecretCode":s.has_secret_code}),
+        ),
+        ActionEvent::Favorites(ids) => ("favorites.update", json!({ "ids": ids })),
         ActionEvent::Setting(s) => {
             let (setting, value) = match s {
                 SettingUpdate::Locale(s) => ("locale", json!(s)),

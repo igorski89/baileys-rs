@@ -55,17 +55,44 @@ fn store(counter: u32) -> SqliteAuthStore {
 
 /// A server that sends what the test hands it, on every connection.
 fn serve(listener: TcpListener) -> mpsc::UnboundedSender<BinaryNode> {
+    serve_with(listener, false)
+}
+/// `answer`: also answer app-state queries, each collection empty (upstream
+/// master #3273: a first sync without history syncs app state). Such a server
+/// serves one connection: its reads end with the connection.
+fn serve_with(listener: TcpListener, answer: bool) -> mpsc::UnboundedSender<BinaryNode> {
     let (nodes, mut queue) = mpsc::unbounded_channel::<BinaryNode>();
     tokio::spawn(async move {
         while let Ok((stream, _)) = listener.accept().await {
             let mut peer = Peer::accept(stream).await;
             peer.send(BinaryNode::new("success")).await;
             loop {
-                match queue.recv().await {
-                    // the next connection takes the queue
-                    Some(node) if node.tag == "next-connection" => break,
-                    Some(node) => peer.send(node).await,
-                    None => return,
+                tokio::select! {
+                    queued = queue.recv() => match queued {
+                        // the next connection takes the queue
+                        Some(node) if node.tag == "next-connection" => break,
+                        Some(node) => peer.send(node).await,
+                        None => return,
+                    },
+                    // Upstream master #3273: a first sync without history
+                    // syncs app state; every collection is empty here.
+                    node = peer.read(), if answer => {
+                        if node.tag == "iq"
+                            && node.attrs.get("xmlns").is_some_and(|x| x == "w:sync:app:state")
+                        {
+                            let name = node.child("sync").unwrap().child("collection").unwrap().attrs["name"].clone();
+                            peer.send(
+                                BinaryNode::new("iq")
+                                    .attr("type", "result")
+                                    .attr("id", node.attrs["id"].clone())
+                                    .with_content(NodeContent::Children(vec![BinaryNode::new("sync")
+                                        .with_content(NodeContent::Children(vec![BinaryNode::new("collection")
+                                            .attr("name", name)
+                                            .attr("version", "0")]))])),
+                            )
+                            .await;
+                        }
+                    }
                 }
             }
         }
@@ -426,7 +453,7 @@ async fn chats_are_forgotten_once_the_first_sync_is_counted() {
     let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
     let mut config = config(&listener);
     config.history_policy = baileys_rs::history::Policy::new(|_| true);
-    let server = serve(listener);
+    let server = serve_with(listener, true);
     let auth = store(0);
     // the first sync waits for history (20 s at most)
     server

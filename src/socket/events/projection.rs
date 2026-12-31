@@ -254,6 +254,12 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
         // events, in order (upstream's `assignmentEvents`).
         Event::AgentUpdated(update) => ("agent.update", serialize(&update)?),
         Event::ChatAssignmentUpdated(update) => ("chat-assignment.update", serialize(&update)?),
+        // Upstream master #3291: held like them, as a cleared chat may still
+        // have messages in the buffer. The range is the decoded protobuf's.
+        Event::ChatsCleared(clear) => (
+            "chats.clear",
+            json!({"id":clear.id,"keepStarred":clear.keep_starred,"messageRange":proto_json::protobuf(||clear.message_range.to_value())}),
+        ),
         event => return Ok(vec![Action::Native(event)]),
     };
     Ok(vec![Action::Payload(name, value)])
@@ -272,6 +278,16 @@ pub(super) fn decode(batch: event_buffer::Batch) -> Result<Vec<Event>, Error> {
             "chats.upsert" => events.push(Event::ChatsUpserted(parse_list(&value)?)),
             "chats.delete" => events.push(Event::ChatsDeleted(deserialize(&value)?)),
             "agent.update" => events.push(Event::AgentUpdated(deserialize(&value)?)),
+            "chats.clear" => events.push(Event::ChatsCleared(crate::app_state::ChatClear {
+                id: value["id"]
+                    .as_str()
+                    .ok_or_else(|| Error::EventProjection("chats.clear id".into()))?
+                    .to_owned(),
+                keep_starred: value["keepStarred"].as_bool().unwrap_or(false),
+                message_range: proto_json::protobuf(|| {
+                    JsonField::from_value(&value["messageRange"])
+                })?,
+            })),
             "chat-assignment.update" => {
                 events.push(Event::ChatAssignmentUpdated(deserialize(&value)?))
             }

@@ -210,6 +210,11 @@ fn native(event: &Event) -> Result<Vec<(&'static str, Value)>, Error> {
         }
         Event::AgentUpdated(update) => ("agent.update", json!(update)),
         Event::ChatAssignmentUpdated(update) => ("chat-assignment.update", json!(update)),
+        Event::ChatLockSettingsUpdated(settings) => (
+            "chats.lock-settings",
+            json!({"hideLockedChats":settings.hide_locked_chats,"hasSecretCode":settings.has_secret_code}),
+        ),
+        Event::FavoritesUpdated(ids) => ("favorites.update", json!({ "ids": ids })),
         Event::ChatLocked(lock) => {
             let mut value = json!({"locked":lock.locked});
             if let Some(id) = &lock.id {

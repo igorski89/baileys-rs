@@ -574,7 +574,10 @@ async fn a_stalled_host_is_given_up_but_a_slow_one_is_not() {
             let head = format!("HTTP/1.1 200 OK\r\nContent-Length: {}\r\n\r\n", body.len());
             slow.write_all(head.as_bytes()).await.unwrap();
             slow.write_all(body).await.unwrap();
-            stalled
+            // Kept open until the client has the answer: `read` counted the
+            // request head too, so a few body bytes are still unread, and
+            // closing now would reset the connection under the response.
+            (stalled, slow)
         });
         let client = HttpClient::new().unwrap();
         let mut request = upload_request(url, file.path());
