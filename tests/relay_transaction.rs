@@ -452,7 +452,10 @@ fn a_missing_own_sender_key_goes_again_to_the_remembered_holders() {
     alice
         .inject_session("300:1@s.whatsapp.net", &bundle(&cc))
         .unwrap();
-    let devices = vec![device("200:1@s.whatsapp.net"), device("300:1@s.whatsapp.net")];
+    let devices = vec![
+        device("200:1@s.whatsapp.net"),
+        device("300:1@s.whatsapp.net"),
+    ];
     let targets: Vec<String> = vec!["200:1@s.whatsapp.net".into(), "300:1@s.whatsapp.net".into()];
     let attrs = indexmap::IndexMap::new();
     let repo = relay::Repository::new(store.clone());
@@ -516,7 +519,10 @@ fn a_missing_own_sender_key_goes_again_to_the_remembered_holders() {
     take(&second, &message);
     // The row goes: both holders get the new key, and can read the message.
     store
-        .set(&[KeyMutation::delete(KeyCategory::SenderKey, sender.to_string())])
+        .set(&[KeyMutation::delete(
+            KeyCategory::SenderKey,
+            sender.to_string(),
+        )])
         .unwrap();
     let (message, third) = send("third");
     assert_eq!(third.participants.nodes.len(), 2);

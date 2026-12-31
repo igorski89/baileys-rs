@@ -1188,3 +1188,93 @@ async fn a_reconnect_reports_the_catch_up_after_its_messages() {
     .await
     .unwrap();
 }
+
+/// Upstream master #3647: a message from a number that names its LID moves
+/// the number's sessions to the LID also when the pair is already stored
+/// (before, a stored pair skipped the move, and a session left under the
+/// number could no longer be used), and a stored pair that differs is
+/// replaced after the move. #3547 on this side too: when the move fails for
+/// a sender whose pair is stored, the message still goes through.
+#[tokio::test]
+async fn a_stored_pair_still_moves_the_sessions_of_its_number() {
+    // (stored PN for the LID, the move fails)
+    for (stored, broken) in [
+        ("200@s.whatsapp.net", false),
+        ("300@s.whatsapp.net", false),
+        ("200@s.whatsapp.net", true),
+    ] {
+        timeout(Duration::from_secs(8), async {
+            let temp = tempfile::tempdir().unwrap();
+            let auth = store(&temp);
+            let repository = direct::Repository::new(auth.clone());
+            let mapping = repository.lid_mapping();
+            mapping
+                .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                    lid: "2000@lid".into(),
+                    pn: stored.into(),
+                }])
+                .unwrap();
+            let session: serde_json::Value = serde_json::from_str::<serde_json::Value>(
+                include_str!("fixtures/migration.json"),
+            )
+            .unwrap()["cases"][0]["data"]["session"]["100.0"]
+                .clone();
+            if broken {
+                rusqlite::Connection::open(auth.path().unwrap())
+                    .unwrap()
+                    .execute(
+                        "INSERT INTO signal_keys (category,id,data) VALUES ('device-list','200',x'00')",
+                        [],
+                    )
+                    .unwrap();
+            } else {
+                auth.set(&[
+                    KeyMutation::put("200", KeyValue::DeviceList(vec!["0".into()])),
+                    KeyMutation::put("200.0", KeyValue::Session(session)),
+                ])
+                .unwrap();
+            }
+            let (listener, config) = listener().await;
+            let node = stanza(
+                "KNOWN1",
+                "200@s.whatsapp.net",
+                proto::Message {
+                    conversation: Some("hi".into()),
+                    ..Default::default()
+                },
+            )
+            .attr("sender_lid", "2000@lid");
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success")).await;
+                peer.send(node).await;
+                peer.closed().await;
+            });
+            let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+            let received = timeout(Duration::from_millis(1500), upsert(&mut events)).await;
+            if broken {
+                // The pair was stored, so the failed move doesn't end it.
+                assert!(received.is_ok(), "known sender's message was refused");
+            } else {
+                assert!(received.is_ok(), "{stored}");
+                let sessions = auth
+                    .transaction(|tx| tx.key_ids(KeyCategory::Session))
+                    .unwrap();
+                assert!(!sessions.contains(&"200.0".to_string()), "{stored}: {sessions:?}");
+                assert_eq!(sessions.len(), 1, "{stored}: {sessions:?}");
+                // A fresh repository: this test's own one caches the pair it stored.
+                let pn = direct::Repository::new(auth.clone())
+                    .lid_mapping()
+                    .get_pn_for_lid("2000@lid")
+                    .unwrap()
+                    .unwrap();
+                assert!(pn.starts_with("200:") || pn.starts_with("200@"), "{stored}: {pn}");
+            }
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        })
+        .await
+        .unwrap();
+    }
+}

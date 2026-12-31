@@ -373,7 +373,10 @@ pub(crate) fn is_unreadable(
 }
 /// Whether no sender key is stored, so the next encrypt makes a new one
 /// (upstream master #3609).
-pub(crate) fn is_missing(tx: &mut AuthTransaction<'_>, name: &SenderKeyName) -> Result<bool, Error> {
+pub(crate) fn is_missing(
+    tx: &mut AuthTransaction<'_>,
+    name: &SenderKeyName,
+) -> Result<bool, Error> {
     let id = name.to_string();
     Ok(!tx
         .get(KeyCategory::SenderKey, std::slice::from_ref(&id))?

@@ -1411,17 +1411,15 @@ async fn a_missing_own_sender_key_asks_keys_for_every_remembered_holder() {
             .into(),
         )));
         store
-            .set(&[
-                KeyMutation::put(
-                    "group@g.us",
-                    KeyValue::SenderKeyMemory(
-                        ["800:1@lid", "800:7@lid", "987654:2@lid"]
-                            .into_iter()
-                            .map(|jid| (jid.to_owned(), true))
-                            .collect(),
-                    ),
+            .set(&[KeyMutation::put(
+                "group@g.us",
+                KeyValue::SenderKeyMemory(
+                    ["800:1@lid", "800:7@lid", "987654:2@lid"]
+                        .into_iter()
+                        .map(|jid| (jid.to_owned(), true))
+                        .collect(),
                 ),
-            ])
+            )])
             .unwrap();
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;

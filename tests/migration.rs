@@ -305,3 +305,25 @@ fn a_device_list_without_the_phone_is_filled_in_from_the_sessions() {
     assert_eq!(result.migrated, 1);
     assert_eq!(sessions(&store), ["900_1.0"]);
 }
+
+/// Upstream master #3647: the move also takes the session of the LID's own
+/// device, when the LID names one the stored device list doesn't (with a
+/// complete list, session ids aren't read).
+#[test]
+fn a_move_to_a_lid_with_a_device_takes_that_devices_session() {
+    let store = SqliteAuthStore::in_memory().unwrap();
+    let session = fixtures()["cases"][0]["data"]["session"]["100.0"].clone();
+    store
+        .set(&[
+            KeyMutation::put("200", KeyValue::DeviceList(vec!["0".into()])),
+            KeyMutation::put("200.5", KeyValue::Session(session)),
+        ])
+        .unwrap();
+    Repository::new(store.clone())
+        .migrate_session("200@s.whatsapp.net", "2000:5@lid")
+        .unwrap();
+    let sessions = store
+        .transaction(|tx| tx.key_ids(KeyCategory::Session))
+        .unwrap();
+    assert_eq!(sessions, ["2000_1.5"]);
+}
