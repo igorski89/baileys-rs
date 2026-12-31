@@ -221,7 +221,10 @@ async fn socket_retry_counts_limits_prekeys_recreation_and_fallback_phone_reques
                     updates += 1;
                 }
             }
-            assert!(updates >= 3);
+            // The two receipts with keys each save a new pre-key. The login
+            // saves nothing: its LID is the paired one (upstream master
+            // #3595, 7002ec6a).
+            assert!(updates >= 2, "{updates}");
             socket.close().await.unwrap();
             server.await.unwrap();
         }
