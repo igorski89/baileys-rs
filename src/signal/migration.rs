@@ -222,6 +222,8 @@ pub(super) fn migrate(
     for device in listed
         .into_iter()
         .chain(std::iter::once(pn.device.unwrap_or(0).to_string()))
+        // Upstream master #3647: the LID's own device too, when it names one.
+        .chain(lid.device.filter(|d| *d != 0).map(|d| d.to_string()))
     {
         if unique.insert(device.clone()) {
             devices.push(device);

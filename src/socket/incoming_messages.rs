@@ -160,37 +160,38 @@ impl Socket {
                     .or(key.remote_jid.as_deref())
                     .ok_or(messages::Error::Envelope("missing mapping address"))?;
                 let mapping = decoder.direct.lid_mapping();
-                // Upstream #3267: a hosted LID is a LID too, and the pair is
-                // stored only after the move worked, so a redelivery of an
-                // interrupted move tries it again.
-                if messages::is_lid_address(alt) {
-                    if mapping.get_pn_for_lid(alt)?.is_none() {
-                        decoder.direct.migrate_session(primary, alt)?;
-                        mapping.store_mappings(&[crate::signal::mapping::Mapping {
-                            lid: alt.into(),
-                            pn: primary.into(),
-                        }])?;
-                    }
+                // Upstream master #3647, in both directions: the sender's
+                // sessions are moved from the number to the LID on every
+                // such message, also when the pair is already stored (a
+                // session can still be under the number), and the pair is
+                // stored after the move, so a stored pair that differs is
+                // replaced and a redelivery of an interrupted move tries it
+                // again (#3267; a hosted LID is a LID too). #3547: a failed
+                // move of a sender whose pair was already stored doesn't end
+                // the message, as another device can still have a usable
+                // session at the LID; for any other sender it does. Upstream
+                // remembers a move per sender device for the connection, so
+                // it can skip the next one; nothing is skipped here.
+                let (pn, lid) = if messages::is_lid_address(alt) {
+                    (primary, alt)
                 } else {
-                    // Upstream master #3547: a failed move of a sender whose
-                    // LID was already known doesn't end the message, as
-                    // another device can still have a usable session there.
-                    // As upstream's `moveSender`, the pair is stored only
-                    // after the move worked, so a refused message leaves no
-                    // pair that would make the next one "known".
-                    let known = mapping
-                        .get_lid_for_pn(alt)?
-                        .is_some_and(|lid| same_address(&lid, primary));
-                    match decoder.direct.migrate_session(alt, primary) {
-                        Ok(_) => mapping.store_mappings(&[crate::signal::mapping::Mapping {
-                            lid: primary.into(),
-                            pn: alt.into(),
-                        }])?,
-                        Err(error) if known => {
-                            tracing::warn!(?error, "failed to move sessions of a known sender");
-                        }
-                        Err(error) => return Err(error.into()),
+                    (alt, primary)
+                };
+                let existing = if messages::is_lid_address(alt) {
+                    mapping.get_pn_for_lid(alt)?
+                } else {
+                    mapping.get_lid_for_pn(alt)?
+                };
+                let known = existing.is_some_and(|other| same_address(&other, primary));
+                match decoder.direct.migrate_session(pn, lid) {
+                    Ok(_) => mapping.store_mappings(&[crate::signal::mapping::Mapping {
+                        lid: lid.into(),
+                        pn: pn.into(),
+                    }])?,
+                    Err(error) if known => {
+                        tracing::warn!(?error, "failed to move sessions of a known sender");
                     }
+                    Err(error) => return Err(error.into()),
                 }
             }
             Ok::<_, Error>(Some((

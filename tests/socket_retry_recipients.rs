@@ -1051,3 +1051,33 @@ async fn a_departure_replaces_the_key_a_send_made() {
     .await
     .unwrap();
 }
+
+/// Upstream master #3651: with the retry chat taken without its device and a
+/// hosted domain as the plain one, a group message still goes again only to
+/// someone it was meant for: a hosted device of a non-member is refused.
+#[tokio::test]
+async fn a_group_retry_from_a_non_members_hosted_device_is_refused() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start(&temp).await;
+        rig.send(
+            GROUP,
+            "H1",
+            text("hello"),
+            with_metadata(&[(ALICE, Some(ALICE_PN)), (CAROL, Some(CAROL_PN))]),
+        )
+        .await;
+        let members = Lookup::Members(vec![(ALICE, Some(ALICE_PN))]);
+        assert_eq!(
+            rig.retry(GROUP, "H1", "777:99@hosted.lid", Some(members))
+                .await,
+            (vec![], 1)
+        );
+        // A member's own device still gets it.
+        let (resent, _) = rig.retry(GROUP, "H1", ALICE_DEVICE, None).await;
+        assert_eq!(resent, vec![ALICE_DEVICE.to_owned()]);
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}

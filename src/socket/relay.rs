@@ -582,12 +582,13 @@ impl Socket {
                 let repo = relay::Repository::new(store);
                 repo.transaction(&[], |tx| {
                     // Upstream master #3364: a damaged own key is replaced by
-                    // this send, so every member needs a session for the new one.
+                    // this send, so every member needs a session for the new
+                    // one; #3609: so does a key made because none is stored.
+                    let name = crate::signal::SenderKeyName::new(&destination, &sender)?;
                     let mut memory = if destination == jid::STORIES_JID
-                        || tx.own_sender_key_unreadable(&crate::signal::SenderKeyName::new(
-                            &destination,
-                            &sender,
-                        )?)? {
+                        || tx.own_sender_key_unreadable(&name)?
+                        || tx.own_sender_key_missing(&name)?
+                    {
                         Default::default()
                     } else {
                         tx.sender_key_memory(&destination)?

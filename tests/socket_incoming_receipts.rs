@@ -342,7 +342,9 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_charge_each_
                     5 => vec![],
                     _ => vec!["D"],
                 };
-                for id in resent.iter().filter(|id| attempt > 0 || **id != "A") {
+                // Upstream master #3651: the cached A stays cached after a
+                // resend, for the other devices, so it is never looked up.
+                for id in resent.iter().filter(|id| **id != "A") {
                     let query = peer.read().await;
                     assert_eq!(query.child("lookup").unwrap().attrs["message"], *id);
                     peer.result(&query).await;
@@ -357,7 +359,7 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_charge_each_
                         expected_count.to_string()
                     );
                     let payload = encrypted_message(&bob, &me, sent.child("enc").unwrap());
-                    let expected = if attempt == 0 && id == "A" {
+                    let expected = if id == "A" {
                         "cached A".to_owned()
                     } else {
                         format!("lookup {id}")
@@ -416,17 +418,14 @@ async fn automatic_retry_receipts_use_cached_and_async_messages_and_charge_each_
             )
             .await
             .unwrap();
-        assert_eq!(
-            *lookups.lock().unwrap(),
-            ["B", "A", "B", "A", "B", "B", "B", "D"]
-        );
+        assert_eq!(*lookups.lock().unwrap(), ["B", "B", "B", "B", "B", "D"]);
         assert!(
             socket
                 .message_retry_manager()
                 .unwrap()
                 .get_recent_message("800@lid", "A")
                 .unwrap()
-                .is_none()
+                .is_some()
         );
         socket.close().await.unwrap();
         slot.lock().unwrap().take();
@@ -1067,6 +1066,220 @@ async fn a_repeated_base_key_is_caught_without_the_retry_manager() {
         go_tx.send(()).unwrap();
         step_rx.recv().await.unwrap();
         assert!(!sending.validate_session("800:1@lid").unwrap());
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+/// Upstream master #3593: a first retry whose `<retry>` says the device can't
+/// use its session (here `SignalErrorBadMac`) gets that device new keys at
+/// once, without `reason="identity"`, and the resend goes out on the new
+/// session; a second such first retry within the hour doesn't ask again.
+#[tokio::test]
+async fn a_first_retry_that_says_the_session_is_unusable_replaces_it_once() {
+    timeout(Duration::from_secs(12), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let creds = store.load_credentials().unwrap();
+        let me = creds.me_id().unwrap().to_owned();
+        let bob_store = SqliteAuthStore::in_memory().unwrap();
+        let bob = direct::Repository::new(bob_store.clone());
+        let mut bob_creds = bob_store.load_credentials().unwrap();
+        bob_creds.account = Some(Default::default());
+        let (listener, mut config) = listener().await;
+        config.get_message = relay::MessageLookup::new(|key| async move {
+            Ok(Some(proto::Message {
+                conversation: Some(format!("kept {}", key.id.unwrap())),
+                ..Default::default()
+            }))
+        });
+        let (done_tx, done_rx) = tokio::sync::oneshot::channel();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let receipt = |id: &str,
+                           prekey: Option<(u32, &KeyPair)>,
+                           reason: Option<baileys_rs::retry::Reason>| {
+                let incoming = BinaryNode::new("message")
+                    .attr("id", id)
+                    .attr("from", "800@lid")
+                    .attr("participant", "800:1@lid")
+                    .attr("t", "1700000000");
+                let mut receipt = baileys_rs::retry::request::receipt(
+                    &incoming, id, 1, &bob_creds, prekey, reason,
+                )
+                .unwrap();
+                let from = receipt.attrs.shift_remove("to").unwrap();
+                receipt.attrs.insert("from".into(), from);
+                receipt
+            };
+            // A session with the device, from a key bundle.
+            let key = KeyPair::generate().unwrap();
+            bob_store
+                .set(&[KeyMutation::put(
+                    "1".to_string(),
+                    KeyValue::PreKey(key.clone()),
+                )])
+                .unwrap();
+            let first = receipt("A", Some((1, &key)), None);
+            peer.send(first.clone()).await;
+            let sent = peer.read().await;
+            assert_eq!(sent.tag, "message", "{sent:?}");
+            encrypted_message(&bob, &me, sent.child("enc").unwrap());
+            peer.read().await;
+            // A first retry saying the session is broken: new keys at once.
+            let broken = receipt(
+                "B",
+                None,
+                Some(baileys_rs::retry::Reason::SignalErrorBadMac),
+            );
+            peer.send(broken.clone()).await;
+            let query = peer.read().await;
+            assert_eq!(query.attrs["xmlns"], "encrypt", "{query:?}");
+            let users = query.child("key").unwrap().all_children();
+            assert_eq!(users.len(), 1);
+            assert_eq!(users[0].attrs["jid"], "800:1@lid");
+            assert!(!users[0].attrs.contains_key("reason"), "{query:?}");
+            peer.send(bundle_reply(&query, &bob_creds, "800:1@lid"))
+                .await;
+            let sent = peer.read().await;
+            assert_eq!(sent.tag, "message", "{sent:?}");
+            assert_eq!(sent.attrs["id"], "B");
+            let enc = sent.child("enc").unwrap();
+            assert_eq!(enc.attrs["type"], "pkmsg");
+            assert_eq!(
+                encrypted_message(&bob, &me, enc).conversation,
+                Some("kept B".into())
+            );
+            assert_eq!(
+                peer.read().await,
+                baileys_rs::receipts::acknowledgement(&broken, None, None)
+            );
+            // The same again within the hour: no new keys, resent at once.
+            let again = receipt(
+                "C",
+                None,
+                Some(baileys_rs::retry::Reason::SignalErrorBadMac),
+            );
+            peer.send(again.clone()).await;
+            let sent = peer.read().await;
+            assert_eq!(sent.tag, "message", "{sent:?}");
+            assert_eq!(sent.attrs["id"], "C");
+            peer.read().await;
+            done_tx.send(()).unwrap();
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        done_rx.await.unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+/// Upstream master #3651: a retry receipt from a contact's hosted device
+/// names that device as the chat; the resend is looked up under the plain
+/// chat the message was sent to, and goes to the device that asked. The
+/// message stays cached after it, for the contact's other devices; a hosted
+/// device of someone else finds nothing.
+#[tokio::test]
+async fn a_retry_from_a_contacts_hosted_device_finds_the_message() {
+    timeout(Duration::from_secs(12), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let creds = store.load_credentials().unwrap();
+        let me = creds.me_id().unwrap().to_owned();
+        let bob_store = SqliteAuthStore::in_memory().unwrap();
+        let bob = direct::Repository::new(bob_store.clone());
+        let mut bob_creds = bob_store.load_credentials().unwrap();
+        bob_creds.account = Some(Default::default());
+        let (listener, mut config) = listener().await;
+        config.get_message = relay::MessageLookup::new(|_| async { Ok(None) });
+        let (ready_tx, ready_rx) = tokio::sync::oneshot::channel::<()>();
+        let (done_tx, done_rx) = tokio::sync::oneshot::channel();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            ready_rx.await.unwrap();
+            let receipt = |from: &str, pre_key: u32| {
+                let key = KeyPair::generate().unwrap();
+                bob_store
+                    .set(&[KeyMutation::put(
+                        pre_key.to_string(),
+                        KeyValue::PreKey(key.clone()),
+                    )])
+                    .unwrap();
+                let incoming = BinaryNode::new("message")
+                    .attr("id", "A")
+                    .attr("from", from)
+                    .attr("t", "1700000000");
+                let mut receipt = baileys_rs::retry::request::receipt(
+                    &incoming,
+                    "A",
+                    1,
+                    &bob_creds,
+                    Some((pre_key, &key)),
+                    None,
+                )
+                .unwrap();
+                let from = receipt.attrs.shift_remove("to").unwrap();
+                receipt.attrs.insert("from".into(), from);
+                receipt
+            };
+            let asked = receipt("800:99@hosted.lid", 1);
+            peer.send(asked.clone()).await;
+            let sent = peer.read().await;
+            assert_eq!(sent.tag, "message", "{sent:?}");
+            assert_eq!(sent.attrs["id"], "A");
+            assert_eq!(sent.attrs["to"], "800:99@hosted.lid");
+            assert_eq!(
+                encrypted_message(&bob, &me, sent.child("enc").unwrap()).conversation,
+                Some("cached A".into())
+            );
+            assert_eq!(
+                peer.read().await,
+                baileys_rs::receipts::acknowledgement(&asked, None, None)
+            );
+            // Someone else's hosted device: nothing to resend, just the ack.
+            let other = receipt("900:99@hosted.lid", 2);
+            peer.send(other.clone()).await;
+            assert_eq!(
+                peer.read().await,
+                baileys_rs::receipts::acknowledgement(&other, None, None)
+            );
+            done_tx.send(()).unwrap();
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        socket
+            .message_retry_manager()
+            .unwrap()
+            .add_recent_message(
+                "800@lid",
+                "A",
+                proto::Message {
+                    conversation: Some("cached A".into()),
+                    ..Default::default()
+                },
+            )
+            .unwrap();
+        ready_tx.send(()).unwrap();
+        done_rx.await.unwrap();
+        assert!(
+            socket
+                .message_retry_manager()
+                .unwrap()
+                .get_recent_message("800@lid", "A")
+                .unwrap()
+                .is_some()
+        );
         socket.close().await.unwrap();
         server.await.unwrap();
     })

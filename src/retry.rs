@@ -621,6 +621,15 @@ impl Manager {
             }
         })
     }
+    /// [`Self::mark_retry_success`] keeping the sent message, so another
+    /// device can still ask for it (upstream master #3651's `keep`).
+    pub fn mark_retry_success_keeping(&self, id: &str) -> Result<(), Error> {
+        self.work(|s, _| {
+            s.statistics.successful_retries += 1;
+            s.counts.entries.shift_remove(id);
+            s.pending.remove(id);
+        })
+    }
     /// The counter stays until it expires, so another delivery of the same
     /// message does not start over (upstream 7.2.2, #3107). A pending phone
     /// request stays too: the phone can still have a message its sender no

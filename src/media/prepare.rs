@@ -597,6 +597,16 @@ pub async fn prepare(
         // WA Web sends no thumbnail with view-once media; one would preview
         // the content before the recipient opens it (upstream #3327).
         strip_thumbnail(&mut payload);
+        // Upstream spreads the caller's content, `viewOnce` included, into
+        // the media message (`...uploadData`), so the inner image, video,
+        // audio or video note says so too. Set before the cache is read,
+        // so a hit gets it through the overlay.
+        match &mut payload {
+            Payload::Image(p) => p.view_once = Some(true),
+            Payload::Video(p) => p.view_once = Some(true),
+            Payload::Audio(p) => p.view_once = Some(true),
+            _ => {}
+        }
     }
     let kind = payload.kind();
     let raw = options
