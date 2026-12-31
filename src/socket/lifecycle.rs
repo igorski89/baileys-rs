@@ -165,6 +165,8 @@ pub(super) struct Outcome {
     pub(super) request: Option<Request>,
     /// The connection opened before it ended.
     pub(super) opened: bool,
+    /// How long it was open, from its login to the start of its close.
+    pub(super) open_for: Option<std::time::Duration>,
     /// The actor released what lives as long as the socket (upstream's
     /// socket-end handlers): this was the socket's last connection.
     pub(super) last: bool,
@@ -302,6 +304,7 @@ impl Task {
                                         code,
                                         message,
                                         Initiator::Transport,
+                                        None,
                                         &mut attempt,
                                         &mut stop,
                                     )
@@ -401,6 +404,7 @@ impl Task {
                     outcome.code,
                     outcome.message,
                     outcome.initiator,
+                    outcome.open_for,
                     &mut attempt,
                     &mut stop,
                 )
@@ -414,12 +418,14 @@ impl Task {
     /// Upstream's `afterConnectionEnded`: a [`Socket::open`] that came while
     /// the connection was closing starts the next one at once; otherwise the
     /// policy decides.
+    #[allow(clippy::too_many_arguments)]
     async fn after_close(
         &mut self,
         reconnect: &Reconnect,
         code: u16,
         message: String,
         initiated_by: Initiator,
+        open_for: Option<std::time::Duration>,
         attempt: &mut u32,
         stop: &mut bool,
     ) -> Phase {
@@ -453,6 +459,7 @@ impl Task {
                 initiated_by,
                 attempt: attempt.saturating_add(1),
                 is_logged_in,
+                open_for,
             };
             match std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
                 reconnect.decide(&context)
@@ -741,7 +748,7 @@ impl Command {
             | Command::SignedPreKey { reply, .. }
             | Command::IncrementAccountSync { reply, .. }
             | Command::Presence { reply, .. }
-            | Command::LastPropHash { reply, .. }
+            | Command::ServerProps { reply, .. }
             | Command::RetryReceipt { reply, .. }
             | Command::Send { reply, .. }
             | Command::Close { reply, .. }

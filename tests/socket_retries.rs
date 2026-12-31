@@ -221,7 +221,10 @@ async fn socket_retry_counts_limits_prekeys_recreation_and_fallback_phone_reques
                     updates += 1;
                 }
             }
-            assert!(updates >= 3);
+            // The two receipts with keys each save a new pre-key. The login
+            // saves nothing: its LID is the paired one (upstream master
+            // #3595, 7002ec6a).
+            assert!(updates >= 2, "{updates}");
             socket.close().await.unwrap();
             server.await.unwrap();
         }
@@ -873,6 +876,63 @@ async fn a_retry_continues_from_the_messages_own_count() {
             socket.close().await.unwrap();
             server.await.unwrap();
         }
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream master #3664 (c): without a retry manager, a phone request that
+/// fails (here the server refuses our phone's keys) is logged, and the retry
+/// receipt still goes out.
+#[tokio::test]
+async fn a_failed_phone_request_does_not_hold_back_the_retry_receipt() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp);
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let config = seeded_config(&listener);
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success").attr("lid", "987654:7@lid"))
+                .await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let mut refused = 0;
+            let receipt = loop {
+                let node = peer.read().await;
+                match node.tag.as_str() {
+                    "iq" => {
+                        // No keys for our phone: the request can't be sent.
+                        refused += 1;
+                        peer.send(
+                            BinaryNode::new("iq")
+                                .attr("id", node.attrs["id"].clone())
+                                .attr("type", "error")
+                                .with_content(binary::NodeContent::Children(vec![
+                                    BinaryNode::new("error")
+                                        .attr("code", "500")
+                                        .attr("text", "internal-server-error"),
+                                ])),
+                        )
+                        .await;
+                    }
+                    "receipt" => break node,
+                    other => panic!("unexpected {other}: {node:?}"),
+                }
+            };
+            assert!(refused > 0, "the phone was never asked");
+            assert_eq!(receipt.attrs["id"], "FAIL");
+            assert_eq!(receipt.attrs["type"], "retry");
+            assert_eq!(receipt.child("retry").unwrap().attrs["count"], "1");
+            peer.closed().await;
+        });
+        let (socket, _) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        socket
+            .send_retry_request(&counted_message("FAIL", "4000000000", "0"), false)
+            .await
+            .unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
     })
     .await
     .unwrap();

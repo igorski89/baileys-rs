@@ -1,4 +1,4 @@
-//! Upstream 7.3.1's reconnect policy (`Utils/reconnect.ts`, a2121c7256) and
+//! Upstream's reconnect policy (`Utils/reconnect.ts`, as of master #3666) and
 //! the types sockets made with [`crate::socket::Socket::new`] (upstream's
 //! `autoConnect: false`) use to decide whether to connect again after a
 //! connection ended.
@@ -41,6 +41,10 @@ pub struct Context {
     /// Whether the account is paired: the stored credentials have `me`
     /// (upstream's `!!creds.me?.id`).
     pub is_logged_in: bool,
+    /// How long the connection that ended was open, from its login to the
+    /// start of its close; `None` if it never opened (upstream master
+    /// #3522's `openForMs`, absent counts as 0).
+    pub open_for: Option<Duration>,
 }
 
 /// Upstream's `ReconnectPolicy`: the delay before the next attempt, or `None`
@@ -109,35 +113,73 @@ pub fn backoff(attempt: u32) -> Duration {
     Duration::from_millis(1000u64 << exponent).min(MAX_BACKOFF)
 }
 
-/// Upstream's `defaultReconnectPolicy`:
-/// - restart required (515, sent after pairing): reconnect at once
-/// - logged out, forbidden, replaced by another client, multi-device
-///   mismatch: stop
+/// How far each backoff is spread either way (upstream master #3666's
+/// `JITTER_RATIO`), so many reconnecting clients don't fire together.
+pub const JITTER_RATIO: f64 = 0.25;
+
+/// The random part of an immediate reconnect after a stable connection
+/// (upstream's `IMMEDIATE_JITTER_MS`): under 250 ms.
+pub const IMMEDIATE_JITTER: Duration = Duration::from_millis(250);
+
+/// A connection open this long worked, so the first reconnect after it
+/// doesn't wait (upstream master #3522's `STABLE_AFTER_MS`, WhatsApp Web's).
+pub const STABLE_AFTER: Duration = Duration::from_secs(10);
+
+/// Close codes of a connection that was lost, or that the server ended
+/// without naming an error (upstream's `LOST_STATUS_CODES`).
+pub const LOST_STATUS_CODES: [u16; 2] = [
+    disconnect_reason::CONNECTION_CLOSED,
+    disconnect_reason::CONNECTION_LOST,
+];
+
+/// Upstream's `defaultReconnectPolicy` (master #3666):
 /// - closed by this process (`disconnect()`, `logout()`, the QR codes ran
 ///   out): stop
+/// - logged out, forbidden, replaced by another client, multi-device
+///   mismatch: stop
+/// - restart required (515, sent after pairing): reconnect at once on the
+///   first attempt in a row; repeated 515s without an open connection in
+///   between fall through to the backoff (or stop if not paired yet)
 /// - not paired yet: stop, so a QR loop does not run for ever
-/// - anything else: back off 1 s, 2 s, 4 s … up to 30 s, plus up to 250 ms
-///   of jitter
+/// - anything else: back off 1 s, 2 s, 4 s … up to 30 s, spread by ±25 %
+///   and capped at 30 s. The first attempt after a lost connection (408,
+///   428) that was open for 10 s doesn't wait, apart from under 250 ms.
 pub fn default_policy(context: &Context) -> Option<Duration> {
-    let mut random = [0; 2];
-    let jitter = match getrandom::fill(&mut random) {
-        Ok(()) => u64::from(u16::from_le_bytes(random)) % 250,
-        Err(_) => 0,
+    let mut random = [0; 8];
+    let random = match getrandom::fill(&mut random) {
+        // 53 random bits, as a double in [0, 1) like Math.random.
+        Ok(()) => (u64::from_le_bytes(random) >> 11) as f64 / (1u64 << 53) as f64,
+        Err(_) => 0.0,
     };
-    default_policy_with_jitter(context, Duration::from_millis(jitter))
+    default_policy_with_random(context, random)
 }
 
-/// [`default_policy`] with the random part of the delay given.
-pub fn default_policy_with_jitter(context: &Context, jitter: Duration) -> Option<Duration> {
-    if context.status_code == disconnect_reason::RESTART_REQUIRED {
-        return Some(Duration::ZERO);
-    }
+/// [`default_policy`] with upstream's `Math.random()` given, in `[0, 1)`.
+pub fn default_policy_with_random(context: &Context, random: f64) -> Option<Duration> {
     if context.initiated_by == Initiator::Local || FATAL_STATUS_CODES.contains(&context.status_code)
     {
         return None;
     }
+    if context.status_code == disconnect_reason::RESTART_REQUIRED && context.attempt <= 1 {
+        return Some(Duration::ZERO);
+    }
     if !context.is_logged_in {
         return None;
     }
-    Some(backoff(context.attempt) + jitter)
+    let random = random.clamp(0.0, 1.0);
+    if LOST_STATUS_CODES.contains(&context.status_code)
+        && context.attempt == 1
+        && context.open_for.unwrap_or_default() >= STABLE_AFTER
+    {
+        return Some(Duration::from_millis(
+            (random * IMMEDIATE_JITTER.as_millis() as f64).floor() as u64,
+        ));
+    }
+    let backoff = backoff(context.attempt).as_millis() as f64;
+    let cap = MAX_BACKOFF.as_millis() as f64;
+    let min = (backoff * (1.0 - JITTER_RATIO)).round();
+    let max = cap.min((backoff * (1.0 + JITTER_RATIO)).round());
+    Some(Duration::from_millis(
+        (min + (random * (max - min)).floor()) as u64,
+    ))
 }

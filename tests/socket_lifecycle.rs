@@ -454,6 +454,35 @@ async fn a_new_socket_reconnects_at_once_after_the_restart_that_follows_pairing(
     .await
 }
 
+/// Upstream master #3666: a second 515 in a row, with no open connection in
+/// between, backs off instead of reconnecting at once.
+#[tokio::test]
+async fn a_repeated_restart_waits_before_the_next_connection() {
+    run(async {
+        let (mut server, config, store) = setup(true).await;
+        let (socket, _events) = Socket::new(config, store.clone()).unwrap();
+        let opened = tokio::spawn({
+            let socket = socket.clone();
+            async move { socket.open().await }
+        });
+        let mut peer = server.peer().await;
+        peer.send(BinaryNode::new("stream:error").attr("code", "515"))
+            .await;
+        // The first 515 reconnects at once.
+        let mut second = server.peer().await;
+        second
+            .send(BinaryNode::new("stream:error").attr("code", "515"))
+            .await;
+        // The second waits ±25 % around 2 s: at least 1.5 s.
+        server.none(1400).await;
+        let mut third = server.peer().await;
+        login(&mut third).await;
+        opened.await.unwrap().unwrap();
+        socket.destroy().await.unwrap();
+    })
+    .await
+}
+
 #[tokio::test]
 async fn the_policy_is_asked_after_a_drop_and_its_delay_is_kept() {
     run(async {
@@ -470,22 +499,30 @@ async fn the_policy_is_asked_after_a_drop_and_its_delay_is_kept() {
         opened.await.unwrap().unwrap();
         drop(peer);
         status(&socket, SocketStatus::Reconnecting).await;
+        let first = seen.lock().unwrap()[0].clone();
+        // Upstream master #3522: how long it was open, measured at the close.
+        let open_for = first.open_for.expect("the connection opened");
+        assert!(open_for < Duration::from_secs(5), "{open_for:?}");
         assert_eq!(
-            seen.lock().unwrap().clone(),
-            [Context {
+            first,
+            Context {
                 status_code: 428,
                 message: "Connection Terminated".into(),
                 initiated_by: Initiator::Transport,
                 attempt: 1,
                 is_logged_in: true,
-            }]
+                open_for: Some(open_for),
+            }
         );
+        assert_eq!(seen.lock().unwrap().len(), 1);
         // Not before the delay.
         server.none(80).await;
         let second = server.peer().await;
         drop(second);
         status(&socket, SocketStatus::Reconnecting).await;
         assert_eq!(seen.lock().unwrap()[1].attempt, 2);
+        // A connection that never opened has no open time.
+        assert_eq!(seen.lock().unwrap()[1].open_for, None);
         let mut third = server.peer().await;
         login(&mut third).await;
         status(&socket, SocketStatus::Open).await;

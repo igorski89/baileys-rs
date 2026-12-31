@@ -686,10 +686,23 @@ impl Socket {
                 None,
             )?;
         } else {
-            let request_id = Box::pin(self.request_placeholder_resend(key, None)).await?;
-            tracing::debug!(
-                "sendRetryRequest: requested placeholder resend for message {request_id:?}"
-            );
+            // Upstream master #3664 (c): the retry receipt, or the ack at the
+            // limit, goes out even if the phone request fails.
+            match Box::pin(self.request_placeholder_resend(key, None)).await {
+                Ok(request_id) => tracing::debug!(
+                    "sendRetryRequest: requested placeholder resend for message {request_id:?}"
+                ),
+                Err(error) if !self.connection_open() => tracing::debug!(
+                    ?error,
+                    msg_id = id,
+                    "failed to request the message from the phone"
+                ),
+                Err(error) => tracing::warn!(
+                    ?error,
+                    msg_id = id,
+                    "failed to request the message from the phone"
+                ),
+            }
         }
         Ok(())
     }

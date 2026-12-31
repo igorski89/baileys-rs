@@ -58,6 +58,22 @@ impl ServerProps {
         }
     }
 }
+impl ServerProps {
+    /// Apply saved settings by number (upstream master #3646's
+    /// `applyServerProps`): a setting with a value sets its flag, one
+    /// without keeps it.
+    pub fn apply_saved(&mut self, values: &std::collections::BTreeMap<String, Option<String>>) {
+        for (code, target) in [
+            ("10518", &mut self.privacy_token_on_1_to_1),
+            ("9666", &mut self.profile_pic_privacy_token),
+            ("14303", &mut self.lid_trusted_token_issue_to_lid),
+        ] {
+            if let Some(Some(value)) = values.get(code) {
+                *target = value == "true" || value == "1";
+            }
+        }
+    }
+}
 /// Options for explicit relay; automatic resend caching remains pending.
 #[derive(Debug, Clone)]
 pub struct RelayOptions {

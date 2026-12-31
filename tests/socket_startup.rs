@@ -2,7 +2,7 @@
 #[path = "support/socket_peer.rs"]
 mod socket_peer;
 use baileys_rs::{
-    auth::{Contact, SqliteAuthStore},
+    auth::{Contact, SavedServerProps, SqliteAuthStore},
     binary::{BinaryNode, NodeContent},
     crypto::KeyPair,
     socket::{Config, Event, ServerProps, Socket, startup},
@@ -82,6 +82,13 @@ fn store() -> SqliteAuthStore {
         ..Default::default()
     });
     creds.last_prop_hash = Some("old".into());
+    creds.server_props = Some(SavedServerProps {
+        hash: "old".into(),
+        values: startup::SERVER_PROP_CODES
+            .iter()
+            .map(|(_, code)| ((*code).to_owned(), None))
+            .collect(),
+    });
     store.save_credentials(&creds).unwrap();
     store
 }
@@ -100,82 +107,173 @@ async fn setup(enabled: bool) -> (TcpListener, Config) {
     };
     (listener, config)
 }
+fn props_fixture() -> Value {
+    serde_json::from_str(include_str!("fixtures/startup_props.json")).unwrap()
+}
+fn saved(value: &Value) -> Option<SavedServerProps> {
+    (!value.is_null()).then(|| serde_json::from_value(value.clone()).unwrap())
+}
+fn with_saved(creds: &mut baileys_rs::auth::Credentials, case: &Value) {
+    creds.last_prop_hash = case["creds"]["lastPropHash"].as_str().map(str::to_owned);
+    creds.server_props = saved(&case["creds"]["serverProps"]);
+}
+/// Upstream master #3646 (`fetch-props.test.ts`): the saved settings apply
+/// before any fetch, only while their hash is `lastPropHash` and every
+/// setting is in them.
+#[test]
+fn saved_settings_apply_at_start_only_while_complete_and_current() {
+    for case in props_fixture()["cases"].as_array().unwrap() {
+        let mut creds = SqliteAuthStore::in_memory()
+            .unwrap()
+            .load_credentials()
+            .unwrap();
+        with_saved(&mut creds, case);
+        let mut props = ServerProps::default();
+        if let Some(saved) = startup::saved_server_props(&creds) {
+            props.apply_saved(&saved.values);
+        }
+        assert_eq!(
+            flags(props),
+            case["expected"]["startProps"],
+            "{}",
+            case["label"]
+        );
+    }
+}
+/// Upstream master #3646: the query carries the saved hash only while the
+/// saved settings are usable; the answer is merged onto them and saved, with
+/// one `CredentialsUpdated`, only when its hash differs from theirs.
 #[tokio::test]
-async fn fetched_hashes_are_persisted_and_reused_without_dropping_optional_values() {
-    timeout(Duration::from_secs(15), async {
-        let fixture = fixture();
-        let cases = fixture["cases"].as_array().unwrap().clone();
-        let responses = cases.clone();
+async fn fetched_settings_are_merged_saved_and_sent_again_only_when_usable() {
+    timeout(Duration::from_secs(30), async {
+        let cases = props_fixture()["cases"].as_array().unwrap().clone();
+        let blocklist: Vec<Value> = fixture()["cases"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|c| c["kind"] == "blocklist")
+            .cloned()
+            .collect();
+        let responses: Vec<(Value, Value)> = cases
+            .iter()
+            .map(|c| (c["response"].clone(), c["expected"]["requests"][0].clone()))
+            .chain(
+                blocklist
+                    .iter()
+                    .map(|c| (c["response"].clone(), c["expected"]["requests"][0].clone())),
+            )
+            .collect();
         let auth = store();
         let (listener, config) = setup(false).await;
         let server = tokio::spawn(async move {
             let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
-            for case in responses {
-                let mut request = peer.read().await;
-                let id = request.attrs.shift_remove("id").unwrap();
-                assert_eq!(value(&request), case["expected"]["requests"][0]);
-                peer.send(
-                    node(&case["response"])
-                        .attr("id", id)
-                        .attr("type", "result"),
-                )
-                .await;
+            for (response, request) in responses {
+                let mut received = peer.read().await;
+                let id = received.attrs.shift_remove("id").unwrap();
+                assert_eq!(value(&received), request);
+                peer.send(node(&response).attr("id", id).attr("type", "result"))
+                    .await;
             }
             peer.closed().await;
         });
         let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
-        for case in cases {
+        for case in &cases {
+            let label = &case["label"];
             let mut creds = auth.load_credentials().unwrap();
-            creds.last_prop_hash = case["lastHash"].as_str().map(str::to_owned);
+            with_saved(&mut creds, case);
             auth.save_credentials(&creds).unwrap();
+            let start = &case["expected"]["startProps"];
             socket
-                .apply_server_props(&indexmap::IndexMap::from([
-                    ("10518".into(), "true".into()),
-                    ("9666".into(), "true".into()),
-                    ("14303".into(), "false".into()),
-                ]))
+                .apply_server_props(&indexmap::IndexMap::from(
+                    [
+                        ("10518", "privacyTokenOn1to1"),
+                        ("9666", "profilePicPrivacyToken"),
+                        ("14303", "lidTrustedTokenIssueToLid"),
+                    ]
+                    .map(|(code, name)| (code.to_owned(), start[name].to_string())),
+                ))
                 .unwrap();
-            if case["kind"] == "props" {
-                assert_eq!(
-                    props_value(&socket.fetch_props().await.unwrap()),
-                    case["expected"]["result"]
-                );
-                assert_eq!(
-                    flags(socket.server_props().unwrap()),
-                    case["expected"]["serverProps"]
-                );
-                assert_eq!(
-                    json!(auth.load_credentials().unwrap().last_prop_hash),
-                    case["expected"]["hash"]
-                );
-                let updates = std::iter::from_fn(|| events.try_recv().ok())
-                    .filter(|e| matches!(e, Event::CredentialsUpdated))
-                    .count();
-                assert_eq!(
-                    updates,
-                    case["expected"]["events"].as_array().unwrap().len()
-                );
-            } else {
-                while events.try_recv().is_ok() {}
-                assert_eq!(
-                    json!(socket.fetch_blocklist().await.unwrap()),
-                    case["expected"]["result"]
-                );
-                let emitted = std::iter::from_fn(|| events.try_recv().ok())
-                    .filter(|e| matches!(e, Event::BlocklistSet(_)))
-                    .map(|e| {
-                        let (name, data) = e.upstream().unwrap().remove(0);
-                        json!({"name": name, "data": data})
-                    })
-                    .collect::<Vec<_>>();
-                assert_eq!(json!(emitted), case["expected"]["events"]);
-            }
+            while events.try_recv().is_ok() {}
+            socket.fetch_props().await.unwrap();
+            assert_eq!(
+                flags(socket.server_props().unwrap()),
+                case["expected"]["serverProps"],
+                "{label}"
+            );
+            let creds = auth.load_credentials().unwrap();
+            assert_eq!(
+                json!(creds.last_prop_hash),
+                case["expected"]["lastPropHash"],
+                "{label}"
+            );
+            assert_eq!(
+                creds.server_props,
+                saved(&case["expected"]["saved"]),
+                "{label}"
+            );
+            let updates = std::iter::from_fn(|| events.try_recv().ok())
+                .filter(|e| matches!(e, Event::CredentialsUpdated))
+                .count();
+            assert_eq!(
+                updates,
+                case["expected"]["events"].as_array().unwrap().len(),
+                "{label}"
+            );
+        }
+        for case in blocklist {
+            while events.try_recv().is_ok() {}
+            assert_eq!(
+                json!(socket.fetch_blocklist().await.unwrap()),
+                case["expected"]["result"]
+            );
+            let emitted = std::iter::from_fn(|| events.try_recv().ok())
+                .filter(|e| matches!(e, Event::BlocklistSet(_)))
+                .map(|e| {
+                    let (name, data) = e.upstream().unwrap().remove(0);
+                    json!({"name": name, "data": data})
+                })
+                .collect::<Vec<_>>();
+            assert_eq!(json!(emitted), case["expected"]["events"]);
         }
         socket.close().await.unwrap();
         server.await.unwrap();
     })
     .await
     .unwrap();
+}
+/// Upstream master #3646: a new socket starts from the saved settings, as
+/// the server won't send them again while they are unchanged.
+#[tokio::test]
+async fn a_new_socket_starts_from_the_saved_settings() {
+    let auth = store();
+    let mut creds = auth.load_credentials().unwrap();
+    creds.server_props = Some(SavedServerProps {
+        hash: "old".into(),
+        values: startup::SERVER_PROP_CODES
+            .iter()
+            .map(|(_, code)| ((*code).to_owned(), None))
+            .chain([
+                ("10518".to_owned(), Some("false".to_owned())),
+                ("14303".to_owned(), Some("1".to_owned())),
+            ])
+            .collect(),
+    });
+    auth.save_credentials(&creds).unwrap();
+    let (_listener, config) = setup(false).await;
+    let (socket, _events) = Socket::new(config, auth.clone()).unwrap();
+    assert_eq!(
+        flags(socket.server_props().unwrap()),
+        json!({"privacyTokenOn1to1": false, "profilePicPrivacyToken": true, "lidTrustedTokenIssueToLid": true})
+    );
+    // Another hash than lastPropHash: the defaults.
+    creds.last_prop_hash = Some("newer".into());
+    auth.save_credentials(&creds).unwrap();
+    let (_listener, config) = setup(false).await;
+    let (socket, _events) = Socket::new(config, auth).unwrap();
+    assert_eq!(
+        flags(socket.server_props().unwrap()),
+        flags(ServerProps::default())
+    );
 }
 #[tokio::test]
 async fn startup_queries_run_on_open_and_survive_one_query_failure() {
@@ -216,4 +314,55 @@ async fn startup_queries_run_on_open_and_survive_one_query_failure() {
             socket.close().await.unwrap();server.await.unwrap();
         }
     }).await.unwrap();
+}
+
+/// Upstream master #3595 (7002ec6a): a login saves our LID, and emits
+/// `CredentialsUpdated` for it, only when the server gives a different one.
+#[tokio::test]
+async fn a_login_saves_our_lid_only_when_it_changed() {
+    timeout(Duration::from_secs(15), async {
+        let auth = store();
+        let mut creds = auth.load_credentials().unwrap();
+        creds.me.as_mut().unwrap().lid = Some("12345@lid".into());
+        auth.save_credentials(&creds).unwrap();
+        let mut counts = vec![];
+        for lid in ["12345@lid", "99999@lid"] {
+            let (listener, config) = setup(false).await;
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success").attr("lid", lid)).await;
+                let probe = loop {
+                    let node = peer.read().await;
+                    if node.child("probe").is_some() {
+                        break node;
+                    }
+                };
+                peer.result(&probe).await;
+                peer.closed().await;
+            });
+            let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+            socket
+                .query(
+                    BinaryNode::new("iq")
+                        .attr("type", "get")
+                        .with_content(NodeContent::Children(vec![BinaryNode::new("probe")])),
+                    None,
+                )
+                .await
+                .unwrap();
+            counts.push(
+                std::iter::from_fn(|| events.try_recv().ok())
+                    .filter(|e| matches!(e, Event::CredentialsUpdated))
+                    .count(),
+            );
+            let saved = auth.load_credentials().unwrap();
+            assert_eq!(saved.me.as_ref().unwrap().lid.as_deref(), Some(lid));
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        }
+        assert_eq!(counts[1], counts[0] + 1, "{counts:?}");
+    })
+    .await
+    .unwrap();
 }

@@ -262,7 +262,8 @@ impl WhatsAppLoop {
                 pairing,
                 policy: self.settings.reconnect_policy,
                 attempt: lifecycle.attempt(),
-                jitter: Duration::from_millis(rand::random_range(0..250)),
+                random: rand::random::<f64>(),
+                open_for: lifecycle.open_for(),
             },
         );
         lifecycle.record(matches!(next, Next::Reconnect(_)));
