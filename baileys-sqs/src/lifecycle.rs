@@ -54,7 +54,7 @@ impl Close<'_> {
 }
 
 /// The settings and state the decision depends on.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub struct Context {
     /// `RELINK_ON_LOGOUT=true`.
     pub relink_on_logout: bool,
@@ -66,9 +66,12 @@ pub struct Context {
     /// `RECONNECT_POLICY`.
     pub policy: ReconnectPolicy,
     /// For the upstream policy: this reconnect's number since the last open
-    /// connection (from 1), and the random part of its delay (under 250 ms).
+    /// connection (from 1), upstream's `Math.random()` for its delay (in
+    /// `[0, 1)`), and how long the connection was open
+    /// (`baileys_rs::reconnect::Context`).
     pub attempt: u32,
-    pub jitter: Duration,
+    pub random: f64,
+    pub open_for: Option<Duration>,
 }
 
 /// `RECONNECT_POLICY` (Rust-only).
@@ -99,10 +102,25 @@ impl ReconnectPolicy {
 /// fix either.
 pub const UPSTREAM_STOP_CODES: [u16; 6] = [402, 403, 405, 406, 411, 440];
 
-/// Upstream's backoff: 1 s, 2 s, 4 s … up to 30 s, plus the jitter
-/// (`baileys_rs::reconnect::backoff`, the library's port of the policy).
-pub fn upstream_backoff(attempt: u32, jitter: Duration) -> Duration {
-    baileys_rs::reconnect::backoff(attempt) + jitter
+/// Upstream's delay for a close that neither stops nor relinks:
+/// `baileys_rs::reconnect::default_policy_with_random`, the library's port
+/// of upstream's policy (master #3666: ±25 % around 1 s, 2 s, 4 s … up to
+/// 30 s; under 250 ms on the first attempt after a lost connection that was
+/// open for 10 s; a 515 at once only on the first attempt). A connect that
+/// failed without a code counts as an unnamed close.
+pub fn upstream_delay(code: Option<u16>, context: &Context) -> Duration {
+    use baileys_rs::reconnect::{Context as Policy, Initiator, default_policy_with_random};
+    let policy = Policy {
+        status_code: code.unwrap_or(0),
+        message: String::new(),
+        initiated_by: Initiator::Server,
+        attempt: context.attempt,
+        // Deviation: upstream stops while not paired; here only relink
+        // mode's window bounds the QR codes.
+        is_logged_in: true,
+        open_for: context.open_for,
+    };
+    default_policy_with_random(&policy, context.random).unwrap_or(FIXED_DELAY)
 }
 
 /// The pairing window: QR codes (and a pairing code) are offered while no
@@ -151,15 +169,16 @@ pub fn after_close(close: Close<'_>, context: Context) -> Next {
         }
     }
     let upstream = context.policy == ReconnectPolicy::Upstream;
-    if upstream && close.code == Some(515) {
-        return Next::Reconnect(Duration::ZERO);
-    }
     if upstream
         && close
             .code
             .is_some_and(|code| UPSTREAM_STOP_CODES.contains(&code))
     {
         return Next::Stop;
+    }
+    // Upstream master #3666: at once only on the first attempt in a row.
+    if upstream && close.code == Some(515) && context.attempt <= 1 {
+        return Next::Reconnect(Duration::ZERO);
     }
     // The restart after a new link comes while the store is linked; any
     // other close while unlinked is a pairing attempt that ended.
@@ -173,10 +192,8 @@ pub fn after_close(close: Close<'_>, context: Context) -> Next {
         }
         return Next::Reconnect(pairing_delay(pairing.round));
     }
-    // Deviation: upstream also stops while not paired, so that its QR
-    // codes don't run for ever; here only relink mode's window bounds them.
     if upstream {
-        return Next::Reconnect(upstream_backoff(context.attempt, context.jitter));
+        return Next::Reconnect(upstream_delay(close.code, &context));
     }
     Next::Reconnect(FIXED_DELAY)
 }
@@ -206,6 +223,8 @@ struct Shared {
     /// Reconnects since the last open connection, and whether one opened.
     reconnects: AtomicU32,
     opened: AtomicBool,
+    /// When the current connection opened.
+    opened_at: Mutex<Option<Instant>>,
     wake: tokio::sync::Notify,
 }
 
@@ -285,6 +304,20 @@ impl Lifecycle {
     /// A connection opened: the next reconnect is the first again.
     pub fn opened(&self) {
         self.0.opened.store(true, Ordering::Relaxed);
+        if let Ok(mut at) = self.0.opened_at.lock() {
+            *at = Some(Instant::now());
+        }
+    }
+
+    /// How long the connection that just ended was open, if it opened
+    /// (upstream master #3522's `openForMs`). Taken once per close.
+    pub fn open_for(&self) -> Option<Duration> {
+        self.0
+            .opened_at
+            .lock()
+            .ok()
+            .and_then(|mut at| at.take())
+            .map(|at| at.elapsed())
     }
 
     /// The number of the reconnect being decided, from 1.
@@ -570,26 +603,39 @@ mod tests {
             after_close(close(Some(401), "Connection Failure"), relinking),
             Next::Relink
         );
-        // Backs off exponentially up to 30 s, plus the jitter.
-        let delay = |attempt, jitter_ms| {
+        // Upstream master #3666: ±25 % around 1 s, 2 s, 4 s … up to 30 s.
+        let delay = |attempt, random| {
             after_close(
                 close(Some(428), "Connection Closed"),
                 Context {
                     attempt,
-                    jitter: Duration::from_millis(jitter_ms),
+                    random,
                     ..base
                 },
             )
         };
         let ms = |ms| Next::Reconnect(Duration::from_millis(ms));
-        assert_eq!(delay(1, 0), ms(1000));
-        assert_eq!(delay(1, 249), ms(1249));
-        assert_eq!(delay(2, 0), ms(2000));
-        assert_eq!(delay(3, 0), ms(4000));
-        assert_eq!(delay(5, 0), ms(16_000));
-        assert_eq!(delay(6, 0), ms(30_000));
-        assert_eq!(delay(20, 249), ms(30_249));
-        assert_eq!(delay(0, 0), ms(1000));
+        assert_eq!(delay(1, 0.0), ms(750));
+        assert_eq!(delay(1, 0.999999), ms(1249));
+        assert_eq!(delay(2, 0.5), ms(2000));
+        assert_eq!(delay(3, 0.0), ms(3000));
+        assert_eq!(delay(5, 0.0), ms(12_000));
+        assert_eq!(delay(6, 0.0), ms(22_500));
+        assert_eq!(delay(20, 0.999999), ms(29_999));
+        assert_eq!(delay(0, 0.0), ms(750));
+        // Upstream master #3522: the first after a lost connection that was
+        // open for 10 s waits under 250 ms only.
+        let stable = Context {
+            open_for: Some(Duration::from_secs(10)),
+            random: 0.5,
+            ..base
+        };
+        assert_eq!(after_close(close(Some(428), "x"), stable), ms(125));
+        assert_eq!(after_close(close(Some(408), "x"), stable), ms(125));
+        assert_eq!(after_close(close(Some(500), "x"), stable), ms(1000));
+        // Upstream master #3666: a 515 at once only on the first attempt.
+        let again = Context { attempt: 2, ..base };
+        assert_eq!(after_close(close(Some(515), "x"), again), ms(1500));
         // A failed connect backs off too.
         let failed = Context { attempt: 2, ..base };
         assert_eq!(
@@ -600,7 +646,7 @@ mod tests {
                 },
                 failed
             ),
-            ms(2000)
+            ms(1500)
         );
         // Deviation: before pairing (QR codes ran out) it keeps trying
         // without relink mode, where upstream stops.
@@ -611,7 +657,7 @@ mod tests {
         };
         assert_eq!(
             after_close(close(Some(408), "QR refs attempts ended"), unpaired),
-            ms(8000)
+            ms(6000)
         );
         // With relink mode, the pairing window decides instead.
         let window = Context {
@@ -652,11 +698,15 @@ mod tests {
     #[test]
     fn attempts_count_from_the_last_open_connection() {
         let lifecycle = Lifecycle::default();
+        assert_eq!(lifecycle.open_for(), None);
         assert_eq!(lifecycle.attempt(), 1);
         lifecycle.record(true);
         lifecycle.record(true);
         assert_eq!(lifecycle.attempt(), 3);
         lifecycle.opened();
+        assert!(lifecycle.open_for().is_some());
+        // Taken once per close.
+        assert_eq!(lifecycle.open_for(), None);
         assert_eq!(lifecycle.attempt(), 1);
         lifecycle.record(true);
         assert_eq!(lifecycle.attempt(), 2);

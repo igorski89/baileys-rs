@@ -125,6 +125,8 @@ struct Actor<'a> {
     request: Option<super::lifecycle::Request>,
     shared: Arc<super::lifecycle::Shared>,
     opened: bool,
+    /// When this connection opened (upstream master #3522's `openedAt`).
+    opened_at: Option<std::time::Instant>,
     worker_panicked: bool,
     /// Upstream master #3577: on a reconnect, the end of the catch-up is
     /// reported once the offline queue drained, or at this deadline.
@@ -207,6 +209,7 @@ pub(super) async fn run(
         request: None,
         shared: options.shared,
         opened: false,
+        opened_at: None,
         worker_panicked: false,
         offline_end_deadline: None,
     };
@@ -300,6 +303,9 @@ pub(super) async fn run(
             }
         }
     }.await;
+    // Upstream master #3522: measured before the close, which can wait for
+    // messages that are still being handled.
+    let open_for = actor.opened_at.map(|at| at.elapsed());
     // A close or logout the caller asked for is logged like upstream's
     // end(undefined): no error, though the state still carries 428 or 401.
     match &result {
@@ -538,6 +544,7 @@ pub(super) async fn run(
         initiator,
         request,
         opened: actor.opened,
+        open_for,
         last,
         epoch: actor.epoch,
         media_in_use,
@@ -2186,6 +2193,7 @@ impl Actor<'_> {
     async fn open(&mut self) -> Result<(), Error> {
         tracing::info!("opened connection to WA");
         self.opened = true;
+        self.opened_at = Some(std::time::Instant::now());
         self.shared.set_status(super::lifecycle::SocketStatus::Open);
         self.state.send_replace(ConnectionState::Open);
         self.emit(Event::Connection(ConnectionState::Open));

@@ -1,11 +1,13 @@
-//! Upstream 7.3.1's `defaultReconnectPolicy`: every decision of
-//! `tests/fixtures/reconnect.json` (from `scripts/generate-reconnect-fixtures.mjs`,
-//! run against the built 7.3.1) and the cases of its `lifecycle.test.ts`.
+//! Upstream's `defaultReconnectPolicy` as of master #3666 (with #3522's
+//! `openForMs`): every decision of `tests/fixtures/reconnect.json` (from
+//! `scripts/generate-reconnect-fixtures.mjs`, run on upstream's own source at
+//! b6a92d5e) and the cases of its `reconnect.test.ts` and `lifecycle.test.ts`.
 use baileys_rs::{
     connection::disconnect_reason,
     reconnect::{
         self, Context, FATAL_STATUS_CODES, Initiator, MAX_BACKOFF, Reconnect, backoff,
-        default_policy, default_policy_with_jitter,
+        IMMEDIATE_JITTER, JITTER_RATIO, LOST_STATUS_CODES, STABLE_AFTER, default_policy,
+        default_policy_with_random,
     },
     socket::SocketStatus,
 };
@@ -36,33 +38,31 @@ fn context(status_code: u16, initiated_by: Initiator, attempt: u32, is_logged_in
         initiated_by,
         attempt,
         is_logged_in,
+        open_for: None,
     }
 }
 
 #[test]
 fn every_decision_matches_upstream() {
     let cases: Vec<Value> = serde_json::from_str(include_str!("fixtures/reconnect.json")).unwrap();
-    assert_eq!(cases.len(), 756);
+    assert_eq!(cases.len(), 3780);
     for case in &cases {
-        let context = context(
+        let mut context = context(
             case["statusCode"].as_u64().unwrap() as u16,
             initiator(case["initiatedBy"].as_str().unwrap()),
             case["attempt"].as_u64().unwrap() as u32,
             case["isLoggedIn"].as_bool().unwrap(),
         );
+        context.open_for = case["openForMs"].as_u64().map(Duration::from_millis);
+        for (random, name) in [(0.0, "lowest"), (0.5, "middle"), (0.999999, "highest")] {
+            assert_eq!(
+                default_policy_with_random(&context, random),
+                delay(&case[name]),
+                "{case} {name}"
+            );
+        }
         let lowest = delay(&case["lowest"]);
         let highest = delay(&case["highest"]);
-        assert_eq!(
-            default_policy_with_jitter(&context, Duration::ZERO),
-            lowest,
-            "{case}"
-        );
-        // Upstream's jitter is floor(random * 250): at most 249 ms.
-        assert_eq!(
-            default_policy_with_jitter(&context, Duration::from_millis(249)),
-            highest,
-            "{case}"
-        );
         let random = default_policy(&context);
         assert_eq!(random.is_some(), lowest.is_some(), "{case}");
         if let (Some(random), Some(lowest), Some(highest)) = (random, lowest, highest) {
@@ -76,6 +76,87 @@ fn every_decision_matches_upstream() {
     }
 }
 
+/// Upstream master #3666 (`reconnect.test.ts`): a 515 reconnects at once
+/// only on the first attempt in a row; repeated ones back off, or stop if
+/// not paired yet.
+#[test]
+fn a_repeated_restart_backs_off() {
+    let restart = |attempt, logged_in| {
+        context(
+            disconnect_reason::RESTART_REQUIRED,
+            Initiator::Server,
+            attempt,
+            logged_in,
+        )
+    };
+    assert_eq!(default_policy(&restart(1, true)), Some(Duration::ZERO));
+    assert_eq!(default_policy(&restart(0, false)), Some(Duration::ZERO));
+    assert_eq!(
+        default_policy_with_random(&restart(2, true), 0.0),
+        Some(Duration::from_millis(1500))
+    );
+    assert_eq!(default_policy(&restart(2, false)), None);
+}
+
+/// Upstream master #3666: ±25 % around each backoff, capped at 30 s.
+#[test]
+fn the_wait_is_spread_by_a_quarter_either_way() {
+    assert_eq!(JITTER_RATIO, 0.25);
+    let lost = |attempt| context(500, Initiator::Server, attempt, true);
+    for (attempt, low, high) in [
+        (1, 750, 1249),
+        (2, 1500, 2499),
+        (3, 3000, 4999),
+        (5, 12_000, 19_999),
+        (6, 22_500, 29_999),
+        (20, 22_500, 29_999),
+    ] {
+        assert_eq!(
+            default_policy_with_random(&lost(attempt), 0.0),
+            Some(Duration::from_millis(low)),
+            "{attempt}"
+        );
+        assert_eq!(
+            default_policy_with_random(&lost(attempt), 0.999999),
+            Some(Duration::from_millis(high)),
+            "{attempt}"
+        );
+    }
+}
+
+/// Upstream master #3522: the first reconnect after a lost connection
+/// (408, 428) that was open for 10 s waits only the immediate jitter.
+#[test]
+fn a_stable_connection_that_was_lost_reconnects_at_once() {
+    assert_eq!(LOST_STATUS_CODES, [428, 408]);
+    for code in LOST_STATUS_CODES {
+        let mut stable = context(code, Initiator::Transport, 1, true);
+        stable.open_for = Some(STABLE_AFTER);
+        assert_eq!(default_policy_with_random(&stable, 0.0), Some(Duration::ZERO));
+        assert_eq!(
+            default_policy_with_random(&stable, 0.999999),
+            Some(IMMEDIATE_JITTER - Duration::from_millis(1))
+        );
+        stable.open_for = Some(STABLE_AFTER - Duration::from_millis(1));
+        assert_eq!(
+            default_policy_with_random(&stable, 0.0),
+            Some(Duration::from_millis(750))
+        );
+        stable.open_for = Some(STABLE_AFTER);
+        stable.attempt = 2;
+        assert_eq!(
+            default_policy_with_random(&stable, 0.0),
+            Some(Duration::from_millis(1500))
+        );
+    }
+    let mut other = context(500, Initiator::Server, 1, true);
+    other.open_for = Some(Duration::from_secs(60));
+    assert_eq!(
+        default_policy_with_random(&other, 0.0),
+        Some(Duration::from_millis(750))
+    );
+}
+
 #[test]
 fn restarts_at_once_after_the_post_pairing_restart_even_before_login() {
     let restart = context(
@@ -85,14 +166,14 @@ fn restarts_at_once_after_the_post_pairing_restart_even_before_login() {
         false,
     );
     assert_eq!(default_policy(&restart), Some(Duration::ZERO));
-    // Even a local 515, as upstream checks it first.
+    // Upstream master #3666: a local close stops first, a 515 too.
     let local = context(
         disconnect_reason::RESTART_REQUIRED,
         Initiator::Local,
-        3,
+        1,
         true,
     );
-    assert_eq!(default_policy(&local), Some(Duration::ZERO));
+    assert_eq!(default_policy(&local), None);
 }
 
 #[test]
@@ -125,9 +206,9 @@ fn backs_off_exponentially_up_to_30_seconds() {
     );
     assert_eq!(backoff(u32::MAX), MAX_BACKOFF);
     let first = default_policy(&context(428, Initiator::Transport, 1, true)).unwrap();
-    assert!(first >= Duration::from_millis(1000) && first < Duration::from_millis(1250));
+    assert!(first >= Duration::from_millis(750) && first < Duration::from_millis(1250));
     let late = default_policy(&context(428, Initiator::Transport, 20, true)).unwrap();
-    assert!(late >= Duration::from_secs(30) && late < Duration::from_millis(30_250));
+    assert!(late >= Duration::from_millis(22_500) && late < MAX_BACKOFF);
 }
 
 #[test]
