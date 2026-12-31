@@ -352,7 +352,7 @@ pub(crate) fn update_in_transaction<T>(
     name: &SenderKeyName,
     work: impl FnOnce(&mut Record) -> Result<T, Error>,
 ) -> Result<T, Error> {
-    update_replacing(tx, name, false, work).map(|(result, _)| result)
+    update_replacing(tx, name, false, work).map(|(result, _, _)| result)
 }
 /// Whether a sender key is stored but can't be read, so the next encrypt
 /// replaces it (upstream master #3364).
@@ -371,19 +371,29 @@ pub(crate) fn is_unreadable(
         },
     )
 }
+/// Whether no sender key is stored, so the next encrypt makes a new one
+/// (upstream master #3609).
+pub(crate) fn is_missing(tx: &mut AuthTransaction<'_>, name: &SenderKeyName) -> Result<bool, Error> {
+    let id = name.to_string();
+    Ok(!tx
+        .get(KeyCategory::SenderKey, std::slice::from_ref(&id))?
+        .contains_key(&id))
+}
 /// Upstream master #3364: with `replace`, a stored record that can't be read
 /// is replaced, as by an operation that carries or makes a whole key (a
-/// distribution message, or our own new key); the second value says it was.
-/// A row the store can't open still fails.
+/// distribution message, or our own new key); the second value says it was,
+/// the third that there was no stored record (upstream master #3609's
+/// `onSenderKeyCreated`). A row the store can't open still fails.
 fn update_replacing<T>(
     tx: &mut AuthTransaction<'_>,
     name: &SenderKeyName,
     replace: bool,
     work: impl FnOnce(&mut Record) -> Result<T, Error>,
-) -> Result<(T, bool), Error> {
+) -> Result<(T, bool, bool), Error> {
     let id = name.to_string();
     let mut keys = tx.get(KeyCategory::SenderKey, std::slice::from_ref(&id))?;
     let mut replaced = false;
+    let mut created = false;
     let mut record = match keys.remove(&id) {
         Some(KeyValue::SenderKey(bytes)) => match Record::from_bytes(&bytes) {
             Ok(record) => record,
@@ -394,13 +404,16 @@ fn update_replacing<T>(
             }
             Err(error) => return Err(error),
         },
-        None => Record::default(),
+        None => {
+            created = true;
+            Record::default()
+        }
         _ => return Err(Error::Invalid),
     };
     let result = work(&mut record)?;
     let bytes = record.to_bytes()?;
     tx.set(&[KeyMutation::put(id, KeyValue::SenderKey(bytes))])?;
-    Ok((result, replaced))
+    Ok((result, replaced, created))
 }
 pub(crate) fn decrypt_in_transaction(
     tx: &mut AuthTransaction<'_>,
@@ -415,23 +428,25 @@ pub(crate) fn process_distribution_in_transaction(
     bytes: &[u8],
 ) -> Result<(), Error> {
     update_replacing(tx, name, true, |record| record.process_distribution(bytes))
-        .map(|(result, _)| result)
+        .map(|(result, _, _)| result)
 }
 pub(crate) fn encrypt_in_transaction(
     tx: &mut AuthTransaction<'_>,
     name: &SenderKeyName,
     plaintext: &[u8],
 ) -> Result<EncryptedGroupMessage, Error> {
-    let (mut message, replaced) = update_replacing(tx, name, true, |record| {
+    let (mut message, replaced, created) = update_replacing(tx, name, true, |record| {
         let distribution = record.create_distribution()?;
         let ciphertext = record.encrypt(plaintext)?;
         Ok(EncryptedGroupMessage {
             ciphertext,
             distribution,
             sender_key_replaced: false,
+            sender_key_created: false,
         })
     })?;
     message.sender_key_replaced = replaced;
+    message.sender_key_created = created;
     Ok(message)
 }
 /// Distribution is captured before encryption, matching the upstream repository.
@@ -441,6 +456,9 @@ pub struct EncryptedGroupMessage {
     /// Our stored key couldn't be read and a new one took its place (upstream
     /// master #3364), so every member needs the key again.
     pub sender_key_replaced: bool,
+    /// There was no stored key, so a new one was made (upstream master
+    /// #3609): devices remembered as holding the old one need the new one.
+    pub sender_key_created: bool,
 }
 impl std::fmt::Debug for EncryptedGroupMessage {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {

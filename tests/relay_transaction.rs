@@ -320,7 +320,7 @@ fn batch_retains_partial_success_and_rolls_back_all_failed_group_distribution() 
     });
     assert_eq!(result.unwrap_err().status_code(), Some(500));
     assert!(
-        !group::Repository::new(store)
+        !group::Repository::new(store.clone())
             .has_sender_key(
                 &signal::SenderKeyName::new("failed@g.us", "100:7@s.whatsapp.net").unwrap()
             )
@@ -334,6 +334,11 @@ fn batch_retains_partial_success_and_rolls_back_all_failed_group_distribution() 
     // Upstream 7.2.1 (#3089): when a device already holds the sender key, a
     // failed distribution to every new device does not fail the send.
     let keyed_devices = vec![device(&targets[0]), device(&missing[0])];
+    // The key the holder has (upstream #3609's tests make it first too: with
+    // no stored key the send makes a new one for every device).
+    group::Repository::new(store)
+        .distribution(&signal::SenderKeyName::new("keyed@g.us", "100:7@s.whatsapp.net").unwrap())
+        .unwrap();
     repo.transaction(&[], |tx| {
         tx.save_sender_key_memory(
             "keyed@g.us",
@@ -432,4 +437,92 @@ fn sender_key_selection_matches_upstream_and_status_redistributes_every_send() {
             message
         );
     }
+}
+/// Upstream master #3609: when our own sender key row for a group is gone,
+/// the next send makes a new key and gives it to every device, also those
+/// the memory says had the old one; with the row there, nobody gets it again.
+#[test]
+fn a_missing_own_sender_key_goes_again_to_the_remembered_holders() {
+    let (store, alice, _) = setup();
+    let (bs, bob, bc) = setup();
+    let (cs, carol, cc) = setup();
+    alice
+        .inject_session("200:1@s.whatsapp.net", &bundle(&bc))
+        .unwrap();
+    alice
+        .inject_session("300:1@s.whatsapp.net", &bundle(&cc))
+        .unwrap();
+    let devices = vec![device("200:1@s.whatsapp.net"), device("300:1@s.whatsapp.net")];
+    let targets: Vec<String> = vec!["200:1@s.whatsapp.net".into(), "300:1@s.whatsapp.net".into()];
+    let attrs = indexmap::IndexMap::new();
+    let repo = relay::Repository::new(store.clone());
+    let sender = signal::SenderKeyName::new("group@g.us", "100:7@s.whatsapp.net").unwrap();
+    let receivers = [
+        (&bob, group::Repository::new(bs)),
+        (&carol, group::Repository::new(cs)),
+    ];
+    let send = |text: &str| {
+        let message = proto::Message {
+            conversation: Some(text.into()),
+            ..Default::default()
+        };
+        let prepared = repo
+            .transaction(&targets, |tx| {
+                tx.group_fanout(relay::GroupFanout {
+                    destination: "group@g.us",
+                    sender: "100:7@s.whatsapp.net",
+                    message: &message,
+                    devices: &devices,
+                    me: "100:7@s.whatsapp.net",
+                    me_lid: None,
+                    extra_attrs: &attrs,
+                })
+            })
+            .unwrap();
+        (message, prepared)
+    };
+    let take = |prepared: &relay::GroupNodes, message: &proto::Message| {
+        for ((receiver, group), node) in receivers.iter().zip(&prepared.participants.nodes) {
+            let distribution = receive(receiver, node)
+                .sender_key_distribution_message
+                .unwrap();
+            group
+                .process_distribution(
+                    &sender,
+                    distribution
+                        .axolotl_sender_key_distribution_message
+                        .as_deref()
+                        .unwrap(),
+                )
+                .unwrap();
+        }
+        let Some(NodeContent::Bytes(cipher)) = &prepared.encrypted.content else {
+            panic!("missing group cipher")
+        };
+        for (_, group) in &receivers {
+            let data = group.decrypt(&sender, cipher).unwrap();
+            assert_eq!(
+                &proto::Message::decode(messages::unpad(&data).unwrap()).unwrap(),
+                message
+            );
+        }
+    };
+    let (message, first) = send("first");
+    assert_eq!(first.participants.nodes.len(), 2);
+    take(&first, &message);
+    // The row stays: the holders get nothing again.
+    let (message, second) = send("second");
+    assert!(second.participants.nodes.is_empty());
+    take(&second, &message);
+    // The row goes: both holders get the new key, and can read the message.
+    store
+        .set(&[KeyMutation::delete(KeyCategory::SenderKey, sender.to_string())])
+        .unwrap();
+    let (message, third) = send("third");
+    assert_eq!(third.participants.nodes.len(), 2);
+    take(&third, &message);
+    let memory = repo
+        .transaction(&[], |tx| tx.sender_key_memory("group@g.us"))
+        .unwrap();
+    assert_eq!(memory.len(), 2);
 }

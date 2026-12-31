@@ -172,6 +172,12 @@ impl Transaction<'_, '_> {
     pub fn own_sender_key_unreadable(&self, name: &SenderKeyName) -> Result<bool, Error> {
         Ok(group::is_unreadable(&mut self.tx.borrow_mut(), name)?)
     }
+    /// Whether we have no stored key for a group, so the send makes a new
+    /// one that devices remembered as holders don't have (upstream master
+    /// #3609).
+    pub fn own_sender_key_missing(&self, name: &SenderKeyName) -> Result<bool, Error> {
+        Ok(group::is_missing(&mut self.tx.borrow_mut(), name)?)
+    }
     pub fn sender_key_memory(&self, jid: &str) -> Result<BTreeMap<String, bool>, Error> {
         let mut keys = self
             .tx
@@ -244,8 +250,9 @@ impl Transaction<'_, '_> {
             &bytes,
         )?;
         // Upstream master #3364: a replaced own key is held by nobody yet,
-        // so the memory of who had the old one goes, in this same save.
-        if group.sender_key_replaced {
+        // so the memory of who had the old one goes, in this same save; and
+        // #3609: so does a new key made because none was stored.
+        if group.sender_key_replaced || group.sender_key_created {
             memory.clear();
         }
         let stored = memory.clone();
