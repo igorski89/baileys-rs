@@ -307,3 +307,54 @@ async fn startup_queries_run_on_open_and_survive_one_query_failure() {
         }
     }).await.unwrap();
 }
+
+/// Upstream master #3595 (7002ec6a): a login saves our LID, and emits
+/// `CredentialsUpdated` for it, only when the server gives a different one.
+#[tokio::test]
+async fn a_login_saves_our_lid_only_when_it_changed() {
+    timeout(Duration::from_secs(15), async {
+        let auth = store();
+        let mut creds = auth.load_credentials().unwrap();
+        creds.me.as_mut().unwrap().lid = Some("12345@lid".into());
+        auth.save_credentials(&creds).unwrap();
+        let mut counts = vec![];
+        for lid in ["12345@lid", "99999@lid"] {
+            let (listener, config) = setup(false).await;
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success").attr("lid", lid)).await;
+                let probe = loop {
+                    let node = peer.read().await;
+                    if node.child("probe").is_some() {
+                        break node;
+                    }
+                };
+                peer.result(&probe).await;
+                peer.closed().await;
+            });
+            let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+            socket
+                .query(
+                    BinaryNode::new("iq").attr("type", "get").with_content(
+                        NodeContent::Children(vec![BinaryNode::new("probe")]),
+                    ),
+                    None,
+                )
+                .await
+                .unwrap();
+            counts.push(
+                std::iter::from_fn(|| events.try_recv().ok())
+                    .filter(|e| matches!(e, Event::CredentialsUpdated))
+                    .count(),
+            );
+            let saved = auth.load_credentials().unwrap();
+            assert_eq!(saved.me.as_ref().unwrap().lid.as_deref(), Some(lid));
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        }
+        assert_eq!(counts[1], counts[0] + 1, "{counts:?}");
+    })
+    .await
+    .unwrap();
+}

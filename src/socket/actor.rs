@@ -1304,8 +1304,13 @@ impl Actor<'_> {
                 self.qr_refs.clear();
                 self.qr_shown = None;
                 let me = self.credentials.me.as_mut().ok_or(Error::Closed(500))?;
-                me.lid = node.attrs.get("lid").cloned();
-                self.persist().await?;
+                // Upstream master #3595 (7002ec6a): saved, and emitted, only
+                // when the server gives a new or changed LID.
+                let lid = node.attrs.get("lid").cloned();
+                if me.lid != lid {
+                    me.lid = lid;
+                    self.persist().await?;
+                }
                 if let Some(me) = &self.credentials.me
                     && let Some(lid) = &me.lid
                 {
