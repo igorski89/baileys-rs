@@ -407,9 +407,9 @@ Counts: N/A 13, PERF-ONLY 16, PORT 14, PORT-EARLY 4 (#3413, #3562, #3317, #3399a
 
 | Item | Size | Flag? |
 |---|---|---|
-| #3363 `showAdminBadge` | S | no |
-| #3340 chat themes | M | no |
-| #3260 event edit and cancel | M | no |
+| #3363 `showAdminBadge`. **Send ported in R23**; receive not yet (fixtures) | S | no |
+| #3340 chat themes. Not started in R23 | M | no |
+| #3260 event edit and cancel. Not started in R23 | M | no |
 | #3309 wrappers: normalize list (de04b4d6), with parked 56f8ab5 and 208e2ae0. **Ported in R23** (56f8ab5's view-once test and 208e2ae0's `limitSharingMessage` come with it) | S-M | no |
 | #3309 `limitSharingMessage` send (9ca6daac). **Ported in R23, no flag** | S | no (the 2026-12-30 rule) |
 

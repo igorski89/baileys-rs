@@ -62,7 +62,12 @@ fn future_proof_cases_match_upstream() {
             failures.push(format!("{label}: groupStatusAddon {addon}"));
         }
     }
-    assert!(failures.is_empty(), "{} failures:\n{}", failures.len(), failures.join("\n"));
+    assert!(
+        failures.is_empty(),
+        "{} failures:\n{}",
+        failures.len(),
+        failures.join("\n")
+    );
 }
 
 /// The mutable unwrap reaches the same content as the shared one.

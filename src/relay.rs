@@ -14,6 +14,16 @@ use prost::Message as _;
 pub use stanza::*;
 pub use transaction::*;
 
+/// Settings sent along with your own label in a group (upstream master
+/// #3363, `MemberLabelOptions`).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct MemberLabelOptions {
+    /// Show the "Admin" badge next to your name on your messages, if you are
+    /// an admin. Every label change sets it again, so leaving it out turns the
+    /// badge off. WhatsApp Web ignores it.
+    pub show_admin_badge: bool,
+}
+
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
     #[error(transparent)]
@@ -115,7 +125,11 @@ pub enum Patch {
 }
 /// The protocol message that sets the sender's member label in a group. The
 /// label is cut to thirty UTF-16 units, as upstream's `slice(0, 30)`.
-pub fn member_label_message(label: &str, timestamp_seconds: i64) -> proto::Message {
+pub fn member_label_message(
+    label: &str,
+    timestamp_seconds: i64,
+    options: &MemberLabelOptions,
+) -> proto::Message {
     let mut units = 0;
     let label: String = label
         .chars()
@@ -130,7 +144,9 @@ pub fn member_label_message(label: &str, timestamp_seconds: i64) -> proto::Messa
             member_label: Some(proto::MemberLabel {
                 label: Some(label),
                 label_timestamp: Some(timestamp_seconds),
-                ..Default::default()
+                // Upstream master #3363: the phone app leaves it out when off,
+                // and reads a missing value as off.
+                show_admin_badge: options.show_admin_badge.then_some(true),
             }),
             ..Default::default()
         })),
@@ -272,7 +288,11 @@ pub fn is_view_once_content(message: Option<&proto::Message>) -> bool {
         }
         message = future_proof_wrapper(m)
             .and_then(|w| w.message.as_deref())
-            .or_else(|| m.device_sent_message.as_deref().and_then(|d| d.message.as_deref()));
+            .or_else(|| {
+                m.device_sent_message
+                    .as_deref()
+                    .and_then(|d| d.message.as_deref())
+            });
     }
     false
 }

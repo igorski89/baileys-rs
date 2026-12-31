@@ -495,7 +495,11 @@ async fn relay_discovers_devices_encrypts_direct_group_status_retry_and_peer_and
                 .is_some()
         );
         let label_id = socket
-            .update_member_label("group@g.us", "Team lead 💚")
+            .update_member_label(
+                "group@g.us",
+                "Team lead 💚",
+                relay::MemberLabelOptions::default(),
+            )
             .await
             .unwrap();
         assert!(!label_id.is_empty());
@@ -1008,7 +1012,7 @@ async fn asynchronous_message_patch_is_awaited_before_relay() {
 #[test]
 fn member_label_message_truncates_like_upstream_and_carries_its_meta_node() {
     let label = |text: &str| {
-        relay::member_label_message(text, 1_700_000_000)
+        relay::member_label_message(text, 1_700_000_000, &Default::default())
             .protocol_message
             .unwrap()
     };
@@ -1020,6 +1024,21 @@ fn member_label_message_truncates_like_upstream_and_carries_its_meta_node() {
     let member = message.member_label.unwrap();
     assert_eq!(member.label.as_deref(), Some("Team lead"));
     assert_eq!(member.label_timestamp, Some(1_700_000_000));
+    // Upstream master #3363: the badge only when on; off leaves it out.
+    assert_eq!(member.show_admin_badge, None);
+    let badge = relay::member_label_message(
+        "Team lead",
+        1_700_000_000,
+        &relay::MemberLabelOptions {
+            show_admin_badge: true,
+        },
+    )
+    .protocol_message
+    .unwrap()
+    .member_label
+    .unwrap();
+    assert_eq!(badge.show_admin_badge, Some(true));
+    assert_eq!(badge.label.as_deref(), Some("Team lead"));
     // Thirty UTF-16 units: astral characters count twice and are never split.
     let long = label(&"x".repeat(40)).member_label.unwrap().label.unwrap();
     assert_eq!(long.len(), 30);

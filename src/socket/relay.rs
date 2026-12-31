@@ -193,7 +193,14 @@ impl Socket {
     /// Prepare all cipher state atomically, then send. A transport failure retains
     /// committed counters because bytes may already have reached the peer.
     /// Set the account's member label in a group.
-    pub async fn update_member_label(&self, jid: &str, label: &str) -> Result<String, Error> {
+    /// `options.show_admin_badge` shows the "Admin" badge next to your name
+    /// (upstream master #3363).
+    pub async fn update_member_label(
+        &self,
+        jid: &str,
+        label: &str,
+        label_options: relay::MemberLabelOptions,
+    ) -> Result<String, Error> {
         let now = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
             .map_err(|_| Error::Config)?
@@ -203,8 +210,12 @@ impl Socket {
             .stanza
             .additional_nodes
             .push(relay::member_label_meta());
-        self.relay_message(jid, relay::member_label_message(label, now), options)
-            .await
+        self.relay_message(
+            jid,
+            relay::member_label_message(label, now, &label_options),
+            options,
+        )
+        .await
     }
     pub async fn relay_message(
         &self,
