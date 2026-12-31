@@ -713,6 +713,11 @@ pub(super) async fn release_socket_state(
     {
         relay.sent_recipients.clear();
     }
+    if let Some(inner) = inner
+        && let Ok(mut replaced) = inner.first_retry_replacements.lock()
+    {
+        replaced.clear();
+    }
 }
 
 impl Command {

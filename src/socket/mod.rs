@@ -851,6 +851,10 @@ struct Inner {
     /// at a time and one a minute per connection.
     reachout_refresh: std::sync::Mutex<acks::ReachoutRefresh>,
     identity_debounce: std::sync::Mutex<std::collections::HashMap<String, tokio::time::Instant>>,
+    /// Upstream master #3593: devices whose session was replaced on a first
+    /// retry in the last hour (at most 10,000).
+    pub(super) first_retry_replacements:
+        std::sync::Mutex<std::collections::HashMap<String, tokio::time::Instant>>,
     message_lock: tokio::sync::Mutex<()>,
     durable_inbox_max_age: Duration,
     /// Rust-only: kept rows whose receipts were let go, to delete.
@@ -1200,6 +1204,7 @@ impl Socket {
             restricted_recoveries: Default::default(),
             reachout_refresh: Default::default(),
             identity_debounce: Default::default(),
+            first_retry_replacements: Default::default(),
             message_lock: tokio::sync::Mutex::new(()),
             durable_inbox_max_age: config.durable_inbox_max_age,
             inbox_confirms: inbox::spawn_confirmer(store.clone()),
