@@ -849,7 +849,9 @@ pub async fn content(
                 payload: crate::media::Payload::Video(Box::default()),
                 video_note: channel,
             };
-            let prepared = hooks.prepare_media(&request, &options.media).await?;
+            let mut media_options = options.media.clone();
+            media_options.view_once = modifiers.view_once;
+            let prepared = hooks.prepare_media(&request, &media_options).await?;
             m.ptv_message = if channel {
                 prepared.ptv_message
             } else {
@@ -875,6 +877,9 @@ pub async fn content(
         Content::Media(request) => {
             let mut media_options = options.media.clone();
             media_options.background_color = options.background_color.clone();
+            // Upstream #3327 passes the whole content, view-once flag
+            // included, to the media preparation.
+            media_options.view_once = modifiers.view_once;
             m = hooks.prepare_media(request, &media_options).await?;
             Field::first(&m, false).ok_or(Error::InvalidContent)?
         }
@@ -907,8 +912,14 @@ pub async fn content(
             };
             let mut media_options = options.media.clone();
             media_options.background_color = options.background_color.clone();
+            // Upstream passes the sticker's content, view-once flag included,
+            // but not to the sound's audio.
+            let sticker_options = crate::media::PrepareOptions {
+                view_once: modifiers.view_once,
+                ..media_options.clone()
+            };
             let (prepared, audio) = futures_util::try_join!(
-                hooks.prepare_media(&sticker, &media_options),
+                hooks.prepare_media(&sticker, &sticker_options),
                 hooks.prepare_media(&audio, &media_options)
             )?;
             m = prepared;
