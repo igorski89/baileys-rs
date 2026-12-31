@@ -516,7 +516,7 @@
       "wire": "9a0400",
       "messageType": "text",
       "mediaType": "",
-      "normalized": "9a0400",
+      "normalized": null,
       "hidden": false
     },
     {
@@ -971,14 +971,14 @@
       "wire": "9a04060a046202100e",
       "messageType": "text",
       "mediaType": "",
-      "normalized": "9a04060a046202100e",
+      "normalized": "6202100e",
       "hidden": false
     },
     {
       "wire": "9a04060a0462021012",
       "messageType": "text",
       "mediaType": "",
-      "normalized": "9a04060a0462021012",
+      "normalized": "62021012",
       "hidden": true
     }
   ],

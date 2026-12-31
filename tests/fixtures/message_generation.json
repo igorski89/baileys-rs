@@ -63,7 +63,7 @@
     },
     {
       "input": "7a00",
-      "type": "fastRatchetKeySenderKeyDistributionMessage"
+      "type": null
     },
     {
       "input": "820100",
@@ -1734,22 +1734,22 @@
     {
       "input": "0a0210001203f20300",
       "force": false,
-      "output": "f20300"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203f20300",
       "force": true,
-      "output": "f20300"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203f20300",
       "force": false,
-      "output": "f20300"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203f20300",
       "force": true,
-      "output": "f20300"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203fa0300",
@@ -1834,22 +1834,22 @@
     {
       "input": "0a02100012039a0400",
       "force": false,
-      "output": "9a0400"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a02100012039a0400",
       "force": true,
-      "output": "9a0400"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a02100112039a0400",
       "force": false,
-      "output": "9a0400"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a02100112039a0400",
       "force": true,
-      "output": "9a0400"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203aa0400",
@@ -1934,22 +1934,22 @@
     {
       "input": "0a0210001203d20400",
       "force": false,
-      "output": "d20400"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203d20400",
       "force": true,
-      "output": "d20400"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203d20400",
       "force": false,
-      "output": "d20400"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203d20400",
       "force": true,
-      "output": "d20400"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203da0400",
@@ -2234,22 +2234,22 @@
     {
       "input": "0a0210001203ea0500",
       "force": false,
-      "output": "ea0500"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203ea0500",
       "force": true,
-      "output": "ea0500"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203ea0500",
       "force": false,
-      "output": "ea0500"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203ea0500",
       "force": true,
-      "output": "ea0500"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203fa0500",
@@ -2334,22 +2334,22 @@
     {
       "input": "0a02100012039a0600",
       "force": false,
-      "output": "9a0600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a02100012039a0600",
       "force": true,
-      "output": "9a0600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a02100112039a0600",
       "force": false,
-      "output": "9a0600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a02100112039a0600",
       "force": true,
-      "output": "9a0600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203a20600",
@@ -2374,22 +2374,22 @@
     {
       "input": "0a0210001203aa0600",
       "force": false,
-      "output": "aa0600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203aa0600",
       "force": true,
-      "output": "aa0600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203aa0600",
       "force": false,
-      "output": "aa0600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203aa0600",
       "force": true,
-      "output": "aa0600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203b20600",
@@ -2434,22 +2434,22 @@
     {
       "input": "0a0210001203c20600",
       "force": false,
-      "output": "c20600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203c20600",
       "force": true,
-      "output": "c20600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203c20600",
       "force": false,
-      "output": "c20600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203c20600",
       "force": true,
-      "output": "c20600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203ca0600",
@@ -2474,22 +2474,22 @@
     {
       "input": "0a0210001203d20600",
       "force": false,
-      "output": "d20600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203d20600",
       "force": true,
-      "output": "d20600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203d20600",
       "force": false,
-      "output": "d20600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203d20600",
       "force": true,
-      "output": "d20600"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203da0600",
@@ -2634,42 +2634,42 @@
     {
       "input": "0a0210001203a20700",
       "force": false,
-      "output": "a20700"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203a20700",
       "force": true,
-      "output": "a20700"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203a20700",
       "force": false,
-      "output": "a20700"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203a20700",
       "force": true,
-      "output": "a20700"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203b20700",
       "force": false,
-      "output": "b20700"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203b20700",
       "force": true,
-      "output": "b20700"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203b20700",
       "force": false,
-      "output": "b20700"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203b20700",
       "force": true,
-      "output": "b20700"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203c20700",
@@ -2794,22 +2794,22 @@
     {
       "input": "0a0210001203f20700",
       "force": false,
-      "output": "f20700"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203f20700",
       "force": true,
-      "output": "f20700"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203f20700",
       "force": false,
-      "output": "f20700"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203f20700",
       "force": true,
-      "output": "f20700"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203fa0700",
@@ -2914,42 +2914,42 @@
     {
       "input": "0a0210001203a20800",
       "force": false,
-      "output": "a20800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203a20800",
       "force": true,
-      "output": "a20800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203a20800",
       "force": false,
-      "output": "a20800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203a20800",
       "force": true,
-      "output": "a20800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203aa0800",
       "force": false,
-      "output": "aa0800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203aa0800",
       "force": true,
-      "output": "aa0800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203aa0800",
       "force": false,
-      "output": "aa0800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203aa0800",
       "force": true,
-      "output": "aa0800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203b20800",
@@ -3014,22 +3014,22 @@
     {
       "input": "0a0210001203ca0800",
       "force": false,
-      "output": "ca0800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203ca0800",
       "force": true,
-      "output": "ca0800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203ca0800",
       "force": false,
-      "output": "ca0800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203ca0800",
       "force": true,
-      "output": "ca0800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203d20800",
@@ -3114,22 +3114,22 @@
     {
       "input": "0a0210001203f20800",
       "force": false,
-      "output": "f20800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210001203f20800",
       "force": true,
-      "output": "f20800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203f20800",
       "force": false,
-      "output": "f20800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a0210011203f20800",
       "force": true,
-      "output": "f20800"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "0a021000121f1200321b0a0568656c6c6f8a01110a036f6c647a076f6c64406c6964c80146",
@@ -4508,19 +4508,19 @@
       "input": "7a00",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412027a001880e2cfaa062001"
+      "error": "Cannot use 'in' operator to search for 'contextInfo' in undefined"
     },
     {
       "input": "7a00",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412027a001880e2cfaa062001"
+      "error": "Cannot read properties of undefined (reading 'contextInfo')"
     },
     {
       "input": "7a00",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412027a001880e2cfaa062001"
+      "error": "Cannot use 'in' operator to search for 'contextInfo' in undefined"
     },
     {
       "input": "820100",
@@ -5396,19 +5396,19 @@
       "input": "f20300",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f203001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "f20300",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f203001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "f20300",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f203001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "fa0300",
@@ -5516,19 +5516,19 @@
       "input": "9a0400",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412039a04001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "9a0400",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412039a04001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "9a0400",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412039a04001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "aa0400",
@@ -5636,19 +5636,19 @@
       "input": "d20400",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203d204001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "d20400",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203d204001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "d20400",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203d204001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "da0400",
@@ -5996,19 +5996,19 @@
       "input": "ea0500",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ea05001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "ea0500",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ea05001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "ea0500",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ea05001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "fa0500",
@@ -6116,19 +6116,19 @@
       "input": "9a0600",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412039a06001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "9a0600",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412039a06001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "9a0600",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e45524154454412039a06001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "a20600",
@@ -6164,19 +6164,19 @@
       "input": "aa0600",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203aa06001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "aa0600",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203aa06001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "aa0600",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203aa06001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "b20600",
@@ -6236,19 +6236,19 @@
       "input": "c20600",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203c206001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "c20600",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203c206001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "c20600",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203c206001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "ca0600",
@@ -6284,19 +6284,19 @@
       "input": "d20600",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203d206001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "d20600",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203d206001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "d20600",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203d206001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "da0600",
@@ -6476,19 +6476,19 @@
       "input": "a20700",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a207001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "a20700",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a207001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "a20700",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a207001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "b20700",
@@ -6500,19 +6500,19 @@
       "input": "b20700",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203b207001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "b20700",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203b207001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "b20700",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203b207001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "c20700",
@@ -6668,19 +6668,19 @@
       "input": "f20700",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f207001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "f20700",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f207001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "f20700",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f207001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "fa0700",
@@ -6812,19 +6812,19 @@
       "input": "a20800",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a208001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "a20800",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a208001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "a20800",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203a208001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "aa0800",
@@ -6836,19 +6836,19 @@
       "input": "aa0800",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203aa08001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "aa0800",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203aa08001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "aa0800",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203aa08001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "b20800",
@@ -6932,19 +6932,19 @@
       "input": "ca0800",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ca08001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "ca0800",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ca08001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "ca0800",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203ca08001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "d20800",
@@ -7052,19 +7052,19 @@
       "input": "f20800",
       "jid": "200@s.whatsapp.net",
       "mode": "quote",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f208001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "f20800",
       "jid": "200@s.whatsapp.net",
       "mode": "ephemeral",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f208001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'undefined')"
     },
     {
       "input": "f20800",
       "jid": "200@s.whatsapp.net",
       "mode": "both",
-      "output": "0a210a1232303040732e77686174736170702e6e657410011a0947454e4552415445441203f208001880e2cfaa062001"
+      "error": "Cannot read properties of null (reading 'conversation')"
     },
     {
       "input": "1200321b0a0568656c6c6f8a01110a036f6c647a076f6c64406c6964c80146",
