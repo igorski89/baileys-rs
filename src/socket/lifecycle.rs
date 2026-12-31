@@ -741,7 +741,7 @@ impl Command {
             | Command::SignedPreKey { reply, .. }
             | Command::IncrementAccountSync { reply, .. }
             | Command::Presence { reply, .. }
-            | Command::LastPropHash { reply, .. }
+            | Command::ServerProps { reply, .. }
             | Command::RetryReceipt { reply, .. }
             | Command::Send { reply, .. }
             | Command::Close { reply, .. }

@@ -43,6 +43,62 @@ pub fn blocklist_set(blocklist: &[Option<String>]) -> Vec<String> {
         .cloned()
         .collect()
 }
+/// The server settings Baileys uses, by name and number (upstream master
+/// #3646's `SERVER_PROP_CODES`). Some servers send the name instead of the
+/// number. Only 10518, 9666 and 14303 are applied here (`ServerProps`);
+/// the others are saved as upstream saves them.
+pub const SERVER_PROP_CODES: [(&str, &str); 9] = [
+    ("privacy_token_sending_on_all_1_on_1_messages", "10518"),
+    ("profile_scraping_privacy_token_in_photo_iq", "9666"),
+    ("lid_trusted_token_issue_to_lid", "14303"),
+    ("placeholder_message_resend_maximum_days_limit", "3639"),
+    ("username_contact_display", "4746"),
+    ("tctoken_duration", "865"),
+    ("tctoken_num_buckets", "909"),
+    ("tctoken_duration_sender", "996"),
+    ("tctoken_num_buckets_sender", "997"),
+];
+fn prop_code(key: &str) -> Option<&'static str> {
+    SERVER_PROP_CODES
+        .iter()
+        .find(|(name, code)| *name == key || *code == key)
+        .map(|(_, code)| *code)
+}
+/// The settings of a props answer that Baileys uses, by number (upstream
+/// master #3646's `pickServerProps`): a `<prop>`'s `name`, else its
+/// `config_code`, and its `value`, else its `config_value`.
+pub fn pick_server_props(props: &BinaryNode) -> std::collections::BTreeMap<String, String> {
+    props
+        .children("prop")
+        .filter_map(|prop| {
+            let key = prop
+                .attrs
+                .get("name")
+                .or_else(|| prop.attrs.get("config_code"))?;
+            let code = prop_code(key)?;
+            let value = prop
+                .attrs
+                .get("value")
+                .filter(|v| !v.is_empty())
+                .or_else(|| prop.attrs.get("config_value"))?;
+            Some((code.to_owned(), value.clone()))
+        })
+        .collect()
+}
+/// The saved settings, unless another version saved fewer of them or got
+/// newer ones without saving them (upstream master #3646's
+/// `savedServerProps`): their hash must be `last_prop_hash`, and every
+/// setting of [`SERVER_PROP_CODES`] must be in them, `None` included.
+pub fn saved_server_props(
+    credentials: &crate::auth::Credentials,
+) -> Option<&crate::auth::SavedServerProps> {
+    credentials.server_props.as_ref().filter(|saved| {
+        credentials.last_prop_hash.as_deref() == Some(saved.hash.as_str())
+            && SERVER_PROP_CODES
+                .iter()
+                .all(|(_, code)| saved.values.contains_key(*code))
+    })
+}
 pub fn extract_props(response: &BinaryNode) -> Properties {
     let mut props = Properties::new();
     if let Some(node) = response.child("props") {
@@ -88,36 +144,57 @@ impl Socket {
             .send(Event::BlocklistSet(blocklist_set(&blocklist)))?;
         Ok(blocklist)
     }
+    /// Fetch the server's AB properties (upstream's `fetchProps`) and
+    /// return all of them. Upstream master #3646: the query carries the hash
+    /// only while the settings saved with it are usable, the answer (only
+    /// what changed, with a hash) is merged onto them, and they are saved
+    /// with `last_prop_hash`, emitting `CredentialsUpdated`, only when the
+    /// hash differs from theirs.
     pub async fn fetch_props(&self) -> Result<Properties, Error> {
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
+        let saved = saved_server_props(&credentials).cloned();
         let response = self
-            .query(props_query(credentials.last_prop_hash.as_deref()), None)
+            .query(props_query(saved.as_ref().map(|s| s.hash.as_str())), None)
             .await?;
-        if let Some(hash) = response
-            .child("props")
-            .and_then(|p| p.attrs.get("hash"))
-            .filter(|h| !h.is_empty())
+        let props = extract_props(&response);
+        let Some(node) = response.child("props") else {
+            return Ok(props);
+        };
+        let mut values = saved
+            .as_ref()
+            .map(|s| s.values.clone())
+            .unwrap_or_else(|| {
+                SERVER_PROP_CODES
+                    .iter()
+                    .map(|(_, code)| ((*code).to_owned(), None))
+                    .collect()
+            });
+        for (code, value) in pick_server_props(node) {
+            values.insert(code, Some(value));
+        }
+        self.inner
+            .relay_state
+            .lock()
+            .map_err(|_| Error::Task)?
+            .props
+            .apply_saved(&values);
+        if let Some(hash) = node.attrs.get("hash").filter(|h| !h.is_empty())
+            && saved.as_ref().is_none_or(|s| &s.hash != hash)
         {
             let (reply, received) = tokio::sync::oneshot::channel();
             self.inner
                 .commands
-                .send(Command::LastPropHash {
-                    hash: hash.clone(),
+                .send(Command::ServerProps {
+                    props: crate::auth::SavedServerProps {
+                        hash: hash.clone(),
+                        values,
+                    },
                     reply,
                 })
                 .await
                 .map_err(|_| Error::Closed(428))?;
             received.await.map_err(|_| Error::Closed(428))??;
         }
-        let props = extract_props(&response);
-        self.apply_server_props(
-            &props
-                .iter()
-                .filter_map(|(name, value)| {
-                    value.as_ref().map(|value| (name.clone(), value.clone()))
-                })
-                .collect(),
-        )?;
         Ok(props)
     }
     /// Like Promise.all, the first failure returns while the other queries finish.

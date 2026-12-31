@@ -1014,8 +1014,8 @@ enum Command {
         to: Option<String>,
         reply: oneshot::Sender<Result<(), Error>>,
     },
-    LastPropHash {
-        hash: String,
+    ServerProps {
+        props: crate::auth::SavedServerProps,
         reply: oneshot::Sender<Result<(), Error>>,
     },
     RetryReceipt {
@@ -1159,6 +1159,20 @@ impl Socket {
             u16::from_be_bytes([random[0], random[1]]),
             u16::from_be_bytes([random[2], random[3]])
         );
+        // Upstream master #3646: the server doesn't send settings again while
+        // they are unchanged, so the saved ones apply from the start.
+        let saved_props = {
+            let mut props = relay::ServerProps::default();
+            if let Some(saved) = store
+                .load_credentials()
+                .ok()
+                .as_ref()
+                .and_then(startup::saved_server_props)
+            {
+                props.apply_saved(&saved.values);
+            }
+            props
+        };
         // The pairing a shared group scope belongs to: its identity key.
         let store_identity = config
             .group_reconnect_scope
@@ -1256,7 +1270,10 @@ impl Socket {
             retry_base_keys: crate::retry::Manager::new(config.max_msg_retry_count),
             patch_message_before_sending: config.patch_message_before_sending.clone(),
             relay_lock: tokio::sync::Mutex::new(()),
-            relay_state: std::sync::Mutex::new(Default::default()),
+            relay_state: std::sync::Mutex::new(relay::RelayState {
+                props: saved_props,
+                ..Default::default()
+            }),
             lid_learning_lock: tokio::sync::Mutex::new(()),
             _mapping_listener: MappingListenerGuard {
                 id: store.set_mapping_listener({

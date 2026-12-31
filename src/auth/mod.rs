@@ -131,6 +131,17 @@ pub struct MinimalMessage {
 /// Upstream master #3604's `PendingHistoryMessage`: the notification of a
 /// history chunk that isn't finished, with what is needed to process the
 /// chunk again after the next login.
+/// The server settings Baileys uses, as WhatsApp last sent them (upstream
+/// master #3646's `serverProps`). WhatsApp sends them again only when they
+/// change, so a reconnect that sends their hash takes them from here.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct SavedServerProps {
+    /// The hash they came with.
+    pub hash: String,
+    /// The value of each setting by its number, or `None` (JSON `null`) if
+    /// the server didn't send it.
+    pub values: BTreeMap<String, Option<String>>,
+}
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct PendingHistoryMessage {
@@ -203,6 +214,11 @@ pub struct Credentials {
     pub pairing_code: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub last_prop_hash: Option<String>,
+    /// Upstream master #3646: the server settings that came with a hash;
+    /// used only while `hash` equals `last_prop_hash` and every setting is
+    /// in it ([`crate::socket::startup::saved_server_props`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub server_props: Option<SavedServerProps>,
     #[serde(
         default,
         skip_serializing_if = "Option::is_none",
@@ -284,6 +300,7 @@ impl Credentials {
             registered: false,
             pairing_code: None,
             last_prop_hash: None,
+            server_props: None,
             routing_info: None,
             additional_data: None,
             extra: BTreeMap::new(),

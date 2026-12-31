@@ -855,8 +855,11 @@ impl Actor<'_> {
                 let result = self.presence(presence, to.as_deref()).await;
                 let _ = reply.send(result);
             }
-            Command::LastPropHash { hash, reply } => {
-                self.credentials.last_prop_hash = Some(hash);
+            Command::ServerProps { props, reply } => {
+                if self.credentials.last_prop_hash.as_deref() != Some(props.hash.as_str()) {
+                    self.credentials.last_prop_hash = Some(props.hash.clone());
+                }
+                self.credentials.server_props = Some(props);
                 let result = self.persist().await;
                 let _ = reply.send(result);
             }
