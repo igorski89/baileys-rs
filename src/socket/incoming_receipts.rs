@@ -681,3 +681,43 @@ fn retry_chat_jid(jid: &str) -> String {
     }
     jid.to_owned()
 }
+
+#[cfg(test)]
+mod session_unusable_tests {
+    use super::session_unusable;
+    use crate::binary::BinaryNode;
+    fn retry(attrs: &[(&str, &str)]) -> BinaryNode {
+        attrs
+            .iter()
+            .fold(BinaryNode::new("retry"), |node, (k, v)| node.attr(*k, *v))
+    }
+    /// Upstream master #3593's `unusable-session` cases.
+    #[test]
+    fn says_when_a_device_cant_use_its_session() {
+        for code in ["1", "4", "7", "8"] {
+            assert!(
+                session_unusable("800@lid", &retry(&[("error", code)])),
+                "{code}"
+            );
+        }
+        for code in ["0", "2", "3", "9", "", "7x"] {
+            assert!(
+                !session_unusable("800@lid", &retry(&[("error", code)])),
+                "{code}"
+            );
+        }
+        assert!(session_unusable("800@lid", &retry(&[("session", "new")])));
+        // In a group the code can be about the sender key; `session="new"` still counts.
+        assert!(!session_unusable("1@g.us", &retry(&[("error", "7")])));
+        assert!(session_unusable("1@g.us", &retry(&[("session", "new")])));
+        // A status has a session of its own.
+        assert!(!session_unusable(
+            "status@broadcast",
+            &retry(&[("session", "new")])
+        ));
+        assert!(!session_unusable(
+            "status@broadcast",
+            &retry(&[("error", "7")])
+        ));
+    }
+}
