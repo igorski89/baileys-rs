@@ -122,6 +122,23 @@ pub fn normalized(event: &ActionEvent, me: &Contact) -> Value {
             json!({"hideLockedChats":s.hide_locked_chats,"hasSecretCode":s.has_secret_code}),
         ),
         ActionEvent::Favorites(ids) => ("favorites.update", json!({ "ids": ids })),
+        // Upstream master #3399's events, through the library's own JSON
+        // (checked against upstream in tests/app_state_business_events.rs).
+        ActionEvent::LabelSublist(_)
+        | ActionEvent::ChatNote(_)
+        | ActionEvent::LabelsReordered(_)
+        | ActionEvent::QuickReply(_) => {
+            let projected = match event.clone() {
+                ActionEvent::LabelSublist(u) => baileys_rs::socket::Event::LabelSublistUpdated(u),
+                ActionEvent::ChatNote(u) => baileys_rs::socket::Event::ChatNotesUpdated(u),
+                ActionEvent::LabelsReordered(ids) => {
+                    baileys_rs::socket::Event::LabelsReordered(ids)
+                }
+                ActionEvent::QuickReply(u) => baileys_rs::socket::Event::QuickRepliesUpdated(u),
+                _ => unreachable!(),
+            };
+            projected.upstream().unwrap().remove(0)
+        }
         ActionEvent::Setting(s) => {
             let (setting, value) = match s {
                 SettingUpdate::Locale(s) => ("locale", json!(s)),

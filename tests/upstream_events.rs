@@ -69,6 +69,10 @@ fn expected(event: &Event) -> &'static [&'static str] {
         Event::ChatsCleared(_) => &["chats.clear"],
         Event::ChatLockSettingsUpdated(_) => &["chats.lock-settings"],
         Event::FavoritesUpdated(_) => &["favorites.update"],
+        Event::LabelSublistUpdated(_) => &["labels.sublist"],
+        Event::ChatNotesUpdated(_) => &["chat-notes.update"],
+        Event::LabelsReordered(_) => &["labels.reorder"],
+        Event::QuickRepliesUpdated(_) => &["quick-replies.update"],
     }
 }
 
