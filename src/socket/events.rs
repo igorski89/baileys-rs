@@ -1079,6 +1079,7 @@ mod tests {
                     key: key("M"),
                     message: body.clone(),
                     timestamp: 30.0,
+                    edit_timestamp_ms: None,
                     key_metadata: None,
                 },
                 own::Mutation::Revoke {

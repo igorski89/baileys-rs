@@ -7475,7 +7475,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -7539,7 +7540,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -7681,7 +7683,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -7745,7 +7748,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -7887,7 +7891,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -7951,7 +7956,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -8263,7 +8269,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -8327,7 +8334,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -8555,7 +8563,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -8619,7 +8628,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -8677,7 +8687,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -8741,7 +8752,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -9001,7 +9013,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -9065,7 +9078,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -9290,7 +9304,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -9354,7 +9369,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -9411,7 +9427,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -9475,7 +9492,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -9532,7 +9550,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -9596,7 +9615,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -9652,7 +9672,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -9721,7 +9742,8 @@
            }
           }
          },
-         "messageTimestamp": 1700000001
+         "messageTimestamp": 1700000001,
+         "editTimestampMs": 1700000001000
         }
        }
       ]
@@ -12364,7 +12386,8 @@
            }
           }
          },
-         "messageTimestamp": 0
+         "messageTimestamp": 0,
+         "editTimestampMs": 0
         }
        }
       ]
@@ -12428,7 +12451,8 @@
            }
           }
          },
-         "messageTimestamp": 0
+         "messageTimestamp": 0,
+         "editTimestampMs": 0
         }
        }
       ]

@@ -1114,7 +1114,12 @@ pub fn emission(
                     message_timestamp,
                     ..Default::default()
                 },
-                runtime_fields: Default::default(),
+                // Upstream master 3398j (process-message.ts:570): the edit's
+                // own time in milliseconds, whenever it carries one.
+                runtime_fields: protocol
+                    .timestamp_ms
+                    .map(|ms| serde_json::Map::from_iter([("editTimestampMs".into(), ms.into())]))
+                    .unwrap_or_default(),
             }))
         }
         (Kind::EncComment, Content::Message(comment)) => {

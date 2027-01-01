@@ -509,3 +509,33 @@ fn a_history_contact_seen_before_goes_out_again_with_a_username_lid_or_number() 
         json!([[{"id":"1@s.whatsapp.net","name":"A"}],[{"id":"1@s.whatsapp.net","username":"u"}],[],[{"id":"1@s.whatsapp.net","lid":"9@lid"}],[{"id":"1@s.whatsapp.net","phoneNumber":"1@s.whatsapp.net","name":null}]])
     );
 }
+
+/// 3398k is not ported (UPSTREAM_7.4.0_TRIAGE.md, Round R25): while
+/// buffering, an edit of a buffered message is still merged into it, as in
+/// 7.3.1, so its `editTimestampMs` (3398j) rides along on the upsert.
+/// Upstream master would keep the edit as its own `messages.update`.
+#[test]
+fn a_buffered_edit_still_merges_into_its_buffered_message() {
+    let mut buffer = Buffer::new();
+    let key = json!({"remoteJid":"200@s.whatsapp.net","fromMe":false,"id":"M1"});
+    buffer.buffer(Duration::ZERO);
+    buffer
+        .emit(
+            "messages.upsert",
+            json!({"messages":[{"key":key,"message":{"conversation":"first"},"messageTimestamp":1}],"type":"notify"}),
+        )
+        .unwrap();
+    buffer
+        .emit(
+            "messages.update",
+            json!([{"key":key,"update":{"message":{"editedMessage":{"message":{"conversation":"second"}}},"messageTimestamp":2,"editTimestampMs":2000}}]),
+        )
+        .unwrap();
+    let (_, flushed) = buffer.flush();
+    assert_eq!(flushed.len(), 1);
+    let events = &flushed[0].events;
+    assert!(events.get("messages.update").is_none(), "{events:?}");
+    let message = &events["messages.upsert"]["messages"][0];
+    assert_eq!(message["editTimestampMs"], 2000);
+    assert_eq!(message["messageTimestamp"], 2);
+}
