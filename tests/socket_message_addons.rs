@@ -221,6 +221,17 @@ const DECODE_DEVIATIONS: &[&str] = &[
     "comment, invalid UTF-8",
 ];
 
+/// Valid poll option additions (see tests/message_addon_events.rs): upstream
+/// master also emits their `messages.update` (#3226, parked here).
+const ADD_OPTION_EVENTS_PARKED: &[&str] = &[
+    "pollAddOption: option with the poll key",
+    "pollAddOption: option name of 2500 units",
+    "pollAddOption: option name of 1250 emoji",
+    "pollAddOption: poll key in another 1:1 chat",
+    "pollAddOption: group, poll key in the group",
+    "pollAddOption: group, poll key without a chat",
+];
+
 #[tokio::test]
 async fn corpus_through_the_socket_matches_upstream_buffered_events() {
     timeout(Duration::from_secs(60), async {
@@ -319,6 +330,17 @@ async fn corpus_through_the_socket_matches_upstream_buffered_events() {
                 .map(|e| json!({"name": e["name"], "data": numbers::canonical(&e["data"])}))
                 .collect();
             let actual = message_events(&mut events);
+            if ADD_OPTION_EVENTS_PARKED.contains(&name) {
+                // The envelope's own upsert only, and no failure.
+                assert_eq!(expected[1]["name"], "messages.update", "{name}");
+                assert_eq!(actual, expected[..1], "{name}: events");
+                assert!(
+                    logs.take("could not decrypt message addon").is_empty(),
+                    "{name}"
+                );
+                compared += 1;
+                continue;
+            }
             assert_eq!(actual, expected, "{name}: events");
             assert_eq!(
                 json!(app.lock().unwrap().asked),
@@ -944,6 +966,78 @@ async fn an_event_response_key_is_the_same_on_both_paths() {
         assert_eq!(keys[0], keys[1]);
         assert_eq!(keys[0]["device"].as_f64(), Some(0.0), "{}", keys[0]);
         assert_eq!(keys[0]["addressingMode"], "pn", "{}", keys[0]);
+    })
+    .await
+    .unwrap();
+}
+
+/// 3398k is not ported (SHORTCOMINGS.md): through the socket, a plain edit of
+/// a message held in the same buffer is merged into it, as 7.3.1 does, and
+/// the flush neither fails nor sends the edit on its own.
+#[tokio::test]
+async fn a_buffered_edit_of_a_buffered_message_merges_through_the_socket() {
+    timeout(Duration::from_secs(20), async {
+        let (socket, mut events, _app, server) = connected(account(), false).await;
+        message_events(&mut events);
+        let original = proto::Message {
+            conversation: Some("first".into()),
+            ..Default::default()
+        };
+        let edit = proto::Message {
+            protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                key: Some(proto::MessageKey {
+                    remote_jid: Some(CHAT.into()),
+                    from_me: Some(false),
+                    id: Some("ORIG".into()),
+                    participant: None,
+                }),
+                r#type: Some(proto::message::protocol_message::Type::MessageEdit as i32),
+                edited_message: Some(Box::new(proto::Message {
+                    conversation: Some("second".into()),
+                    ..Default::default()
+                })),
+                timestamp_ms: Some(1_700_000_001_000),
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        socket.buffer_events();
+        socket
+            .handle_message(&stanza("ORIG", CHAT, &original))
+            .await
+            .unwrap();
+        socket
+            .handle_message(&stanza("EDIT", CHAT, &edit))
+            .await
+            .unwrap();
+        socket.flush_events().unwrap();
+        let out = message_events(&mut events);
+        let upserts: Vec<_> = out
+            .iter()
+            .filter(|e| e["name"] == "messages.upsert")
+            .flat_map(|e| e["data"]["messages"].as_array().unwrap().clone())
+            .collect();
+        let original = upserts
+            .iter()
+            .find(|m| m["key"]["id"] == "ORIG")
+            .unwrap_or_else(|| panic!("{out:?}"));
+        // (`message_events` compares numbers as floats.)
+        assert_eq!(
+            original["editTimestampMs"].as_f64(),
+            Some(1_700_000_001_000.0),
+            "{original}"
+        );
+        assert!(
+            !out.iter().any(|e| e["name"] == "messages.update"
+                && e["data"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|u| u["key"]["id"] == "ORIG")),
+            "{out:?}"
+        );
+        socket.close().await.unwrap();
+        server.abort();
     })
     .await
     .unwrap();

@@ -991,3 +991,15 @@ The rows of bucket C and Appendix F that said "needs a flag" go in at upstream's
   - Poll add-option invalid payload: `valid()` (`src/messages/addon.rs:673`) has no `pollAddOption` case; upstream (message-addon.ts:665-681) refuses an empty option name, one over 2 500 UTF-16 units, a poll key whose id isn't the target's, or, in a group, a poll key in another chat. The R12 oracle rows are message_addon_events 68, 69 and 88; its generator is `oracle/scripts/generate-message-addon-fixtures.r12.mjs` (tsx).
   - Item 5 (does revealing a scheduled message send its own unread update) and item 6 (R19's video-note duration/caption and PreparedMedia gaps): not read.
 - Carried to later rounds (advisor's cut): 3398n, 3398a, 3398f, #3628 (audio sticker packs), #3579 (raw proto sends, its own round), 3398g, 3398i, 3398m, 3398h, 3398c, 3398l, #3376 (proto refresh, which 3398b needs), the rest of bucket C part B (#3468, #3329, #3322a, #3314a, #3311a/d, #3303b, #3278, #3325b-d) and part C (#3396a-c).
+
+## Round R25 (the sending round, part 2, 2027-01-01)
+
+R24's carries, in order. This section is the round's record.
+
+- Item 0: the poll-retry `polltype=creation` branch now has a test (`a_poll_resend_is_marked_as_a_creation`); both planted bugs (`false &&` and a dropped `retry &&`) fail it.
+- Item 1: the add-option refusals of 199b5915 are in `addon::valid`. 199b5915 itself was not in this triage by hash; its other parts (the `pollAddOption` update, the consent check against the poll under its other key, the unread rule, the buffer order of additions) belong to #3226, which stays parked (row 354). The R12 generator runs on the 7.4 layout with two scratch changes, and 15 cases are appended; proof in the lab dir's `oracle/r25/`.
+- Item 2: 3398j is done (both edit paths; the plain edit's `messageTimestamp` is printed as an integer too). The regenerated add-on rows differ from ours only by `editTimestampMs`, in both columns, so j does not need k.
+- Carried:
+  - 3398k, with what was read at b3c2d0c5 (event-buffer.ts:218-225, 361-362, 553-600, 677, 795-798, 1374-1375): while buffering and unless the batch is one plain update (`isOnePlainUpdate`), split each entry whose `update.message.editedMessage` is set (and `pollAddOption`, which waits for #3226) out before `append` into `separateUpdates`, dropping one whose key is already in `messageDeletes`; a later `messages.delete` filters the list; a flush counts it as holding (`isHolding`), empties it, and puts it first in the consolidated `messages.update`; `destroy` clears it. Our `Buffer::emit`/`flush`/`consolidate` (src/event_buffer.rs:233-346, 1481) take it at the same places. Needs upstream event-buffer rows (the event-buffer generator on the 7.4 layout) and a lab check with the connector stopped while the phone edits.
+  - Item 3 (does revealing a scheduled message send its own unread update), item 4 (R19's video-note duration/caption and `PreparedMedia` gaps, #3396e) and item 5 (channel posts' `mediatype` through `getEncMediaType`): not read, at the turn budget.
+

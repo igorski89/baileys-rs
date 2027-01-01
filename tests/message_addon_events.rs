@@ -106,6 +106,19 @@ const DECODE_DEVIATIONS: &[&str] = &[
     "comment, invalid UTF-8",
 ];
 
+/// Valid poll option additions: upstream master emits a `messages.update`
+/// with `pollAddOption` (#3226, parked here, SHORTCOMINGS.md), so here they
+/// decrypt and log that they have no event mapping. The invalid ones of
+/// 199b5915 are compared as they come.
+const ADD_OPTION_EVENTS_PARKED: &[&str] = &[
+    "pollAddOption: option with the poll key",
+    "pollAddOption: option name of 2500 units",
+    "pollAddOption: option name of 1250 emoji",
+    "pollAddOption: poll key in another 1:1 chat",
+    "pollAddOption: group, poll key in the group",
+    "pollAddOption: group, poll key without a chat",
+];
+
 #[test]
 fn emitted_add_on_events_match_process_message_addon() {
     let fixture = fixture();
@@ -186,11 +199,15 @@ fn emitted_add_on_events_match_process_message_addon() {
                 target_key: None,
             })
         };
-        assert_eq!(
-            json!(fake.asked.take()),
-            case["unbuffered"]["app"],
-            "{name}: app lookups"
-        );
+        // Upstream's consent check also asks the app for the poll (parked).
+        let asked = fake.asked.take();
+        if !ADD_OPTION_EVENTS_PARKED.contains(&name) {
+            assert_eq!(
+                json!(asked),
+                case["unbuffered"]["app"],
+                "{name}: app lookups"
+            );
+        }
         let envelope = messages::Envelope {
             message: message.clone(),
             key_metadata: key_metadata.clone(),
@@ -239,6 +256,19 @@ fn emitted_add_on_events_match_process_message_addon() {
                 (events, logs)
             }
         };
+        if ADD_OPTION_EVENTS_PARKED.contains(&name) {
+            assert_eq!(
+                logs,
+                [(
+                    "debug".to_owned(),
+                    "decrypted message addon has no event mapping".to_owned()
+                )],
+                "{name}: logs"
+            );
+            assert!(events.is_empty(), "{name}: events");
+            assert_eq!(case["unbuffered"]["events"][0]["name"], "messages.update");
+            continue;
+        }
         assert_eq!(logs, logged(case), "{name}: logs");
         let actual: Vec<Value> = events
             .into_iter()

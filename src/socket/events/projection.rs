@@ -209,7 +209,13 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
                 // device, so its key has no `device`; the revoke's own key keeps it.
                 keyed_update(key,&key_metadata.as_ref().map(messages::KeyMetadata::without_device),json!({"message":null,"messageStubType":proto::web_message_info::StubType::Revoke as i32,"key":original}))
             }
-            own::Mutation::Edit { key,message,timestamp,key_metadata } => keyed_update(key,key_metadata,json!({"message":proto_json::protobuf(||message.to_value()),"messageTimestamp":timestamp.to_value()})),
+            own::Mutation::Edit { key,message,timestamp,edit_timestamp_ms,key_metadata } => {
+                // A whole number of seconds, as upstream's `Math.floor` prints it.
+                let mut update=json!({"message":proto_json::protobuf(||message.to_value()),"messageTimestamp":proto_json::js_number(*timestamp)});
+                // Upstream master 3398j (process-message.ts:1143).
+                if let Some(ms)=edit_timestamp_ms { update["editTimestampMs"]=json!(ms); }
+                keyed_update(key,key_metadata,update)
+            }
         }).collect::<Vec<_>>())),
         Event::MessageReactions(updates) => ("messages.reaction", json!(updates.iter().map(|v|Ok(json!({"key":v.key.as_ref().map(JsonField::to_value),"reaction":reaction_value(v)?}))).collect::<Result<Vec<_>, Error>>()?)),
         Event::MessageReceiptsUpdated(updates) => ("message-receipt.update", json!(updates.iter().map(|v|{

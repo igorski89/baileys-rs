@@ -493,6 +493,7 @@ fn received_keys_keep_their_runtime_properties() {
             key: key("EDITED"),
             message: Box::default(),
             timestamp: 1.0,
+            edit_timestamp_ms: None,
             key_metadata: Some(metadata.clone()),
         },
     ]));
@@ -582,5 +583,57 @@ fn history_sets_have_the_buffered_shape() {
     assert!(!fields["chats"].as_array().unwrap().is_empty());
     for chat in fields["chats"].as_array().unwrap() {
         assert!(chat.get("lastMessageRecvTimestamp").is_none(), "{chat}");
+    }
+}
+
+/// Upstream master 3398j (process-message.ts:1140-1143): an edit's
+/// `messages.update` carries `editTimestampMs`, the edit's own time in
+/// milliseconds as a plain number, whenever the protocol message has
+/// `timestampMs`; an explicit 0 is a truthy protobufjs Long, so it is kept.
+#[test]
+fn an_edit_update_carries_its_time_in_milliseconds() {
+    let edit = |timestamp_ms: Option<i64>| proto::WebMessageInfo {
+        key: Some(key("EDIT")),
+        message_timestamp: Some(1_700_000_500),
+        message: Some(proto::Message {
+            protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                key: Some(proto::MessageKey {
+                    id: Some("ORIGINAL".into()),
+                    ..Default::default()
+                }),
+                r#type: Some(proto::message::protocol_message::Type::MessageEdit as i32),
+                edited_message: Some(Box::new(proto::Message {
+                    conversation: Some("edited".into()),
+                    ..Default::default()
+                })),
+                timestamp_ms,
+                ..Default::default()
+            })),
+            ..Default::default()
+        }),
+        ..Default::default()
+    };
+    for (timestamp_ms, seconds, ms) in [
+        (
+            Some(1_700_000_001_234),
+            json!(1_700_000_001),
+            Some(json!(1_700_000_001_234_i64)),
+        ),
+        (Some(0), json!(0), Some(json!(0))),
+        (None, json!(1_700_000_500), None),
+    ] {
+        let effects = own::effects_received(&edit(timestamp_ms), true).unwrap();
+        let mutation = effects.mutation.unwrap();
+        let update = single(Event::MessageMutations(vec![mutation]));
+        let update = &update[0]["update"];
+        assert_eq!(update["messageTimestamp"], seconds, "{timestamp_ms:?}");
+        assert_eq!(
+            update.get("editTimestampMs"),
+            ms.as_ref(),
+            "{timestamp_ms:?}"
+        );
+        if let Some(ms) = update.get("editTimestampMs") {
+            assert!(ms.is_i64(), "a plain integer: {ms}");
+        }
     }
 }

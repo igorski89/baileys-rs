@@ -12,6 +12,9 @@
   "5000@lid": "500:4@s.whatsapp.net"
  },
  "masterDiffers": [
+  "pollAddOption: by the author",
+  "pollAddOption: by someone else",
+  "pollAddOption: edited key id mismatch is not checked",
   "author 13135550002:3@c.us",
   "author 1313555000@s.whatsapp.net",
   "author 13135550002@lid",
@@ -8182,22 +8185,19 @@
     ]
    },
    "master": {
-    "ok": true,
+    "ok": false,
     "kind": "pollAddOption",
-    "reason": null,
+    "reason": "invalid-payload",
     "targetKey": {
      "remoteJid": "200@s.whatsapp.net",
      "fromMe": false,
      "id": "TM1",
      "participant": ""
     },
-    "usedJids": {
-     "original": "2000@lid",
-     "addon": "2000@lid"
-    },
-    "index": 0,
-    "plaintext": "62300a1b0a1231303040732e77686174736170702e6e657410011a03544d31100e72080a0665646974656478e8d795ffbc31",
-    "message": "62300a1b0a1231303040732e77686174736170702e6e657410011a03544d31100e72080a0665646974656478e8d795ffbc31",
+    "usedJids": null,
+    "index": null,
+    "plaintext": null,
+    "message": null,
     "lookups": [
      {
       "op": "stored",
@@ -8268,22 +8268,19 @@
     ]
    },
    "master": {
-    "ok": true,
+    "ok": false,
     "kind": "pollAddOption",
-    "reason": null,
+    "reason": "invalid-payload",
     "targetKey": {
      "remoteJid": "g@g.us",
      "fromMe": false,
      "id": "TM1",
      "participant": "2000@lid"
     },
-    "usedJids": {
-     "original": "2000@lid",
-     "addon": "3000@lid"
-    },
-    "index": 0,
-    "plaintext": "62300a1b0a1231303040732e77686174736170702e6e657410011a03544d31100e72080a0665646974656478e8d795ffbc31",
-    "message": "62300a1b0a1231303040732e77686174736170702e6e657410011a03544d31100e72080a0665646974656478e8d795ffbc31",
+    "usedJids": null,
+    "index": null,
+    "plaintext": null,
+    "message": null,
     "lookups": [
      {
       "op": "pn",
@@ -9825,22 +9822,19 @@
     ]
    },
    "master": {
-    "ok": true,
+    "ok": false,
     "kind": "pollAddOption",
-    "reason": null,
+    "reason": "invalid-payload",
     "targetKey": {
      "remoteJid": "200@s.whatsapp.net",
      "fromMe": false,
      "id": "TM1",
      "participant": ""
     },
-    "usedJids": {
-     "original": "2000@lid",
-     "addon": "2000@lid"
-    },
-    "index": 0,
-    "plaintext": "62090a071a054f54484552ca070712050a036e6577",
-    "message": "62090a071a054f54484552ca070712050a036e6577",
+    "usedJids": null,
+    "index": null,
+    "plaintext": null,
+    "message": null,
     "lookups": [
      {
       "op": "stored",

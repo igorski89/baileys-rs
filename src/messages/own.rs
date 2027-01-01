@@ -183,6 +183,10 @@ pub enum Mutation {
         key: proto::MessageKey,
         message: Box<proto::Message>,
         timestamp: f64,
+        /// Upstream master 3398j (085bb606): the edit's own time in
+        /// milliseconds, `editTimestampMs`, whenever the edit carries one
+        /// (0 included, a truthy protobufjs Long).
+        edit_timestamp_ms: Option<i64>,
         key_metadata: Option<messages::KeyMetadata>,
     },
 }
@@ -567,6 +571,7 @@ pub fn effects_received(
                         .timestamp_ms
                         .map(|v| (v as f64 / 1000.0).floor())
                         .unwrap_or(timestamp),
+                    edit_timestamp_ms: protocol.timestamp_ms,
                     key_metadata: None,
                 });
             }

@@ -1079,6 +1079,7 @@ mod tests {
                     key: key("M"),
                     message: body.clone(),
                     timestamp: 30.0,
+                    edit_timestamp_ms: None,
                     key_metadata: None,
                 },
                 own::Mutation::Revoke {
@@ -1129,7 +1130,8 @@ mod tests {
                     assert_eq!(v[0].info.message_timestamp, Some(30));
                     assert_eq!(v[0].info.message_stub_parameters, vec!["new"]);
                     assert_eq!(v[0].info.message.as_ref(), Some(body.as_ref()));
-                    assert_eq!(v[0].update_value()["messageTimestamp"], json!(30.0));
+                    // A whole number of seconds, as upstream's `Math.floor` gives it.
+                    assert_eq!(v[0].update_value()["messageTimestamp"], json!(30));
                     assert_eq!(v[1].key, key("R"));
                     assert_eq!(v[1].info.key, Some(key("REVOKE")));
                     assert_eq!(v[1].update_value()["message"], serde_json::Value::Null);

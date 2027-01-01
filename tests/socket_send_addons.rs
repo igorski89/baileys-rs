@@ -829,6 +829,62 @@ async fn resends_keep_their_markers() {
     .unwrap();
 }
 
+/// Upstream master (`isRetryResend && getPollCreationMessage`, with
+/// `getAddonMetaAttrs`): a retry of a poll is marked `polltype=creation` as
+/// its first send was, while the same poll relayed by hand, not as a retry,
+/// carries no `polltype`.
+#[tokio::test]
+async fn a_poll_resend_is_marked_as_a_creation() {
+    timeout(Duration::from_secs(20), async {
+        let f = fixture();
+        let poll = proto::Message {
+            poll_creation_message_v3: Some(Box::new(proto::message::PollCreationMessage {
+                name: Some("Lunch?".into()),
+                options: ["A", "B"]
+                    .into_iter()
+                    .map(|name| proto::message::poll_creation_message::Option {
+                        option_name: Some(name.into()),
+                        ..Default::default()
+                    })
+                    .collect(),
+                selectable_options_count: Some(1),
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        let polltype =
+            |node: &BinaryNode| meta(node).iter().find_map(|m| m.get("polltype").cloned());
+        let (result, nodes, _) = run(
+            &f,
+            &case("keep_group"),
+            Opts {
+                retry_from: Some("801:3@lid"),
+                relay: Some(poll.clone()),
+                ..Default::default()
+            },
+        )
+        .await;
+        result.unwrap();
+        let resend = nodes.last().unwrap();
+        assert_eq!(resend.attrs["participant"], "801:3@lid", "{resend:?}");
+        assert_eq!(polltype(resend).as_deref(), Some("creation"), "{resend:?}");
+        assert_eq!(polltype(&nodes[0]), None, "{:?}", nodes[0]);
+        let (result, nodes, _) = run(
+            &f,
+            &case("keep_group"),
+            Opts {
+                relay: Some(poll),
+                ..Default::default()
+            },
+        )
+        .await;
+        result.unwrap();
+        assert!(nodes.iter().all(|n| polltype(n).is_none()), "{nodes:?}");
+    })
+    .await
+    .unwrap();
+}
+
 /// Upstream 7.3.1 (#3032): a wrapped post is marked as a group status by its
 /// wrapper alone, as a resend of the stored post or a hand-built one is.
 #[tokio::test]
