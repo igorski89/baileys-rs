@@ -125,10 +125,12 @@ export function make(me) {
 		node('remove', {}, [p({ jid: '300@s.whatsapp.net' })]),
 		node('remove', {}, [p({ jid: '400@lid', lid: '300@lid' })]),
 		node('remove', {}, [p({ jid: '300@lid' }), p({ jid: '400@lid' })]),
+		node('remove', {}, [p({ jid: '400@s.whatsapp.net', lid: '300@lid' })]),
 		node('modify', { reason: 'x' }, [p({ jid: '400@lid', phone_number: '401@s.whatsapp.net', type: 'admin' })]),
 		node('subject', { subject: 'New', s_o: '300@lid', s_o_pn: '300@s.whatsapp.net', s_o_username: 'alice', s_t: '1700000050' }),
 		node('subject', { subject: 'New', s_t: '1700000050' }),
 		node('subject', { subject: 'New', s_o: '300@lid' }),
+		node('subject', { subject: 'New', s_t: '1700000050', s_o_pn: '300@s.whatsapp.net', s_o_username: 'alice' }),
 		node('description', { id: 'D1' }, [node('body', {}, Buffer.from('Body'))]),
 		node('description', { id: 'D2' }, [node('delete')]),
 		node('description', {}, [node('body', {}, Buffer.from('No id'))]),
@@ -159,7 +161,12 @@ export function make(me) {
 		{ participant: '', participant_pn: '', participant_username: '' },
 		{ participant: '900:7@lid', participant_pn: '100:7@s.whatsapp.net' },
 		{ participant: '900@lid', addressing_mode: 'lid', participant_pn: '100@s.whatsapp.net' },
-		{ participant: '100:3@s.whatsapp.net', participant_lid: '900@lid', addressing_mode: 'pn' }
+		{ participant: '100:3@s.whatsapp.net', participant_lid: '900@lid', addressing_mode: 'pn' },
+		// an author whose other address is our LID, and addresses that share
+		// digits with ours across kinds
+		{ participant: '555@s.whatsapp.net', participant_lid: '900@lid', addressing_mode: 'pn' },
+		{ participant: '100@lid' },
+		{ participant: '900@s.whatsapp.net', participant_pn: '555@s.whatsapp.net' }
 	]
 	for (const attrs of roots) for (const child of actions) inputs.push(root(attrs, [child]))
 	// Several actions in one notification: in order, each with its own stubs, and a

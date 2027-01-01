@@ -17,7 +17,7 @@ fn hex(text: &str) -> Vec<u8> {
 fn metadata_matches_original_parser_including_errors_and_missing_numbers() {
     let fixture: Value =
         serde_json::from_str(include_str!("fixtures/group_metadata_74.json")).unwrap();
-    assert_eq!(fixture["metadata"].as_array().unwrap().len(), 26);
+    assert_eq!(fixture["metadata"].as_array().unwrap().len(), 27);
     for case in fixture["metadata"].as_array().unwrap() {
         let node = binary::decode(&hex(case["wire"].as_str().unwrap())).unwrap();
         match groups::extract_metadata(&node) {

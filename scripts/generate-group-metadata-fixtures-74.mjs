@@ -54,6 +54,7 @@ nodes.push(
 	g('growth', [n('growth_locked', { type: 'invite', expiration: '1700000100' })]),
 	g('growth-bad', [n('growth_locked', { type: 'invite', expiration: 'x' })]),
 	g('growth-no-type', [n('growth_locked', { expiration: '1700000100' })]),
+	g('growth-no-expiration', [n('growth_locked', { type: 'invite' })]),
 	g('ephemeral-trigger', [n('ephemeral', { expiration: '604800', trigger: '2' })]),
 	g('ephemeral-trigger-bad', [n('ephemeral', { expiration: '604800', trigger: 'x' })]),
 	g('ephemeral-only-trigger', [n('ephemeral', { trigger: '1' })]),

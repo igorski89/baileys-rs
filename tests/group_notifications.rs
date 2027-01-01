@@ -121,7 +121,7 @@ fn group_notifications_match_upstream_v7_4_0() {
         serde_json::from_str(include_str!("fixtures/group_notifications.json")).unwrap();
     let me = &fixture["me"];
     let cases = fixture["cases"].as_array().unwrap();
-    assert_eq!(cases.len(), 847);
+    assert_eq!(cases.len(), 1038);
     let (mut stubs, mut events, mut later_ids, mut failures) = (0, 0, 0, 0);
     for case in cases {
         assert!(!case["error"].as_bool().unwrap(), "{case}");

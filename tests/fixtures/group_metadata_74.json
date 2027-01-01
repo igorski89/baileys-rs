@@ -585,6 +585,33 @@
    "error": null
   },
   {
+   "wire": "00f804190414f801f806ecaa08fc1467726f7774682d6e6f2d65787069726174696f6eec7ffc0153f801f803fc0d67726f7774685f6c6f636b656404ec61",
+   "expected": {
+    "id": "growth-no-expiration@g.us",
+    "addressingMode": "pn",
+    "subject": "S",
+    "size": 0,
+    "restrict": false,
+    "announce": false,
+    "allowAdminReports": false,
+    "isCommunity": false,
+    "missingParticipantIdentification": false,
+    "isCommunityAnnounce": false,
+    "suspended": false,
+    "joinApprovalMode": false,
+    "memberAddMode": false,
+    "noFrequentlyForwarded": false,
+    "allowNonAdminSubGroupCreation": false,
+    "hiddenGroup": false,
+    "isGeneralChat": false,
+    "autoAddDisabled": false,
+    "groupSafetyCheck": false,
+    "growthLock": null,
+    "participants": []
+   },
+   "error": null
+  },
+  {
    "wire": "00f804190414f801f806ecaa08fc11657068656d6572616c2d74726967676572ec7ffc0153f801f805edc8bbff03604800fc077472696767657245",
    "expected": {
     "id": "ephemeral-trigger@g.us",
