@@ -57,6 +57,141 @@ impl Socket {
             }
         }
     }
+    /// One effect of a group, picture or account notification.
+    async fn apply_notification_effect(&self, effect: Effect) -> Result<(), Error> {
+        match effect {
+            Effect::GroupCreated(group) => {
+                let chat = group.chat();
+                let id = chat.conversation.id.clone();
+                self.inner.events.send(Event::ChatsUpserted(vec![chat]))?;
+                // Upstream master #3524: settings that waited for the
+                // group's chat follow it.
+                self.inner
+                    .events
+                    .first_sync_chats(&[crate::first_sync::SeenChat {
+                        id,
+                        last_message_recv_timestamp: 0.0,
+                        ephemeral_setting_timestamp: 0.0,
+                    }])?;
+                self.inner
+                    .events
+                    .send(Event::GroupsUpserted(vec![*group]))?;
+            }
+            Effect::Picture { id, removed } => {
+                // Admission only checked the sender; the target can be another chat.
+                if self.inner.should_ignore_jid.test(&id) {
+                    return Ok(());
+                }
+                self.inner
+                    .events
+                    .send(Event::ContactsUpdated(vec![auth::Contact {
+                        id,
+                        img_url: Some(Some(if removed { "removed" } else { "changed" }.into())),
+                        ..Default::default()
+                    }]))?;
+            }
+            Effect::DisappearingMode {
+                duration,
+                timestamp,
+            } => {
+                tracing::info!(new_duration = duration, "updated account disappearing mode");
+                let mode = notifications::disappearing_mode(duration, timestamp);
+                let (reply, response) = tokio::sync::oneshot::channel();
+                self.inner
+                    .commands
+                    .send(Command::DisappearingMode { mode, reply })
+                    .await
+                    .map_err(|_| Error::Closed(428))?;
+                response.await.map_err(|_| Error::Closed(428))??;
+            }
+            Effect::Group(event) => {
+                self.inner.events.send(Event::GroupEffects(vec![*event]))?;
+            }
+            Effect::Blocklist { jid, add } => {
+                self.inner.events.send(Event::BlocklistUpdated {
+                    blocklist: vec![jid],
+                    add,
+                })?;
+            }
+        }
+        Ok(())
+    }
+    /// Upstream v7.4.0's `processGroupNotification` (#3395): the pairs of
+    /// every action first, then our key replaced where members left, then
+    /// each action's usernames, events and stub messages in order. An action
+    /// that could not be read is logged and its siblings still run.
+    async fn apply_group_notification(
+        &self,
+        node: &BinaryNode,
+        steps: Vec<notifications::Step>,
+    ) -> Result<(), Error> {
+        use notifications::Step;
+        let mut steps = steps.into_iter().peekable();
+        if let Some(Step::Pairs(_)) = steps.peek()
+            && let Some(Step::Pairs(pairs)) = steps.next()
+        {
+            self.learn_lid_mappings_or_warn(pairs, "group notification")
+                .await;
+        }
+        self.rotate_group_keys_after_notification(node).await;
+        for step in steps {
+            match step {
+                Step::Pairs(pairs) => {
+                    self.learn_lid_mappings_or_warn(pairs, "group notification")
+                        .await
+                }
+                Step::Usernames(usernames) => self.learn_usernames(usernames),
+                Step::Effect(Effect::Group(event)) => {
+                    use crate::messages::group_effects::GroupEvent;
+                    let event = match *event {
+                        GroupEvent::Dirty(ids) => {
+                            let ids: Vec<_> = ids
+                                .into_iter()
+                                .filter(|id| !self.inner.should_ignore_jid.test(id))
+                                .collect();
+                            if ids.is_empty() {
+                                continue;
+                            }
+                            GroupEvent::Dirty(ids)
+                        }
+                        event => event,
+                    };
+                    self.inner.events.send(Event::GroupEffects(vec![event]))?;
+                }
+                Step::Effect(effect) => self.apply_notification_effect(effect).await?,
+                Step::Message(stub) => {
+                    self.learn_usernames(stub.key_usernames);
+                    let key = stub.message.key.clone().unwrap_or_default();
+                    let author = key
+                        .participant
+                        .clone()
+                        .or_else(|| key.remote_jid.clone())
+                        .unwrap_or_default();
+                    let envelope = messages::Envelope {
+                        message: stub.message,
+                        // Upstream v7.4.0 keeps the runtime key of a group stub.
+                        key_metadata: stub.key_metadata,
+                        category: None,
+                        retry_count: None,
+                        sender: author.clone(),
+                        author,
+                        protobuf: true,
+                        status: Default::default(),
+                    };
+                    if let Err(error) = self
+                        .upsert_message(&envelope, messages::own::UpsertKind::Append)
+                        .await
+                    {
+                        tracing::warn!(?error, "failed to process group action");
+                    }
+                }
+                Step::Failed { tag, error } => {
+                    tracing::warn!(tag, error, "failed to process group action");
+                }
+            }
+        }
+        Ok(())
+    }
     async fn process_notification(&self, node: &BinaryNode) -> Result<(), Error> {
         if node.attrs.get("type").is_some_and(|t| t == "server_sync") {
             return self.process_app_state_notification(node).await;
@@ -92,7 +227,8 @@ impl Socket {
         }
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
         let me = credentials.me_id().map_err(Error::Auth)?.to_owned();
-        let parsed = match notifications::process(node, &me) {
+        let me_lid = credentials.me.as_ref().and_then(|me| me.lid.clone());
+        let parsed = match notifications::process(node, &me, me_lid.as_deref()) {
             Ok(parsed) => parsed,
             Err(error) => {
                 // Upstream master #3298 replaces the key per child before it
@@ -101,6 +237,9 @@ impl Socket {
                 return Err(error.into());
             }
         };
+        if node.attrs.get("type").is_some_and(|t| t == "w:gp2") {
+            return self.apply_group_notification(node, parsed.steps).await;
+        }
         for usernames in parsed.usernames {
             self.learn_usernames(usernames);
         }
@@ -110,61 +249,7 @@ impl Socket {
         // is replaced when members left.
         self.rotate_group_keys_after_notification(node).await;
         for effect in parsed.effects {
-            match effect {
-                Effect::GroupCreated(group) => {
-                    let chat = group.chat();
-                    let id = chat.conversation.id.clone();
-                    self.inner.events.send(Event::ChatsUpserted(vec![chat]))?;
-                    // Upstream master #3524: settings that waited for the
-                    // group's chat follow it.
-                    self.inner
-                        .events
-                        .first_sync_chats(&[crate::first_sync::SeenChat {
-                            id,
-                            last_message_recv_timestamp: 0.0,
-                            ephemeral_setting_timestamp: 0.0,
-                        }])?;
-                    self.inner
-                        .events
-                        .send(Event::GroupsUpserted(vec![*group]))?;
-                }
-                Effect::Picture { id, removed } => {
-                    // Admission only checked the sender; the target can be another chat.
-                    if self.inner.should_ignore_jid.test(&id) {
-                        continue;
-                    }
-                    self.inner
-                        .events
-                        .send(Event::ContactsUpdated(vec![auth::Contact {
-                            id,
-                            img_url: Some(Some(if removed { "removed" } else { "changed" }.into())),
-                            ..Default::default()
-                        }]))?;
-                }
-                Effect::DisappearingMode {
-                    duration,
-                    timestamp,
-                } => {
-                    tracing::info!(new_duration = duration, "updated account disappearing mode");
-                    let mode = notifications::disappearing_mode(duration, timestamp);
-                    let (reply, response) = tokio::sync::oneshot::channel();
-                    self.inner
-                        .commands
-                        .send(Command::DisappearingMode { mode, reply })
-                        .await
-                        .map_err(|_| Error::Closed(428))?;
-                    response.await.map_err(|_| Error::Closed(428))??;
-                }
-                Effect::Group(event) => {
-                    self.inner.events.send(Event::GroupEffects(vec![*event]))?;
-                }
-                Effect::Blocklist { jid, add } => {
-                    self.inner.events.send(Event::BlocklistUpdated {
-                        blocklist: vec![jid],
-                        add,
-                    })?;
-                }
-            }
+            self.apply_notification_effect(effect).await?;
         }
         self.learn_usernames(parsed.key_usernames);
         if let Some(message) = parsed.message {

@@ -655,7 +655,15 @@ async fn a_notification_that_fails_to_parse_still_replaces_the_key() {
                     BinaryNode::new("create"),
                     participants("remove", &[("jid", "800@lid")]),
                 ]));
-            assert!(baileys_rs::notifications::process(&node, ME_PN).is_err());
+            // Upstream v7.4.0 (#3395): the malformed action is logged and its
+            // sibling still runs.
+            let steps = baileys_rs::notifications::process(&node, ME_PN, None)
+                .unwrap()
+                .steps;
+            assert!(steps.iter().any(|s| matches!(
+                s,
+                baileys_rs::notifications::Step::Failed { tag, .. } if tag == "create"
+            )));
             let _ = t.socket.handle_notification(&node).await;
             assert!(!t.kept("1@g.us"));
             t.end().await;

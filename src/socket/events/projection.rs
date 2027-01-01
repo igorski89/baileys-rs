@@ -161,7 +161,11 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
             let mut actions = vec![];
             for effect in effects {
                 if let group_effects::GroupEvent::Changed { id, author, change } = &effect {
-                    let (field, value) = match change {
+                    let mut value = json!({"id":id});
+                    for (field, v) in [("author", &author.jid), ("authorPn", &author.pn), ("authorUsername", &author.username)] {
+                        if let Some(v) = v { value[field] = json!(v); }
+                    }
+                    let (field, change_value) = match change {
                         group_effects::Change::Announce(v) => ("announce", json!(v)),
                         group_effects::Change::Restrict(v) => ("restrict", json!(v)),
                         group_effects::Change::Subject(v) => ("subject", json!(v)),
@@ -171,11 +175,12 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
                         group_effects::Change::JoinApprovalMode(v) => ("joinApprovalMode", json!(v)),
                         group_effects::Change::Suspended(v) => ("suspended", json!(v)),
                         group_effects::Change::AllowAdminReports(v) => ("allowAdminReports", json!(v)),
-                        group_effects::Change::MemberShareGroupHistoryMode(v) => ("memberShareGroupHistoryMode", json!(v)),
+                        // Upstream v7.4.0 (#3395): every field the change sets.
+                        group_effects::Change::Fields(fields) => ("", serialize(fields)?),
                     };
-                    let mut value = json!({"id":id, field:value});
-                    for (field, v) in [("author", &author.jid), ("authorPn", &author.pn), ("authorUsername", &author.username)] {
-                        if let Some(v) = v { value[field] = json!(v); }
+                    match change_value {
+                        Value::Object(fields) if field.is_empty() => { for (k, v) in fields { value[k] = v; } }
+                        v => value[field] = v,
                     }
                     value[GROUP] = serialize(&effect)?;
                     actions.push(Action::Payload("groups.update", json!([value])));

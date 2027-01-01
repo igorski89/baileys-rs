@@ -50,7 +50,9 @@ fn events(effects: &[Effect]) -> Vec<Value> {
                 if let Some(subject) = &group.metadata.subject {
                     chat["name"] = json!(subject);
                 }
-                chat["conversationTimestamp"] = group.metadata.creation.map_or(Value::Null, number);
+                if let Some(baileys_rs::groups::Number(creation)) = group.metadata.creation {
+                    chat["conversationTimestamp"] = creation.map_or(Value::Null, number);
+                }
                 events.push(json!({"name": "chats.upsert", "data": [chat]}));
                 let mut metadata = serde_json::to_value(&group.metadata).unwrap();
                 for (name, value) in [
@@ -86,7 +88,7 @@ fn group_picture_and_account_notifications_match_original_handler() {
     let cases = fixture["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 553);
     let mut pictures = 0;
-    let mut changed_by_3284 = 0;
+    let mut groups = 0;
     for case in cases {
         let input = node(&case["node"]);
         // Picture notifications are checked against upstream master in
@@ -95,34 +97,15 @@ fn group_picture_and_account_notifications_match_original_handler() {
             pictures += 1;
             continue;
         }
-        let result = notifications::process(&input, fixture["me"].as_str().unwrap());
-        assert_eq!(result.is_err(), case["error"].as_bool().unwrap(), "{case}");
-        let Ok(mut result) = result else { continue };
-        // Upstream master #3284: a requester revoking their own join request is
-        // also recognised by their number (7.3.1 said "rejected" here).
-        let child = input.all_children().first().cloned();
-        if let Some(child) = child.filter(|c| c.tag == "revoked_membership_requests") {
-            let user = |jid: Option<&String>| {
-                jid.and_then(|j| j.split(['@', ':']).next().map(str::to_owned))
-            };
-            let requester = child.child("participant");
-            let by_lid = requester.is_none()
-                || user(
-                    requester
-                        .and_then(|p| p.attrs.get("jid").filter(|j| !j.is_empty()))
-                        .or(input.attrs.get("participant")),
-                ) == user(input.attrs.get("participant"));
-            if !by_lid
-                && let Some(stub) = result.message.as_mut()
-                && stub
-                    .message_stub_parameters
-                    .get(1)
-                    .is_some_and(|p| p == "revoked")
-            {
-                stub.message_stub_parameters[1] = "rejected".into();
-                changed_by_3284 += 1;
-            }
+        // `w:gp2` notifications are checked against upstream v7.4.0 (#3395)
+        // in `tests/group_notifications.rs`; these 7.3.1 rows predate it.
+        if input.attrs.get("type").is_some_and(|t| t == "w:gp2") {
+            groups += 1;
+            continue;
         }
+        let result = notifications::process(&input, fixture["me"].as_str().unwrap(), None);
+        assert_eq!(result.is_err(), case["error"].as_bool().unwrap(), "{case}");
+        let Ok(result) = result else { continue };
         assert_eq!(
             json_numbers::canonical(&json!(events(&result.effects))),
             json_numbers::canonical(&case["events"]),
@@ -145,7 +128,7 @@ fn group_picture_and_account_notifications_match_original_handler() {
         );
     }
     assert_eq!(pictures, 110);
-    assert!(changed_by_3284 > 0);
+    assert!(groups > 0);
 }
 /// The picture cases of `notifications.json` run through upstream master's own
 /// `handleNotification` at b3c2d0c5
@@ -161,7 +144,7 @@ fn picture_notifications_match_upstream_master() {
     let mut removals_with_author = 0;
     for case in cases {
         let input = node(&case["node"]);
-        let result = notifications::process(&input, fixture["me"].as_str().unwrap());
+        let result = notifications::process(&input, fixture["me"].as_str().unwrap(), None);
         assert_eq!(result.is_err(), case["error"].as_bool().unwrap(), "{case}");
         let Ok(result) = result else { continue };
         assert_eq!(
@@ -208,7 +191,7 @@ fn a_hash_only_picture_change_is_not_the_senders() {
             .attr("t", "1")
             .with_content(NodeContent::Children(vec![child]));
         events(
-            &notifications::process(&node, "100@s.whatsapp.net")
+            &notifications::process(&node, "100@s.whatsapp.net", None)
                 .unwrap()
                 .effects,
         )
@@ -381,13 +364,18 @@ fn group_notifications_carry_their_lid_pn_pairs() {
             .attr("jid", "901@hosted.lid")
             .attr("phone_number", "101@hosted"),
     ]));
-    let result = notifications::process(
+    let steps = notifications::process(
         &notification(promote, "100@s.whatsapp.net"),
         "1@s.whatsapp.net",
+        None,
     )
-    .unwrap();
-    let pairs: Vec<_> = result
-        .lid_mappings
+    .unwrap()
+    .steps;
+    // Upstream v7.4.0 (#3395): the pairs of every action, once, first.
+    let Some(notifications::Step::Pairs(pairs)) = steps.first() else {
+        panic!("no pairs first: {steps:?}")
+    };
+    let pairs: Vec<_> = pairs
         .iter()
         .map(|m| (m.lid.as_str(), m.pn.as_str()))
         .collect();
@@ -396,12 +384,19 @@ fn group_notifications_carry_their_lid_pn_pairs() {
         [
             ("900@lid", "100@s.whatsapp.net"),
             ("901@hosted.lid", "101@hosted"),
-            ("901@hosted.lid", "101@hosted"),
         ]
     );
-    let stub = result.message.unwrap();
+    let stub = |steps: &[notifications::Step]| {
+        steps
+            .iter()
+            .find_map(|step| match step {
+                notifications::Step::Message(m) => Some(m.message.clone()),
+                _ => None,
+            })
+            .unwrap()
+    };
     assert_eq!(
-        stub.message_stub_parameters,
+        stub(&steps).message_stub_parameters,
         [json!({"id": "901@hosted.lid", "phoneNumber": "101@hosted", "admin": null}).to_string()]
     );
     // A requester (by number) revoking their own request, with the acting
@@ -412,16 +407,17 @@ fn group_notifications_carry_their_lid_pn_pairs() {
                 .attr("jid", "902@lid")
                 .attr("phone_number", "102@s.whatsapp.net"),
         ]));
-    let stub = |pn: &str| {
-        notifications::process(&notification(revoke.clone(), pn), "1@s.whatsapp.net")
-            .unwrap()
-            .message
-            .unwrap()
-            .message_stub_parameters[1]
+    let action = |pn: &str| {
+        stub(
+            &notifications::process(&notification(revoke.clone(), pn), "1@s.whatsapp.net", None)
+                .unwrap()
+                .steps,
+        )
+        .message_stub_parameters[1]
             .clone()
     };
-    assert_eq!(stub("102@s.whatsapp.net"), "revoked");
-    assert_eq!(stub("103@s.whatsapp.net"), "rejected");
+    assert_eq!(action("102@s.whatsapp.net"), "revoked");
+    assert_eq!(action("103@s.whatsapp.net"), "rejected");
 }
 
 /// Upstream master #3581 (4a3bb172): the self-primary check of an identity

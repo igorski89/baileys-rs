@@ -291,9 +291,9 @@ impl Socket {
                 }
                 Effect::Timelock(state) => Event::ReachoutTimelockUpdated(state),
                 Effect::MessageCapping(payload) => Event::MessageCappingUpdated(payload),
-                Effect::GroupShareHistoryMode {
+                Effect::GroupProperty {
                     id,
-                    mode,
+                    update,
                     author,
                     author_pn,
                 } => {
@@ -308,7 +308,7 @@ impl Socket {
                             pn: author_pn,
                             username: None,
                         },
-                        change: Change::MemberShareGroupHistoryMode(mode),
+                        change: Change::Fields(update),
                     }])
                 }
                 Effect::LidMapping { lid, pn } => Event::LidMappingUpdated { lid: Some(lid), pn },

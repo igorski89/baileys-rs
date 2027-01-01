@@ -1,0 +1,6814 @@
+{
+ "cases": [
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "allowNonAdminSubGroupCreation": true,
+       "propertyUpdateTime": 1700000000,
+       "author": "300@lid",
+       "authorPn": "300@s.whatsapp.net"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "allowNonAdminSubGroupCreation": true,
+       "propertyUpdateTime": 1700000000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "allowNonAdminSubGroupCreation": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "allowNonAdminSubGroupCreation": true,
+       "author": "300@lid"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "allowNonAdminSubGroupCreation": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {},
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {},
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {},
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "hiddenGroup": false,
+       "propertyUpdateTime": 1700000000,
+       "author": "300@lid",
+       "authorPn": "300@s.whatsapp.net"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "hiddenGroup": false,
+       "propertyUpdateTime": 1700000000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "hiddenGroup": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "hiddenGroup": false,
+       "author": "300@lid"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "hiddenGroup": false
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {},
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {},
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {},
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupHiddenPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "groupSafetyCheck": true,
+       "propertyUpdateTime": 1700000000,
+       "author": "300@lid",
+       "authorPn": "300@s.whatsapp.net"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "groupSafetyCheck": true,
+       "propertyUpdateTime": 1700000000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "groupSafetyCheck": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "groupSafetyCheck": true,
+       "author": "300@lid"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "groupSafetyCheck": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {},
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {},
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {},
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupSafetyCheckPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberLinkMode": "all_member_link",
+       "propertyUpdateTime": 1700000000,
+       "author": "300@lid",
+       "authorPn": "300@s.whatsapp.net"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberLinkMode": "all_member_link",
+       "propertyUpdateTime": 1700000000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberLinkMode": "all_member_link"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberLinkMode": "all_member_link",
+       "author": "300@lid"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberLinkMode": "all_member_link"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberLinkMode": "admin_link",
+       "propertyUpdateTime": 1700000000,
+       "author": "300@lid",
+       "authorPn": "300@s.whatsapp.net"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberLinkMode": "admin_link",
+       "propertyUpdateTime": 1700000000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberLinkMode": "admin_link"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberLinkMode": "admin_link",
+       "author": "300@lid"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberLinkMode": "admin_link"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {},
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {},
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {},
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberLinkPropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "allow_non_admin_sub_group_creation": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "allow_non_admin_sub_group_creation": "true"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "hidden_group": false
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "hidden_group": false
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "group_safety_check": true
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "group_safety_check": true
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "ALL_MEMBER_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "ADMIN_LINK"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_link_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_link_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberShareGroupHistoryMode": "all_member_share",
+       "propertyUpdateTime": 1700000000,
+       "author": "300@lid",
+       "authorPn": "300@s.whatsapp.net"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberShareGroupHistoryMode": "all_member_share",
+       "propertyUpdateTime": 1700000000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberShareGroupHistoryMode": "all_member_share"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberShareGroupHistoryMode": "all_member_share",
+       "author": "300@lid"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": "ALL_MEMBER_SHARE"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberShareGroupHistoryMode": "all_member_share"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberShareGroupHistoryMode": "admin_share",
+       "propertyUpdateTime": 1700000000,
+       "author": "300@lid",
+       "authorPn": "300@s.whatsapp.net"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberShareGroupHistoryMode": "admin_share",
+       "propertyUpdateTime": 1700000000
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberShareGroupHistoryMode": "admin_share"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberShareGroupHistoryMode": "admin_share",
+       "author": "300@lid"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": "OTHER"
+     }
+    }
+   },
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123@g.us",
+       "memberShareGroupHistoryMode": "admin_share"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {
+      "member_share_group_history_mode": ""
+     },
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {
+      "member_share_group_history_mode": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "1700000000123",
+     "properties": {},
+     "updated_by": {
+      "id": "300@lid",
+      "pn": "300@s.whatsapp.net"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": 1700000000999,
+     "properties": {},
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "0",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "update_time": "x",
+     "properties": {},
+     "updated_by": {
+      "id": "300@lid"
+     }
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@s.whatsapp.net",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": 123,
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123@g.us",
+     "properties": "text"
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupMemberShareGroupHistoryModePropertyUpdate",
+   "data": {
+    "xwa2_notify_group_on_prop_change": {
+     "id": "123:4@g.us",
+     "properties": {}
+    }
+   },
+   "events": []
+  },
+  {
+   "op": "NotificationGroupPropertyUpdate",
+   "data": {},
+   "events": []
+  }
+ ]
+}

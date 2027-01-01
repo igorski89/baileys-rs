@@ -1,0 +1,1857 @@
+{
+ "cases": [
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 27,
+    "messageStubParameters": [
+     "{\"id\":\"900@lid\",\"phoneNumber\":\"100@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@lid",
+        "phoneNumber": "100@s.whatsapp.net"
+       }
+      ],
+      "action": "add"
+     }
+    },
+    {
+     "name": "chats.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "readOnly": false
+      }
+     ]
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 27,
+    "messageStubParameters": [
+     "{\"id\":\"100@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@s.whatsapp.net"
+       }
+      ],
+      "action": "add"
+     }
+    },
+    {
+     "name": "chats.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "readOnly": false
+      }
+     ]
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 27,
+    "messageStubParameters": [
+     "{\"id\":\"100@s.whatsapp.net\",\"joinRequestPending\":true}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@s.whatsapp.net",
+        "joinRequestPending": true
+       }
+      ],
+      "action": "add"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 27,
+    "messageStubParameters": [
+     "{\"id\":\"900@lid\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@lid"
+       }
+      ],
+      "action": "add"
+     }
+    },
+    {
+     "name": "chats.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "readOnly": false
+      }
+     ]
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 27,
+    "messageStubParameters": [
+     "{\"id\":\"555@s.whatsapp.net\",\"lid\":\"900@lid\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "555@s.whatsapp.net",
+        "lid": "900@lid"
+       }
+      ],
+      "action": "add"
+     }
+    },
+    {
+     "name": "chats.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "readOnly": false
+      }
+     ]
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 27,
+    "messageStubParameters": [
+     "{\"id\":\"900@lid\",\"joinRequestPending\":true}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@lid",
+        "joinRequestPending": true
+       }
+      ],
+      "action": "add"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 27,
+    "messageStubParameters": [
+     "{\"id\":\"900@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@s.whatsapp.net"
+       }
+      ],
+      "action": "add"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 27,
+    "messageStubParameters": [
+     "{\"id\":\"100@lid\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@lid"
+       }
+      ],
+      "action": "add"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 27,
+    "messageStubParameters": [
+     "{\"id\":\"555@lid\",\"phoneNumber\":\"555@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "555@lid",
+        "phoneNumber": "555@s.whatsapp.net"
+       }
+      ],
+      "action": "add"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 27,
+    "messageStubParameters": [
+     "{\"id\":\"100@hosted\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@hosted"
+       }
+      ],
+      "action": "add"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 28,
+    "messageStubParameters": [
+     "{\"id\":\"900@lid\",\"phoneNumber\":\"100@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@lid",
+        "phoneNumber": "100@s.whatsapp.net"
+       }
+      ],
+      "action": "remove"
+     }
+    },
+    {
+     "name": "chats.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "readOnly": true
+      }
+     ]
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 28,
+    "messageStubParameters": [
+     "{\"id\":\"100@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@s.whatsapp.net"
+       }
+      ],
+      "action": "remove"
+     }
+    },
+    {
+     "name": "chats.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "readOnly": true
+      }
+     ]
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 28,
+    "messageStubParameters": [
+     "{\"id\":\"100@s.whatsapp.net\",\"joinRequestPending\":true}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@s.whatsapp.net",
+        "joinRequestPending": true
+       }
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 28,
+    "messageStubParameters": [
+     "{\"id\":\"900@lid\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@lid"
+       }
+      ],
+      "action": "remove"
+     }
+    },
+    {
+     "name": "chats.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "readOnly": true
+      }
+     ]
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 28,
+    "messageStubParameters": [
+     "{\"id\":\"555@s.whatsapp.net\",\"lid\":\"900@lid\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "555@s.whatsapp.net",
+        "lid": "900@lid"
+       }
+      ],
+      "action": "remove"
+     }
+    },
+    {
+     "name": "chats.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "readOnly": true
+      }
+     ]
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 28,
+    "messageStubParameters": [
+     "{\"id\":\"900@lid\",\"joinRequestPending\":true}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@lid",
+        "joinRequestPending": true
+       }
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 28,
+    "messageStubParameters": [
+     "{\"id\":\"900@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@s.whatsapp.net"
+       }
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 28,
+    "messageStubParameters": [
+     "{\"id\":\"100@lid\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@lid"
+       }
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 28,
+    "messageStubParameters": [
+     "{\"id\":\"555@lid\",\"phoneNumber\":\"555@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "555@lid",
+        "phoneNumber": "555@s.whatsapp.net"
+       }
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 28,
+    "messageStubParameters": [
+     "{\"id\":\"100@hosted\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@hosted"
+       }
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 32,
+    "messageStubParameters": [
+     "{\"id\":\"900@lid\",\"phoneNumber\":\"100@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@lid",
+        "phoneNumber": "100@s.whatsapp.net"
+       }
+      ],
+      "action": "remove"
+     }
+    },
+    {
+     "name": "chats.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "readOnly": true
+      }
+     ]
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 32,
+    "messageStubParameters": [
+     "{\"id\":\"100@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@s.whatsapp.net"
+       }
+      ],
+      "action": "remove"
+     }
+    },
+    {
+     "name": "chats.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "readOnly": true
+      }
+     ]
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 32,
+    "messageStubParameters": [
+     "{\"id\":\"100@s.whatsapp.net\",\"joinRequestPending\":true}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@s.whatsapp.net",
+        "joinRequestPending": true
+       }
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 32,
+    "messageStubParameters": [
+     "{\"id\":\"900@lid\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@lid"
+       }
+      ],
+      "action": "remove"
+     }
+    },
+    {
+     "name": "chats.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "readOnly": true
+      }
+     ]
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 32,
+    "messageStubParameters": [
+     "{\"id\":\"555@s.whatsapp.net\",\"lid\":\"900@lid\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "555@s.whatsapp.net",
+        "lid": "900@lid"
+       }
+      ],
+      "action": "remove"
+     }
+    },
+    {
+     "name": "chats.update",
+     "data": [
+      {
+       "id": "group@g.us",
+       "readOnly": true
+      }
+     ]
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 32,
+    "messageStubParameters": [
+     "{\"id\":\"900@lid\",\"joinRequestPending\":true}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@lid",
+        "joinRequestPending": true
+       }
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 32,
+    "messageStubParameters": [
+     "{\"id\":\"900@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@s.whatsapp.net"
+       }
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 32,
+    "messageStubParameters": [
+     "{\"id\":\"100@lid\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@lid"
+       }
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 32,
+    "messageStubParameters": [
+     "{\"id\":\"555@lid\",\"phoneNumber\":\"555@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "555@lid",
+        "phoneNumber": "555@s.whatsapp.net"
+       }
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 32,
+    "messageStubParameters": [
+     "{\"id\":\"100@hosted\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@hosted"
+       }
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 29,
+    "messageStubParameters": [
+     "{\"id\":\"900@lid\",\"phoneNumber\":\"100@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@lid",
+        "phoneNumber": "100@s.whatsapp.net"
+       }
+      ],
+      "action": "promote"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 29,
+    "messageStubParameters": [
+     "{\"id\":\"100@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@s.whatsapp.net"
+       }
+      ],
+      "action": "promote"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 29,
+    "messageStubParameters": [
+     "{\"id\":\"100@s.whatsapp.net\",\"joinRequestPending\":true}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@s.whatsapp.net",
+        "joinRequestPending": true
+       }
+      ],
+      "action": "promote"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 29,
+    "messageStubParameters": [
+     "{\"id\":\"900@lid\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@lid"
+       }
+      ],
+      "action": "promote"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 29,
+    "messageStubParameters": [
+     "{\"id\":\"555@s.whatsapp.net\",\"lid\":\"900@lid\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "555@s.whatsapp.net",
+        "lid": "900@lid"
+       }
+      ],
+      "action": "promote"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 29,
+    "messageStubParameters": [
+     "{\"id\":\"900@lid\",\"joinRequestPending\":true}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@lid",
+        "joinRequestPending": true
+       }
+      ],
+      "action": "promote"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 29,
+    "messageStubParameters": [
+     "{\"id\":\"900@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@s.whatsapp.net"
+       }
+      ],
+      "action": "promote"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 29,
+    "messageStubParameters": [
+     "{\"id\":\"100@lid\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@lid"
+       }
+      ],
+      "action": "promote"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 29,
+    "messageStubParameters": [
+     "{\"id\":\"555@lid\",\"phoneNumber\":\"555@s.whatsapp.net\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "555@lid",
+        "phoneNumber": "555@s.whatsapp.net"
+       }
+      ],
+      "action": "promote"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 29,
+    "messageStubParameters": [
+     "{\"id\":\"100@hosted\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "100@hosted"
+       }
+      ],
+      "action": "promote"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 28,
+    "messageStubParameters": [
+     "{\"id\":\"900@lid\"}"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       {
+        "id": "900@lid"
+       }
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 28,
+    "messageStubParameters": [
+     "null"
+    ]
+   },
+   "events": [
+    {
+     "name": "group-participants.update",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participants": [
+       null
+      ],
+      "action": "remove"
+     }
+    }
+   ],
+   "error": "Cannot read properties of null (reading 'id')"
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 172,
+    "messageStubParameters": [
+     "{\"lid\":\"500@lid\",\"pn\":\"500@s.whatsapp.net\",\"username\":\"carol\",\"parentGroupJid\":\"parent@g.us\",\"suppressSystemMessage\":true}",
+     "created",
+     "invite_link"
+    ]
+   },
+   "events": [
+    {
+     "name": "group.join-request",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participant": "500@lid",
+      "participantPn": "500@s.whatsapp.net",
+      "participantUsername": "carol",
+      "parentGroupJid": "parent@g.us",
+      "suppressSystemMessage": true,
+      "action": "created",
+      "method": "invite_link"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 172,
+    "messageStubParameters": [
+     "{\"lid\":\"500@lid\",\"pn\":\"500@s.whatsapp.net\",\"username\":\"carol\",\"parentGroupJid\":\"parent@g.us\",\"suppressSystemMessage\":true}",
+     "revoked"
+    ]
+   },
+   "events": [
+    {
+     "name": "group.join-request",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participant": "500@lid",
+      "participantPn": "500@s.whatsapp.net",
+      "participantUsername": "carol",
+      "parentGroupJid": "parent@g.us",
+      "suppressSystemMessage": true,
+      "action": "revoked"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 172,
+    "messageStubParameters": [
+     "{\"lid\":\"501@lid\",\"suppressSystemMessage\":false}",
+     "created",
+     "invite_link"
+    ]
+   },
+   "events": [
+    {
+     "name": "group.join-request",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participant": "501@lid",
+      "suppressSystemMessage": false,
+      "action": "created",
+      "method": "invite_link"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 172,
+    "messageStubParameters": [
+     "{\"lid\":\"501@lid\",\"suppressSystemMessage\":false}",
+     "revoked"
+    ]
+   },
+   "events": [
+    {
+     "name": "group.join-request",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participant": "501@lid",
+      "suppressSystemMessage": false,
+      "action": "revoked"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 172,
+    "messageStubParameters": [
+     "{\"lid\":\"502@lid\",\"pn\":\"502@s.whatsapp.net\"}",
+     "created",
+     "invite_link"
+    ]
+   },
+   "events": [
+    {
+     "name": "group.join-request",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participant": "502@lid",
+      "participantPn": "502@s.whatsapp.net",
+      "action": "created",
+      "method": "invite_link"
+     }
+    }
+   ],
+   "error": null
+  },
+  {
+   "me": {
+    "id": "100:7@s.whatsapp.net",
+    "lid": "900:7@lid"
+   },
+   "message": {
+    "key": {
+     "remoteJid": "group@g.us",
+     "fromMe": false,
+     "id": "S0",
+     "participant": "300@lid"
+    },
+    "participant": "300@lid",
+    "messageTimestamp": 1700000000,
+    "messageStubType": 172,
+    "messageStubParameters": [
+     "{\"lid\":\"502@lid\",\"pn\":\"502@s.whatsapp.net\"}",
+     "revoked"
+    ]
+   },
+   "events": [
+    {
+     "name": "group.join-request",
+     "data": {
+      "id": "group@g.us",
+      "author": "300@lid",
+      "participant": "502@lid",
+      "participantPn": "502@s.whatsapp.net",
+      "action": "revoked"
+     }
+    }
+   ],
+   "error": null
+  }
+ ]
+}
