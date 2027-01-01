@@ -718,7 +718,7 @@ async fn send_media_prepares_newsletter_images_video_notes_and_products_before_r
                 })),
                 video_note: false,
             })),
-            Content::VideoNote(input.clone()),
+            Content::video_note(input.clone()),
             Content::Product {
                 image: input,
                 template: Box::new(proto::message::ProductMessage {

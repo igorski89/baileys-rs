@@ -531,7 +531,7 @@ async fn video_notes_products_and_modifiers_match_original_high_level_generation
         };
         let input = Input::bytes((0..17u8).collect::<Vec<_>>());
         let content = if case["kind"] == "ptv" {
-            generation::Content::VideoNote(input)
+            generation::Content::video_note(input)
         } else {
             generation::Content::Product {
                 image: input,

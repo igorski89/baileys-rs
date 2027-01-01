@@ -810,7 +810,7 @@ fn sent_kind(
             }
             _ => {}
         },
-        Content::VideoNote(_) => {
+        Content::VideoNote { .. } => {
             sent.video = true;
             sent.video_note_or_gif = true;
         }
