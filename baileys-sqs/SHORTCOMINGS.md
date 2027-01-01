@@ -65,3 +65,4 @@ Known gaps and deliberate deviations from the TypeScript baileys-sqs (commit `6e
 - The listener formats times as `M/D/YYYY, h:mm:ss AM` in local time (the en-US form of `toLocaleString`), and draws QR codes with the `qrcode` crate rather than qrcode-terminal.
 - There is no hot-reload compose file (`docker-compose.dev.yml`, `Dockerfile.dev`); use `cargo run` or `cargo watch`.
 - `elasticmq.conf` writes empty queue blocks as `{}`: RusticMQ's HOCON parser rejects `{ }` with a space inside, which ElasticMQ accepts.
+- Commands before the first socket (R30, 2027-01-01, checked against `../baileys-sqs/index.ts` `handleCommand`): they are dropped with "Socket not initialized" and, with a `correlation_id`, acked `ok: true` with `to` and `message_id` null, as the TypeScript connector does. Kept for parity and documented in the README's `command_ack` part; a consumer should treat a send acked with `message_id` null as not sent.
