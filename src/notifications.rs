@@ -104,6 +104,18 @@ pub struct Notification {
     pub lid_mappings: Vec<crate::signal::mapping::Mapping>,
 }
 /// Notification types parsed by [`process`].
+/// Whether an `<identity>` notification from `from` is about our own primary
+/// device. As upstream master #3581 (4a3bb172, `identity-change-handler.ts`):
+/// the comparison stays in one namespace, a LID (or hosted LID) `from` against
+/// our LID and any other against our id, because a number can share digits
+/// with a LID. An empty id counts as absent.
+pub fn is_self_primary_identity(from: &str, me_id: Option<&str>, me_lid: Option<&str>) -> bool {
+    // Upstream's `isLidUser` and `isHostedLidUser` test the suffix.
+    let is_lid = from.ends_with("@lid") || from.ends_with("@hosted.lid");
+    let me = if is_lid { me_lid } else { me_id };
+    me.is_some_and(|me| !me.is_empty() && crate::jid::are_same_user(from, me))
+}
+
 pub fn is_supported(kind: Option<&str>) -> bool {
     matches!(kind, Some("w:gp2" | "picture" | "account_sync"))
 }
@@ -516,7 +528,9 @@ pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
                         set.map(|n| string(attr(n, "id"))).into_iter().collect(),
                     );
                     msg.participant = attr(change, "author");
-                    msg.key_participant = Some(set.and_then(|n| attr(n, "author")));
+                    // Upstream master #3626 (ba520a59): the key's participant is
+                    // the author of the change, a removal's included.
+                    msg.key_participant = Some(attr(change, "author"));
                 }
             }
         }

@@ -85,10 +85,16 @@ fn group_picture_and_account_notifications_match_original_handler() {
     let fixture: Value = serde_json::from_str(include_str!("fixtures/notifications.json")).unwrap();
     let cases = fixture["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 553);
-    let mut hash_only = 0;
+    let mut pictures = 0;
     let mut changed_by_3284 = 0;
     for case in cases {
         let input = node(&case["node"]);
+        // Picture notifications are checked against upstream master in
+        // `picture_notifications_match_upstream_master`.
+        if input.attrs.get("type").is_some_and(|t| t == "picture") {
+            pictures += 1;
+            continue;
+        }
         let result = notifications::process(&input, fixture["me"].as_str().unwrap());
         assert_eq!(result.is_err(), case["error"].as_bool().unwrap(), "{case}");
         let Ok(mut result) = result else { continue };
@@ -117,20 +123,9 @@ fn group_picture_and_account_notifications_match_original_handler() {
                 changed_by_3284 += 1;
             }
         }
-        // Upstream #3535: a picture child with a hash and no jid is no
-        // change of the sender's picture, and one naming nobody is dropped;
-        // the 7.3.1 fixture still reports both.
-        let mut expected_events = case["events"].clone();
-        if hash_only_picture(&input) {
-            hash_only += 1;
-            expected_events
-                .as_array_mut()
-                .unwrap()
-                .retain(|event| event["name"] != "contacts.update");
-        }
         assert_eq!(
             json_numbers::canonical(&json!(events(&result.effects))),
-            json_numbers::canonical(&expected_events),
+            json_numbers::canonical(&case["events"]),
             "{case}"
         );
         let expected: Vec<_> = case["upserts"]
@@ -149,19 +144,57 @@ fn group_picture_and_account_notifications_match_original_handler() {
             "{case}"
         );
     }
-    assert_eq!(hash_only, 44);
+    assert_eq!(pictures, 110);
     assert!(changed_by_3284 > 0);
 }
-fn hash_only_picture(node: &BinaryNode) -> bool {
-    node.attrs.get("type").is_some_and(|t| t == "picture")
-        && node
-            .child("set")
-            .or(node.child("delete"))
-            .is_some_and(|change| {
-                change.attrs.get("jid").is_none_or(|j| j.is_empty())
-                    && (change.attrs.get("hash").is_some_and(|h| !h.is_empty())
-                        || node.attrs.get("from").is_none_or(|f| f.is_empty()))
+/// The picture cases of `notifications.json` run through upstream master's own
+/// `handleNotification` at b3c2d0c5
+/// (`scripts/generate-picture-notification-fixtures.mjs`): #3535's hash-only
+/// children report nothing, and #3626 keeps a removal's author in the key.
+#[test]
+fn picture_notifications_match_upstream_master() {
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/notifications.json")).unwrap();
+    let cases: Value =
+        serde_json::from_str(include_str!("fixtures/notifications_picture.json")).unwrap();
+    let cases = cases.as_array().unwrap();
+    assert_eq!(cases.len(), 110);
+    let mut removals_with_author = 0;
+    for case in cases {
+        let input = node(&case["node"]);
+        let result = notifications::process(&input, fixture["me"].as_str().unwrap());
+        assert_eq!(result.is_err(), case["error"].as_bool().unwrap(), "{case}");
+        let Ok(result) = result else { continue };
+        assert_eq!(
+            json_numbers::canonical(&json!(events(&result.effects))),
+            json_numbers::canonical(&case["events"]),
+            "{case}"
+        );
+        let expected: Vec<_> = case["upserts"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|upsert| {
+                assert_eq!(upsert["kind"], "append");
+                proto::WebMessageInfo::decode(unhex(upsert["wire"].as_str().unwrap()).as_slice())
+                    .unwrap()
             })
+            .collect();
+        if expected.iter().any(|m| {
+            m.key
+                .as_ref()
+                .and_then(|k| k.participant.as_deref())
+                .is_some()
+                && input.child("set").is_none()
+        }) {
+            removals_with_author += 1;
+        }
+        assert_eq!(
+            result.message.into_iter().collect::<Vec<_>>(),
+            expected,
+            "{case}"
+        );
+    }
+    assert_eq!(removals_with_author, 2);
 }
 /// Upstream #3535: a hash-only child reports nothing; one with neither a jid
 /// nor a hash still names the sender.
@@ -389,4 +422,36 @@ fn group_notifications_carry_their_lid_pn_pairs() {
     };
     assert_eq!(stub("102@s.whatsapp.net"), "revoked");
     assert_eq!(stub("103@s.whatsapp.net"), "rejected");
+}
+
+/// Upstream master #3581 (4a3bb172): the self-primary check of an identity
+/// change compares within one namespace, as `identity-change-handler.test.ts`.
+#[test]
+fn self_primary_identity_stays_in_one_namespace() {
+    use baileys_rs::notifications::is_self_primary_identity as check;
+    let (id, lid) = (Some("myuser:1@s.whatsapp.net"), Some("mylid:2@lid"));
+    assert!(check("myuser@s.whatsapp.net", id, lid));
+    assert!(check("mylid@lid", id, lid));
+    // A LID matching our own LID counts even without an id.
+    assert!(check("mylid@lid", None, lid));
+    assert!(check("mylid@lid", Some(""), lid));
+    assert!(check("mylid@hosted.lid", id, lid));
+    // A contact LID with our number's digits, and a number with our LID's digits.
+    let (id, lid) = (
+        Some("15551234567:1@s.whatsapp.net"),
+        Some("99999999999:2@lid"),
+    );
+    assert!(!check("15551234567@lid", id, lid));
+    assert!(!check("15551234567@hosted.lid", id, lid));
+    assert!(!check("99999999999@s.whatsapp.net", id, lid));
+    assert!(!check("99999999999@hosted", id, lid));
+    assert!(check("99999999999@lid", id, lid));
+    assert!(check("15551234567@s.whatsapp.net", id, lid));
+    // Without the matching own id nothing is self.
+    assert!(!check("15551234567@s.whatsapp.net", None, lid));
+    assert!(!check("99999999999@lid", id, None));
+    assert!(!check("99999999999@lid", id, Some("")));
+    // An empty own id is no id, even for a `from` that doesn't parse.
+    assert!(!check("nonsense", Some(""), lid));
+    assert!(!check("", Some(""), Some("")));
 }

@@ -328,12 +328,11 @@ impl Socket {
         }
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
         if let Some(me) = &credentials.me
-            && !me.id.is_empty()
-            && (crate::jid::are_same_user(&from, &me.id)
-                || me
-                    .lid
-                    .as_deref()
-                    .is_some_and(|lid| !lid.is_empty() && crate::jid::are_same_user(&from, lid)))
+            && crate::notifications::is_self_primary_identity(
+                &from,
+                Some(me.id.as_str()),
+                me.lid.as_deref(),
+            )
         {
             tracing::info!(jid = %from, "self primary identity changed");
             return Ok(IdentityChange::SkippedSelfPrimary);
