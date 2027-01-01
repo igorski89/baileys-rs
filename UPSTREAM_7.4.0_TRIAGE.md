@@ -1019,7 +1019,7 @@ R25's carries, in order. This section is the round's record.
 
 ## Appendix G: upstream b3c2d0c5 → v7.4.0 and master bf79391e (11 PRs, triaged 2027-01-01)
 
-Upstream tagged **v7.4.0** at 1a175993fa (#3675, 2026-12-31); it contains b3c2d0c5. After the tag, master (bf79391e) has only docs, CI and tests (#3676, #3677, #3678), none of which touch `packages/baileys/src` or `packages/proto`. Source commits: `git log --no-merges b3c2d0c5..v7.4.0 -- packages/baileys/src` (20 commits) plus `packages/proto` (03a5a0a97c). Upstream file:line at v7.4.0.
+Upstream tagged **v7.4.0** at 1a175993fa (#3675, 2026-12-31); it contains b3c2d0c5. After the tag, master (bf79391e) has only docs, CI and tests (#3676, #3677, #3678), none of which touch `packages/baileys/src` or `packages/proto`. Source commits: `git log --no-merges b3c2d0c5..v7.4.0 -- packages/baileys/src` (20 commits) plus `packages/proto` (03a5a0a97c). Nothing else changed outside tests and docs: `packages/libsignal` only its `package.json` (the `libsignal@7.1.0` tag has no source change since b3c2d0c5), and the rest is `packages/voip` (excluded) and benchmarks. Upstream file:line at v7.4.0.
 
 ### Counts (one verdict per PR)
 
