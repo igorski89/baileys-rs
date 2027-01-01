@@ -271,12 +271,43 @@ impl Socket {
         if users.is_empty() {
             return;
         }
+        let mapping = self.inner.decryptor.direct.lid_mapping().clone();
+        let mut lookups = vec![];
         {
             let Ok(mut state) = self.group_keys() else {
                 return;
             };
-            state.record(&users, device);
+            let change = state.record(&users, device);
             state.track_unmapped(&users, device);
+            if !is_mapped(&users) {
+                for user in &users {
+                    if !mapping.has_conflicting_rows(user) {
+                        continue;
+                    }
+                    // upstream v7.4.0 (557878e85b): any group can list them
+                    // under an address we don't know, so each gets a new key
+                    state.dropped = state.dropped.max(change);
+                    if is_pn(user) {
+                        lookups.push(user.clone());
+                    }
+                }
+            }
+        }
+        // With WhatsApp's answer later changes are clear again. Nothing waits for it.
+        for user in lookups {
+            let socket = self.clone();
+            tokio::spawn(async move {
+                if let Err(error) = socket
+                    .resolve_lid_mappings(std::slice::from_ref(&user))
+                    .await
+                {
+                    tracing::warn!(
+                        %error,
+                        jid = %user,
+                        "failed to look up the LID of a changed group member"
+                    );
+                }
+            });
         }
         let Ok(credentials) = super::load_credentials(self.inner.store.clone()).await else {
             return;
@@ -365,6 +396,14 @@ impl Socket {
                 let users: Users = members.iter().flatten().cloned().collect();
                 // our own devices may not be listed. If we left, start with a new key when we are back
                 let is_me = own.iter().any(|j| users.contains(&jid::normalized_user(j)));
+                // they can have the key under an address that we don't know
+                // (upstream v7.4.0, e639c90a54)
+                let mapping = self.inner.decryptor.direct.lid_mapping().clone();
+                let is_unsure = !is_me
+                    && members
+                        .iter()
+                        .filter(|m| !is_mapped(m))
+                        .any(|m| m.iter().any(|u| mapping.has_conflicting_rows(u)));
                 let community = {
                     let mut state = self.group_keys()?;
                     if !is_me {
@@ -379,9 +418,9 @@ impl Socket {
                     return self.forget_group_key_users_locked(group, &users).await;
                 }
                 let memory = self.read_memories(Some(group)).await?;
-                let holds = memory
-                    .first()
-                    .is_some_and(|(_, memory)| was_sent_key(memory, &users, None));
+                let holds = memory.first().is_some_and(|(_, memory)| {
+                    was_sent_key(memory, &users, None) || (is_unsure && !memory.is_empty())
+                });
                 if is_me || holds {
                     self.replace_group_key_locked(group, own).await?;
                 }

@@ -664,3 +664,38 @@ async fn a_notification_that_fails_to_parse_still_replaces_the_key() {
     .await
     .unwrap();
 }
+
+/// Upstream v7.4.0 (e639c90a54, `rotateForParticipants`' `isUnsure`): a
+/// member who leaves, named by a number whose saved rows disagree, may hold
+/// the key under an address we don't know, so it is replaced. A confirmed
+/// pair that doesn't hold the key still keeps it.
+#[tokio::test]
+async fn a_departure_with_conflicting_rows_replaces_the_key() {
+    timeout(Duration::from_secs(10), async {
+        let t = Harness::new(None).await;
+        t.group("7@g.us", &["810:1@lid"]);
+        t.group("8@g.us", &["810:1@lid"]);
+        t.auth
+            .set(&[
+                KeyMutation::put("15557", KeyValue::LidMapping("811".into())),
+                KeyMutation::put("811_reverse", KeyValue::LidMapping("15558".into())),
+            ])
+            .unwrap();
+        pair(&t.auth, "812@lid", "15559@s.whatsapp.net");
+        t.notify(gp2(
+            "7@g.us",
+            participants("remove", &[("phone_number", "15557@s.whatsapp.net")]),
+        ))
+        .await;
+        assert!(!t.kept("7@g.us"));
+        t.notify(gp2(
+            "8@g.us",
+            participants("remove", &[("phone_number", "15559@s.whatsapp.net")]),
+        ))
+        .await;
+        assert!(t.kept("8@g.us"));
+        t.end().await;
+    })
+    .await
+    .unwrap();
+}

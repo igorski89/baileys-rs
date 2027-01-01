@@ -1751,6 +1751,15 @@ impl Socket {
         &self,
         jids: &[String],
     ) -> Result<Vec<crate::signal::mapping::Mapping>, Error> {
+        Ok(self.fetch_lid_answer(jids).await?.unwrap_or_default())
+    }
+    /// [`Self::fetch_lid_mappings`], telling no answer (`None`) from an
+    /// answer without LIDs (upstream v7.4.0 `socket.ts:898-903`, 557878e85b:
+    /// a `lid` error with no pairs is no answer).
+    async fn fetch_lid_answer(
+        &self,
+        jids: &[String],
+    ) -> Result<Option<Vec<crate::signal::mapping::Mapping>>, Error> {
         let mut query = crate::usync::Query::default().with_protocol(crate::usync::Protocol::Lid);
         query.context = "background".into();
         query.users = jids
@@ -1765,27 +1774,37 @@ impl Socket {
             .map(crate::usync::User::with_id)
             .collect();
         if query.users.is_empty() {
-            return Ok(vec![]);
+            return Ok(Some(vec![]));
         }
-        Ok(self
-            .execute_usync(&query)
-            .await?
-            .map(|results| {
-                results
-                    .list
-                    .into_iter()
-                    .filter_map(|user| match user.protocols.get("lid") {
-                        Some(crate::usync::Value::Text(lid)) if !lid.is_empty() => {
-                            Some(crate::signal::mapping::Mapping {
-                                pn: user.id,
-                                lid: lid.clone(),
-                            })
-                        }
-                        _ => None,
+        let sequence = self
+            .inner
+            .sequence
+            .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
+            .map_err(|_| Error::TagExhausted)?;
+        let stanza = query.stanza(&format!("{}{sequence}", self.inner.prefix))?;
+        let response = self.query(stanza, None).await?;
+        let lid_error = response
+            .child("usync")
+            .and_then(|u| u.child("result"))
+            .and_then(|r| r.child("lid"))
+            .is_some_and(|lid| lid.child("error").is_some());
+        let Some(results) = query.parse(&response)? else {
+            return Ok(None);
+        };
+        let pairs: Vec<_> = results
+            .list
+            .into_iter()
+            .filter_map(|user| match user.protocols.get("lid") {
+                Some(crate::usync::Value::Text(lid)) if !lid.is_empty() => {
+                    Some(crate::signal::mapping::Mapping {
+                        pn: user.id,
+                        lid: lid.clone(),
                     })
-                    .collect()
+                }
+                _ => None,
             })
-            .unwrap_or_default())
+            .collect();
+        Ok((!pairs.is_empty() || !lid_error).then_some(pairs))
     }
     /// Resolve stored PN aliases, fetching missing users through background LID USync.
     pub async fn resolve_lid_mappings(
@@ -1801,23 +1820,39 @@ impl Socket {
             .iter()
             .filter_map(|p| crate::jid::Jid::parse(&p.pn).map(|j| j.user))
             .collect();
+        let lookups = self.inner.decryptor.direct.lid_mapping().clone();
         let missing: indexmap::IndexSet<_> = pns
             .iter()
             .filter_map(|pn| crate::jid::Jid::parse(pn))
             .filter(|j| j.is_pn_user() || j.is_hosted_pn_user())
             .filter(|j| !known.contains(&j.user))
+            // upstream v7.4.0 (e639c90a54): WhatsApp had no LID for it after a conflict
+            .filter(|j| !lookups.conflict_was_answered(&j.user))
             .map(|j| crate::jid::encode(&j.user, "s.whatsapp.net", None, None))
             .collect();
         if missing.is_empty() {
             return Ok(stored);
         }
-        let fetched = self
-            .fetch_lid_mappings(&missing.into_iter().collect::<Vec<_>>())
-            .await?;
+        let missing: Vec<_> = missing.into_iter().collect();
+        let answer = self.fetch_lid_answer(&missing).await?;
+        if let Some(fetched) = &answer {
+            // only an answer without a LID is not asked for again
+            let answered: std::collections::HashSet<_> = fetched
+                .iter()
+                .filter_map(|p| crate::jid::Jid::parse(&p.pn).map(|j| j.user))
+                .collect();
+            let unanswered: Vec<_> = missing
+                .iter()
+                .filter_map(|pn| crate::jid::Jid::parse(pn).map(|j| j.user))
+                .filter(|user| !answered.contains(user))
+                .collect();
+            lookups.mark_conflicts_answered(&unanswered)?;
+        }
+        let fetched = answer.unwrap_or_default();
         if fetched.is_empty() {
             tracing::warn!("USync fetch yielded no results for pending PNs");
         }
-        let mapping = self.inner.decryptor.direct.lid_mapping().clone();
+        let mapping = lookups;
         let inputs = pns.to_vec();
         Ok(tokio::task::spawn_blocking(move || {
             mapping.store_mappings(&fetched)?;

@@ -97,6 +97,10 @@ struct Flight {
 struct Inner {
     store: SqliteAuthStore,
     cache: Mutex<Cache>,
+    /// Upstream v7.4.0 (e639c90a54): the rows that the other direction does
+    /// not confirm, by row id (a PN user, or `{lid}_reverse`), and whether
+    /// WhatsApp had no LID for the number either. Kept for the mapping TTL.
+    conflicts: Mutex<HashMap<String, (bool, Instant)>>,
     resolver: Option<Arc<dyn Resolver>>,
     flights: Mutex<Flights>,
 }
@@ -142,6 +146,7 @@ impl Store {
                     config,
                 }),
                 resolver,
+                conflicts: Mutex::new(HashMap::new()),
                 flights: Mutex::new(HashMap::new()),
             }),
         }
@@ -183,6 +188,114 @@ impl Store {
             .map_err(|_| crate::auth::Error::Poisoned)?
             .entries
             .clear();
+        self.conflicts()?.clear();
+        Ok(())
+    }
+    fn conflicts(
+        &self,
+    ) -> Result<std::sync::MutexGuard<'_, HashMap<String, (bool, Instant)>>, Error> {
+        let mut conflicts = self
+            .inner
+            .conflicts
+            .lock()
+            .map_err(|_| crate::auth::Error::Poisoned)?;
+        let now = Instant::now();
+        conflicts.retain(|_, (_, expires)| *expires > now);
+        Ok(conflicts)
+    }
+    fn conflict_ttl(&self) -> Result<Duration, Error> {
+        Ok(self
+            .inner
+            .cache
+            .lock()
+            .map_err(|_| crate::auth::Error::Poisoned)?
+            .config
+            .ttl)
+    }
+    /// Reads rows, each with the row of the other direction: a row counts
+    /// only if the other one names it back (upstream v7.4.0's `readRows`,
+    /// e639c90a54). One that doesn't, or whose other row is missing, is
+    /// left out and remembered as a conflict. Nothing is deleted.
+    fn read_rows(
+        &self,
+        ids: &[String],
+        reverse: bool,
+    ) -> Result<std::collections::BTreeMap<String, KeyValue>, Error> {
+        let mut rows = self.inner.store.get(KeyCategory::LidMapping, ids)?;
+        let others: HashMap<String, String> = rows
+            .iter()
+            .filter_map(|(id, value)| match value {
+                KeyValue::LidMapping(value) if !value.is_empty() => Some((
+                    id.clone(),
+                    if reverse {
+                        value.clone()
+                    } else {
+                        format!("{value}_reverse")
+                    },
+                )),
+                _ => None,
+            })
+            .collect();
+        let mut conflicts = self.conflicts()?;
+        for id in ids {
+            if !others.contains_key(id) {
+                conflicts.remove(id);
+            }
+        }
+        if others.is_empty() {
+            return Ok(rows);
+        }
+        let mut wanted: Vec<String> = others.values().cloned().collect();
+        wanted.sort();
+        wanted.dedup();
+        let back = self.inner.store.get(KeyCategory::LidMapping, &wanted)?;
+        let ttl = self.conflict_ttl()?;
+        for (id, other) in others {
+            let expected = if reverse {
+                id.strip_suffix("_reverse").unwrap_or(&id)
+            } else {
+                id.as_str()
+            };
+            if matches!(back.get(&other), Some(KeyValue::LidMapping(v)) if v == expected) {
+                conflicts.remove(&id);
+                continue;
+            }
+            rows.remove(&id);
+            conflicts
+                .entry(id)
+                .or_insert_with(|| (false, Instant::now() + ttl));
+        }
+        Ok(rows)
+    }
+    /// Whether the last lookup of this user found a row that the other
+    /// direction does not confirm (upstream v7.4.0's `hasConflictingRows`).
+    pub fn has_conflicting_rows(&self, jid: &str) -> bool {
+        let Some(decoded) = Jid::parse(jid) else {
+            return false;
+        };
+        let id = if decoded.is_lid_user() || decoded.is_hosted_lid_user() {
+            format!("{}_reverse", decoded.user)
+        } else {
+            decoded.user
+        };
+        self.conflicts().is_ok_and(|c| c.contains_key(&id))
+    }
+    /// Whether WhatsApp was asked for this number's LID after a conflict and
+    /// had none: it isn't asked again until a pair is saved or the TTL ends.
+    pub fn conflict_was_answered(&self, pn_user: &str) -> bool {
+        self.conflicts()
+            .is_ok_and(|c| c.get(pn_user).is_some_and(|(answered, _)| *answered))
+    }
+    /// After an answer: the numbers it gave no LID for, whose rows conflict,
+    /// aren't asked again (upstream v7.4.0: "only an answer without a LID is
+    /// not asked for again").
+    pub fn mark_conflicts_answered(&self, pn_users: &[String]) -> Result<(), Error> {
+        let mut conflicts = self.conflicts()?;
+        for user in pn_users {
+            if let Some((answered, _)) = conflicts.get_mut(user) {
+                *answered = true;
+            }
+        }
         Ok(())
     }
     /// Stores PN-LID pairs as upstream 7.3.0 does: hosted LIDs count as LIDs, a
@@ -388,6 +501,13 @@ impl Store {
             }
         }
         let mut saved = vec![];
+        {
+            let mut conflicts = self.conflicts()?;
+            for (pn, lid) in &updates {
+                conflicts.remove(pn);
+                conflicts.remove(&format!("{lid}_reverse"));
+            }
+        }
         for (pn, lid) in updates {
             self.cache_pair(&pn, &lid)?;
             if emit {
@@ -420,7 +540,10 @@ impl Store {
                 missing.push(pn.clone());
             }
         }
-        for (pn, value) in self.inner.store.get(KeyCategory::LidMapping, &missing)? {
+        let _saves = (!missing.is_empty())
+            .then(|| self.inner.store.lock_mapping_saves())
+            .transpose()?;
+        for (pn, value) in self.read_rows(&missing, false)? {
             if let KeyValue::LidMapping(lid) = value {
                 found.insert(pn, lid);
             }
@@ -551,7 +674,7 @@ impl Store {
         let saves = (!users.is_empty())
             .then(|| self.inner.store.lock_mapping_saves())
             .transpose()?;
-        let stored = self.inner.store.get(KeyCategory::LidMapping, &users)?;
+        let stored = self.read_rows(&users, false)?;
         #[cfg(test)]
         tests::after_lookup_read();
         for (pn, value) in &stored {
@@ -572,6 +695,9 @@ impl Store {
             });
             if let Some(lid) = value {
                 add(&mut results, pn, &decoded, &lid);
+            } else if self.conflict_was_answered(&decoded.user) {
+                // WhatsApp had no LID for it after a conflict (e639c90a54)
+                continue;
             } else {
                 let normalized = if decoded.is_hosted_pn_user() {
                     jid::encode(&decoded.user, "s.whatsapp.net", None, None)
@@ -591,6 +717,16 @@ impl Store {
             if resolved.is_empty() {
                 tracing::warn!("USync fetch yielded no results for pending PNs");
             }
+            let answered: std::collections::HashSet<String> = resolved
+                .iter()
+                .filter_map(|p| Jid::parse(&p.pn).map(|j| j.user))
+                .collect();
+            let unanswered: Vec<String> = fetch
+                .keys()
+                .filter_map(|pn| Jid::parse(pn).map(|j| j.user))
+                .filter(|user| !answered.contains(user))
+                .collect();
+            self.mark_conflicts_answered(&unanswered)?;
             self.store_mappings(&resolved)?;
             for pair in resolved {
                 let (Some(pn), Some(lid), Some(devices)) = (
@@ -667,7 +803,7 @@ impl Store {
         let _saves = (!ids.is_empty())
             .then(|| self.inner.store.lock_mapping_saves())
             .transpose()?;
-        let stored = self.inner.store.get(KeyCategory::LidMapping, &ids)?;
+        let stored = self.read_rows(&ids, true)?;
         #[cfg(test)]
         tests::after_lookup_read();
         for (lid, decoded) in pending {
@@ -766,6 +902,73 @@ mod tests {
             record.lock().unwrap().extend_from_slice(pairs);
         }));
         events
+    }
+
+    // Upstream v7.4.0 (e639c90a54, lid-mapping.overlap.test.ts:239-246):
+    // a row counts only if the other direction names it back.
+    #[test]
+    fn a_row_the_other_direction_contradicts_is_no_pair() {
+        let database = SqliteAuthStore::in_memory().unwrap();
+        put(&database, "1", "11");
+        put(&database, "11_reverse", "1");
+        put(&database, "2", "11");
+        let store = Store::new(database.clone());
+        let lid = |pn: &str| store.get_lid_for_pn(pn).unwrap();
+        assert_eq!(lid("1@s.whatsapp.net").as_deref(), Some("11@lid"));
+        assert_eq!(lid("2@s.whatsapp.net"), None);
+        assert!(store.has_conflicting_rows("2@s.whatsapp.net"));
+        assert!(!store.has_conflicting_rows("1@s.whatsapp.net"));
+        assert_eq!(lid("1@s.whatsapp.net").as_deref(), Some("11@lid"));
+        // nothing is deleted
+        assert_eq!(row(&database, "2").as_deref(), Some("11"));
+        // the other way round, and a row whose other half is missing
+        put(&database, "12_reverse", "3");
+        assert_eq!(store.get_pn_for_lid("12@lid").unwrap(), None);
+        assert!(store.has_conflicting_rows("12@lid"));
+        put(&database, "4", "14");
+        assert!(store.stored_lid_users(&["4".into()]).unwrap().is_empty());
+        assert!(store.has_conflicting_rows("4@s.whatsapp.net"));
+        // a save of the pair ends the conflict
+        store
+            .store_mappings(&[pair("4@s.whatsapp.net", "14@lid")])
+            .unwrap();
+        assert!(!store.has_conflicting_rows("4@s.whatsapp.net"));
+        assert_eq!(lid("4@s.whatsapp.net").as_deref(), Some("14@lid"));
+    }
+
+    // Upstream v7.4.0 (e639c90a54, lid-mapping.ts:1100, 1122-1129): after a
+    // conflict WhatsApp is asked; a number it had no LID for isn't asked
+    // again, one it answered with a LID counts once that is saved.
+    #[test]
+    fn a_conflict_is_asked_once_while_the_answer_has_no_lid() {
+        let database = SqliteAuthStore::in_memory().unwrap();
+        put(&database, "5", "15");
+        put(&database, "6", "16");
+        let calls = Arc::new(StdMutex::new(vec![]));
+        let seen = calls.clone();
+        let store = Store::with_resolver(
+            database.clone(),
+            Config::default(),
+            Some(Arc::new(move |pns: &[String]| {
+                seen.lock().unwrap().push(pns.to_vec());
+                Ok(pns
+                    .iter()
+                    .filter(|pn| pn.starts_with("6@"))
+                    .map(|pn| pair(pn, "26@lid"))
+                    .collect())
+            })),
+        );
+        let lid = |pn: &str| store.get_lid_for_pn(pn).unwrap();
+        assert_eq!(lid("5@s.whatsapp.net"), None);
+        assert_eq!(lid("5@s.whatsapp.net"), None);
+        assert_eq!(calls.lock().unwrap().len(), 1);
+        assert!(store.conflict_was_answered("5"));
+        assert_eq!(lid("6@s.whatsapp.net").as_deref(), Some("26@lid"));
+        assert!(!store.conflict_was_answered("6"));
+        assert!(!store.has_conflicting_rows("6@s.whatsapp.net"));
+        assert_eq!(calls.lock().unwrap().len(), 2);
+        store.close().unwrap();
+        assert!(!store.conflict_was_answered("5"));
     }
 
     // Upstream master a9be9655: a pair stored in one direction only is completed.
