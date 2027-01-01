@@ -302,9 +302,24 @@ async fn changes_the_devices_cached_under_either_address() {
 
 /// Every list cached with the devices 0 and 4, and what changed in them.
 async fn with_lists(seed: &[(&str, &str)]) -> Harness {
+    with_lists_failing(seed, false).await
+}
+/// With `fails`, the store refuses to save a LID-PN pair.
+async fn with_lists_failing(seed: &[(&str, &str)], fails: bool) -> Harness {
     let temp = tempfile::tempdir().unwrap();
     let auth = store(&temp);
     rows(&auth, seed);
+    if fails {
+        rusqlite::Connection::open(auth.path().unwrap())
+            .unwrap()
+            .execute_batch(
+                "CREATE TRIGGER no_pairs BEFORE INSERT ON signal_keys WHEN NEW.category='lid-mapping'
+                 BEGIN SELECT RAISE(ABORT, 'store is down'); END;
+                 CREATE TRIGGER no_pair_updates BEFORE UPDATE ON signal_keys WHEN NEW.category='lid-mapping'
+                 BEGIN SELECT RAISE(ABORT, 'store is down'); END;",
+            )
+            .unwrap();
+    }
     // The directory may go: the store keeps its open connection.
     std::mem::forget(temp);
     let t = harness(auth, &[0, 4], Options::default()).await;
@@ -368,26 +383,31 @@ async fn leaves_out_a_saved_pair_that_was_replaced() {
 }
 
 #[tokio::test]
-async fn goes_by_the_lid_in_the_notification() {
-    timeout(Duration::from_secs(10), async {
-        let t = with_lists(&[
-            ("5511888888888", "222222222222222"),
-            ("222222222222222_reverse", "5511888888888"),
-        ])
-        .await;
-        t.notify(CONTACT_PN, Some(OTHER_LID), change("add", CONTACT_PN, 7))
+async fn goes_by_the_lid_in_the_notification_also_when_saving_it_fails() {
+    for fails in [false, true] {
+        timeout(Duration::from_secs(10), async {
+            let t = with_lists_failing(
+                &[
+                    ("5511888888888", "222222222222222"),
+                    ("222222222222222_reverse", "5511888888888"),
+                ],
+                fails,
+            )
             .await;
-        assert_eq!(
-            changed(&t).await,
-            HashMap::from([
-                (CONTACT_PN.to_owned(), vec![0, 4, 7]),
-                (OTHER_LID.to_owned(), vec![0, 4, 7]),
-            ])
-        );
-        t.end().await;
-    })
-    .await
-    .unwrap();
+            t.notify(CONTACT_PN, Some(OTHER_LID), change("add", CONTACT_PN, 7))
+                .await;
+            assert_eq!(
+                changed(&t).await,
+                HashMap::from([
+                    (CONTACT_PN.to_owned(), vec![0, 4, 7]),
+                    (OTHER_LID.to_owned(), vec![0, 4, 7]),
+                ])
+            );
+            t.end().await;
+        })
+        .await
+        .unwrap();
+    }
 }
 
 /// A query for `asked` that the server answers with the devices 0 and 4, but

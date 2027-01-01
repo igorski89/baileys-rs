@@ -627,9 +627,14 @@ impl Socket {
     /// device list, if the pair is known; the notification's own PN `from`
     /// and `lid` go first (upstream v7.4.0's `getOtherKey`, 7118f99cd5).
     async fn other_device_list(&self, key: &str, node: &BinaryNode) -> Option<String> {
+        // Upstream tests the keys, so a hosted or `c.us` sender counts as its
+        // account.
         let list_key = |jid: Option<&String>| {
-            jid.and_then(|j| crate::jid::Jid::parse(j))
-                .map(|j| (crate::devices::cache_key(&j.user, &j.server), j))
+            let key = jid
+                .and_then(|j| crate::jid::Jid::parse(j))
+                .map(|j| crate::devices::cache_key(&j.user, &j.server))?;
+            let parsed = crate::jid::Jid::parse(&key)?;
+            Some((key, parsed))
         };
         if let (Some((sender, s)), Some((lid, l))) = (
             list_key(node.attrs.get("from")),
