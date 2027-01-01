@@ -991,3 +991,9 @@ The rows of bucket C and Appendix F that said "needs a flag" go in at upstream's
   - Poll add-option invalid payload: `valid()` (`src/messages/addon.rs:673`) has no `pollAddOption` case; upstream (message-addon.ts:665-681) refuses an empty option name, one over 2 500 UTF-16 units, a poll key whose id isn't the target's, or, in a group, a poll key in another chat. The R12 oracle rows are message_addon_events 68, 69 and 88; its generator is `oracle/scripts/generate-message-addon-fixtures.r12.mjs` (tsx).
   - Item 5 (does revealing a scheduled message send its own unread update) and item 6 (R19's video-note duration/caption and PreparedMedia gaps): not read.
 - Carried to later rounds (advisor's cut): 3398n, 3398a, 3398f, #3628 (audio sticker packs), #3579 (raw proto sends, its own round), 3398g, 3398i, 3398m, 3398h, 3398c, 3398l, #3376 (proto refresh, which 3398b needs), the rest of bucket C part B (#3468, #3329, #3322a, #3314a, #3311a/d, #3303b, #3278, #3325b-d) and part C (#3396a-c).
+
+## Round R25 (the sending round, part 2, 2027-01-01)
+
+R24's carries, in order. This section is the round's record.
+
+- Item 0: the poll-retry `polltype=creation` branch now has a test (`a_poll_resend_is_marked_as_a_creation`); both planted bugs (`false &&` and a dropped `retry &&`) fail it.
