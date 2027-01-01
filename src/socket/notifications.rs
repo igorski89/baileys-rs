@@ -90,20 +90,40 @@ impl Socket {
                         ..Default::default()
                     }]))?;
             }
-            Effect::DisappearingMode {
-                duration,
-                timestamp,
-            } => {
-                tracing::info!(new_duration = duration, "updated account disappearing mode");
-                let mode = notifications::disappearing_mode(duration, timestamp);
-                let (reply, response) = tokio::sync::oneshot::channel();
-                self.inner
-                    .commands
-                    .send(Command::DisappearingMode { mode, reply })
-                    .await
-                    .map_err(|_| Error::Closed(428))?;
-                response.await.map_err(|_| Error::Closed(428))??;
+            Effect::DisappearingMode { mode, refetch } => {
+                if let Some(mode) = mode {
+                    let (reply, response) = tokio::sync::oneshot::channel();
+                    self.inner
+                        .commands
+                        .send(Command::DisappearingMode { mode, reply })
+                        .await
+                        .map_err(|_| Error::Closed(428))?;
+                    if response.await.map_err(|_| Error::Closed(428))?? {
+                        tracing::info!(
+                            new_duration = mode.duration,
+                            "updated account disappearing mode"
+                        );
+                    }
+                }
+                // Upstream v7.4.0 (#3397): only this action asks to read the
+                // timer again; the ack doesn't wait for the answer.
+                if refetch {
+                    let socket = self.clone();
+                    tokio::spawn(async move {
+                        if let Err(error) = socket.fetch_default_disappearing_mode().await {
+                            tracing::warn!(
+                                ?error,
+                                op = "account_sync.disappearing_mode",
+                                "detached task failed"
+                            );
+                        }
+                    });
+                }
             }
+            Effect::Notices(notices) => {
+                self.inner.events.send(Event::AccountNotices(notices))?;
+            }
+            Effect::Contacts(contacts) => self.handle_contacts_notification(contacts).await?,
             Effect::Group(event) => {
                 self.inner.events.send(Event::GroupEffects(vec![*event]))?;
             }
@@ -114,6 +134,76 @@ impl Socket {
                 })?;
             }
         }
+        Ok(())
+    }
+    /// Upstream v7.4.0's `handleContactsNotification` (#3397,
+    /// WAWebHandleContactNotification).
+    async fn handle_contacts_notification(
+        &self,
+        contacts: crate::account_notifications::ContactsNotification,
+    ) -> Result<(), Error> {
+        use crate::account_notifications::ContactsNotification;
+        match contacts {
+            ContactsNotification::NumberChange(None) => {
+                tracing::warn!("ignoring a number change without two phone numbers");
+            }
+            ContactsNotification::NumberChange(Some(change)) => {
+                let change = crate::account_notifications::number_change(
+                    &self.inner.number_changes,
+                    change,
+                    |jid| self.inner.should_ignore_jid.test(jid),
+                    |pairs| self.learn_lid_mappings(pairs),
+                )
+                .await;
+                if let Some(change) = change {
+                    self.inner
+                        .events
+                        .send(Event::ContactsNumberChanged(change))?;
+                }
+            }
+            ContactsNotification::Updated(id) => {
+                // WA Web fetches the picture and About again.
+                if !self.inner.should_ignore_jid.test(&id) {
+                    self.inner
+                        .events
+                        .send(Event::ContactsUpdated(vec![auth::Contact {
+                            id,
+                            img_url: Some(Some("changed".into())),
+                            ..Default::default()
+                        }]))?;
+                }
+            }
+            ContactsNotification::SyncRequest { after } => {
+                self.inner
+                    .events
+                    .send(Event::ContactsSyncRequested { after })?;
+            }
+            ContactsNotification::None => {}
+        }
+        Ok(())
+    }
+    /// Upstream v7.4.0's `handleLidChangeNotification` (#3397,
+    /// WAWebMexLidChangeNotificationHandler): no session or phone number
+    /// moves over.
+    pub(super) fn handle_lid_change(
+        &self,
+        change: Option<crate::account_notifications::LidChange>,
+        timestamp: Option<&str>,
+    ) -> Result<(), Error> {
+        let change = crate::account_notifications::lid_change(
+            &mut self
+                .inner
+                .lid_changes
+                .lock()
+                .unwrap_or_else(|e| e.into_inner()),
+            change,
+            timestamp,
+            |jid| self.inner.should_ignore_jid.test(jid),
+        );
+        let Some(change) = change else {
+            return Ok(());
+        };
+        self.inner.events.send(Event::ContactsLidChanged(change))?;
         Ok(())
     }
     /// Upstream v7.4.0's `processGroupNotification` (#3395): the pairs of

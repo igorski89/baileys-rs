@@ -21,6 +21,43 @@ impl Socket {
             .await?;
         Ok(())
     }
+    /// Read the account's default disappearing timer, and store it unless
+    /// the credentials already have it or a newer one (upstream v7.4.0
+    /// `fetchDefaultDisappearingMode`, #3397).
+    pub async fn fetch_default_disappearing_mode(
+        &self,
+    ) -> Result<crate::account_notifications::DefaultDisappearingMode, Error> {
+        use crate::account_notifications as account;
+        let reply = self
+            .query(account::default_disappearing_mode_fetch(), None)
+            .await?;
+        let mode = account::parse_disappearing_mode(reply.child("disappearing_mode")).ok_or(
+            Error::MissingReply("missing the disappearing mode in query response"),
+        )?;
+        let (reply, response) = tokio::sync::oneshot::channel();
+        self.inner
+            .commands
+            .send(super::Command::DisappearingMode { mode, reply })
+            .await
+            .map_err(|_| Error::Closed(428))?;
+        response.await.map_err(|_| Error::Closed(428))??;
+        Ok(mode)
+    }
+    /// WhatsApp's notices that apply to the account, such as new terms
+    /// (upstream v7.4.0 `fetchAccountDisclosures`, #3397). Nothing is
+    /// accepted.
+    pub async fn fetch_account_disclosures(
+        &self,
+    ) -> Result<Vec<crate::account_notifications::AccountDisclosure>, Error> {
+        use crate::account_notifications as account;
+        let reply = self
+            .query(
+                account::account_disclosures_query(crate::prekeys::now_seconds()),
+                None,
+            )
+            .await?;
+        Ok(account::parse_account_disclosures(&reply))
+    }
     pub async fn get_bot_list_v2(&self) -> Result<Vec<chats::BotInfo>, Error> {
         Ok(chats::extract_bot_list(
             &self.query(chats::bot_list_query(), None).await?,

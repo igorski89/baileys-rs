@@ -465,6 +465,12 @@ pub enum Effect {
     },
     /// lid-mapping.update
     LidMapping { lid: String, pn: String },
+    /// A contact's new LID (upstream v7.4.0 `LidChangeNotification`, #3397),
+    /// `None` without two different LIDs; `timestamp` is the node's `t`.
+    LidChange {
+        change: Option<crate::account_notifications::LidChange>,
+        timestamp: Option<String>,
+    },
     /// One storeLIDPNMappings call, made even without mappings.
     StoreMappings(Vec<(String, String)>),
     /// The reveal key for someone else's scheduled message (upstream 7.2.4,
@@ -869,6 +875,10 @@ pub fn mex_notification(node: &BinaryNode, now_ms: f64) -> Result<Vec<Effect>, E
                 status: status.to_owned(),
             }]
         }
+        "LidChangeNotification" => vec![Effect::LidChange {
+            change: crate::account_notifications::parse_lid_change(data),
+            timestamp: node.attrs.get("t").cloned(),
+        }],
         "UsernameSetNotification" => {
             let payload = get(data, "xwa2_notify_username_on_change");
             let field = |name: &str| payload.and_then(|p| get(p, name));

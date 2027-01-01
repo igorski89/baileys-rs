@@ -745,7 +745,6 @@ impl Command {
             | Command::NctSalt { reply, .. }
             | Command::UploadPreKeys { reply, .. }
             | Command::DigestKeyBundle { reply }
-            | Command::DisappearingMode { reply, .. }
             | Command::SignedPreKey { reply, .. }
             | Command::IncrementAccountSync { reply, .. }
             | Command::Presence { reply, .. }
@@ -754,6 +753,9 @@ impl Command {
             | Command::Send { reply, .. }
             | Command::Close { reply, .. }
             | Command::Disconnect { reply, .. } => {
+                let _ = reply.send(Err(Error::Closed(code)));
+            }
+            Command::DisappearingMode { reply, .. } => {
                 let _ = reply.send(Err(Error::Closed(code)));
             }
             Command::RecordHistory { reply, .. } => {

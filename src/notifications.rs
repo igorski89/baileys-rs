@@ -1,4 +1,4 @@
-//! Group, picture and account-sync notification parsing with generated stub messages.
+//! Group, picture, account-sync and contacts notification parsing with generated stub messages.
 use crate::{
     binary::{BinaryNode, NodeContent},
     groups, jid, proto,
@@ -83,9 +83,19 @@ pub enum Effect {
     GroupCreated(Box<GroupUpsert>),
     /// contacts.update with imgUrl `changed` or `removed`.
     Picture { id: String, removed: bool },
-    /// creds.update replacing the default disappearing mode. Non-numeric source
-    /// attributes are NaN, as upstream's unary plus produces.
-    DisappearingMode { duration: f64, timestamp: f64 },
+    /// The default disappearing timer of an `account_sync` notification
+    /// (upstream v7.4.0, #3397): `mode` is stored unless the credentials
+    /// already have it or a newer one, and is `None` when the node only says
+    /// that the timer changed. `refetch` (the `modify` action) reads the timer
+    /// again without holding up the ack.
+    DisappearingMode {
+        mode: Option<crate::account_notifications::DefaultDisappearingMode>,
+        refetch: bool,
+    },
+    /// `account.notice` for an `account_sync` `<notice>` or `<tos>` (#3397).
+    Notices(Vec<crate::account_notifications::AccountNotice>),
+    /// What a `contacts` notification asks for (#3397).
+    Contacts(crate::account_notifications::ContactsNotification),
     /// blocklist.update for one account_sync item.
     Blocklist { jid: Option<String>, add: bool },
     /// A group change published without a stub message (a suspension).
@@ -150,7 +160,10 @@ pub fn is_self_primary_identity(from: &str, me_id: Option<&str>, me_lid: Option<
 }
 
 pub fn is_supported(kind: Option<&str>) -> bool {
-    matches!(kind, Some("w:gp2" | "picture" | "account_sync"))
+    matches!(
+        kind,
+        Some("w:gp2" | "picture" | "account_sync" | "contacts")
+    )
 }
 
 // Fields assigned by processNotification before handleNotification completes the key.
@@ -1002,19 +1015,25 @@ pub fn process(
                 }
             }
         }
+        Some("contacts") => effects.push(Effect::Contacts(
+            crate::account_notifications::parse_contacts_notification(node),
+        )),
+        // Upstream v7.4.0 (#3397): a notification without a child does nothing.
         Some("account_sync") => {
-            let child = child.ok_or(Error::MissingChild)?;
-            let number = |name: &str| {
-                child
-                    .attrs
-                    .get(name)
-                    .map_or(f64::NAN, |s| crate::privacy::number(s))
+            let Some(child) = child else {
+                return Ok(Notification::default());
             };
             match child.tag.as_str() {
                 "disappearing_mode" => effects.push(Effect::DisappearingMode {
-                    duration: number("duration"),
-                    timestamp: number("t"),
+                    mode: crate::account_notifications::parse_disappearing_mode(Some(child)),
+                    refetch: child.attrs.get("action").is_some_and(|a| a == "modify"),
                 }),
+                "notice" | "tos" => {
+                    let notices = crate::account_notifications::parse_account_notices(child);
+                    if !notices.is_empty() {
+                        effects.push(Effect::Notices(notices));
+                    }
+                }
                 "blocklist" => {
                     effects.extend(child.children("item").map(|item| Effect::Blocklist {
                         jid: attr(item, "jid"),

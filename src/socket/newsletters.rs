@@ -285,6 +285,10 @@ impl Socket {
                     self.learn_usernames(updates);
                     continue;
                 }
+                Effect::LidChange { change, timestamp } => {
+                    self.handle_lid_change(change, timestamp.as_deref())?;
+                    continue;
+                }
                 Effect::OwnUsername { lid, username } => {
                     self.handle_own_username_sync(lid, username).await?;
                     continue;

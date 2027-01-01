@@ -222,6 +222,20 @@ fn native(event: &Event) -> Result<Vec<(&'static str, Value)>, Error> {
                 None => json!({ "id": id, "muted": muted }),
             },
         ),
+        Event::ContactsNumberChanged(change) => ("contacts.number-change", json!(change)),
+        Event::ContactsLidChanged(change) => ("contacts.lid-change", json!(change)),
+        Event::ContactsSyncRequested { after } => (
+            "contacts.sync-request",
+            match after {
+                Some(after) => json!({ "after": crate::proto_json::js_number(*after) }),
+                None => json!({}),
+            },
+        ),
+        Event::AccountNotices(notices) => ("account.notice", json!(notices)),
+        Event::LoginFailed(failure) => (
+            "connection.update",
+            json!({ "loginFailure": failure.to_json(iso_date) }),
+        ),
         Event::LabelSublistUpdated(update) => (
             "labels.sublist",
             match update {

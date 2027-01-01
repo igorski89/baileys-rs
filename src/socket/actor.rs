@@ -824,8 +824,16 @@ impl Actor<'_> {
                 let _ = reply.send(result);
             }
             Command::DisappearingMode { mode, reply } => {
-                self.credentials.account_settings.default_disappearing_mode = Some(mode);
-                let result = self.persist().await;
+                let settings = &mut self.credentials.account_settings;
+                let Some(mode) = crate::account_notifications::with_disappearing_mode(
+                    settings.default_disappearing_mode.as_ref(),
+                    mode,
+                ) else {
+                    let _ = reply.send(Ok(false));
+                    return Ok(());
+                };
+                settings.default_disappearing_mode = Some(mode);
+                let result = self.persist().await.map(|()| true);
                 let _ = reply.send(result);
             }
             Command::RecordHistory {
@@ -1300,6 +1308,14 @@ impl Actor<'_> {
                 return Err(self.close(code, format!("Stream Errored ({reason})")));
             }
             "failure" => {
+                // Upstream v7.4.0 (#3397, e46b6644): why the login was
+                // refused, in an update of its own just before the close.
+                let now_ms = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map_or(0.0, |d| d.as_millis() as f64);
+                self.emit(Event::LoginFailed(
+                    crate::account_notifications::parse_login_failure(&node, now_ms),
+                ));
                 let code = node
                     .attrs
                     .get("reason")
