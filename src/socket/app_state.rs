@@ -918,7 +918,74 @@ impl Socket {
         let (reply, response) = tokio::sync::oneshot::channel();
         self.inner
             .commands
-            .send(super::Command::NctSalt { salt, reply })
+            .send(super::Command::NctSalt {
+                salt,
+                only_if_absent: false,
+                reply,
+            })
+            .await
+            .map_err(|_| Error::Closed(428))?;
+        response.await.map_err(|_| Error::Closed(428))?
+    }
+}
+impl Socket {
+    /// Upstream master #2438's `ensureNctSalt` (`chats.ts:1929`), started by
+    /// `fetch_props` while AB prop 24941 is on: an account that synced with
+    /// an older version dropped the salt, and the server doesn't send a
+    /// change twice, so it is read once from a fresh `regular_high`
+    /// snapshot. Only the salt is saved, empty when the account has none,
+    /// which ends the lookups; it is not saved over one learned meanwhile.
+    /// A missing key is asked of the phone, so the next connection can read
+    /// it; a failure saves nothing, and the next connection tries again.
+    pub(super) fn spawn_ensure_nct_salt(&self) {
+        let connection = self.app_state_connection();
+        let weak = std::sync::Arc::downgrade(&self.inner);
+        super::supervisor::detach("NCT salt sync", async move {
+            let Some(inner) = weak.upgrade() else { return };
+            let socket = Socket { inner };
+            match socket.ensure_nct_salt(connection).await {
+                Ok(()) => {}
+                Err(Error::AppState(app_state::Error::MissingKey(id))) => {
+                    socket.request_missing_app_state_key(id);
+                }
+                Err(error) => tracing::error!(?error, "unexpected error in 'NCT salt sync'"),
+            }
+        });
+    }
+    async fn ensure_nct_salt(&self, connection: u64) -> Result<(), Error> {
+        // The first sync of an account brings the salt itself.
+        let absent = |credentials: &crate::auth::Credentials| {
+            credentials.account_sync_counter > 0 && credentials.nct_salt.is_none()
+        };
+        if !absent(&super::load_credentials(self.inner.store.clone()).await?) {
+            return Ok(());
+        }
+        let sync = self.app_state_synchronizer().await?;
+        let _lock = sync.lock("regular_high").await;
+        if super::load_credentials(self.inner.store.clone())
+            .await?
+            .nct_salt
+            .is_some()
+        {
+            return Ok(());
+        }
+        let found = sync
+            .read_nct_salt(&self.inner.app_state_options, &|| {
+                self.app_state_connection_active(connection)
+            })
+            .await?;
+        let app_state::SaltLookup::Found(salt) = found else {
+            return Ok(());
+        };
+        tracing::debug!(found = !salt.is_empty(), "NCT salt lookup done");
+        let (reply, response) = tokio::sync::oneshot::channel();
+        self.inner
+            .commands
+            .send(super::Command::NctSalt {
+                salt: Some(crate::auth::NctSalt(salt.to_vec())),
+                only_if_absent: true,
+                reply,
+            })
             .await
             .map_err(|_| Error::Closed(428))?;
         response.await.map_err(|_| Error::Closed(428))?

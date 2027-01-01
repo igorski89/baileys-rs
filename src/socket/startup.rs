@@ -187,12 +187,15 @@ impl Socket {
         for (code, value) in pick_server_props(node) {
             values.insert(code, Some(value));
         }
-        self.inner
-            .relay_state
-            .lock()
-            .map_err(|_| Error::Task)?
-            .props
-            .apply_saved(&values);
+        let nct_token_send = {
+            let mut state = self.inner.relay_state.lock().map_err(|_| Error::Task)?;
+            state.props.apply_saved(&values);
+            state.props.nct_token_send_enabled
+        };
+        // Upstream master #2438: `ensureNctSalt`, not waited for.
+        if nct_token_send {
+            self.spawn_ensure_nct_salt();
+        }
         if let Some(hash) = node.attrs.get("hash").filter(|h| !h.is_empty())
             && saved.as_ref().is_none_or(|s| &s.hash != hash)
         {

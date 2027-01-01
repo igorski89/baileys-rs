@@ -405,3 +405,175 @@ async fn a_login_saves_our_lid_only_when_it_changed() {
     .await
     .unwrap();
 }
+
+/// Upstream master #2438's `ensureNctSalt`, started by `fetch_props`: only
+/// while prop 24941 is on, after the first sync and without a salt. The
+/// lookup reads `regular_high` from a snapshot; an account without a salt
+/// gets an empty one, which ends the lookups, and a salt learned while it
+/// ran is kept. What the read itself does is in `nct_salt.rs`.
+#[tokio::test]
+async fn the_salt_is_looked_up_once_while_the_server_asks_for_cstokens() {
+    fn props_reply(id: String, on: bool) -> BinaryNode {
+        BinaryNode::new("iq")
+            .attr("id", id)
+            .attr("type", "result")
+            .with_content(NodeContent::Children(vec![
+                BinaryNode::new("props")
+                    .attr("hash", "new")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("prop")
+                            .attr("name", "24941")
+                            .attr("value", if on { "true" } else { "false" }),
+                    ])),
+            ]))
+    }
+    fn empty_collection(id: String) -> BinaryNode {
+        BinaryNode::new("iq")
+            .attr("id", id)
+            .attr("type", "result")
+            .with_content(NodeContent::Children(vec![
+                BinaryNode::new("sync").with_content(NodeContent::Children(vec![
+                    BinaryNode::new("collection")
+                        .attr("name", "regular_high")
+                        .attr("has_more_patches", "false"),
+                ])),
+            ]))
+    }
+    fn is_sync(node: &BinaryNode) -> bool {
+        node.attrs
+            .get("xmlns")
+            .is_some_and(|x| x == "w:sync:app:state")
+    }
+    // (counter, salt before, prop on, whether a salt arrives during the read)
+    let cases: [(u32, Option<Vec<u8>>, bool, bool); 6] = [
+        (1, None, false, false),
+        (0, None, true, false),
+        (1, Some(vec![3; 32]), true, false),
+        (1, Some(vec![]), true, false),
+        (1, None, true, false),
+        (1, None, true, true),
+    ];
+    for (counter, before, on, meanwhile) in cases {
+        let label = format!(
+            "counter {counter}, salt {:?}, prop {on}, meanwhile {meanwhile}",
+            before.as_ref().map(Vec::len)
+        );
+        let auth = store();
+        let mut creds = auth.load_credentials().unwrap();
+        creds.account_sync_counter = counter;
+        creds.nct_salt = before.clone();
+        auth.save_credentials(&creds).unwrap();
+        let (listener, config) = setup(false).await;
+        let (seen_tx, mut seen) = tokio::sync::mpsc::unbounded_channel::<BinaryNode>();
+        let (go_tx, go) = tokio::sync::oneshot::channel::<()>();
+        let expect_lookup = on && counter > 0 && before.is_none();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            let mut go = Some(go);
+            // props, then the lookup and the second props; then anything else
+            // within a moment.
+            let known = if expect_lookup { 3 } else { 1 };
+            for n in 0.. {
+                let received = if n < known {
+                    peer.read().await
+                } else {
+                    match timeout(Duration::from_millis(1000), peer.read()).await {
+                        Ok(node) => node,
+                        Err(_) => break,
+                    }
+                };
+                let id = received.attrs.get("id").cloned().unwrap_or_default();
+                let sync = is_sync(&received);
+                let props = received.child("props").is_some();
+                seen_tx.send(received).unwrap();
+                if props {
+                    peer.send(props_reply(id, on)).await;
+                } else if sync {
+                    if let Some(go) = go.take() {
+                        let _ = go.await;
+                    }
+                    peer.send(empty_collection(id)).await;
+                }
+            }
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, auth.clone()).await.unwrap();
+        // The app-state client is made once; made here, a lookup started by
+        // mistake can't miss the moment below by waiting for it.
+        socket.retry_blocked_app_state().await.unwrap();
+        socket.fetch_props().await.unwrap();
+        // The props IQ, then the lookup's IQ if any.
+        assert!(
+            seen.recv().await.unwrap().child("props").is_some(),
+            "{label}"
+        );
+        if expect_lookup {
+            let iq = timeout(Duration::from_secs(5), seen.recv())
+                .await
+                .unwrap()
+                .unwrap();
+            assert!(is_sync(&iq), "{label}");
+            let collection = iq.child("sync").unwrap().child("collection").unwrap();
+            assert_eq!(collection.attrs["name"], "regular_high", "{label}");
+            assert_eq!(collection.attrs["version"], "0", "{label}");
+            assert_eq!(collection.attrs["return_snapshot"], "true", "{label}");
+            if meanwhile {
+                let mutation = baileys_rs::app_state::ChatMutation {
+                    sync_action: baileys_rs::proto::SyncActionData {
+                        value: Some(baileys_rs::proto::SyncActionValue {
+                            nct_salt_sync_action: Some(Box::new(
+                                baileys_rs::proto::sync_action_value::NctSaltSyncAction {
+                                    salt: Some(vec![8; 32]),
+                                },
+                            )),
+                            ..Default::default()
+                        }),
+                        ..Default::default()
+                    },
+                    index: json!(["nct_salt_sync"]),
+                    operation: baileys_rs::proto::syncd_mutation::SyncdOperation::Set as i32,
+                };
+                socket
+                    .apply_app_state_mutations(
+                        &indexmap::IndexMap::from([("[\"nct_salt_sync\"]".to_owned(), mutation)]),
+                        false,
+                    )
+                    .await
+                    .unwrap();
+            }
+            let _ = go_tx.send(());
+            // The save, with one `CredentialsUpdated`.
+            let want = if meanwhile { vec![8; 32] } else { vec![] };
+            timeout(Duration::from_secs(5), async {
+                while auth.load_credentials().unwrap().nct_salt.as_ref() != Some(&want) {
+                    tokio::time::sleep(Duration::from_millis(20)).await;
+                }
+            })
+            .await
+            .unwrap_or_else(|_| panic!("{label}: no salt saved"));
+            // Learned once: the next fetch asks nothing more.
+            socket.fetch_props().await.unwrap();
+        } else {
+            let _ = go_tx.send(());
+        }
+        tokio::time::sleep(Duration::from_millis(1200)).await;
+        let rest: Vec<BinaryNode> = std::iter::from_fn(|| seen.try_recv().ok()).collect();
+        assert!(!rest.iter().any(is_sync), "{label}: {rest:?}");
+        assert_eq!(
+            auth.load_credentials()
+                .unwrap()
+                .nct_salt
+                .as_ref()
+                .map(Vec::len),
+            if expect_lookup {
+                Some(32).filter(|_| meanwhile).or(Some(0))
+            } else {
+                before.as_ref().map(Vec::len)
+            },
+            "{label}"
+        );
+        while events.try_recv().is_ok() {}
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    }
+}

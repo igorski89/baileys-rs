@@ -1,0 +1,544 @@
+{
+ "keyId": "Zml4dHVyZS1rZXk=",
+ "key": "0707070707070707070707070707070707070707070707070707070707070707",
+ "snapshots": {
+  "/with-salt": "0a02080212a7010a220a208865c46e94adc01f226cebecade00c5ebbea95c516c062131143e3e76ccaf81e12720a70043c77eaf72c610ed69b11e3db168571e7bd0ea545b415d7da4b76eb613c029cb34e28c3f79aac5c1e8e9a73db3a1e99920f441249047d2b21967337252bef45d8c2f5b9463760077f452c3e692e6c0caeb9c71e7f5d22394e7168e505d9d0a0002ed8dfc14d8bda2f232816af44b7561a0d0a0b666978747572652d6b657912a7010a220a206644bbf573814ad568aa07ac65b9d60c9dbcf938feadfd52304a590a92555f6612720a7035254f048a88a4310ea59faafd11f446303d2116a011c1bf3a757468f230d96de21147749ecd8ce3ccb25a6a7ab15cbd2b2e8deaa51a68b442d70471c3a15c85ec03ebccdd8dd7e60e8f83a1b701871946ba69aeae4a09251e897c17afa4cc8b9c9e8f7b498f41383dd4b2e7b1b0329c1a0d0a0b666978747572652d6b65791a203519ee13de0a8d702f9cc6b7b0352aaddb20908551e0a6d177fed64ac464491d220d0a0b666978747572652d6b6579",
+  "/without-salt": "0a02080112a7010a220a208865c46e94adc01f226cebecade00c5ebbea95c516c062131143e3e76ccaf81e12720a70043c77eaf72c610ed69b11e3db168571e7bd0ea545b415d7da4b76eb613c029cb34e28c3f79aac5c1e8e9a73db3a1e99920f441249047d2b21967337252bef45d8c2f5b9463760077f452c3e692e6c0caeb9c71e7f5d22394e7168e505d9d0a0002ed8dfc14d8bda2f232816af44b7561a0d0a0b666978747572652d6b65791a206261852d59434e1986bbef0c0dff1728e967fe26ba536b47ea357c45a1fc3e3e220d0a0b666978747572652d6b6579",
+  "/with-empty": "0a02080212a7010a220a208865c46e94adc01f226cebecade00c5ebbea95c516c062131143e3e76ccaf81e12720a70043c77eaf72c610ed69b11e3db168571e7bd0ea545b415d7da4b76eb613c029cb34e28c3f79aac5c1e8e9a73db3a1e99920f441249047d2b21967337252bef45d8c2f5b9463760077f452c3e692e6c0caeb9c71e7f5d22394e7168e505d9d0a0002ed8dfc14d8bda2f232816af44b7561a0d0a0b666978747572652d6b65791287010a220a206644bbf573814ad568aa07ac65b9d60c9dbcf938feadfd52304a590a92555f6612520a505b1a816a35efab131306bcccb4eb85f624c25887b3229bb5440ba5b5ac71f564f24b6b79f86bd63d23faf68ac1175580c831d0e68151256cff30751e5b8631e06c53220dd76a9a1a5c014169668973761a0d0a0b666978747572652d6b65791a20eda7542a10c5fe16e410d9a597e5a0660b1e55909a3dfabf1a485f9bef53a83e220d0a0b666978747572652d6b6579",
+  "/with-no-value": "0a02080212a7010a220a208865c46e94adc01f226cebecade00c5ebbea95c516c062131143e3e76ccaf81e12720a70043c77eaf72c610ed69b11e3db168571e7bd0ea545b415d7da4b76eb613c029cb34e28c3f79aac5c1e8e9a73db3a1e99920f441249047d2b21967337252bef45d8c2f5b9463760077f452c3e692e6c0caeb9c71e7f5d22394e7168e505d9d0a0002ed8dfc14d8bda2f232816af44b7561a0d0a0b666978747572652d6b65791287010a220a206644bbf573814ad568aa07ac65b9d60c9dbcf938feadfd52304a590a92555f6612520a50a910051d99d7cfea2a391fba8ad15c3d0f4363b09dbe2f59561a6d267eed1a0fb9d2eb78c0660fdf1d0bc4e3964e2d6a9e51a1bf9416ab330298eada68a9601a733c6395c4fc1a63475d07b13ed0f47a1a0d0a0b666978747572652d6b65791a20612b26c7a24bcd9a99cf391068648d4e9fa80b9bc0b12dffb03f22b4a27f1c6f220d0a0b666978747572652d6b6579"
+ },
+ "scenarios": [
+  {
+   "label": "salt in the snapshot",
+   "counter": 1,
+   "present": null,
+   "saved": 2,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": false,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120a2f776974682d73616c74",
+     "patches": []
+    }
+   ],
+   "requests": [
+    {
+     "version": "0",
+     "return_snapshot": "true"
+    }
+   ],
+   "result": {
+    "ok": true
+   },
+   "events": [
+    {
+     "name": "creds.update",
+     "nctSalt": "0505050505050505050505050505050505050505050505050505050505050505"
+    }
+   ]
+  },
+  {
+   "label": "salt in the snapshot, MAC checks on",
+   "counter": 1,
+   "present": null,
+   "saved": 2,
+   "verify": {
+    "patch": true,
+    "snapshot": true
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": false,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120a2f776974682d73616c74",
+     "patches": []
+    }
+   ],
+   "requests": [
+    {
+     "version": "0",
+     "return_snapshot": "true"
+    }
+   ],
+   "result": {
+    "ok": true
+   },
+   "events": [
+    {
+     "name": "creds.update",
+     "nctSalt": "0505050505050505050505050505050505050505050505050505050505050505"
+    }
+   ]
+  },
+  {
+   "label": "salt removed by a later patch",
+   "counter": 1,
+   "present": null,
+   "saved": 3,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": true,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120a2f776974682d73616c74",
+     "patches": []
+    },
+    {
+     "more": false,
+     "snapshot": null,
+     "patches": [
+      "0a020803128c0108011287010a220a206644bbf573814ad568aa07ac65b9d60c9dbcf938feadfd52304a590a92555f6612520a50ed7ee385c72091bc0f37eddc2289abf27ce1e2fa5bef5f75ab34ab195b248e6a24e43aca739f9bcf137ffe5dfaa5f130be9b1ab4cc0faa5e4b90e5e01b1421d81bf93ec0e226b623e3140600c56467221a0d0a0b666978747572652d6b65792220d88be0018dc30bce67e0eabc3154ad51998694b81bbf000eff407b72c8fbed482a201723d9dca4de17572b9de975568d657423a083359bccbf74df31f90ae36dfeb0320d0a0b666978747572652d6b6579"
+     ]
+    }
+   ],
+   "requests": [
+    {
+     "version": "0",
+     "return_snapshot": "true"
+    },
+    {
+     "version": "2",
+     "return_snapshot": "false"
+    }
+   ],
+   "result": {
+    "ok": true
+   },
+   "events": [
+    {
+     "name": "creds.update",
+     "nctSalt": ""
+    }
+   ]
+  },
+  {
+   "label": "salt replaced by a later patch",
+   "counter": 1,
+   "present": null,
+   "saved": 3,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": true,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120a2f776974682d73616c74",
+     "patches": []
+    },
+    {
+     "more": false,
+     "snapshot": null,
+     "patches": [
+      "0a02080312ac01080012a7010a220a206644bbf573814ad568aa07ac65b9d60c9dbcf938feadfd52304a590a92555f6612720a70859a834c6d80ae5772017249839e4e8e9d45526a0f1e1d9ada208c77b839e1998751ba28ef06f5782b56e14748282e6ec3c600b4a8a19baf431b636ee8dc0074a21a94167f314b5313e496374bf6d8f55d25462a4af387c9b124871dd03a1669c0b8f77703203c290ae7fdc29a93f1b21a0d0a0b666978747572652d6b65792220db97352cb80040e63aef2f521a03a6d41dacf74f458ac998488ebc37d279ba192a209529f6cdf04f3cfe654ed740c0ddab4779fe0aa73dda48bc4156187e5b2064ce320d0a0b666978747572652d6b6579"
+     ]
+    }
+   ],
+   "requests": [
+    {
+     "version": "0",
+     "return_snapshot": "true"
+    },
+    {
+     "version": "2",
+     "return_snapshot": "false"
+    }
+   ],
+   "result": {
+    "ok": true
+   },
+   "events": [
+    {
+     "name": "creds.update",
+     "nctSalt": "0909090909090909090909090909090909090909090909090909090909090909"
+    }
+   ]
+  },
+  {
+   "label": "salt kept past a patch of something else",
+   "counter": 1,
+   "present": null,
+   "saved": 3,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": true,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120a2f776974682d73616c74",
+     "patches": []
+    },
+    {
+     "more": false,
+     "snapshot": null,
+     "patches": [
+      "0a02080312ac01080012a7010a220a2026b0194b76c956a2c8c6a2ad0f12c4449d02adee7157527ad13c611d700e373812720a7097e8a9848b1e2a71325b46599b8c336514ea0c8413386462de0e2843ce1eaf477c73dcfeada267d71c6c8f9952673c8ab94e3f877d2e22bf57a92f60a65bf0a69b1ca2e79406c38af4b683ce3b04828f1516306ad6a418535a01072b9f16bc7c7e6799d74bdbe7bc0bf0c8a4fc20efa71a0d0a0b666978747572652d6b65792220c40e044c9cb4623d5bbdfe5d8ecc355d0340723a02d30ec2db7d087480a8f2572a204149c94da53dfa3c1c36bbd9c063fcdabd409eab2eba3fbfd946c6e614de24bf320d0a0b666978747572652d6b6579"
+     ]
+    }
+   ],
+   "requests": [
+    {
+     "version": "0",
+     "return_snapshot": "true"
+    },
+    {
+     "version": "2",
+     "return_snapshot": "false"
+    }
+   ],
+   "result": {
+    "ok": true
+   },
+   "events": [
+    {
+     "name": "creds.update",
+     "nctSalt": "0505050505050505050505050505050505050505050505050505050505050505"
+    }
+   ]
+  },
+  {
+   "label": "no salt in the snapshot",
+   "counter": 1,
+   "present": null,
+   "saved": 1,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": false,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120d2f776974686f75742d73616c74",
+     "patches": []
+    }
+   ],
+   "requests": [
+    {
+     "version": "0",
+     "return_snapshot": "true"
+    }
+   ],
+   "result": {
+    "ok": true
+   },
+   "events": [
+    {
+     "name": "creds.update",
+     "nctSalt": ""
+    }
+   ]
+  },
+  {
+   "label": "an empty salt in the snapshot",
+   "counter": 1,
+   "present": null,
+   "saved": 2,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": false,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120b2f776974682d656d707479",
+     "patches": []
+    }
+   ],
+   "requests": [
+    {
+     "version": "0",
+     "return_snapshot": "true"
+    }
+   ],
+   "result": {
+    "ok": true
+   },
+   "events": [
+    {
+     "name": "creds.update",
+     "nctSalt": ""
+    }
+   ]
+  },
+  {
+   "label": "a salt action without a value",
+   "counter": 1,
+   "present": null,
+   "saved": 2,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": false,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120e2f776974682d6e6f2d76616c7565",
+     "patches": []
+    }
+   ],
+   "requests": [
+    {
+     "version": "0",
+     "return_snapshot": "true"
+    }
+   ],
+   "result": {
+    "ok": true
+   },
+   "events": [
+    {
+     "name": "creds.update",
+     "nctSalt": ""
+    }
+   ]
+  },
+  {
+   "label": "the query fails",
+   "counter": 1,
+   "present": null,
+   "saved": 2,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "fail": "Connection Closed"
+    }
+   ],
+   "requests": [
+    {
+     "version": "0",
+     "return_snapshot": "true"
+    }
+   ],
+   "result": {
+    "error": "Connection Closed",
+    "status": null,
+    "missingKey": false,
+    "missingKeyIds": null
+   },
+   "events": []
+  },
+  {
+   "label": "a snapshot older than the saved state",
+   "counter": 1,
+   "present": null,
+   "saved": 3,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": false,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120a2f776974682d73616c74",
+     "patches": []
+    }
+   ],
+   "requests": [
+    {
+     "version": "0",
+     "return_snapshot": "true"
+    }
+   ],
+   "result": {
+    "error": "Incomplete regular_high snapshot",
+    "status": 409,
+    "missingKey": false,
+    "missingKeyIds": null
+   },
+   "events": []
+  },
+  {
+   "label": "a missing key",
+   "counter": 1,
+   "present": null,
+   "saved": 2,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": true,
+   "pages": [
+    {
+     "more": false,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120a2f776974682d73616c74",
+     "patches": []
+    }
+   ],
+   "requests": [
+    {
+     "version": "0",
+     "return_snapshot": "true"
+    }
+   ],
+   "result": {
+    "error": "app-state sync key is missing",
+    "status": 500,
+    "missingKey": true,
+    "missingKeyIds": [
+     "Zml4dHVyZS1rZXk="
+    ]
+   },
+   "events": []
+  },
+  {
+   "label": "pagination that does not advance",
+   "counter": 1,
+   "present": null,
+   "saved": 2,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": true,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120a2f776974682d73616c74",
+     "patches": []
+    },
+    {
+     "more": true,
+     "snapshot": null,
+     "patches": []
+    }
+   ],
+   "requests": [
+    {
+     "version": "0",
+     "return_snapshot": "true"
+    },
+    {
+     "version": "2",
+     "return_snapshot": "false"
+    }
+   ],
+   "result": {
+    "error": "app-state pagination did not advance",
+    "status": 502,
+    "missingKey": false,
+    "missingKeyIds": null
+   },
+   "events": []
+  },
+  {
+   "label": "before the first sync",
+   "counter": 0,
+   "present": null,
+   "saved": 2,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": false,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120a2f776974682d73616c74",
+     "patches": []
+    }
+   ],
+   "requests": [],
+   "result": {
+    "ok": true
+   },
+   "events": []
+  },
+  {
+   "label": "a salt already present",
+   "counter": 1,
+   "present": "0909090909090909090909090909090909090909090909090909090909090909",
+   "saved": 2,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": false,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120a2f776974682d73616c74",
+     "patches": []
+    }
+   ],
+   "requests": [],
+   "result": {
+    "ok": true
+   },
+   "events": []
+  },
+  {
+   "label": "an empty salt already present",
+   "counter": 1,
+   "present": "",
+   "saved": 2,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": false,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120a2f776974682d73616c74",
+     "patches": []
+    }
+   ],
+   "requests": [],
+   "result": {
+    "ok": true
+   },
+   "events": []
+  },
+  {
+   "label": "nothing saved yet",
+   "counter": 1,
+   "present": null,
+   "saved": 0,
+   "verify": {
+    "patch": false,
+    "snapshot": false
+   },
+   "keyMissing": false,
+   "pages": [
+    {
+     "more": false,
+     "snapshot": "0a200b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b120a2f776974682d73616c74",
+     "patches": []
+    }
+   ],
+   "requests": [
+    {
+     "version": "0",
+     "return_snapshot": "true"
+    }
+   ],
+   "result": {
+    "ok": true
+   },
+   "events": [
+    {
+     "name": "creds.update",
+     "nctSalt": "0505050505050505050505050505050505050505050505050505050505050505"
+    }
+   ]
+  }
+ ]
+}
