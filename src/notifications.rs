@@ -91,8 +91,34 @@ pub enum Effect {
     /// A group change published without a stub message (a suspension).
     Group(Box<crate::messages::group_effects::GroupEvent>),
 }
+/// A `w:gp2` stub message with the runtime key properties upstream v7.4.0
+/// keeps on it (#3395: `participantAlt`, `participantUsername`,
+/// `addressingMode`), and the key's usernames to learn before it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GroupMessage {
+    pub message: proto::WebMessageInfo,
+    pub key_metadata: crate::messages::KeyMetadata,
+    pub key_usernames: Vec<crate::username::Update>,
+}
+/// What a `w:gp2` notification does, in upstream v7.4.0's order (#3395).
+#[derive(Debug, Clone, PartialEq)]
+pub enum Step {
+    /// LID-PN pairs to learn: those of every action first, then a created
+    /// group's.
+    Pairs(Vec<crate::signal::mapping::Mapping>),
+    /// Usernames to learn, one `contacts.update` per batch.
+    Usernames(Vec<crate::username::Update>),
+    Effect(Effect),
+    /// A stub message, upserted as `append`.
+    Message(Box<GroupMessage>),
+    /// An action that could not be read: logged, its siblings still run.
+    Failed { tag: String, error: String },
+}
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Notification {
+    /// A `w:gp2` notification's work, in order; the other fields are empty
+    /// for one (upstream v7.4.0, #3395).
+    pub steps: Vec<Step>,
     pub effects: Vec<Effect>,
     /// Stub message for upsertMessage(.., 'append'), with its final key and timestamp.
     pub message: Option<proto::WebMessageInfo>,
@@ -152,40 +178,6 @@ fn truthy(node: &BinaryNode, name: &str) -> Option<String> {
 fn string(value: Option<String>) -> String {
     value.unwrap_or_else(|| "undefined".into())
 }
-/// A participant as the stub parameters of group changes carry it.
-fn participant_json(p: &BinaryNode, admin: bool) -> String {
-    let id = attr(p, "jid");
-    // Upstream master #3284: hosted LIDs and numbers count too.
-    let lid_user = |v: &Option<String>| {
-        v.as_deref()
-            .and_then(jid::Jid::parse)
-            .is_some_and(|j| j.is_lid_user() || j.is_hosted_lid_user())
-    };
-    let pn_user = |v: &Option<String>| {
-        v.as_deref()
-            .and_then(jid::Jid::parse)
-            .is_some_and(|j| j.is_pn_user() || j.is_hosted_pn_user())
-    };
-    let phone = attr(p, "phone_number");
-    let lid = attr(p, "lid");
-    let mut value = serde_json::Map::new();
-    if let Some(id) = &id {
-        value.insert("id".into(), id.clone().into());
-    }
-    if lid_user(&id) && pn_user(&phone) {
-        value.insert("phoneNumber".into(), phone.into());
-    }
-    if pn_user(&id) && lid_user(&lid) {
-        value.insert("lid".into(), lid.into());
-    }
-    if let Some(username) = truthy(p, "participant_username").or_else(|| truthy(p, "username")) {
-        value.insert("username".into(), username.into());
-    }
-    if admin {
-        value.insert("admin".into(), truthy(p, "type").into());
-    }
-    serde_json::Value::Object(value).to_string()
-}
 fn same_user(first: Option<&str>, second: Option<&str>) -> bool {
     let user = |value: Option<&str>| value.and_then(jid::Jid::parse).map(|jid| jid.user);
     user(first) == user(second)
@@ -211,6 +203,18 @@ pub(crate) fn long(value: f64) -> u64 {
         value.trunc() as i64 as u64
     }
 }
+/// protococktail's `fromObject` of a uint64 from a number (v7.4.0,
+/// long.js `Long.fromNumber(v, true)`): NaN and negatives are 0, 2^64 and
+/// above the largest value, the rest truncated.
+pub(crate) fn unsigned_long(value: f64) -> u64 {
+    if value.is_nan() || value < 0.0 {
+        0
+    } else if value >= 18_446_744_073_709_551_616.0 {
+        u64::MAX
+    } else {
+        value.trunc() as u64
+    }
+}
 // JavaScript ToUint32, used by fromObject's `>>> 0`.
 fn uint32(value: f64) -> u32 {
     if !value.is_finite() {
@@ -218,214 +222,517 @@ fn uint32(value: f64) -> u32 {
     }
     value.trunc().rem_euclid(4_294_967_296.0) as u32
 }
-fn group(
+/// Upstream v7.4.0's `sameAddress`: both present, the same kind of address
+/// (a LID or hosted LID against one, anything else against the rest) and
+/// the same user.
+fn same_address(a: Option<&str>, b: Option<&str>) -> bool {
+    let (Some(a), Some(b)) = (a.filter(|s| !s.is_empty()), b.filter(|s| !s.is_empty())) else {
+        return false;
+    };
+    let lid = |jid: &str| {
+        jid::Jid::parse(jid).is_some_and(|j| j.is_lid_user() || j.is_hosted_lid_user())
+    };
+    lid(a) == lid(b) && jid::are_same_user(a, b)
+}
+fn lid_jid(value: Option<&str>) -> bool {
+    value
+        .and_then(jid::Jid::parse)
+        .is_some_and(|j| j.is_lid_user() || j.is_hosted_lid_user())
+}
+fn pn_jid(value: Option<&str>) -> bool {
+    value
+        .and_then(jid::Jid::parse)
+        .is_some_and(|j| j.is_pn_user() || j.is_hosted_pn_user())
+}
+/// JavaScript's `Number(text)`; `None` is NaN.
+fn number(text: &str) -> Option<f64> {
+    let n = crate::privacy::number(text);
+    (!n.is_nan()).then_some(n)
+}
+/// Upstream v7.4.0's `getParticipantUsernames`: the username of each node
+/// that has one, keyed by its LID when it gives one.
+fn participant_usernames<'a>(
+    nodes: impl IntoIterator<Item = &'a BinaryNode>,
+) -> Vec<crate::username::Update> {
+    nodes
+        .into_iter()
+        .filter_map(|node| {
+            let username = truthy(node, "participant_username").or_else(|| truthy(node, "username"))?;
+            let lid = attr(node, "lid").filter(|lid| lid_jid(Some(lid)));
+            Some(crate::username::Update::new(
+                lid.or_else(|| attr(node, "jid")).as_deref(),
+                Some(&username),
+            ))
+        })
+        .collect()
+}
+/// A participant of a `w:gp2` action as upstream v7.4.0 publishes it:
+/// in the stub parameters and in `community-participants.update`.
+fn participant_value(p: &BinaryNode, admin: bool, reason: Option<&String>) -> serde_json::Value {
+    let id = attr(p, "jid");
+    let phone = attr(p, "phone_number");
+    let lid = attr(p, "lid");
+    let mut value = serde_json::Map::new();
+    value.insert("id".into(), id.clone().into());
+    if lid_jid(id.as_deref()) && pn_jid(phone.as_deref()) {
+        value.insert("phoneNumber".into(), phone.into());
+    }
+    if pn_jid(id.as_deref()) && lid_jid(lid.as_deref()) {
+        value.insert("lid".into(), lid.into());
+    }
+    if let Some(username) = truthy(p, "participant_username").or_else(|| truthy(p, "username")) {
+        value.insert("username".into(), username.into());
+    }
+    if admin {
+        value.insert("admin".into(), truthy(p, "type").into());
+    }
+    if let Some(time) = truthy(p, "join_time") {
+        value.insert(
+            "joinTime".into(),
+            number(&time).map_or(serde_json::Value::Null, crate::proto_json::js_number),
+        );
+    }
+    if let Some(state) = attr(p, "group_history_sent_state") {
+        value.insert("historySentState".into(), state.into());
+    }
+    if let Some(reason) = reason {
+        value.insert("reason".into(), reason.clone().into());
+    }
+    serde_json::Value::Object(value)
+}
+/// What one action of a `w:gp2` notification adds to the notification's
+/// stub messages.
+#[derive(Default)]
+struct Stub {
+    key_participant: Option<Option<String>>,
+    key_participant_alt: Option<Option<String>>,
+    stub_type: Option<StubType>,
+    stub_parameters: Option<Vec<String>>,
+    message: Option<proto::Message>,
+}
+impl Stub {
+    fn of(kind: StubType, parameters: Vec<String>) -> Self {
+        Self {
+            stub_type: Some(kind),
+            stub_parameters: Some(parameters),
+            ..Default::default()
+        }
+    }
+}
+/// The stub message of a `w:gp2` action, completed as upstream v7.4.0's
+/// `appendNotification` does: `index` 0 keeps the wire id, later stubs of
+/// the same notification get `-1`, `-2`, …
+fn group_stub(
+    node: &BinaryNode,
+    stub: Stub,
+    index: usize,
+    me_id: &str,
+    me_lid: Option<&str>,
+) -> Box<GroupMessage> {
+    let remote = attr(node, "from");
+    let participant = attr(node, "participant");
+    let context = crate::messages::addressing_context(node);
+    let actor = participant
+        .clone()
+        .filter(|s| !s.is_empty())
+        .or_else(|| remote.clone());
+    let alt = context.sender_alt.clone();
+    let from_me = same_address(actor.as_deref(), Some(me_id))
+        || same_address(actor.as_deref(), me_lid)
+        || same_address(alt.as_deref(), Some(me_id))
+        || same_address(alt.as_deref(), me_lid);
+    // `${id}-${index}`, as a template literal writes a missing id.
+    let id = match (attr(node, "id"), index) {
+        (id, 0) => id,
+        (id, index) => Some(format!("{}-{index}", id.as_deref().unwrap_or("undefined"))),
+    };
+    let key_participant = stub.key_participant.unwrap_or_else(|| participant.clone());
+    let metadata = crate::messages::KeyMetadata {
+        participant_alt: stub.key_participant_alt.unwrap_or(alt),
+        participant_username: attr(node, "participant_username"),
+        addressing_mode: context.addressing_mode,
+        ..Default::default()
+    };
+    let key = proto::MessageKey {
+        remote_jid: remote,
+        from_me: Some(from_me),
+        id,
+        participant: key_participant,
+    };
+    // Only a key with a username teaches one (upstream v7.4.0).
+    let key_usernames = if metadata.participant_username.as_deref().is_some_and(|u| !u.is_empty()) {
+        crate::username::message_key_usernames(&key, &metadata).to_vec()
+    } else {
+        vec![]
+    };
+    Box::new(GroupMessage {
+        message: proto::WebMessageInfo {
+            key: Some(key),
+            participant,
+            message_timestamp: Some(unsigned_long(
+                node.attrs
+                    .get("t")
+                    .map_or(f64::NAN, |s| crate::privacy::number(s)),
+            )),
+            message_stub_type: stub.stub_type.map(|kind| kind as i32),
+            message_stub_parameters: stub.stub_parameters.unwrap_or_default(),
+            message: stub.message,
+            push_name: truthy(node, "notify"),
+            ..Default::default()
+        },
+        key_metadata: metadata,
+        key_usernames,
+    })
+}
+/// One action of a `w:gp2` notification, as upstream v7.4.0's
+/// `handleGroupNotification`: its events, learned usernames and pairs, and
+/// stub messages, in the order upstream makes them.
+fn group_action(
     full: &BinaryNode,
-    child: Option<&BinaryNode>,
-    msg: &mut Partial,
-    effects: &mut Vec<Effect>,
-    usernames: &mut Vec<Vec<crate::username::Update>>,
-    pairs: &mut Vec<crate::signal::mapping::Mapping>,
+    child: &BinaryNode,
+    steps: &mut Vec<Step>,
+    append: &mut dyn FnMut(&mut Vec<Step>, Stub),
 ) -> Result<(), Error> {
-    use crate::socket::lid_pair as pair;
-    let Some(child) = child else { return Ok(()) };
+    use crate::messages::group_effects::{
+        Author, Change, GroupEvent, GroupUpdate, LinkedGroupChange,
+    };
     let acting_lid = attr(full, "participant");
     let acting_pn = attr(full, "participant_pn");
-    let affected = child.child("participant");
-    // Upstream master #3284: the pairs of the acting participant, the affected
-    // one and, below, of every listed participant and a created group.
-    pair(pairs, acting_lid.as_deref(), acting_pn.as_deref());
-    pair(
-        pairs,
-        acting_lid.as_deref(),
-        full.attrs.get("participant_lid").map(String::as_str),
-    );
-    if let Some(affected) = affected {
-        let jid = affected.attrs.get("jid").map(String::as_str);
-        pair(
-            pairs,
-            jid,
-            affected.attrs.get("phone_number").map(String::as_str),
-        );
-        pair(pairs, jid, affected.attrs.get("lid").map(String::as_str));
-    }
-    let listed = |pairs: &mut Vec<crate::signal::mapping::Mapping>| {
-        for p in child.children("participant") {
-            let jid = p.attrs.get("jid").map(String::as_str);
-            pair(pairs, jid, p.attrs.get("phone_number").map(String::as_str));
-            pair(pairs, jid, p.attrs.get("lid").map(String::as_str));
+    let acting_username = attr(full, "participant_username");
+    let id = attr(full, "from")
+        .map(|from| jid::normalized_user(&from))
+        .unwrap_or_default();
+    let timestamp = full.attrs.get("t").map_or(None, |t| number(t));
+    let author = Author {
+        jid: acting_lid.clone(),
+        pn: acting_pn.clone(),
+        username: acting_username.clone(),
+    };
+    let event = |steps: &mut Vec<Step>, event: GroupEvent| {
+        steps.push(Step::Effect(Effect::Group(Box::new(event))));
+    };
+    let update = |steps: &mut Vec<Step>, change: Change| {
+        steps.push(Step::Effect(Effect::Group(Box::new(GroupEvent::Changed {
+            id: id.clone(),
+            author: author.clone(),
+            change,
+        }))));
+    };
+    let fields = |steps: &mut Vec<Step>, fields: GroupUpdate| update(steps, Change::Fields(Box::new(fields)));
+    let usernames = |steps: &mut Vec<Step>, updates: Vec<crate::username::Update>| {
+        if !updates.is_empty() {
+            steps.push(Step::Usernames(updates));
         }
     };
-    let affected_lid = affected
-        .and_then(|p| truthy(p, "jid"))
-        .or_else(|| acting_lid.clone());
-    let affected_pn = affected
-        .and_then(|p| truthy(p, "phone_number"))
-        .or_else(|| acting_pn.clone());
-    let request = || {
-        let mut value = serde_json::Map::new();
-        if let Some(lid) = &affected_lid {
-            value.insert("lid".into(), lid.clone().into());
-        }
-        if let Some(pn) = &affected_pn {
-            value.insert("pn".into(), pn.clone().into());
-        }
-        serde_json::Value::Object(value).to_string()
+    let is_actor = |jid: Option<&str>| {
+        jid.is_some_and(|j| !j.is_empty())
+            && (same_address(jid, acting_lid.as_deref())
+                || same_address(jid, acting_pn.as_deref())
+                || same_address(jid, full.attrs.get("participant_lid").map(String::as_str)))
     };
+    let mut stub = Stub::default();
     match child.tag.as_str() {
+        "delete" => event(
+            steps,
+            GroupEvent::Deleted {
+                id: id.clone(),
+                timestamp,
+                author: acting_lid.clone(),
+                reason: attr(child, "reason"),
+            },
+        ),
+        "reports" => event(
+            steps,
+            GroupEvent::AdminReport {
+                id: id.clone(),
+                timestamp,
+            },
+        ),
+        "revoke" => {
+            for p in child.children("participant") {
+                if let (Some(participant), Some(expiration)) = (truthy(p, "jid"), truthy(p, "expiration")) {
+                    event(
+                        steps,
+                        GroupEvent::InviteRevoked {
+                            id: id.clone(),
+                            participant,
+                            expiration: number(&expiration),
+                            author: acting_lid.clone(),
+                        },
+                    );
+                }
+            }
+        }
+        "link" | "unlink" => {
+            let link = child.tag == "link";
+            let direction = attr(child, if link { "link_type" } else { "unlink_type" });
+            let Some(direction) = direction.filter(|d| {
+                matches!(d.as_str(), "parent_group" | "sub_group" | "sibling_group")
+            }) else {
+                return Ok(());
+            };
+            let groups: Vec<LinkedGroupChange> = child
+                .children("group")
+                .filter_map(|group| {
+                    let jid = truthy(group, "jid").filter(|j| j.ends_with("@g.us"))?;
+                    Some(LinkedGroupChange {
+                        id: jid,
+                        subject: attr(group, "subject"),
+                        subject_time: truthy(group, "s_t").map(|t| number(&t)),
+                        hidden_group: (direction != "parent_group" && link)
+                            .then(|| group.child("hidden_group").is_some()),
+                    })
+                })
+                .collect();
+            if direction == "parent_group" && (!groups.is_empty() || !link) {
+                let parent = if link { groups.first() } else { None };
+                fields(
+                    steps,
+                    GroupUpdate {
+                        linked_parent: parent.map(|p| p.id.clone()),
+                        linked_parent_subject: parent.and_then(|p| p.subject.clone()),
+                        ..Default::default()
+                    },
+                );
+            }
+            event(
+                steps,
+                GroupEvent::CommunityGroups {
+                    id: id.clone(),
+                    action: child.tag.clone(),
+                    direction,
+                    groups,
+                    reason: attr(child, "unlink_reason"),
+                    author: acting_lid.clone(),
+                    timestamp,
+                },
+            );
+        }
+        "no_frequently_forwarded" | "frequently_forwarded_ok" => fields(
+            steps,
+            GroupUpdate {
+                no_frequently_forwarded: Some(child.tag == "no_frequently_forwarded"),
+                ..Default::default()
+            },
+        ),
+        "allow_non_admin_sub_group_creation" | "not_allow_non_admin_sub_group_creation" => fields(
+            steps,
+            GroupUpdate {
+                allow_non_admin_sub_group_creation: Some(
+                    child.tag == "allow_non_admin_sub_group_creation",
+                ),
+                ..Default::default()
+            },
+        ),
+        "growth_locked" => {
+            if let (Some(kind), Some(expiration)) = (truthy(child, "type"), truthy(child, "expiration")) {
+                fields(
+                    steps,
+                    GroupUpdate {
+                        growth_lock: Some(Some(groups::GrowthLock {
+                            kind,
+                            expiration: groups::Number(number(&expiration)),
+                        })),
+                        ..Default::default()
+                    },
+                );
+            }
+        }
+        "growth_unlocked" => fields(
+            steps,
+            GroupUpdate {
+                growth_lock: Some(None),
+                ..Default::default()
+            },
+        ),
+        "auto_add_disabled" => fields(
+            steps,
+            GroupUpdate {
+                auto_add_disabled: Some(true),
+                ..Default::default()
+            },
+        ),
+        "group_safety_check" => fields(
+            steps,
+            GroupUpdate {
+                group_safety_check: Some(true),
+                ..Default::default()
+            },
+        ),
+        "missing_participant_identification" => fields(
+            steps,
+            GroupUpdate {
+                missing_participant_identification: Some(true),
+                ..Default::default()
+            },
+        ),
+        "groups_dirty" => {
+            let mut jids: Vec<String> = vec![];
+            for group in child.children("group") {
+                if let Some(jid) = truthy(group, "jid").filter(|j| j.ends_with("@g.us"))
+                    && !jids.contains(&jid)
+                {
+                    jids.push(jid);
+                }
+            }
+            if !jids.is_empty() {
+                event(steps, GroupEvent::Dirty(jids));
+            }
+        }
         "create" => {
             let metadata = groups::extract_metadata(child)?;
-            pairs.extend(crate::socket::lid_learning_group_pairs(&metadata));
-            msg.stub(
-                StubType::GroupCreate,
-                vec![string(metadata.subject.clone())],
-            );
-            msg.key_participant = Some(metadata.owner.clone());
-            msg.key_participant_alt = Some(metadata.owner_pn.clone());
-            usernames.push(crate::username::group_metadata_usernames(&metadata));
-            effects.push(Effect::GroupCreated(Box::new(GroupUpsert {
+            usernames(steps, crate::username::group_metadata_usernames(&metadata));
+            steps.push(Step::Pairs(crate::socket::lid_learning_group_pairs(&metadata)));
+            stub = Stub::of(StubType::GroupCreate, vec![string(metadata.subject.clone())]);
+            stub.key_participant = Some(metadata.owner.clone());
+            stub.key_participant_alt = Some(metadata.owner_pn.clone());
+            steps.push(Step::Effect(Effect::GroupCreated(Box::new(GroupUpsert {
                 metadata,
-                author: acting_lid,
-                author_pn: acting_pn,
-                author_username: attr(full, "participant_username"),
-            })));
+                author: acting_lid.clone(),
+                author_pn: acting_pn.clone(),
+                author_username: acting_username.clone(),
+            }))));
         }
         "ephemeral" | "not_ephemeral" => {
-            msg.assigned = true;
-            msg.message = Some(proto::Message {
+            let expiration = truthy(child, "expiration");
+            fields(
+                steps,
+                GroupUpdate {
+                    ephemeral_duration: Some(expiration.as_deref().map_or(Some(0.0), number)),
+                    ephemeral_trigger: truthy(child, "trigger").map(|t| number(&t)),
+                    ..Default::default()
+                },
+            );
+            stub.message = Some(proto::Message {
                 protocol_message: Some(Box::new(proto::message::ProtocolMessage {
                     r#type: Some(proto::message::protocol_message::Type::EphemeralSetting as i32),
                     ephemeral_expiration: Some(uint32(
-                        truthy(child, "expiration").map_or(0.0, |s| crate::privacy::number(&s)),
+                        expiration.map_or(0.0, |s| crate::privacy::number(&s)),
                     )),
                     ..Default::default()
                 })),
                 ..Default::default()
             });
         }
-        // Upstream 7.2.3 (#3123): JSON like the other participant changes, without admin.
-        "modify" => {
-            listed(pairs);
-            msg.stub(
-                StubType::GroupParticipantChangeNumber,
-                child
-                    .children("participant")
-                    .map(|p| participant_json(p, false))
-                    .collect(),
-            )
-        }
-        "promote" | "demote" | "remove" | "add" | "leave" => {
+        "modify" | "linked_group_promote" | "linked_group_demote" | "promote" | "demote"
+        | "remove" | "add" | "leave" => {
+            let nodes: Vec<_> = child.children("participant").collect();
+            let reason = child.attrs.get("reason");
+            let participants: Vec<(&BinaryNode, serde_json::Value)> = nodes
+                .iter()
+                .filter(|p| truthy(p, "jid").is_some())
+                .map(|p| (*p, participant_value(p, child.tag != "modify", reason)))
+                .collect();
+            usernames(steps, participant_usernames(nodes.iter().copied()));
+            if let Some(action) = child.tag.strip_prefix("linked_group_") {
+                if !participants.is_empty() {
+                    event(
+                        steps,
+                        GroupEvent::CommunityParticipants {
+                            id: id.clone(),
+                            linked_group_jid: attr(child, "jid"),
+                            author: acting_lid.clone(),
+                            action: action.into(),
+                            participants: participants.into_iter().map(|(_, v)| v).collect(),
+                        },
+                    );
+                }
+                return Ok(());
+            }
             let mut kind = match child.tag.as_str() {
+                "modify" => StubType::GroupParticipantChangeNumber,
                 "promote" => StubType::GroupParticipantPromote,
                 "demote" => StubType::GroupParticipantDemote,
                 "remove" => StubType::GroupParticipantRemove,
                 "add" => StubType::GroupParticipantAdd,
                 _ => StubType::GroupParticipantLeave,
             };
-            listed(pairs);
-            let participants: Vec<_> = child.children("participant").collect();
-            // Keyed by the LID when the stanza gives one, like message keys.
-            usernames.push(
-                participants
-                    .iter()
-                    .map(|p| {
-                        let id = attr(p, "jid");
-                        let lid = attr(p, "lid").filter(|lid| {
-                            lid.ends_with("@lid")
-                                && id
-                                    .as_ref()
-                                    .is_some_and(|id| id.ends_with("@s.whatsapp.net"))
-                        });
-                        crate::username::Update::new(
-                            lid.or(id).as_deref(),
-                            truthy(p, "participant_username")
-                                .or_else(|| truthy(p, "username"))
-                                .as_deref(),
-                        )
-                    })
-                    .collect(),
-            );
             // A sender removing themselves has left the group.
             if child.tag == "remove"
-                && let [only] = participants.as_slice()
+                && let [(_, only)] = participants.as_slice()
             {
-                let id = attr(only, "jid");
-                if same_user(id.as_deref(), acting_lid.as_deref())
-                    || same_user(id.as_deref(), acting_pn.as_deref())
-                {
+                let field = |name: &str| only.get(name).and_then(serde_json::Value::as_str);
+                if is_actor(field("id")) || is_actor(field("phoneNumber")) || is_actor(field("lid")) {
                     kind = StubType::GroupParticipantLeave;
                 }
             }
-            let parameters = participants
-                .into_iter()
-                .map(|p| participant_json(p, true))
-                .collect();
-            msg.stub(kind, parameters);
+            stub = Stub::of(
+                kind,
+                participants.into_iter().map(|(_, v)| v.to_string()).collect(),
+            );
         }
-        "subject" => msg.stub(
-            StubType::GroupChangeSubject,
-            vec![string(attr(child, "subject"))],
-        ),
-        "description" => msg.stub(
-            StubType::GroupChangeDescription,
-            child
-                .child("body")
-                .and_then(content_string)
-                .filter(|s| !s.is_empty())
-                .into_iter()
-                .collect(),
-        ),
-        "announcement" | "not_announcement" => msg.stub(
-            StubType::GroupChangeAnnounce,
-            vec![
-                if child.tag == "announcement" {
-                    "on"
-                } else {
-                    "off"
-                }
-                .into(),
-            ],
-        ),
-        "locked" | "unlocked" => msg.stub(
-            StubType::GroupChangeRestrict,
-            vec![if child.tag == "locked" { "on" } else { "off" }.into()],
-        ),
-        // WA Web maps both to a SUSPEND action that only updates the stored
-        // metadata, with no system message (upstream 7.3.0, 9cfb8c5b).
-        "suspended" | "unsuspended" => {
-            use crate::messages::group_effects::{Author, Change, GroupEvent};
-            effects.push(Effect::Group(Box::new(GroupEvent::Changed {
-                id: attr(full, "from")
-                    .map(|from| jid::normalized_user(&from))
-                    .unwrap_or_default(),
-                author: Author {
-                    jid: acting_lid.clone(),
-                    pn: acting_pn.clone(),
-                    username: attr(full, "participant_username"),
+        "subject" => {
+            if let (Some(owner), Some(username)) = (truthy(child, "s_o"), truthy(child, "s_o_username")) {
+                usernames(steps, vec![crate::username::Update::new(Some(&owner), Some(&username))]);
+            }
+            let owner = truthy(child, "s_o");
+            let time = truthy(child, "s_t");
+            if owner.is_some() || time.is_some() {
+                // WhatsApp can leave the owner out; an empty field would erase
+                // the one the app has, so only a present owner is published.
+                fields(
+                    steps,
+                    GroupUpdate {
+                        subject_owner_pn: owner.as_ref().and_then(|_| attr(child, "s_o_pn")),
+                        subject_owner_username: owner
+                            .as_ref()
+                            .and_then(|_| attr(child, "s_o_username")),
+                        subject_owner: owner,
+                        subject_time: time.map(|t| number(&t)),
+                        ..Default::default()
+                    },
+                );
+            }
+            stub = Stub::of(StubType::GroupChangeSubject, vec![string(attr(child, "subject"))]);
+        }
+        "description" => {
+            let description = if child.child("delete").is_some() {
+                None
+            } else {
+                child.child("body").and_then(content_string)
+            };
+            if let Some(desc_id) = truthy(child, "id") {
+                fields(
+                    steps,
+                    GroupUpdate {
+                        desc_id: Some(desc_id),
+                        desc_time: Some(timestamp),
+                        desc_owner: acting_lid.clone(),
+                        desc_owner_pn: acting_pn.clone(),
+                        desc_owner_username: acting_username.clone(),
+                        ..Default::default()
+                    },
+                );
+            }
+            stub.stub_type = Some(StubType::GroupChangeDescription);
+            stub.stub_parameters = description.filter(|s| !s.is_empty()).map(|d| vec![d]);
+        }
+        "announcement" | "not_announcement" => {
+            stub = Stub::of(
+                StubType::GroupChangeAnnounce,
+                vec![if child.tag == "announcement" { "on" } else { "off" }.into()],
+            )
+        }
+        "locked" | "unlocked" => {
+            fields(
+                steps,
+                GroupUpdate {
+                    restrict_threshold: attr(child, "threshold"),
+                    ..Default::default()
                 },
-                change: Change::Suspended(child.tag == "suspended"),
-            })));
+            );
+            stub = Stub::of(
+                StubType::GroupChangeRestrict,
+                vec![if child.tag == "locked" { "on" } else { "off" }.into()],
+            );
         }
-        // No stub type exists for this setting, so it only updates the
-        // metadata; empty author fields are left out (upstream 7.3.0, 2b2a63ca).
-        "allow_admin_reports" | "not_allow_admin_reports" => {
-            use crate::messages::group_effects::{Author, Change, GroupEvent};
-            let present = |value: Option<String>| value.filter(|s| !s.is_empty());
-            effects.push(Effect::Group(Box::new(GroupEvent::Changed {
-                id: attr(full, "from")
-                    .map(|from| jid::normalized_user(&from))
-                    .unwrap_or_default(),
-                author: Author {
-                    jid: present(acting_lid.clone()),
-                    pn: present(acting_pn.clone()),
-                    username: present(attr(full, "participant_username")),
-                },
-                change: Change::AllowAdminReports(child.tag == "allow_admin_reports"),
-            })));
-        }
-        "invite" => msg.stub(
-            StubType::GroupChangeInviteLink,
-            vec![string(attr(child, "code"))],
+        // No stub type exists for these settings, so they only update the metadata.
+        "allow_admin_reports" | "not_allow_admin_reports" => update(
+            steps,
+            Change::AllowAdminReports(child.tag == "allow_admin_reports"),
         ),
+        "suspended" | "unsuspended" => update(steps, Change::Suspended(child.tag == "suspended")),
+        "invite" => stub = Stub::of(StubType::GroupChangeInviteLink, vec![string(attr(child, "code"))]),
         "member_add_mode" => {
             // An empty Buffer is truthy in the source; an empty string is not.
             let mode = match &child.content {
@@ -436,57 +743,161 @@ fn group(
                 _ => content_string(child),
             };
             if let Some(mode) = mode {
-                msg.stub(StubType::GroupMemberAddMode, vec![mode]);
+                stub = Stub::of(StubType::GroupMemberAddMode, vec![mode]);
             }
         }
         "membership_approval_mode" => {
             if let Some(mode) = child.child("group_join") {
-                msg.stub(
+                if let Some(trigger) = truthy(child, "triggered") {
+                    fields(
+                        steps,
+                        GroupUpdate {
+                            join_approval_trigger: Some(trigger),
+                            ..Default::default()
+                        },
+                    );
+                }
+                stub = Stub::of(
                     StubType::GroupMembershipJoinApprovalMode,
                     vec![string(attr(mode, "state"))],
                 );
             }
         }
-        "created_membership_requests" => msg.stub(
-            StubType::GroupMembershipJoinApprovalRequestNonAdminAdd,
-            vec![
-                request(),
-                "created".into(),
-                string(attr(child, "request_method")),
-            ],
+        "membership_approval_request" => event(
+            steps,
+            GroupEvent::MembershipRequest {
+                id: id.clone(),
+                method: attr(child, "request_method"),
+                parent_group_jid: attr(child, "parent_group_jid"),
+                timestamp,
+            },
         ),
-        "revoked_membership_requests" => {
-            // Upstream master #3284: also by the requester's own number, as
-            // the affected PN falls back to the acting one.
-            let requester_pn = affected.and_then(|p| {
-                truthy(p, "phone_number").or_else(|| {
-                    truthy(p, "jid").filter(|jid| {
-                        jid::Jid::parse(jid)
-                            .is_some_and(|j| j.is_pn_user() || j.is_hosted_pn_user())
-                    })
-                })
-            });
-            let denied = same_user(affected_lid.as_deref(), acting_lid.as_deref())
-                || (requester_pn.is_some()
-                    && same_user(requester_pn.as_deref(), acting_pn.as_deref()));
-            msg.stub(
-                StubType::GroupMembershipJoinApprovalRequestNonAdminAdd,
-                vec![
-                    request(),
-                    if denied { "revoked" } else { "rejected" }.into(),
-                ],
-            );
+        "created_membership_requests" | "revoked_membership_requests" => {
+            let created = child.tag == "created_membership_requests";
+            let requested: Vec<BinaryNode> = if created {
+                child.children("requested_user").cloned().collect()
+            } else {
+                vec![]
+            };
+            // Older notifications used participant. Only childless creations
+            // mean the actor applied.
+            let mut entries = if requested.is_empty() {
+                child.children("participant").cloned().collect()
+            } else {
+                requested
+            };
+            if created
+                && child.all_children().is_empty()
+                && let Some(lid) = acting_lid.clone().filter(|s| !s.is_empty())
+            {
+                let mut actor = BinaryNode::new("requested_user").attr("jid", lid);
+                if let Some(pn) = acting_pn.clone().filter(|s| !s.is_empty()) {
+                    actor = actor.attr("phone_number", pn);
+                }
+                entries.push(actor);
+            }
+            usernames(steps, participant_usernames(&entries));
+            for entry in &entries {
+                let Some(lid) = truthy(entry, "jid") else { continue };
+                let actor = is_actor(Some(&lid))
+                    || is_actor(entry.attrs.get("phone_number").map(String::as_str))
+                    || is_actor(entry.attrs.get("lid").map(String::as_str));
+                let mut applicant = serde_json::Map::new();
+                applicant.insert("lid".into(), lid.into());
+                for (name, value) in [
+                    ("pn", attr(entry, "phone_number")),
+                    ("username", attr(entry, "username")),
+                    ("parentGroupJid", attr(child, "parent_group_jid")),
+                ] {
+                    if let Some(value) = value {
+                        applicant.insert(name.into(), value.into());
+                    }
+                }
+                if let Some(suppress) = child.attrs.get("suppress_sys_msg") {
+                    applicant.insert("suppressSystemMessage".into(), (suppress == "true").into());
+                }
+                let mut parameters = vec![
+                    serde_json::Value::Object(applicant).to_string(),
+                    if created {
+                        "created"
+                    } else if actor {
+                        "revoked"
+                    } else {
+                        "rejected"
+                    }
+                    .into(),
+                ];
+                if created && let Some(method) = truthy(child, "request_method") {
+                    parameters.push(method);
+                }
+                append(
+                    steps,
+                    Stub::of(StubType::GroupMembershipJoinApprovalRequestNonAdminAdd, parameters),
+                );
+            }
         }
         _ => (),
     }
+    if stub.stub_type.is_some() || stub.message.is_some() {
+        append(steps, stub);
+    }
     Ok(())
+}
+/// Upstream v7.4.0's `processGroupNotification`: the pairs of every action
+/// first, then each action in order; one that fails is logged and its
+/// siblings still run.
+fn group_notification(node: &BinaryNode, me_id: &str, me_lid: Option<&str>) -> Vec<Step> {
+    use crate::socket::lid_pair as pair;
+    let mut pairs = vec![];
+    fn get<'a>(n: &'a BinaryNode, name: &str) -> Option<&'a str> {
+        n.attrs.get(name).map(String::as_str)
+    }
+    pair(&mut pairs, get(node, "participant"), get(node, "participant_pn"));
+    pair(&mut pairs, get(node, "participant"), get(node, "participant_lid"));
+    for child in node.all_children() {
+        for p in child.all_children() {
+            if p.tag != "participant" && p.tag != "requested_user" {
+                continue;
+            }
+            pair(&mut pairs, get(p, "jid"), get(p, "phone_number"));
+            pair(&mut pairs, get(p, "jid"), get(p, "lid"));
+        }
+    }
+    let mut steps = vec![];
+    if !pairs.is_empty() {
+        steps.push(Step::Pairs(pairs));
+    }
+    let mut index = 0;
+    let mut append = |steps: &mut Vec<Step>, stub: Stub| {
+        steps.push(Step::Message(group_stub(node, stub, index, me_id, me_lid)));
+        index += 1;
+    };
+    for child in node.all_children() {
+        if let Err(error) = group_action(node, child, &mut steps, &mut append) {
+            steps.push(Step::Failed {
+                tag: child.tag.clone(),
+                error: error.to_string(),
+            });
+        }
+    }
+    steps
 }
 /// Parse one notification as upstream's processNotification and handleNotification
 /// do for these types. Other notification types yield an empty result.
-pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
+pub fn process(
+    node: &BinaryNode,
+    me_id: &str,
+    me_lid: Option<&str>,
+) -> Result<Notification, Error> {
+    if node.attrs.get("type").is_some_and(|t| t == "w:gp2") {
+        return Ok(Notification {
+            steps: group_notification(node, me_id, me_lid),
+            ..Default::default()
+        });
+    }
     let mut effects = vec![];
-    let mut usernames = vec![];
-    let mut lid_mappings = vec![];
+    let usernames = vec![];
+    let lid_mappings = vec![];
     let mut msg = Partial::default();
     let child = node.all_children().first();
     let from = node
@@ -495,14 +906,6 @@ pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
         .map(|s| jid::normalized_user(s))
         .unwrap_or_default();
     match node.attrs.get("type").map(String::as_str) {
-        Some("w:gp2") => group(
-            node,
-            child,
-            &mut msg,
-            &mut effects,
-            &mut usernames,
-            &mut lid_mappings,
-        )?,
         Some("picture") => {
             let set = node.child("set");
             let delete = node.child("delete");
@@ -611,15 +1014,11 @@ pub fn process(node: &BinaryNode, me_id: &str) -> Result<Notification, Error> {
             message_stub_type: msg.stub_type.map(|kind| kind as i32),
             message_stub_parameters: msg.stub_parameters,
             message: msg.message,
-            // The author's push name, as upstream 7.2.1 (#3070): for a join
-            // request it is the only name the requester comes with.
-            push_name: (node.attrs.get("type").is_some_and(|s| s == "w:gp2"))
-                .then(|| truthy(node, "notify"))
-                .flatten(),
             ..Default::default()
         }
     });
     Ok(Notification {
+        steps: vec![],
         effects,
         message,
         usernames,

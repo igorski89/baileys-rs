@@ -37,9 +37,121 @@ pub enum Change {
     /// admins: an `allow_admin_reports` or `not_allow_admin_reports`
     /// notification, which carries no stub (upstream 7.3.0, 2b2a63ca).
     AllowAdminReports(bool),
-    /// Who may share the group's history changed: `admin_share` or
-    /// `all_member_share` (a MEX notification, upstream 7.2.0, 8146c17d).
-    MemberShareGroupHistoryMode(String),
+    /// Fields of the group that changed, as upstream v7.4.0's `groups.update`
+    /// gives them for a `w:gp2` action or a MEX property notification
+    /// (#3395). Only the fields set are published.
+    Fields(Box<GroupUpdate>),
+}
+/// The part of a group's metadata one change sets (upstream v7.4.0, #3395).
+/// `None` fields are left out; for the numbers, `Some(None)` is upstream's
+/// NaN, published as `null`.
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct GroupUpdate {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub linked_parent: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub linked_parent_subject: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub no_frequently_forwarded: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub allow_non_admin_sub_group_creation: Option<bool>,
+    /// `Some(None)` is `null`: the lock ended.
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "present"
+    )]
+    pub growth_lock: Option<Option<crate::groups::GrowthLock>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto_add_disabled: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub group_safety_check: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub missing_participant_identification: Option<bool>,
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "js_present",
+        deserialize_with = "present"
+    )]
+    pub ephemeral_duration: Option<Option<f64>>,
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "js_present",
+        deserialize_with = "present"
+    )]
+    pub ephemeral_trigger: Option<Option<f64>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subject_owner: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subject_owner_pn: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub subject_owner_username: Option<String>,
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "js_present",
+        deserialize_with = "present"
+    )]
+    pub subject_time: Option<Option<f64>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub desc_id: Option<String>,
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "js_present",
+        deserialize_with = "present"
+    )]
+    pub desc_time: Option<Option<f64>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub desc_owner: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub desc_owner_pn: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub desc_owner_username: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub restrict_threshold: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub join_approval_trigger: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub hidden_group: Option<bool>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub member_link_mode: Option<String>,
+    /// Who may share the group's recent messages: `admin_share` or
+    /// `all_member_share` (upstream 7.2.0, 8146c17d).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub member_share_group_history_mode: Option<String>,
+    /// Seconds, from a MEX property notification's `update_time`.
+    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "js_optional")]
+    pub property_update_time: Option<f64>,
+}
+/// Numbers as JavaScript writes them: `7`, not `7.0`; NaN is `null`.
+fn js_present<S: serde::Serializer>(value: &Option<Option<f64>>, s: S) -> Result<S::Ok, S::Error> {
+    serde::Serialize::serialize(&value.flatten().map(crate::proto_json::js_number), s)
+}
+fn js_optional<S: serde::Serializer>(value: &Option<f64>, s: S) -> Result<S::Ok, S::Error> {
+    serde::Serialize::serialize(&value.map(crate::proto_json::js_number), s)
+}
+fn present<'de, D: serde::Deserializer<'de>, T: serde::Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<Option<T>>, D::Error> {
+    <Option<T> as serde::Deserialize>::deserialize(deserializer).map(Some)
+}
+/// A group linked to or unlinked from another, as `community.groups.update`
+/// lists it (upstream v7.4.0, #3395).
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LinkedGroupChange {
+    pub id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subject: Option<String>,
+    /// `Some(None)` is upstream's NaN (`null`).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "js_present",
+        deserialize_with = "present"
+    )]
+    pub subject_time: Option<Option<f64>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hidden_group: Option<bool>,
 }
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Author {
@@ -66,8 +178,64 @@ pub enum GroupEvent {
         author: Author,
         participant: Option<Value>,
         participant_pn: Option<Value>,
+        /// Upstream v7.4.0 (#3395): the applicant's username, the community
+        /// they asked through, and whether WhatsApp shows no system message.
+        #[serde(default)]
+        participant_username: Option<Value>,
+        #[serde(default)]
+        parent_group_jid: Option<Value>,
+        #[serde(default)]
+        suppress_system_message: Option<Value>,
         action: Option<String>,
         method: Option<String>,
+    },
+    /// `groups.delete` (upstream v7.4.0, #3395): the group was deleted.
+    /// Times are seconds; `None` is upstream's NaN.
+    Deleted {
+        id: String,
+        timestamp: Option<f64>,
+        author: Option<String>,
+        reason: Option<String>,
+    },
+    /// `group.admin-report`: a member reported a message to the admins.
+    AdminReport { id: String, timestamp: Option<f64> },
+    /// `group.invite-revoked`: an invitation to `participant` was revoked.
+    InviteRevoked {
+        id: String,
+        participant: String,
+        expiration: Option<f64>,
+        author: Option<String>,
+    },
+    /// `community.groups.update`: groups linked to or unlinked from this one.
+    CommunityGroups {
+        id: String,
+        /// `link` or `unlink`.
+        action: String,
+        /// `sub_group`, `parent_group` or `sibling_group`.
+        direction: String,
+        groups: Vec<LinkedGroupChange>,
+        reason: Option<String>,
+        author: Option<String>,
+        timestamp: Option<f64>,
+    },
+    /// `community-participants.update`: members promoted or demoted across a
+    /// community's linked groups.
+    CommunityParticipants {
+        id: String,
+        linked_group_jid: Option<String>,
+        author: Option<String>,
+        /// `promote` or `demote`.
+        action: String,
+        participants: Vec<Value>,
+    },
+    /// `groups.dirty`: groups whose metadata should be fetched again.
+    Dirty(Vec<String>),
+    /// `group.membership-request`: our request to join is waiting.
+    MembershipRequest {
+        id: String,
+        method: Option<String>,
+        parent_group_jid: Option<String>,
+        timestamp: Option<f64>,
     },
     MemberTag {
         group_id: String,
@@ -111,15 +279,35 @@ fn parse_participants(values: &[String]) -> Result<Vec<Value>, Error> {
         })
         .collect()
 }
-fn includes_me(values: &[Value], me: &str) -> Result<bool, Error> {
+/// Upstream v7.4.0's `participantsIncludesMe` (#3395): by our number or,
+/// with our LID, by LID, skipping a member whose request to join is pending.
+/// A null member throws, as reading its fields does.
+fn includes_me(values: &[Value], me: &str, me_lid: Option<&str>) -> Result<bool, Error> {
+    let text = |v: &Value, name: &str| v.get(name).and_then(Value::as_str).map(str::to_owned);
+    let kind = |jid: &str, lid: bool| {
+        if lid {
+            jid.ends_with("@lid")
+        } else {
+            jid.ends_with("@s.whatsapp.net")
+        }
+    };
     for v in values {
         if v.is_null() {
             return Err(Error::Envelope("null group participant"));
         }
-        // jidDecode ignores non-string values; only a null participant itself
-        // throws when the source accesses its phoneNumber property.
-        let text = v.get("phoneNumber").and_then(Value::as_str).unwrap_or("");
-        if jid::are_same_user(me, text) {
+        if v.get("joinRequestPending").is_some_and(|p| crate::newsletters::truthy(p)) {
+            continue;
+        }
+        let id = text(v, "id").unwrap_or_default();
+        if jid::are_same_user(me, &text(v, "phoneNumber").unwrap_or_default())
+            || (kind(&id, false) && jid::are_same_user(me, &id))
+        {
+            return Ok(true);
+        }
+        if let Some(lid) = me_lid.filter(|l| !l.is_empty())
+            && (jid::are_same_user(lid, &text(v, "lid").unwrap_or_default())
+                || (kind(&id, true) && jid::are_same_user(lid, &id)))
+        {
             return Ok(true);
         }
     }
@@ -158,6 +346,7 @@ pub fn process(
     message: &proto::WebMessageInfo,
     metadata: Option<&KeyMetadata>,
     me: &str,
+    me_lid: Option<&str>,
     chat: &mut ChatUpdate,
     mut emit: impl FnMut(GroupEvent),
 ) -> Result<(), Error> {
@@ -209,7 +398,7 @@ pub fn process(
     };
     if let Some(action) = action {
         let participants = parse_participants(fields)?;
-        if action == ParticipantAction::Add && includes_me(&participants, me)? {
+        if action == ParticipantAction::Add && includes_me(&participants, me, me_lid)? {
             chat.read_only = Some(false);
         }
         emit(GroupEvent::Participants {
@@ -218,7 +407,7 @@ pub fn process(
             action,
             participants: participants.clone(),
         });
-        if action == ParticipantAction::Remove && includes_me(&participants, me)? {
+        if action == ParticipantAction::Remove && includes_me(&participants, me, me_lid)? {
             chat.read_only = Some(true);
         }
         return Ok(());
@@ -259,6 +448,9 @@ pub fn process(
                 author,
                 participant: p.get("lid").cloned(),
                 participant_pn: p.get("pn").cloned(),
+                participant_username: p.get("username").cloned(),
+                parent_group_jid: p.get("parentGroupJid").cloned(),
+                suppress_system_message: p.get("suppressSystemMessage").cloned(),
                 action: fields.get(1).cloned(),
                 method: fields.get(2).cloned(),
             });

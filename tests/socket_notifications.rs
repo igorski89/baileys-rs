@@ -939,6 +939,90 @@ async fn admin_reports_setting_changes_are_emitted() {
         .unwrap();
     }
 }
+/// Upstream v7.4.0 (#3395): every action of a `w:gp2` notification is
+/// handled in order; a malformed one is logged and its siblings still run.
+/// The first stub keeps the wire id, later ones get `-1`, `-2`, and a stub
+/// keeps its runtime key (`participantAlt`, `addressingMode`).
+#[tokio::test]
+async fn every_action_of_a_group_notification_is_handled_in_order() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let (listener, config, store) = setup(&temp).await;
+        let node = notification(
+            "MULTI",
+            "group@g.us",
+            "w:gp2",
+            vec![
+                BinaryNode::new("create"),
+                BinaryNode::new("add").with_content(NodeContent::Children(vec![
+                    BinaryNode::new("participant").attr("jid", "400@lid"),
+                ])),
+                BinaryNode::new("reports"),
+                BinaryNode::new("subject").attr("subject", "S"),
+            ],
+        )
+        .attr("participant", "300@lid")
+        .attr("participant_pn", "300@s.whatsapp.net");
+        let sent = node.clone();
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            peer.send(sent.clone()).await;
+            let ack = timeout(Duration::from_secs(2), peer.read())
+                .await
+                .expect("no ack");
+            assert_eq!(ack, receipts::acknowledgement(&sent, None, None));
+        });
+        let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let mut seen = vec![];
+        while seen.len() < 3 {
+            match events.recv().await.unwrap() {
+                Event::MessagesUpserted(upsert) => {
+                    for (i, message) in upsert.messages.iter().enumerate() {
+                        let key = message.key.as_ref().unwrap();
+                        let metadata = upsert.metadata_for(i).unwrap();
+                        assert_eq!(
+                            metadata.key_metadata.participant_alt.as_deref(),
+                            Some("300@s.whatsapp.net")
+                        );
+                        assert_eq!(metadata.key_metadata.addressing_mode, "lid");
+                        seen.push(format!(
+                            "{}:{}",
+                            key.id.as_deref().unwrap(),
+                            message.message_stub_type.unwrap()
+                        ));
+                    }
+                }
+                Event::GroupEffects(effects) => {
+                    for effect in effects {
+                        if let GroupEvent::AdminReport { id, .. } = effect {
+                            assert_eq!(id, "group@g.us");
+                            seen.push("report".into());
+                        }
+                    }
+                }
+                _ => {}
+            }
+        }
+        use baileys_rs::proto::web_message_info::StubType;
+        // Stubs go through the upsert path, so an event of a later action
+        // can come out before them (timing); the stubs keep their order.
+        assert!(seen.contains(&"report".to_owned()));
+        seen.retain(|s| s != "report");
+        assert_eq!(
+            seen,
+            [
+                format!("MULTI:{}", StubType::GroupParticipantAdd as i32),
+                format!("MULTI-1:{}", StubType::GroupChangeSubject as i32),
+            ]
+        );
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
 /// Upstream master #3450 ("lets a request of the server wait too"): during
 /// the pause after an upload without a confirmation, a `<count>` is acked
 /// and uploads nothing.

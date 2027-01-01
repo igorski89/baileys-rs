@@ -152,7 +152,12 @@ pub struct Participant {
 pub struct GrowthLock {
     #[serde(rename = "type")]
     pub kind: String,
+    #[serde(serialize_with = "js_whole")]
     pub expiration: Number,
+}
+/// A number as JavaScript writes it: `7`, not `7.0`; NaN is `null`.
+fn js_whole<S: serde::Serializer>(value: &Number, serializer: S) -> Result<S::Ok, S::Error> {
+    serde::Serialize::serialize(&value.0.map(crate::proto_json::js_number), serializer)
 }
 /// `null` kept apart from a missing field: `Some(None)` is upstream's `null`.
 fn deserialize_present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(

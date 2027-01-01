@@ -481,6 +481,11 @@ fn author(value: &mut Value, author: &Author) {
     optional(value, "authorUsername", &author.username);
 }
 
+/// A time as JavaScript writes it: `7`, not `7.0`; NaN is `null`.
+fn time(value: &Option<f64>) -> Value {
+    value.map_or(Value::Null, crate::proto_json::js_number)
+}
+
 fn group_event(event: &GroupEvent) -> (&'static str, Value) {
     match event {
         GroupEvent::Participants {
@@ -506,20 +511,99 @@ fn group_event(event: &GroupEvent) -> (&'static str, Value) {
             author: by,
             participant,
             participant_pn,
+            participant_username,
+            parent_group_jid,
+            suppress_system_message,
             action,
             method,
         } => {
             let mut value = json!({ "id": id });
             author(&mut value, by);
-            if let Some(v) = participant {
-                value["participant"] = v.clone();
-            }
-            if let Some(v) = participant_pn {
-                value["participantPn"] = v.clone();
+            for (name, field) in [
+                ("participant", participant),
+                ("participantPn", participant_pn),
+                ("participantUsername", participant_username),
+                ("parentGroupJid", parent_group_jid),
+                ("suppressSystemMessage", suppress_system_message),
+            ] {
+                if let Some(v) = field {
+                    value[name] = v.clone();
+                }
             }
             optional(&mut value, "action", action);
             optional(&mut value, "method", method);
             ("group.join-request", value)
+        }
+        // Upstream v7.4.0 (#3395). Times are seconds; NaN is `null`.
+        GroupEvent::Deleted {
+            id,
+            timestamp,
+            author,
+            reason,
+        } => {
+            let mut value = json!({ "id": id, "timestamp": time(timestamp) });
+            optional(&mut value, "author", author);
+            optional(&mut value, "reason", reason);
+            ("groups.delete", value)
+        }
+        GroupEvent::AdminReport { id, timestamp } => (
+            "group.admin-report",
+            json!({ "id": id, "timestamp": time(timestamp) }),
+        ),
+        GroupEvent::InviteRevoked {
+            id,
+            participant,
+            expiration,
+            author,
+        } => {
+            let mut value =
+                json!({ "id": id, "participant": participant, "expiration": time(expiration) });
+            optional(&mut value, "author", author);
+            ("group.invite-revoked", value)
+        }
+        GroupEvent::CommunityGroups {
+            id,
+            action,
+            direction,
+            groups,
+            reason,
+            author,
+            timestamp,
+        } => {
+            let mut value = json!({
+                "id": id,
+                "action": action,
+                "direction": direction,
+                "groups": serde_json::to_value(groups).unwrap_or_default(),
+                "timestamp": time(timestamp),
+            });
+            optional(&mut value, "reason", reason);
+            optional(&mut value, "author", author);
+            ("community.groups.update", value)
+        }
+        GroupEvent::CommunityParticipants {
+            id,
+            linked_group_jid,
+            author,
+            action,
+            participants,
+        } => {
+            let mut value = json!({ "id": id, "participants": participants, "action": action });
+            optional(&mut value, "linkedGroupJid", linked_group_jid);
+            optional(&mut value, "author", author);
+            ("community-participants.update", value)
+        }
+        GroupEvent::Dirty(ids) => ("groups.dirty", json!(ids)),
+        GroupEvent::MembershipRequest {
+            id,
+            method,
+            parent_group_jid,
+            timestamp,
+        } => {
+            let mut value = json!({ "id": id, "timestamp": time(timestamp) });
+            optional(&mut value, "method", method);
+            optional(&mut value, "parentGroupJid", parent_group_jid);
+            ("group.membership-request", value)
         }
         GroupEvent::MemberTag {
             group_id,

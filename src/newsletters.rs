@@ -114,6 +114,16 @@ pub(crate) fn js_string(value: &Value) -> String {
         other => other.to_string(),
     }
 }
+/// JavaScript's `Number(value)` of a JSON value (NaN for objects).
+fn js_to_number(value: &Value) -> f64 {
+    match value {
+        Value::Number(n) => n.as_f64().unwrap_or(f64::NAN),
+        Value::String(s) => crate::privacy::number(s),
+        Value::Bool(b) => f64::from(u8::from(*b)),
+        Value::Null => 0.0,
+        _ => f64::NAN,
+    }
+}
 // Property read on a JSON value: only objects have the keys used here.
 fn get<'a>(value: &'a Value, key: &str) -> Option<&'a Value> {
     value.as_object()?.get(key)
@@ -437,11 +447,12 @@ pub enum Effect {
     Timelock(ReachoutTimelock),
     /// message-capping.update with the server payload.
     MessageCapping(Value),
-    /// groups.update with `memberShareGroupHistoryMode` (upstream 7.2.0,
-    /// 8146c17d): `mode` is `all_member_share` or `admin_share`.
-    GroupShareHistoryMode {
+    /// groups.update from a MEX group property notification (upstream
+    /// v7.4.0, #3395): sub-group creation, hidden, safety check, member
+    /// link mode or history share mode, with when and by whom.
+    GroupProperty {
         id: String,
-        mode: String,
+        update: Box<crate::messages::group_effects::GroupUpdate>,
         author: Option<String>,
         author_pn: Option<String>,
     },
@@ -637,26 +648,82 @@ pub fn mex_notification(node: &BinaryNode, now_ms: f64) -> Result<Vec<Effect>, E
                 enforcement_type: kind.into(),
             })]
         }
-        // WAWebMexGroupPropertyUpdateNotificationHandler
-        "NotificationGroupMemberShareGroupHistoryModePropertyUpdate" => {
+        // WAWebMexGroupPropertyUpdateNotificationHandler, as upstream v7.4.0
+        // (#3395) reads the five group property notifications.
+        "NotificationGroupMemberLinkPropertyUpdate"
+        | "NotificationGroupPropertyUpdate"
+        | "NotificationGroupHiddenPropertyUpdate"
+        | "NotificationGroupSafetyCheckPropertyUpdate"
+        | "NotificationGroupMemberShareGroupHistoryModePropertyUpdate" => {
+            use crate::messages::group_effects::GroupUpdate;
             let payload = get(data, "xwa2_notify_group_on_prop_change");
-            let mode = payload
-                .and_then(|p| get(p, "properties"))
-                .and_then(|p| get(p, "member_share_group_history_mode"))
-                .and_then(Value::as_str)
-                .filter(|mode| !mode.is_empty());
             let id = payload
                 .and_then(|p| get(p, "id"))
                 .and_then(Value::as_str)
                 .map(crate::jid::normalized_user)
                 .filter(|id| id.ends_with("@g.us"));
-            let (Some(id), Some(mode)) = (id, mode) else {
-                tracing::warn!(
-                    id = ?payload.and_then(|p| get(p, "id")),
-                    "group share history mode notification missing or invalid payload"
-                );
+            let props = payload
+                .and_then(|p| get(p, "properties"))
+                .filter(|p| p.is_object() || p.is_array());
+            let (Some(id), Some(props)) = (id, props) else {
                 return Ok(vec![]);
             };
+            let flag = |name: &str| get(props, name).and_then(Value::as_bool);
+            let mut update = GroupUpdate::default();
+            match operation.as_str() {
+                "NotificationGroupPropertyUpdate" => {
+                    let Some(v) = flag("allow_non_admin_sub_group_creation") else {
+                        return Ok(vec![]);
+                    };
+                    update.allow_non_admin_sub_group_creation = Some(v);
+                }
+                "NotificationGroupHiddenPropertyUpdate" => {
+                    let Some(v) = flag("hidden_group") else {
+                        return Ok(vec![]);
+                    };
+                    update.hidden_group = Some(v);
+                }
+                "NotificationGroupSafetyCheckPropertyUpdate" => {
+                    let Some(v) = flag("group_safety_check") else {
+                        return Ok(vec![]);
+                    };
+                    update.group_safety_check = Some(v);
+                }
+                "NotificationGroupMemberLinkPropertyUpdate" => {
+                    update.member_link_mode = Some(
+                        match get(props, "member_link_mode").and_then(Value::as_str) {
+                            Some("ALL_MEMBER_LINK") => "all_member_link",
+                            Some("ADMIN_LINK") => "admin_link",
+                            _ => return Ok(vec![]),
+                        }
+                        .into(),
+                    );
+                }
+                _ => {
+                    let Some(mode) = get(props, "member_share_group_history_mode")
+                        .and_then(Value::as_str)
+                        .filter(|mode| !mode.is_empty())
+                    else {
+                        return Ok(vec![]);
+                    };
+                    // WAWebGroupHistoryShareMode.getMemberShareGroupHistoryModeFromMexType:
+                    // anything else is admin_share.
+                    update.member_share_group_history_mode = Some(
+                        if mode == "ALL_MEMBER_SHARE" {
+                            "all_member_share"
+                        } else {
+                            "admin_share"
+                        }
+                        .into(),
+                    );
+                }
+            }
+            // `Number(update_time)`, milliseconds, kept when positive.
+            let time = payload
+                .and_then(|p| get(p, "update_time"))
+                .map(js_to_number)
+                .filter(|t| t.is_finite() && *t > 0.0);
+            update.property_update_time = time.map(|t| (t / 1000.0).floor());
             let by = |name: &str| {
                 payload
                     .and_then(|p| get(p, "updated_by"))
@@ -665,16 +732,9 @@ pub fn mex_notification(node: &BinaryNode, now_ms: f64) -> Result<Vec<Effect>, E
                     .filter(|v| !v.is_empty())
                     .map(str::to_owned)
             };
-            // WAWebGroupHistoryShareMode.getMemberShareGroupHistoryModeFromMexType:
-            // anything else is admin_share.
-            vec![Effect::GroupShareHistoryMode {
+            vec![Effect::GroupProperty {
                 id,
-                mode: if mode == "ALL_MEMBER_SHARE" {
-                    "all_member_share"
-                } else {
-                    "admin_share"
-                }
-                .into(),
+                update: Box::new(update),
                 author: by("id"),
                 author_pn: by("pn"),
             }]

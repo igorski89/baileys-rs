@@ -97,6 +97,7 @@ impl Socket {
             message,
             metadata,
             credentials.me_id()?,
+            credentials.me.as_ref().and_then(|me| me.lid.as_deref()),
             &mut chat,
             |event| {
                 let _ = self.inner.events.send(Event::GroupEffects(vec![event]));
