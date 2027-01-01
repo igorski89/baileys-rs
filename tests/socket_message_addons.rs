@@ -971,11 +971,11 @@ async fn an_event_response_key_is_the_same_on_both_paths() {
     .unwrap();
 }
 
-/// 3398k is not ported (SHORTCOMINGS.md): through the socket, a plain edit of
-/// a message held in the same buffer is merged into it, as 7.3.1 does, and
-/// the flush neither fails nor sends the edit on its own.
+/// Upstream master 3398k: through the socket, a plain edit of a message held
+/// in the same buffer goes out as its own `messages.update`, with its
+/// `editTimestampMs`, and the held upsert keeps the original content.
 #[tokio::test]
-async fn a_buffered_edit_of_a_buffered_message_merges_through_the_socket() {
+async fn a_buffered_edit_of_a_buffered_message_stays_apart_through_the_socket() {
     timeout(Duration::from_secs(20), async {
         let (socket, mut events, _app, server) = connected(account(), false).await;
         message_events(&mut events);
@@ -1021,20 +1021,21 @@ async fn a_buffered_edit_of_a_buffered_message_merges_through_the_socket() {
             .iter()
             .find(|m| m["key"]["id"] == "ORIG")
             .unwrap_or_else(|| panic!("{out:?}"));
+        assert_eq!(original["message"]["conversation"], "first", "{original}");
+        assert!(original.get("editTimestampMs").is_none(), "{original}");
+        let edits: Vec<_> = out
+            .iter()
+            .filter(|e| e["name"] == "messages.update")
+            .flat_map(|e| e["data"].as_array().unwrap().clone())
+            .filter(|u| u["key"]["id"] == "ORIG")
+            .collect();
+        assert_eq!(edits.len(), 1, "{out:?}");
         // (`message_events` compares numbers as floats.)
         assert_eq!(
-            original["editTimestampMs"].as_f64(),
+            edits[0]["update"]["editTimestampMs"].as_f64(),
             Some(1_700_000_001_000.0),
-            "{original}"
-        );
-        assert!(
-            !out.iter().any(|e| e["name"] == "messages.update"
-                && e["data"]
-                    .as_array()
-                    .unwrap()
-                    .iter()
-                    .any(|u| u["key"]["id"] == "ORIG")),
-            "{out:?}"
+            "{}",
+            edits[0]
         );
         socket.close().await.unwrap();
         server.abort();
