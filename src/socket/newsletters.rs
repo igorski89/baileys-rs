@@ -229,6 +229,34 @@ impl Socket {
         )
         .await
     }
+    /// Fetch how many new chats the account may start and has started
+    /// (upstream v7.4.0 `fetchNewChatThreadCap`, #3397). Fields without a
+    /// value are left out; an empty answer is an error (502).
+    pub async fn fetch_new_chat_thread_cap(&self) -> Result<Value, Error> {
+        let cap = self
+            .execute_mex_query(
+                json!({"input": {"type": "INDIVIDUAL_NEW_CHAT_THREAD"}}),
+                query_id::THREAD_CAPPING_INFO,
+                path::MESSAGE_CAPPING_INFO,
+            )
+            .await?;
+        newsletters::thread_cap(&cap)
+            .ok_or(Error::MissingReply("WhatsApp gave no limit of new chats"))
+    }
+    /// What the account may do as an admin, for every channel it manages,
+    /// by channel ID (upstream v7.4.0 `newsletterAdminCapabilities`, #3397).
+    pub async fn newsletter_admin_capabilities(
+        &self,
+    ) -> Result<indexmap::IndexMap<String, Vec<String>>, Error> {
+        let channels = self
+            .execute_mex_query(
+                json!({}),
+                query_id::NEWSLETTERS_ADMIN_CAPABILITIES,
+                path::NEWSLETTERS_ADMIN_CAPABILITIES,
+            )
+            .await?;
+        Ok(newsletters::admin_capabilities(&channels))
+    }
     pub(super) async fn apply_newsletter_effects(&self, effects: Vec<Effect>) -> Result<(), Error> {
         for effect in effects {
             let event = match effect {

@@ -159,12 +159,44 @@ impl Socket {
         })
         .await
         .map_err(|_| Error::Task)??;
+        let username = match &lookup {
+            chats::BlockLookup::PnForLid(lid) if block && mapped.is_none() => {
+                self.known_username(lid).await?
+            }
+            _ => None,
+        };
         self.query(
-            chats::block_status_query(jid, block, &lookup, mapped.as_deref())?,
+            chats::block_status_query(jid, block, &lookup, mapped.as_deref(), username.as_deref())?,
             None,
         )
         .await?;
         Ok(())
+    }
+    /// Upstream v7.4.0's `getKnownUsername`: our own from the credentials,
+    /// anyone else's as last learned. Hosted addresses aren't folded into
+    /// their user yet (#3334, carried).
+    async fn known_username(&self, jid: &str) -> Result<Option<String>, Error> {
+        let id = crate::jid::normalized_user(jid);
+        let credentials = super::load_credentials(self.inner.store.clone()).await?;
+        if let Some(me) = &credentials.me
+            && let Some(lid) = me.lid.as_deref()
+            && crate::jid::normalized_user(lid) == id
+        {
+            return Ok(me
+                .username
+                .clone()
+                .flatten()
+                .filter(|u| !u.is_empty())
+                .map(|u| crate::username::normalize(&u).to_owned()));
+        }
+        Ok(self
+            .inner
+            .known_usernames
+            .lock()
+            .map_err(|_| Error::Task)?
+            .get(&id)
+            .filter(|u| !u.is_empty())
+            .map(str::to_owned))
     }
     pub async fn get_business_profile(
         &self,
