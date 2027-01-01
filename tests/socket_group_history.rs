@@ -715,8 +715,9 @@ async fn a_changed_history_sharing_mode_is_a_groups_update_with_the_flag() {
     assert_eq!(
         json!(updates),
         json!([
-            {"id": GROUP, "memberShareGroupHistoryMode": "all_member_share", "author": "55555@lid", "authorPn": OTHER},
-            {"id": GROUP, "memberShareGroupHistoryMode": "admin_share", "author": "55555@lid", "authorPn": OTHER},
+            // v7.4.0 (#3395): with `propertyUpdateTime`, seconds of `update_time`.
+            {"id": GROUP, "memberShareGroupHistoryMode": "all_member_share", "propertyUpdateTime": 1700000, "author": "55555@lid", "authorPn": OTHER},
+            {"id": GROUP, "memberShareGroupHistoryMode": "admin_share", "propertyUpdateTime": 1700000, "author": "55555@lid", "authorPn": OTHER},
         ])
     );
     // without an author
@@ -766,10 +767,8 @@ fn group_metadata_says_who_may_share_history() {
         value["memberShareGroupHistoryMode"],
         json!("all_member_share")
     );
-    let keys: Vec<_> = value.as_object().unwrap().keys().cloned().collect();
-    let at = |k: &str| keys.iter().position(|x| x == k).unwrap();
-    assert_eq!(at("memberShareGroupHistoryMode"), at("memberAddMode") + 1);
-    assert_eq!(at("participants"), at("memberShareGroupHistoryMode") + 1);
+    // Key order isn't part of parity; v7.4.0 (#3395) puts its new fields
+    // between these.
     assert!(group(None).get("memberShareGroupHistoryMode").is_none());
     assert!(group(Some("")).get("memberShareGroupHistoryMode").is_none());
 }

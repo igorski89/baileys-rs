@@ -1,3 +1,5 @@
+#[path = "support/group_metadata_74.rs"]
+mod group_metadata_74;
 #[path = "support/group_operations.rs"]
 mod group_operations;
 #[path = "support/json_numbers.rs"]
@@ -1873,7 +1875,10 @@ async fn group_operations_match_original_requests_over_encrypted_transport() {
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
         for case in expected {
             assert_eq!(
-                json_numbers::canonical(&group_operations::execute(&socket, &case).await.unwrap()),
+                json_numbers::canonical(&group_metadata_74::without_v7_4_fields(
+                    &group_operations::execute(&socket, &case).await.unwrap(),
+                    &case["expected"]
+                )),
                 json_numbers::canonical(&case["expected"]),
                 "{}",
                 case["method"]
@@ -1881,9 +1886,13 @@ async fn group_operations_match_original_requests_over_encrypted_transport() {
             if case["method"] == "groupFetchAllParticipating" {
                 loop {
                     if let Event::GroupsUpdated(groups) = events.recv().await.unwrap() {
+                        let expected = &case["events"][0]["data"];
                         assert_eq!(
-                            json_numbers::canonical(&serde_json::to_value(groups).unwrap()),
-                            json_numbers::canonical(&case["events"][0]["data"])
+                            json_numbers::canonical(&group_metadata_74::without_v7_4_fields(
+                                &serde_json::to_value(groups).unwrap(),
+                                expected
+                            )),
+                            json_numbers::canonical(expected)
                         );
                         break;
                     }

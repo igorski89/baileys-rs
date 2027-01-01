@@ -1,3 +1,5 @@
+#[path = "support/group_metadata_74.rs"]
+mod group_metadata_74;
 #[path = "support/json_numbers.rs"]
 mod json_numbers;
 #[allow(dead_code)]
@@ -33,9 +35,13 @@ fn community_metadata_matches_original_parser() {
             Ok(metadata) => {
                 assert_eq!(case["error"], false);
                 from_groups += usize::from(node.child("community").is_none());
+                let expected = with_addressing_mode(&case["expected"]);
                 assert_eq!(
-                    json_numbers::canonical(&json!(metadata)),
-                    json_numbers::canonical(&with_addressing_mode(&case["expected"]))
+                    json_numbers::canonical(&group_metadata_74::without_v7_4_fields(
+                        &json!(metadata),
+                        &expected
+                    )),
+                    json_numbers::canonical(&expected)
                 );
             }
             Err(error) => {
@@ -282,7 +288,9 @@ async fn community_operations_match_original_requests_over_encrypted_transport()
                 _ => with_addressing_mode(&case["expected"]),
             };
             assert_eq!(
-                json_numbers::canonical(&result),
+                json_numbers::canonical(&group_metadata_74::without_v7_4_fields(
+                    &result, &expected
+                )),
                 json_numbers::canonical(&expected),
                 "{}",
                 case["method"]
