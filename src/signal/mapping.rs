@@ -94,13 +94,15 @@ struct Flight {
     result: Mutex<Option<Outcome>>,
     ready: Condvar,
 }
+/// By row id: whether WhatsApp had no LID either, and when it expires.
+type Conflicts = HashMap<String, (bool, Instant)>;
 struct Inner {
     store: SqliteAuthStore,
     cache: Mutex<Cache>,
     /// Upstream v7.4.0 (e639c90a54): the rows that the other direction does
     /// not confirm, by row id (a PN user, or `{lid}_reverse`), and whether
     /// WhatsApp had no LID for the number either. Kept for the mapping TTL.
-    conflicts: Mutex<HashMap<String, (bool, Instant)>>,
+    conflicts: Mutex<Conflicts>,
     resolver: Option<Arc<dyn Resolver>>,
     flights: Mutex<Flights>,
 }
@@ -191,9 +193,7 @@ impl Store {
         self.conflicts()?.clear();
         Ok(())
     }
-    fn conflicts(
-        &self,
-    ) -> Result<std::sync::MutexGuard<'_, HashMap<String, (bool, Instant)>>, Error> {
+    fn conflicts(&self) -> Result<std::sync::MutexGuard<'_, Conflicts>, Error> {
         let mut conflicts = self
             .inner
             .conflicts
