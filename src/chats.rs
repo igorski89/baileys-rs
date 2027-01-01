@@ -146,37 +146,37 @@ pub fn block_lookup(jid: &str) -> Result<BlockLookup, Error> {
     }
 }
 /// Build the block-list stanza from the mapping `block_lookup` asked for.
-/// Unblocking a LID user needs no mapping.
+/// Unblocking a LID user needs no mapping. Upstream v7.4.0 (#3397,
+/// WAWebBlockUserJob): a LID user blocked without a known phone number is
+/// named by `username`, the known username, or else marked
+/// `unknown_identifier`.
 pub fn block_status_query(
     jid: &str,
     block: bool,
     lookup: &BlockLookup,
     mapped: Option<&str>,
+    username: Option<&str>,
 ) -> Result<BinaryNode, Error> {
     let mapped = mapped.filter(|s| !s.is_empty());
-    let (lid, pn) = match lookup {
+    let mut item = BinaryNode::new("item").attr("action", if block { "block" } else { "unblock" });
+    match lookup {
         BlockLookup::PnForLid(lid) => {
-            let pn = if block {
-                Some(jid::normalized_user(
-                    mapped.ok_or_else(|| Error::UnresolvedPn(jid.into()))?,
-                ))
-            } else {
-                None
-            };
-            (lid.clone(), pn)
+            item = item.attr("jid", lid.clone());
+            if block {
+                item = match (mapped, username.filter(|u| !u.is_empty())) {
+                    (Some(pn), _) => item.attr("pn_jid", jid::normalized_user(pn)),
+                    (None, Some(username)) => item.attr("username", username),
+                    (None, None) => item.attr("unknown_identifier", "true"),
+                };
+            }
         }
-        BlockLookup::LidForPn(pn) => (
-            mapped
-                .ok_or_else(|| Error::UnresolvedLid(jid.into()))?
-                .to_owned(),
-            block.then(|| jid::normalized_user(pn)),
-        ),
-    };
-    let mut item = BinaryNode::new("item")
-        .attr("action", if block { "block" } else { "unblock" })
-        .attr("jid", lid);
-    if let Some(pn) = pn {
-        item = item.attr("pn_jid", pn);
+        BlockLookup::LidForPn(pn) => {
+            let lid = mapped.ok_or_else(|| Error::UnresolvedLid(jid.into()))?;
+            item = item.attr("jid", jid::normalized_user(lid));
+            if block {
+                item = item.attr("pn_jid", pn.clone());
+            }
+        }
     }
     Ok(BinaryNode::new("iq")
         .attr("xmlns", "blocklist")

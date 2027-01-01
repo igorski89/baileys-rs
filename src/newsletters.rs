@@ -4,6 +4,7 @@ use crate::{
     jid::S_WHATSAPP_NET,
     proto,
 };
+use indexmap::IndexMap;
 use prost::Message as _;
 use serde_json::{Value, json};
 
@@ -23,6 +24,10 @@ pub mod query_id {
     pub const DELETE: &str = "30062808666639665";
     pub const REACHOUT_TIMELOCK: &str = "23983697327930364";
     pub const MESSAGE_CAPPING_INFO: &str = "24503548349331633";
+    /// Read the limit of new chats (upstream v7.4.0, #3397).
+    pub const THREAD_CAPPING_INFO: &str = "27910975521856601";
+    /// What the account may do as an admin, for all its channels (#3397).
+    pub const NEWSLETTERS_ADMIN_CAPABILITIES: &str = "29854140540934001";
 }
 /// Response keys under the GraphQL `data` object.
 pub mod path {
@@ -40,6 +45,46 @@ pub mod path {
     pub const UPDATE: &str = "xwa2_newsletter_update";
     pub const REACHOUT_TIMELOCK: &str = "xwa2_fetch_account_reachout_timelock";
     pub const MESSAGE_CAPPING_INFO: &str = "xwa2_message_capping_info";
+    pub const NEWSLETTERS_ADMIN_CAPABILITIES: &str = "xwa2_newsletters_admin_capabilities";
+}
+/// The capabilities of each channel the account manages, by channel ID
+/// (upstream v7.4.0 `newsletterAdminCapabilities`, #3397): a null answer
+/// means it manages none; channels without an ID and null names are left out.
+pub fn admin_capabilities(value: &Value) -> IndexMap<String, Vec<String>> {
+    let mut capabilities = IndexMap::new();
+    for channel in value.as_array().into_iter().flatten() {
+        let Some(id) = get(channel, "id").filter(|id| truthy(id)) else {
+            continue;
+        };
+        let names = match get(channel, "capabilities") {
+            Some(Value::Array(names)) => names
+                .iter()
+                .filter(|name| !name.is_null())
+                .map(js_string)
+                .collect(),
+            _ => vec![],
+        };
+        capabilities.insert(js_string(id), names);
+    }
+    capabilities
+}
+/// The limit of new chats without its null fields (upstream v7.4.0
+/// `fetchNewChatThreadCap`, #3397); `None` for an empty answer, which does
+/// not mean that there is no limit.
+pub fn thread_cap(value: &Value) -> Option<Value> {
+    if !truthy(value) {
+        return None;
+    }
+    Some(match value {
+        Value::Object(fields) => Value::Object(
+            fields
+                .iter()
+                .filter(|(_, value)| !value.is_null())
+                .map(|(name, value)| (name.clone(), value.clone()))
+                .collect(),
+        ),
+        other => other.clone(),
+    })
 }
 pub const ENFORCEMENT_DEFAULT: &str = "DEFAULT";
 const ENFORCEMENT_TYPES: [&str; 18] = [
@@ -465,6 +510,12 @@ pub enum Effect {
     },
     /// lid-mapping.update
     LidMapping { lid: String, pn: String },
+    /// A contact's new LID (upstream v7.4.0 `LidChangeNotification`, #3397),
+    /// `None` without two different LIDs; `timestamp` is the node's `t`.
+    LidChange {
+        change: Option<crate::account_notifications::LidChange>,
+        timestamp: Option<String>,
+    },
     /// One storeLIDPNMappings call, made even without mappings.
     StoreMappings(Vec<(String, String)>),
     /// The reveal key for someone else's scheduled message (upstream 7.2.4,
@@ -869,6 +920,10 @@ pub fn mex_notification(node: &BinaryNode, now_ms: f64) -> Result<Vec<Effect>, E
                 status: status.to_owned(),
             }]
         }
+        "LidChangeNotification" => vec![Effect::LidChange {
+            change: crate::account_notifications::parse_lid_change(data),
+            timestamp: node.attrs.get("t").cloned(),
+        }],
         "UsernameSetNotification" => {
             let payload = get(data, "xwa2_notify_username_on_change");
             let field = |name: &str| payload.and_then(|p| get(p, name));

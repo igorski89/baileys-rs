@@ -66,15 +66,20 @@ fn events(effects: &[Effect]) -> Vec<Value> {
                 }
                 events.push(json!({"name": "groups.upsert", "data": [metadata]}));
             }
-            Effect::Picture { id, removed } => events.push(json!({"name": "contacts.update", "data": [{
+            Effect::Picture { id, removed } => events
+                .push(json!({"name": "contacts.update", "data": [{
                 "id": id, "imgUrl": if *removed { "removed" } else { "changed" }}]})),
-            Effect::DisappearingMode { duration, timestamp } => events.push(json!({"name": "creds.update", "data": {
-                "accountSettings": {"unarchiveChats": true, "defaultDisappearingMode": {
-                    "ephemeralExpiration": number(*duration), "ephemeralSettingTimestamp": number(*timestamp)}}}})),
-            Effect::Blocklist { jid, add } => events.push(json!({"name": "blocklist.update", "data": {
+            Effect::DisappearingMode { .. } | Effect::Notices(_) | Effect::Contacts(_) => {
+                unreachable!("these account_sync rows are checked against upstream v7.4.0")
+            }
+            Effect::Blocklist { jid, add } => events
+                .push(json!({"name": "blocklist.update", "data": {
                 "blocklist": [jid], "type": if *add { "add" } else { "remove" }}})),
             Effect::Group(event) => {
-                for (name, data) in Event::GroupEffects(vec![(**event).clone()]).upstream().unwrap() {
+                for (name, data) in Event::GroupEffects(vec![(**event).clone()])
+                    .upstream()
+                    .unwrap()
+                {
                     events.push(json!({"name": name, "data": data}));
                 }
             }
@@ -89,6 +94,7 @@ fn group_picture_and_account_notifications_match_original_handler() {
     assert_eq!(cases.len(), 553);
     let mut pictures = 0;
     let mut groups = 0;
+    let mut accounts = 0;
     for case in cases {
         let input = node(&case["node"]);
         // Picture notifications are checked against upstream master in
@@ -101,6 +107,18 @@ fn group_picture_and_account_notifications_match_original_handler() {
         // in `tests/group_notifications.rs`; these 7.3.1 rows predate it.
         if input.attrs.get("type").is_some_and(|t| t == "w:gp2") {
             groups += 1;
+            continue;
+        }
+        // `account_sync` notifications are checked against upstream v7.4.0
+        // (#3397) in `tests/account_notifications_74.rs`.
+        // The blocklist rows are unchanged and still compared here.
+        if input.attrs.get("type").is_some_and(|t| t == "account_sync")
+            && input
+                .all_children()
+                .first()
+                .is_none_or(|c| c.tag != "blocklist")
+        {
+            accounts += 1;
             continue;
         }
         let result = notifications::process(&input, fixture["me"].as_str().unwrap(), None);
@@ -129,6 +147,7 @@ fn group_picture_and_account_notifications_match_original_handler() {
     }
     assert_eq!(pictures, 110);
     assert!(groups > 0);
+    assert!(accounts > 0);
 }
 /// The picture cases of `notifications.json` run through upstream master's own
 /// `handleNotification` at b3c2d0c5

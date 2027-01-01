@@ -21,6 +21,43 @@ impl Socket {
             .await?;
         Ok(())
     }
+    /// Read the account's default disappearing timer, and store it unless
+    /// the credentials already have it or a newer one (upstream v7.4.0
+    /// `fetchDefaultDisappearingMode`, #3397).
+    pub async fn fetch_default_disappearing_mode(
+        &self,
+    ) -> Result<crate::account_notifications::DefaultDisappearingMode, Error> {
+        use crate::account_notifications as account;
+        let reply = self
+            .query(account::default_disappearing_mode_fetch(), None)
+            .await?;
+        let mode = account::parse_disappearing_mode(reply.child("disappearing_mode")).ok_or(
+            Error::MissingReply("missing the disappearing mode in query response"),
+        )?;
+        let (reply, response) = tokio::sync::oneshot::channel();
+        self.inner
+            .commands
+            .send(super::Command::DisappearingMode { mode, reply })
+            .await
+            .map_err(|_| Error::Closed(428))?;
+        response.await.map_err(|_| Error::Closed(428))??;
+        Ok(mode)
+    }
+    /// WhatsApp's notices that apply to the account, such as new terms
+    /// (upstream v7.4.0 `fetchAccountDisclosures`, #3397). Nothing is
+    /// accepted.
+    pub async fn fetch_account_disclosures(
+        &self,
+    ) -> Result<Vec<crate::account_notifications::AccountDisclosure>, Error> {
+        use crate::account_notifications as account;
+        let reply = self
+            .query(
+                account::account_disclosures_query(crate::prekeys::now_seconds()),
+                None,
+            )
+            .await?;
+        Ok(account::parse_account_disclosures(&reply))
+    }
     pub async fn get_bot_list_v2(&self) -> Result<Vec<chats::BotInfo>, Error> {
         Ok(chats::extract_bot_list(
             &self.query(chats::bot_list_query(), None).await?,
@@ -122,12 +159,44 @@ impl Socket {
         })
         .await
         .map_err(|_| Error::Task)??;
+        let username = match &lookup {
+            chats::BlockLookup::PnForLid(lid) if block && mapped.is_none() => {
+                self.known_username(lid).await?
+            }
+            _ => None,
+        };
         self.query(
-            chats::block_status_query(jid, block, &lookup, mapped.as_deref())?,
+            chats::block_status_query(jid, block, &lookup, mapped.as_deref(), username.as_deref())?,
             None,
         )
         .await?;
         Ok(())
+    }
+    /// Upstream v7.4.0's `getKnownUsername`: our own from the credentials,
+    /// anyone else's as last learned. Hosted addresses aren't folded into
+    /// their user yet (#3334, carried).
+    async fn known_username(&self, jid: &str) -> Result<Option<String>, Error> {
+        let id = crate::jid::normalized_user(jid);
+        let credentials = super::load_credentials(self.inner.store.clone()).await?;
+        if let Some(me) = &credentials.me
+            && let Some(lid) = me.lid.as_deref()
+            && crate::jid::normalized_user(lid) == id
+        {
+            return Ok(me
+                .username
+                .clone()
+                .flatten()
+                .filter(|u| !u.is_empty())
+                .map(|u| crate::username::normalize(&u).to_owned()));
+        }
+        Ok(self
+            .inner
+            .known_usernames
+            .lock()
+            .map_err(|_| Error::Task)?
+            .get(&id)
+            .filter(|u| !u.is_empty())
+            .map(str::to_owned))
     }
     pub async fn get_business_profile(
         &self,

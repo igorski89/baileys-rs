@@ -129,7 +129,8 @@ fn newsletter_and_mex_notifications_match_original_handlers() {
                 | Effect::Usernames(_)
                 | Effect::OwnUsername { .. }
                 | Effect::GroupProperty { .. }
-                | Effect::CommunityOwner { .. } => {
+                | Effect::CommunityOwner { .. }
+                | Effect::LidChange { .. } => {
                     panic!("non-newsletter effect in a newsletter fixture: {case}")
                 }
                 Effect::Settings { id, update } => (

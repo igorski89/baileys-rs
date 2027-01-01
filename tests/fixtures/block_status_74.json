@@ -1,0 +1,557 @@
+{
+ "pns": {
+  "201@lid": "15550000001@s.whatsapp.net",
+  "203@hosted.lid": "15550000003:2@s.whatsapp.net"
+ },
+ "lids": {
+  "15550000001@s.whatsapp.net": "201:4@lid",
+  "15550000004@hosted": "204@hosted.lid"
+ },
+ "usernames": {
+  "202@lid": "someone"
+ },
+ "cases": [
+  {
+   "jid": "201@lid",
+   "action": "block",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "block",
+        "jid": "201@lid",
+        "pn_jid": "15550000001@s.whatsapp.net"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "201@lid",
+   "action": "unblock",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "unblock",
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "201:3@lid",
+   "action": "block",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "block",
+        "jid": "201@lid",
+        "pn_jid": "15550000001@s.whatsapp.net"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "201:3@lid",
+   "action": "unblock",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "unblock",
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "202@lid",
+   "action": "block",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "block",
+        "jid": "202@lid",
+        "username": "someone"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "202@lid",
+   "action": "unblock",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "unblock",
+        "jid": "202@lid"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "205@lid",
+   "action": "block",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "block",
+        "jid": "205@lid",
+        "unknown_identifier": "true"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "205@lid",
+   "action": "unblock",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "unblock",
+        "jid": "205@lid"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "203@hosted.lid",
+   "action": "block",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "block",
+        "jid": "203@hosted.lid",
+        "pn_jid": "15550000003@s.whatsapp.net"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "203@hosted.lid",
+   "action": "unblock",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "unblock",
+        "jid": "203@hosted.lid"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "206@hosted.lid",
+   "action": "block",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "block",
+        "jid": "206@hosted.lid",
+        "unknown_identifier": "true"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "206@hosted.lid",
+   "action": "unblock",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "unblock",
+        "jid": "206@hosted.lid"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "15550000001@s.whatsapp.net",
+   "action": "block",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "block",
+        "jid": "201@lid",
+        "pn_jid": "15550000001@s.whatsapp.net"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "15550000001@s.whatsapp.net",
+   "action": "unblock",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "unblock",
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "15550000001:2@s.whatsapp.net",
+   "action": "block",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "block",
+        "jid": "201@lid",
+        "pn_jid": "15550000001@s.whatsapp.net"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "15550000001:2@s.whatsapp.net",
+   "action": "unblock",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "unblock",
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "15550000001@c.us",
+   "action": "block",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "block",
+        "jid": "201@lid",
+        "pn_jid": "15550000001@s.whatsapp.net"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "15550000001@c.us",
+   "action": "unblock",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "unblock",
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "15550000002@s.whatsapp.net",
+   "action": "block",
+   "sent": [],
+   "error": {
+    "message": "Unable to resolve LID for PN JID: 15550000002@s.whatsapp.net",
+    "statusCode": 400
+   }
+  },
+  {
+   "jid": "15550000002@s.whatsapp.net",
+   "action": "unblock",
+   "sent": [],
+   "error": {
+    "message": "Unable to resolve LID for PN JID: 15550000002@s.whatsapp.net",
+    "statusCode": 400
+   }
+  },
+  {
+   "jid": "15550000004@hosted",
+   "action": "block",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "block",
+        "jid": "204@hosted.lid",
+        "pn_jid": "15550000004@hosted"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "15550000004@hosted",
+   "action": "unblock",
+   "sent": [
+    {
+     "tag": "iq",
+     "attrs": {
+      "xmlns": "blocklist",
+      "to": "@s.whatsapp.net",
+      "type": "set"
+     },
+     "content": [
+      {
+       "tag": "item",
+       "attrs": {
+        "action": "unblock",
+        "jid": "204@hosted.lid"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "jid": "123-456@g.us",
+   "action": "block",
+   "sent": [],
+   "error": {
+    "message": "Invalid jid: 123-456@g.us",
+    "statusCode": 400
+   }
+  },
+  {
+   "jid": "123-456@g.us",
+   "action": "unblock",
+   "sent": [],
+   "error": {
+    "message": "Invalid jid: 123-456@g.us",
+    "statusCode": 400
+   }
+  },
+  {
+   "jid": "garbage",
+   "action": "block",
+   "sent": [],
+   "error": {
+    "message": "Invalid jid: garbage",
+    "statusCode": 400
+   }
+  },
+  {
+   "jid": "garbage",
+   "action": "unblock",
+   "sent": [],
+   "error": {
+    "message": "Invalid jid: garbage",
+    "statusCode": 400
+   }
+  },
+  {
+   "jid": "",
+   "action": "block",
+   "sent": [],
+   "error": {
+    "message": "Invalid jid: ",
+    "statusCode": 400
+   }
+  },
+  {
+   "jid": "",
+   "action": "unblock",
+   "sent": [],
+   "error": {
+    "message": "Invalid jid: ",
+    "statusCode": 400
+   }
+  }
+ ]
+}

@@ -181,6 +181,9 @@ pub enum Error {
     InviteExpiration,
     #[error("catalog result has no product")]
     MissingProduct,
+    /// A reply without what was asked for (upstream's 502 Boom).
+    #[error("{0}")]
+    MissingReply(&'static str),
     #[error("message tag counter exhausted")]
     TagExhausted,
 }
@@ -202,6 +205,7 @@ impl Error {
         match self {
             Self::Timeout | Self::QueryTimeout { .. } | Self::PreKeyUploadTimeout => Some(408),
             Self::DuplicateQuery { .. } => Some(409),
+            Self::MissingReply(_) => Some(502),
             Self::History(crate::history::Error::Media(error)) => error.status_code(),
             Self::GroupHistory(error) => error.status(),
             Self::AppState(crate::app_state::Error::Media(error)) => error.status_code(),
@@ -566,6 +570,23 @@ pub enum Event {
         id_alt: Option<String>,
         muted: bool,
     },
+    /// A contact changed their phone number (upstream v7.4.0
+    /// `contacts.number-change`, #3397). Sends keep going to the JID passed.
+    ContactsNumberChanged(crate::account_notifications::NumberChange),
+    /// A contact got a new LID (upstream v7.4.0 `contacts.lid-change`,
+    /// #3397). Nothing is moved over.
+    ContactsLidChanged(crate::account_notifications::LidChange),
+    /// WhatsApp asks the account to look its contacts up again (upstream
+    /// v7.4.0 `contacts.sync-request`, #3397), `after` this Unix time if set.
+    ContactsSyncRequested {
+        after: Option<f64>,
+    },
+    /// The state of WhatsApp's notices to the account changed on another
+    /// device (upstream v7.4.0 `account.notice`, #3397).
+    AccountNotices(Vec<crate::account_notifications::AccountNotice>),
+    /// WhatsApp refused the login, published just before the close (upstream
+    /// v7.4.0 `connection.update {loginFailure}`, #3397, e46b6644).
+    LoginFailed(crate::account_notifications::LoginFailure),
     /// A chat joined or left a sublist of a predefined business label
     /// (upstream master #3399's `labels.sublist`).
     LabelSublistUpdated(crate::app_state::LabelSublistUpdate),
@@ -714,6 +735,16 @@ impl std::fmt::Debug for Event {
                 .field("id_alt", id_alt)
                 .field("muted", muted)
                 .finish(),
+            Self::ContactsNumberChanged(v) => {
+                f.debug_tuple("ContactsNumberChanged").field(v).finish()
+            }
+            Self::ContactsLidChanged(v) => f.debug_tuple("ContactsLidChanged").field(v).finish(),
+            Self::ContactsSyncRequested { after } => f
+                .debug_struct("ContactsSyncRequested")
+                .field("after", after)
+                .finish(),
+            Self::AccountNotices(v) => f.debug_tuple("AccountNotices").field(v).finish(),
+            Self::LoginFailed(v) => f.debug_tuple("LoginFailed").field(v).finish(),
             Self::LabelSublistUpdated(v) => f.debug_tuple("LabelSublistUpdated").field(v).finish(),
             Self::ChatNotesUpdated(v) => f
                 .debug_tuple("ChatNotesUpdated")
@@ -881,6 +912,10 @@ struct Inner {
     known_usernames: std::sync::Mutex<crate::username::Known>,
     /// Upstream 7.2.4's `usernameMutex`: username reads and changes in turn.
     username_lock: tokio::sync::Mutex<()>,
+    /// Upstream v7.4.0 (#3397): number and LID changes are let through once,
+    /// and never after a newer change of one of their addresses.
+    number_changes: std::sync::Mutex<crate::account_notifications::AddressChangeFilter>,
+    lid_changes: std::sync::Mutex<crate::account_notifications::AddressChangeFilter>,
     /// WhatsApp Web sends one session id with the availability checks and
     /// the set that follows them (a random UUID per socket, as upstream).
     username_session: String,
@@ -1029,9 +1064,11 @@ enum Command {
     DigestKeyBundle {
         reply: oneshot::Sender<Result<(), Error>>,
     },
+    /// Store the default disappearing timer unless the credentials already
+    /// have it or a newer one; replies whether it was stored (#3397).
     DisappearingMode {
-        mode: auth::DisappearingMode,
-        reply: oneshot::Sender<Result<(), Error>>,
+        mode: crate::account_notifications::DefaultDisappearingMode,
+        reply: oneshot::Sender<Result<bool, Error>>,
     },
     SignedPreKey {
         key: Box<crypto::SignedKeyPair>,
@@ -1312,6 +1349,8 @@ impl Socket {
             privacy_settings: std::sync::Mutex::new(None),
             known_usernames: Default::default(),
             username_lock: tokio::sync::Mutex::new(()),
+            number_changes: Default::default(),
+            lid_changes: Default::default(),
             username_session: crate::username::session_id(),
             retry_manager,
             retry_base_keys: crate::retry::Manager::new(config.max_msg_retry_count),

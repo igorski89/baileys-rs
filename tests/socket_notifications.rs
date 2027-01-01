@@ -1071,3 +1071,155 @@ async fn a_prekey_count_during_the_upload_pause_uploads_nothing() {
     .await
     .unwrap();
 }
+
+fn mapping_rows(store: &SqliteAuthStore) -> serde_json::Map<String, serde_json::Value> {
+    let ids = store
+        .transaction(|tx| tx.key_ids(KeyCategory::LidMapping))
+        .unwrap();
+    store
+        .get(KeyCategory::LidMapping, &ids)
+        .unwrap()
+        .into_iter()
+        .map(|(id, value)| match value {
+            KeyValue::LidMapping(user) => (id, serde_json::json!(user)),
+            _ => unreachable!(),
+        })
+        .collect()
+}
+
+/// Upstream v7.4.0 (#3397): a number change stores its pairs against the real
+/// store, so a LID that stayed the same ends with the new number only; a copy
+/// of it is acked and not published again; `modify` on the account timer
+/// asks for it without holding up the ack; a refused login says why before
+/// the close.
+#[tokio::test]
+async fn number_changes_the_account_timer_and_login_failures() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let (listener, config, store) = setup(&temp).await;
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let change = |id: &str, old: &str, new: &str| {
+                notification(
+                    id,
+                    "s.whatsapp.net",
+                    "contacts",
+                    vec![
+                        BinaryNode::new("modify")
+                            .attr("old", old)
+                            .attr("new", new)
+                            .attr("old_lid", "201@lid")
+                            .attr("new_lid", "201@lid"),
+                    ],
+                )
+            };
+            for node in [
+                change(
+                    "C1",
+                    "15550000001@s.whatsapp.net",
+                    "15550000002@s.whatsapp.net",
+                ),
+                change(
+                    "C2",
+                    "15550000002@s.whatsapp.net",
+                    "15550000003@s.whatsapp.net",
+                ),
+                change(
+                    "C3",
+                    "15550000002@s.whatsapp.net",
+                    "15550000003@s.whatsapp.net",
+                ),
+            ] {
+                peer.send(node.clone()).await;
+                assert_eq!(
+                    peer.read().await,
+                    receipts::acknowledgement(&node, None, None)
+                );
+            }
+            let timer = notification(
+                "T",
+                "s.whatsapp.net",
+                "account_sync",
+                vec![BinaryNode::new("disappearing_mode").attr("action", "modify")],
+            );
+            peer.send(timer.clone()).await;
+            // The ack comes first; the question for the timer after it.
+            assert_eq!(
+                peer.read().await,
+                receipts::acknowledgement(&timer, None, None)
+            );
+            let query = peer.read().await;
+            assert_eq!(query.attrs["xmlns"], "disappearing_mode");
+            assert_eq!(query.attrs["type"], "get");
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", query.attrs["id"].clone())
+                    .attr("type", "result")
+                    .attr("from", "s.whatsapp.net")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("disappearing_mode")
+                            .attr("duration", "604800")
+                            .attr("t", "1700000100"),
+                    ])),
+            )
+            .await;
+            tokio::time::sleep(Duration::from_millis(200)).await;
+            peer.send(
+                BinaryNode::new("failure")
+                    .attr("reason", "402")
+                    .attr("expire", "60")
+                    .attr("code", "7"),
+            )
+            .await;
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+        let mut changes = vec![];
+        let mut failure = None;
+        loop {
+            match events.recv().await.unwrap() {
+                Event::ContactsNumberChanged(change) => changes.push(change.new_jid),
+                Event::LoginFailed(value) => failure = Some(value),
+                Event::Connection(baileys_rs::socket::ConnectionState::Closed { code, .. }) => {
+                    assert_eq!(code, 402);
+                    break;
+                }
+                _ => {}
+            }
+        }
+        assert_eq!(
+            changes,
+            ["15550000002@s.whatsapp.net", "15550000003@s.whatsapp.net"]
+        );
+        let rows = mapping_rows(&store);
+        assert_eq!(rows.get("15550000003"), Some(&serde_json::json!("201")));
+        assert_eq!(
+            rows.get("201_reverse"),
+            Some(&serde_json::json!("15550000003"))
+        );
+        assert!(!rows.contains_key("15550000001"), "{rows:?}");
+        assert!(!rows.contains_key("15550000002"), "{rows:?}");
+        let failure = failure.expect("no login failure before the close");
+        assert_eq!(
+            failure.kind,
+            baileys_rs::account_notifications::LoginFailureKind::TemporarilyBanned
+        );
+        assert_eq!(failure.code.as_deref(), Some("7"));
+        assert!(failure.expires_at_ms.is_some());
+        let mode = store
+            .load_credentials()
+            .unwrap()
+            .account_settings
+            .default_disappearing_mode
+            .clone()
+            .unwrap();
+        assert_eq!(mode.ephemeral_expiration, Some(604800));
+        assert_eq!(mode.ephemeral_setting_timestamp, Some(1700000100));
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

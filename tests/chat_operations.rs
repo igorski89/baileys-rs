@@ -2,7 +2,7 @@
 mod json_numbers;
 use baileys_rs::{
     binary::{BinaryNode, NodeContent},
-    chats::{self, BlockLookup, PictureType},
+    chats::{self, PictureType},
 };
 use base64::{Engine, engine::general_purpose::STANDARD};
 use serde_json::{Value, json};
@@ -92,12 +92,12 @@ fn run(case: &Value, me: &str, lid: &str) -> Outcome {
             let built = chats::block_lookup(text(0)).and_then(|lookup| {
                 let mapped = match &lookup {
                     // The source only looks up the phone number when blocking.
-                    BlockLookup::PnForLid(lid) => {
+                    chats::BlockLookup::PnForLid(lid) => {
                         block.then(|| case["opts"]["pn"][lid].as_str()).flatten()
                     }
-                    BlockLookup::LidForPn(pn) => case["opts"]["lid"][pn].as_str(),
+                    chats::BlockLookup::LidForPn(pn) => case["opts"]["lid"][pn].as_str(),
                 };
-                chats::block_status_query(text(0), block, &lookup, mapped)
+                chats::block_status_query(text(0), block, &lookup, mapped, None)
             });
             match built {
                 Ok(query) => out.queries.push(query),
@@ -183,6 +183,15 @@ fn chat_operations_match_original_stanzas_results_and_errors() {
         ) {
             continue;
         }
+        // v7.4.0 (#3397) blocks a LID without a phone number by username or
+        // `unknown_identifier` where 7.3.1 failed: `tests/block_status_74.rs`.
+        if case["op"] == "updateBlockStatus"
+            && case["error"]["message"]
+                .as_str()
+                .is_some_and(|m| m.starts_with("Unable to resolve PN JID"))
+        {
+            continue;
+        }
         compared += 1;
         let out = run(case, me, lid);
         match (&case["error"], &out.error) {
@@ -213,5 +222,6 @@ fn chat_operations_match_original_stanzas_results_and_errors() {
             "{case}"
         );
     }
-    assert_eq!(compared, 188);
+    // Five 7.3.1 block errors are now stanzas (above).
+    assert_eq!(compared, 183);
 }
