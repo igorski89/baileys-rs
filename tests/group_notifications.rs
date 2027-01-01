@@ -303,3 +303,77 @@ fn group_property_notifications_match_upstream_v7_4_0() {
     }
     assert_eq!(published, 35);
 }
+
+/// Upstream v7.4.0 #3394 (84a611a9, c09f9a35): a MEX community owner change
+/// is `groups.update` with the new owner (the former owner's details set to
+/// undefined, so left out when published) and then `community.owner.update`,
+/// as upstream's own `NotificationCommunityOwnerUpdate` branch emits them
+/// (tests/fixtures/community_owner_74.json, written by
+/// scripts/generate-community-owner-fixtures-74.mjs).
+#[test]
+fn community_owner_changes_are_reported_as_upstream() {
+    use baileys_rs::{
+        binary::{BinaryNode, NodeContent},
+        newsletters::{self, Effect},
+    };
+    /// What `JSON.stringify` writes: the undefined fields left out.
+    fn published(value: &Value) -> Value {
+        match value {
+            Value::Object(map) => Value::Object(
+                map.iter()
+                    .filter(|(_, v)| v.get("$undefined").is_none())
+                    .map(|(k, v)| (k.clone(), published(v)))
+                    .collect(),
+            ),
+            Value::Array(list) => Value::Array(list.iter().map(published).collect()),
+            other => other.clone(),
+        }
+    }
+    let fixture: Value =
+        serde_json::from_str(include_str!("fixtures/community_owner_74.json")).unwrap();
+    let cases = fixture["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 65);
+    let mut published_events = 0;
+    for case in cases {
+        let node = BinaryNode::new("notification")
+            .attr("type", "mex")
+            .attr("id", "X")
+            .with_content(NodeContent::Children(vec![
+                BinaryNode::new("update")
+                    .attr("op_name", case["op"].as_str().unwrap())
+                    .with_content(NodeContent::Text(json!({"data": case["data"]}).to_string())),
+            ]));
+        let mut events = vec![];
+        for effect in newsletters::mex_notification(&node, 0.0).unwrap() {
+            let Effect::CommunityOwner {
+                id,
+                events: effects,
+            } = effect
+            else {
+                panic!("{effect:?}")
+            };
+            // The socket's ignore rule.
+            if case["ignored"].as_str() == Some(id.as_str()) {
+                continue;
+            }
+            for (name, data) in Event::GroupEffects(effects).upstream().unwrap() {
+                events.push(json!({"name": name, "data": data}));
+            }
+        }
+        published_events += events.len();
+        // The undefined fields are what upstream's groups.update clears.
+        for event in case["events"].as_array().unwrap() {
+            if event["name"] == "groups.update" {
+                for field in ["ownerPn", "ownerUsername", "owner_country_code"] {
+                    assert_eq!(event["data"][0][field], json!({"$undefined": true}));
+                }
+            }
+        }
+        assert_eq!(
+            json_numbers::canonical(&json!(events)),
+            json_numbers::canonical(&published(&case["events"])),
+            "{case}"
+        );
+    }
+    assert_eq!(published_events, 54);
+}

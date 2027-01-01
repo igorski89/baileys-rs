@@ -457,7 +457,16 @@ fn public_payload(name: &str, value: &mut Value) {
                 for group in groups.iter_mut().filter_map(Value::as_object_mut) {
                     if group.remove(GROUP).is_some() {
                         // A stub without its parameter leaves the field undefined.
-                        for name in ["subject", "desc", "inviteCode"] {
+                        // So does a community owner change for the former
+                        // owner's details (upstream v7.4.0, #3394).
+                        for name in [
+                            "subject",
+                            "desc",
+                            "inviteCode",
+                            "ownerPn",
+                            "ownerUsername",
+                            "owner_country_code",
+                        ] {
                             if group.get(name).is_some_and(Value::is_null) {
                                 group.remove(name);
                             }
@@ -599,6 +608,18 @@ fn group_event(event: &GroupEvent) -> (&'static str, Value) {
             optional(&mut value, "linkedGroupJid", linked_group_jid);
             optional(&mut value, "author", author);
             ("community-participants.update", value)
+        }
+        GroupEvent::CommunityOwner {
+            id,
+            old_owner,
+            new_owner,
+            timestamp,
+        } => {
+            let mut value = json!({ "id": id });
+            optional(&mut value, "oldOwner", old_owner);
+            value["newOwner"] = json!(new_owner);
+            value["timestamp"] = crate::proto_json::js_number(*timestamp);
+            ("community.owner.update", value)
         }
         GroupEvent::Dirty(ids) => ("groups.dirty", json!(ids)),
         GroupEvent::MembershipRequest {

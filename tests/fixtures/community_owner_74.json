@@ -1,0 +1,2225 @@
+{
+ "cases": [
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201:3@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user_jid": "15550000001@s.whatsapp.net"
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "15550000001@s.whatsapp.net",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "15550000001@s.whatsapp.net",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": ""
+       },
+       "user_jid": "15550000001@c.us"
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "15550000001@s.whatsapp.net",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "15550000001@s.whatsapp.net",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       },
+       "user_jid": "15550000001@s.whatsapp.net"
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": 5
+       },
+       "user_jid": "15550000001@s.whatsapp.net"
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": null,
+       "user_jid": "201@lid"
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": "x",
+       "user_jid": "201@lid"
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "0201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "1@hosted.lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "120363000000000001@g.us"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER"
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "ADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "superadmin_member",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "ADMIN_MEMBER",
+       "user": {
+        "jid": "202@lid"
+       }
+      },
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      },
+      {
+       "new_role": "ADMIN_MEMBER",
+       "user": {
+        "jid": "202@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": []
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      null
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      7
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": "text"
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": {
+      "0": {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     }
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     }
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202:4@lid",
+      "pn": "15550000002:4@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "",
+      "pn": ""
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": {
+       "$undefined": true
+      },
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "bad",
+      "pn": "15550000002@c.us"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": {
+       "$undefined": true
+      },
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": {
+       "$undefined": true
+      },
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": 202
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": {
+       "$undefined": true
+      },
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": null,
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": {
+       "$undefined": true
+      },
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": "text",
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": {
+       "$undefined": true
+      },
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": {
+       "$undefined": true
+      },
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "123-456@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "123-456@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "123-456@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "0123@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "0123@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "0123@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "123-@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "123-456-7@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "x@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "123@s.whatsapp.net",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "123:1@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": 123,
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": 1700000000999,
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "0",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": 0,
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": -5,
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1.5",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": 1.5,
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "x",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "0x10",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 0
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": " 42 ",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 0
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": 9007199254740992,
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": null,
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": true,
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 0
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": "120363000000000001@g.us",
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": "120363000000000002@g.us",
+   "events": [
+    {
+     "name": "groups.update",
+     "data": [
+      {
+       "id": "120363000000000001@g.us",
+       "owner": "201@lid",
+       "author": "202@lid",
+       "authorPn": "15550000002@s.whatsapp.net",
+       "ownerPn": {
+        "$undefined": true
+       },
+       "ownerUsername": {
+        "$undefined": true
+       },
+       "owner_country_code": {
+        "$undefined": true
+       }
+      }
+     ]
+    },
+    {
+     "name": "community.owner.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "oldOwner": "202@lid",
+      "newOwner": "201@lid",
+      "timestamp": 1700000000
+     }
+    }
+   ]
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": null
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "xwa2_notify_group_on_participants_roles_change": "text"
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {
+    "other": {
+     "id": "120363000000000001@g.us",
+     "update_time": "1700000000123",
+     "updated_by": {
+      "id": "202@lid",
+      "pn": "15550000002@s.whatsapp.net"
+     },
+     "role_updates": [
+      {
+       "new_role": "SUPERADMIN_MEMBER",
+       "user": {
+        "jid": "201@lid"
+       }
+      }
+     ]
+    }
+   },
+   "ignored": null,
+   "events": []
+  },
+  {
+   "op": "NotificationCommunityOwnerUpdate",
+   "data": {},
+   "ignored": null,
+   "events": []
+  }
+ ]
+}

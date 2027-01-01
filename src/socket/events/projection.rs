@@ -177,6 +177,9 @@ fn project_plain(event: Event) -> Result<Vec<Action>, Error> {
                         group_effects::Change::AllowAdminReports(v) => ("allowAdminReports", json!(v)),
                         // Upstream v7.4.0 (#3395): every field the change sets.
                         group_effects::Change::Fields(fields) => ("", serialize(fields)?),
+                        // Upstream v7.4.0 (#3394): the former owner's details are set
+                        // to undefined (null here, left out when published).
+                        group_effects::Change::CommunityOwner(owner) => ("", json!({"owner": owner, "ownerPn": null, "ownerUsername": null, "owner_country_code": null})),
                     };
                     match change_value {
                         Value::Object(fields) if field.is_empty() => { for (k, v) in fields { value[k] = v; } }

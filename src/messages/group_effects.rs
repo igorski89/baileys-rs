@@ -41,6 +41,12 @@ pub enum Change {
     /// gives them for a `w:gp2` action or a MEX property notification
     /// (#3395). Only the fields set are published.
     Fields(Box<GroupUpdate>),
+    /// A community's new owner (upstream v7.4.0's `NotificationCommunityOwnerUpdate`,
+    /// #3394). The notice names only the new owner, so what described the
+    /// former one (`ownerPn`, `ownerUsername`, `owner_country_code`) no longer
+    /// holds: upstream sets them to `undefined` in its `groups.update`, which
+    /// a store applying the update clears (the published JSON leaves them out).
+    CommunityOwner(String),
 }
 /// The part of a group's metadata one change sets (upstream v7.4.0, #3395).
 /// `None` fields are left out; for the numbers, `Some(None)` is upstream's
@@ -230,6 +236,16 @@ pub enum GroupEvent {
         /// `promote` or `demote`.
         action: String,
         participants: Vec<Value>,
+    },
+    /// `community.owner.update` (upstream v7.4.0, #3394): WhatsApp confirmed a
+    /// change of community owner. `old_owner` is who transferred it, when
+    /// named (WhatsApp Web shows them as the former owner); `timestamp` is in
+    /// seconds.
+    CommunityOwner {
+        id: String,
+        old_owner: Option<String>,
+        new_owner: String,
+        timestamp: f64,
     },
     /// `groups.dirty`: groups whose metadata should be fetched again.
     Dirty(Vec<String>),
