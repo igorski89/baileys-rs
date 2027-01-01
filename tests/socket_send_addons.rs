@@ -614,12 +614,17 @@ fn early_group_status_mediatype(name: &str, stanza: &mut Value) {
 /// when a recipient can't decrypt it, so its `<enc>` says `decrypt-fail="hide"`;
 /// the fixture's generator needs the 7.3 layout, so only that is added here.
 fn hidden_poll_add_option(name: &str, stanza: &mut Value) {
-    if name != "add_option" {
+    if !name.starts_with("add_option") {
         return;
     }
+    // The sender key copies carry it too outside statuses (:2368).
     for child in stanza["content"].as_array_mut().unwrap() {
         if child["tag"] == "enc" {
             child["attrs"]["decrypt-fail"] = json!("hide");
+        } else if child["tag"] == "participants" {
+            for to in child["to"].as_array_mut().unwrap() {
+                to["attrs"]["decrypt-fail"] = json!("hide");
+            }
         }
     }
 }
