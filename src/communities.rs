@@ -145,9 +145,9 @@ impl From<Metadata> for groups::Metadata {
             subject_owner: community.subject_owner,
             subject_owner_pn: None,
             subject_owner_username: None,
-            subject_time: community.subject_time,
+            subject_time: Some(groups::Number(community.subject_time)),
             size: Some(community.size as f64),
-            creation: community.creation,
+            creation: Some(groups::Number(community.creation)),
             owner: community.owner,
             owner_pn: None,
             owner_username: None,
@@ -177,9 +177,11 @@ impl From<Metadata> for groups::Metadata {
                     lid: None,
                     username: None,
                     admin: p.admin,
+                    ..Default::default()
                 })
                 .collect(),
             ephemeral_duration: community.ephemeral_duration,
+            ..Default::default()
         }
     }
 }

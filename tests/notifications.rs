@@ -50,7 +50,9 @@ fn events(effects: &[Effect]) -> Vec<Value> {
                 if let Some(subject) = &group.metadata.subject {
                     chat["name"] = json!(subject);
                 }
-                chat["conversationTimestamp"] = group.metadata.creation.map_or(Value::Null, number);
+                if let Some(baileys_rs::groups::Number(creation)) = group.metadata.creation {
+                    chat["conversationTimestamp"] = creation.map_or(Value::Null, number);
+                }
                 events.push(json!({"name": "chats.upsert", "data": [chat]}));
                 let mut metadata = serde_json::to_value(&group.metadata).unwrap();
                 for (name, value) in [
@@ -86,7 +88,7 @@ fn group_picture_and_account_notifications_match_original_handler() {
     let cases = fixture["cases"].as_array().unwrap();
     assert_eq!(cases.len(), 553);
     let mut pictures = 0;
-    let mut changed_by_3284 = 0;
+    let mut groups = 0;
     for case in cases {
         let input = node(&case["node"]);
         // Picture notifications are checked against upstream master in
@@ -95,34 +97,15 @@ fn group_picture_and_account_notifications_match_original_handler() {
             pictures += 1;
             continue;
         }
+        // `w:gp2` notifications are checked against upstream v7.4.0 (#3395)
+        // in `tests/group_notifications.rs`; these 7.3.1 rows predate it.
+        if input.attrs.get("type").is_some_and(|t| t == "w:gp2") {
+            groups += 1;
+            continue;
+        }
         let result = notifications::process(&input, fixture["me"].as_str().unwrap());
         assert_eq!(result.is_err(), case["error"].as_bool().unwrap(), "{case}");
-        let Ok(mut result) = result else { continue };
-        // Upstream master #3284: a requester revoking their own join request is
-        // also recognised by their number (7.3.1 said "rejected" here).
-        let child = input.all_children().first().cloned();
-        if let Some(child) = child.filter(|c| c.tag == "revoked_membership_requests") {
-            let user = |jid: Option<&String>| {
-                jid.and_then(|j| j.split(['@', ':']).next().map(str::to_owned))
-            };
-            let requester = child.child("participant");
-            let by_lid = requester.is_none()
-                || user(
-                    requester
-                        .and_then(|p| p.attrs.get("jid").filter(|j| !j.is_empty()))
-                        .or(input.attrs.get("participant")),
-                ) == user(input.attrs.get("participant"));
-            if !by_lid
-                && let Some(stub) = result.message.as_mut()
-                && stub
-                    .message_stub_parameters
-                    .get(1)
-                    .is_some_and(|p| p == "revoked")
-            {
-                stub.message_stub_parameters[1] = "rejected".into();
-                changed_by_3284 += 1;
-            }
-        }
+        let Ok(result) = result else { continue };
         assert_eq!(
             json_numbers::canonical(&json!(events(&result.effects))),
             json_numbers::canonical(&case["events"]),
@@ -145,7 +128,7 @@ fn group_picture_and_account_notifications_match_original_handler() {
         );
     }
     assert_eq!(pictures, 110);
-    assert!(changed_by_3284 > 0);
+    assert!(groups > 0);
 }
 /// The picture cases of `notifications.json` run through upstream master's own
 /// `handleNotification` at b3c2d0c5

@@ -524,6 +524,7 @@ mod tests {
             phone_number: pn.map(Into::into),
             username: None,
             admin: None,
+            ..Default::default()
         }
     }
 

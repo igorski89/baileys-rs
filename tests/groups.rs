@@ -10,9 +10,14 @@ fn hex(text: &str) -> Vec<u8> {
         .map(|c| u8::from_str_radix(std::str::from_utf8(c).unwrap(), 16).unwrap())
         .collect()
 }
+/// Upstream v7.4.0's own `extractGroupMetadata` (#3395), over the inputs of
+/// `groups.json` and the fields #3395 added
+/// (`scripts/generate-group-metadata-fixtures-74.mjs`).
 #[test]
 fn metadata_matches_original_parser_including_errors_and_missing_numbers() {
-    let fixture: Value = serde_json::from_str(include_str!("fixtures/groups.json")).unwrap();
+    let fixture: Value =
+        serde_json::from_str(include_str!("fixtures/group_metadata_74.json")).unwrap();
+    assert_eq!(fixture["metadata"].as_array().unwrap().len(), 26);
     for case in fixture["metadata"].as_array().unwrap() {
         let node = binary::decode(&hex(case["wire"].as_str().unwrap())).unwrap();
         match groups::extract_metadata(&node) {

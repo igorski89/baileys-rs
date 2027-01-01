@@ -34,7 +34,11 @@ impl GroupUpsert {
             last_message_recv_timestamp: None,
             runtime_fields: Default::default(),
         };
-        match self.metadata.creation {
+        // A missing creation leaves the field out, as undefined does.
+        let Some(groups::Number(creation)) = self.metadata.creation else {
+            return chat;
+        };
+        match creation {
             Some(time) if time >= 0.0 && time.fract() == 0.0 && time < 2f64.powi(64) => {
                 chat.conversation.conversation_timestamp = Some(time as u64)
             }

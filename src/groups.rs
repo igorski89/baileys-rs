@@ -102,9 +102,10 @@ pub fn check_property_update(result: &serde_json::Value) -> Result<(), Error> {
         _ => Ok(()),
     }
 }
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum AddressingMode {
+    #[default]
     Pn,
     Lid,
 }
@@ -117,7 +118,7 @@ fn deserialize_number<'de, D: serde::Deserializer<'de>>(
 ) -> Result<Option<Number>, D::Error> {
     Option::<f64>::deserialize(deserializer).map(|value| Some(Number(value)))
 }
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Participant {
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -129,8 +130,37 @@ pub struct Participant {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub username: Option<String>,
     pub admin: Option<String>,
+    /// The member's `error` attribute, when the answer has one (upstream
+    /// v7.4.0, #3395).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
+    /// When they joined, in seconds (`join_time`; upstream v7.4.0, #3395).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_number"
+    )]
+    pub join_time: Option<Number>,
+    /// `HISTORY_SENT` or `HISTORY_NOT_SENT`: whether they were sent the
+    /// group's recent messages (upstream v7.4.0, #3395).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub history_sent_state: Option<String>,
 }
+/// A limit on how the group may grow (`<growth_locked>`, upstream v7.4.0,
+/// #3395): its kind and when it ends, in seconds.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct GrowthLock {
+    #[serde(rename = "type")]
+    pub kind: String,
+    pub expiration: Number,
+}
+/// `null` kept apart from a missing field: `Some(None)` is upstream's `null`.
+fn deserialize_present<'de, D: serde::Deserializer<'de>, T: Deserialize<'de>>(
+    deserializer: D,
+) -> Result<Option<Option<T>>, D::Error> {
+    Option::<T>::deserialize(deserializer).map(Some)
+}
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Metadata {
     pub id: String,
@@ -145,10 +175,23 @@ pub struct Metadata {
     pub subject_owner_pn: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub subject_owner_username: Option<String>,
+    /// `None` when the attribute is missing or empty; `Some(Number(None))`
+    /// for upstream's NaN (upstream 326b5e10, taken early in R33).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_number"
+    )]
+    pub subject_time: Option<Number>,
     /// Missing or non-numeric wire attributes correspond to upstream NaN.
-    pub subject_time: Option<f64>,
     pub size: Option<f64>,
-    pub creation: Option<f64>,
+    /// As [`Self::subject_time`].
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_number"
+    )]
+    pub creation: Option<Number>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub owner: Option<String>,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -175,6 +218,14 @@ pub struct Metadata {
     pub desc_time: Option<Number>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub linked_parent: Option<String>,
+    /// The parent community's name, as `<linked_parent subject>` gives it
+    /// (upstream v7.4.0, #3395).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub linked_parent_subject: Option<String>,
+    /// `Some(true)` when our own request to join is waiting for an admin
+    /// (`<membership_approval_request>`, upstream v7.4.0, #3395).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub join_request_pending: Option<bool>,
     pub restrict: bool,
     pub announce: bool,
     /// Whether members may report messages to the group's admins
@@ -195,6 +246,53 @@ pub struct Metadata {
     /// upstream 7.2.0, 8146c17d); only when the group says.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub member_share_group_history_mode: Option<String>,
+    /// Upstream v7.4.0 (#3395): a community's number of groups
+    /// (`<parent num_sub_groups>`) and whether joining its groups needs an
+    /// admin's approval by default.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_number"
+    )]
+    pub subgroup_count: Option<Number>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_join_approval: Option<bool>,
+    /// Upstream v7.4.0 (#3395): the group's restrictions and settings. `None`
+    /// for community metadata, which upstream doesn't read them for.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub missing_participant_identification: Option<bool>,
+    /// `Some(true)` when the answer has `<group_join_context>`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_join_context: Option<bool>,
+    /// `admin_link` or `all_member_link`: who may share the invite link.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub member_link_mode: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub no_frequently_forwarded: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allow_non_admin_sub_group_creation: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hidden_group: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub is_general_chat: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_add_disabled: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group_safety_check: Option<bool>,
+    /// `Some(None)` is upstream's `null`: the group isn't growth-locked.
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_present"
+    )]
+    pub growth_lock: Option<Option<GrowthLock>>,
+    /// What turned disappearing messages on (`<ephemeral trigger>`).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        deserialize_with = "deserialize_number"
+    )]
+    pub ephemeral_trigger: Option<Number>,
     pub participants: Vec<Participant>,
     #[serde(
         default,
@@ -269,6 +367,14 @@ pub fn extract_group(group: &BinaryNode) -> Result<Metadata, Error> {
                 username: nonempty(node, "participant_username")
                     .or_else(|| nonempty(node, "username")),
                 admin: nonempty(node, "type"),
+                // Upstream v7.4.0 (#3395).
+                error: nonempty(node, "error"),
+                join_time: nonempty(node, "join_time").map(|_| Number(numeric(node, "join_time"))),
+                history_sent_state: match node.attrs.get("group_history_sent").map(String::as_str) {
+                    Some("true") => Some("HISTORY_SENT".into()),
+                    Some("false") => Some("HISTORY_NOT_SENT".into()),
+                    _ => None,
+                },
             }
         })
         .collect::<Vec<_>>();
@@ -292,13 +398,14 @@ pub fn extract_group(group: &BinaryNode) -> Result<Metadata, Error> {
         subject_owner: attr(group, "s_o"),
         subject_owner_pn: attr(group, "s_o_pn"),
         subject_owner_username: attr(group, "s_o_username"),
-        subject_time: numeric(group, "s_t"),
+        // `attrs.s_t ? +attrs.s_t : undefined` (an empty one is none).
+        subject_time: nonempty(group, "s_t").map(|_| Number(numeric(group, "s_t"))),
         size: if nonempty(group, "size").is_some() {
             numeric(group, "size")
         } else {
             Some(participants.len() as f64)
         },
-        creation: numeric(group, "creation"),
+        creation: nonempty(group, "creation").map(|_| Number(numeric(group, "creation"))),
         owner: normalized(group, "creator"),
         owner_pn: normalized(group, "creator_pn"),
         owner_username: nonempty(group, "creator_username"),
@@ -308,10 +415,18 @@ pub fn extract_group(group: &BinaryNode) -> Result<Metadata, Error> {
         desc_owner: description.and_then(|d| normalized(d, "participant")),
         desc_owner_pn: description.and_then(|d| normalized(d, "participant_pn")),
         desc_owner_username: description.and_then(|d| nonempty(d, "participant_username")),
-        desc_time: description.map(|d| Number(numeric(d, "t"))),
+        desc_time: description
+            .filter(|d| nonempty(d, "t").is_some())
+            .map(|d| Number(numeric(d, "t"))),
         linked_parent: group
             .child("linked_parent")
             .and_then(|n| nonempty(n, "jid")),
+        linked_parent_subject: group
+            .child("linked_parent")
+            .and_then(|n| attr(n, "subject")),
+        join_request_pending: group
+            .child("membership_approval_request")
+            .map(|_| true),
         restrict: group.child("locked").is_some(),
         announce: group.child("announcement").is_some(),
         allow_admin_reports: Some(group.child("allow_admin_reports").is_some()),
@@ -323,6 +438,41 @@ pub fn extract_group(group: &BinaryNode) -> Result<Metadata, Error> {
         member_share_group_history_mode: group
             .child_string("member_share_group_history_mode")
             .filter(|mode| !mode.is_empty()),
+        subgroup_count: group
+            .child("parent")
+            .filter(|p| nonempty(p, "num_sub_groups").is_some())
+            .map(|p| Number(numeric(p, "num_sub_groups"))),
+        default_join_approval: group
+            .child("parent")
+            .and_then(|p| nonempty(p, "default_membership_approval_mode"))
+            .map(|mode| mode == "request_required"),
+        missing_participant_identification: Some(
+            group.child("missing_participant_identification").is_some(),
+        ),
+        group_join_context: group.child("group_join_context").map(|_| true),
+        member_link_mode: group
+            .child_string("member_link_mode")
+            .filter(|mode| mode == "admin_link" || mode == "all_member_link"),
+        no_frequently_forwarded: Some(group.child("no_frequently_forwarded").is_some()),
+        allow_non_admin_sub_group_creation: Some(
+            group.child("allow_non_admin_sub_group_creation").is_some(),
+        ),
+        hidden_group: Some(group.child("hidden_group").is_some()),
+        is_general_chat: Some(group.child("general_chat").is_some()),
+        auto_add_disabled: Some(group.child("auto_add_disabled").is_some()),
+        group_safety_check: Some(group.child("group_safety_check").is_some()),
+        growth_lock: Some(group.child("growth_locked").and_then(|lock| {
+            let kind = nonempty(lock, "type")?;
+            nonempty(lock, "expiration")?;
+            Some(GrowthLock {
+                kind,
+                expiration: Number(numeric(lock, "expiration")),
+            })
+        })),
+        ephemeral_trigger: group
+            .child("ephemeral")
+            .filter(|n| nonempty(n, "trigger").is_some())
+            .map(|n| Number(numeric(n, "trigger"))),
         participants,
         ephemeral_duration: group
             .child("ephemeral")
