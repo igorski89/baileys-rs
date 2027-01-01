@@ -1019,6 +1019,15 @@ R25's carries, in order. This section is the round's record.
 
 ## Appendix G: upstream b3c2d0c5 → v7.4.0 and master bf79391e (11 PRs, triaged 2027-01-01)
 
+### v7.4.0 parity status (R32, 2027-01-01)
+
+Every loss, privacy and wire fix of upstream v7.4.0 (1a175993fa) that this triage marked port is done (R1-R32; the rows above and SHORTCOMINGS.md give the round of each). What stays, by kind:
+
+- **Deliberately out** (product decisions, not gaps): interactive buttons, lists, forms and payments (parked); calls, voice chats (#3538) and catalogs (not wanted); anything sent to Facebook; GHSA-gr39-hf76-ppfv (never); dbc22935 as it stands; the parked commits 42b2382, 799ed303, 419f7cf, 1c85641, ef2c851; #3226's `pollAddOption` event (parked with consent and unread rules); the PARKED-ALREADY rows of Appendices A-F.
+- **Carried, optional or waiting on a bundle:** #3634 (optional; upstream's default kept), #3334 (its new sources wait for #3395 and #3394), #3617 (waits for #3395's member-label order), #3363's receive half (`showAdminBadge` on `group.member-tag.update`, ~100 member-tag fixture rows to regenerate), #3260 (event edits), #3340 (chat themes; only `mediatype="chat_theme"` taken in R24).
+- **Feature bundles not started:** #3397 (its chat report needs the owner's OK), #3395, #3394, #2857 and the rest of Appendix F's bundle list.
+- **Kept deviations** (SHORTCOMINGS.md): session removal reads saved pairs only, where upstream's asks USync for an unknown LID (R32); numeric byte lists are refused outside 0-255 where upstream wraps them (R32); the connector's typing shows on no phone with either build (R30, older than 7.4.0); upstream's LID-lookup backoff (`lidLookupsPausedUntil`) has no counterpart (R31).
+
 Upstream tagged **v7.4.0** at 1a175993fa (#3675, 2026-12-31); it contains b3c2d0c5. After the tag, master (bf79391e) has only docs, CI and tests (#3676, #3677, #3678), none of which touch `packages/baileys/src` or `packages/proto`. Source commits: `git log --no-merges b3c2d0c5..v7.4.0 -- packages/baileys/src` (20 commits) plus `packages/proto` (03a5a0a97c). Nothing else changed outside tests and docs: `packages/libsignal` only its `package.json` (the `libsignal@7.1.0` tag has no source change since b3c2d0c5), and the rest is `packages/voip` (excluded) and benchmarks. Upstream file:line at v7.4.0.
 
 ### Counts (one verdict per PR)
@@ -1047,3 +1056,5 @@ port 2 (#3642, done in R30; #3675, whose signal/group fixes go next round and wh
 f041281633 (both sites together, with upstream's group-sender-key-rotation tests as oracle), then e639c90a54 with 557878e85b, then 7118f99cd5. Then the bytes-prefix alignment of 03a5a0a97c.
 
 R31 (2027-01-01): f041281633 and e639c90a54 with 557878e85b done. Carried at the turn budget: 7118f99cd5 (first next round, a loss fix) and 03a5a0a97c's bytes-prefix alignment. Also open from R31: no socket test for the USync skip after an answered conflict or for the `lid`-error distinction; upstream's LID-lookup backoff (`lidLookupsPausedUntil`) has no counterpart here.
+
+R32 (2027-01-01): 7118f99cd5 and 03a5a0a97c's base64 reading done; with them every port row of this appendix is done. See the parity status at the top of this appendix.
