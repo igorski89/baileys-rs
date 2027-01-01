@@ -64,7 +64,8 @@ fn block_stanzas_match_upstream_v740() {
 }
 
 /// The cases of upstream v7.4.0's `newsletter-admin-capabilities.test.ts`
-/// and `fetchNewChatThreadCap`'s null handling (#3397).
+/// and `fetchNewChatThreadCap`'s null handling (#3397); a copy of that test
+/// file is in the lab dir's `oracle/r35/`.
 #[test]
 fn admin_capabilities_and_the_thread_cap_read_as_upstream_v740() {
     use baileys_rs::newsletters;

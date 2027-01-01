@@ -70,7 +70,7 @@ fn events(effects: &[Effect]) -> Vec<Value> {
                 .push(json!({"name": "contacts.update", "data": [{
                 "id": id, "imgUrl": if *removed { "removed" } else { "changed" }}]})),
             Effect::DisappearingMode { .. } | Effect::Notices(_) | Effect::Contacts(_) => {
-                unreachable!("account_sync rows are checked against upstream v7.4.0")
+                unreachable!("these account_sync rows are checked against upstream v7.4.0")
             }
             Effect::Blocklist { jid, add } => events
                 .push(json!({"name": "blocklist.update", "data": {
@@ -111,7 +111,13 @@ fn group_picture_and_account_notifications_match_original_handler() {
         }
         // `account_sync` notifications are checked against upstream v7.4.0
         // (#3397) in `tests/account_notifications_74.rs`.
-        if input.attrs.get("type").is_some_and(|t| t == "account_sync") {
+        // The blocklist rows are unchanged and still compared here.
+        if input.attrs.get("type").is_some_and(|t| t == "account_sync")
+            && input
+                .all_children()
+                .first()
+                .is_none_or(|c| c.tag != "blocklist")
+        {
             accounts += 1;
             continue;
         }
