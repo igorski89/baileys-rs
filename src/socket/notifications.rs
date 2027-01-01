@@ -59,61 +59,61 @@ impl Socket {
     }
     /// One effect of a group, picture or account notification.
     async fn apply_notification_effect(&self, effect: Effect) -> Result<(), Error> {
-            match effect {
-                Effect::GroupCreated(group) => {
-                    let chat = group.chat();
-                    let id = chat.conversation.id.clone();
-                    self.inner.events.send(Event::ChatsUpserted(vec![chat]))?;
-                    // Upstream master #3524: settings that waited for the
-                    // group's chat follow it.
-                    self.inner
-                        .events
-                        .first_sync_chats(&[crate::first_sync::SeenChat {
-                            id,
-                            last_message_recv_timestamp: 0.0,
-                            ephemeral_setting_timestamp: 0.0,
-                        }])?;
-                    self.inner
-                        .events
-                        .send(Event::GroupsUpserted(vec![*group]))?;
-                }
-                Effect::Picture { id, removed } => {
-                    // Admission only checked the sender; the target can be another chat.
-                    if self.inner.should_ignore_jid.test(&id) {
-                        return Ok(());
-                    }
-                    self.inner
-                        .events
-                        .send(Event::ContactsUpdated(vec![auth::Contact {
-                            id,
-                            img_url: Some(Some(if removed { "removed" } else { "changed" }.into())),
-                            ..Default::default()
-                        }]))?;
-                }
-                Effect::DisappearingMode {
-                    duration,
-                    timestamp,
-                } => {
-                    tracing::info!(new_duration = duration, "updated account disappearing mode");
-                    let mode = notifications::disappearing_mode(duration, timestamp);
-                    let (reply, response) = tokio::sync::oneshot::channel();
-                    self.inner
-                        .commands
-                        .send(Command::DisappearingMode { mode, reply })
-                        .await
-                        .map_err(|_| Error::Closed(428))?;
-                    response.await.map_err(|_| Error::Closed(428))??;
-                }
-                Effect::Group(event) => {
-                    self.inner.events.send(Event::GroupEffects(vec![*event]))?;
-                }
-                Effect::Blocklist { jid, add } => {
-                    self.inner.events.send(Event::BlocklistUpdated {
-                        blocklist: vec![jid],
-                        add,
-                    })?;
-                }
+        match effect {
+            Effect::GroupCreated(group) => {
+                let chat = group.chat();
+                let id = chat.conversation.id.clone();
+                self.inner.events.send(Event::ChatsUpserted(vec![chat]))?;
+                // Upstream master #3524: settings that waited for the
+                // group's chat follow it.
+                self.inner
+                    .events
+                    .first_sync_chats(&[crate::first_sync::SeenChat {
+                        id,
+                        last_message_recv_timestamp: 0.0,
+                        ephemeral_setting_timestamp: 0.0,
+                    }])?;
+                self.inner
+                    .events
+                    .send(Event::GroupsUpserted(vec![*group]))?;
             }
+            Effect::Picture { id, removed } => {
+                // Admission only checked the sender; the target can be another chat.
+                if self.inner.should_ignore_jid.test(&id) {
+                    return Ok(());
+                }
+                self.inner
+                    .events
+                    .send(Event::ContactsUpdated(vec![auth::Contact {
+                        id,
+                        img_url: Some(Some(if removed { "removed" } else { "changed" }.into())),
+                        ..Default::default()
+                    }]))?;
+            }
+            Effect::DisappearingMode {
+                duration,
+                timestamp,
+            } => {
+                tracing::info!(new_duration = duration, "updated account disappearing mode");
+                let mode = notifications::disappearing_mode(duration, timestamp);
+                let (reply, response) = tokio::sync::oneshot::channel();
+                self.inner
+                    .commands
+                    .send(Command::DisappearingMode { mode, reply })
+                    .await
+                    .map_err(|_| Error::Closed(428))?;
+                response.await.map_err(|_| Error::Closed(428))??;
+            }
+            Effect::Group(event) => {
+                self.inner.events.send(Event::GroupEffects(vec![*event]))?;
+            }
+            Effect::Blocklist { jid, add } => {
+                self.inner.events.send(Event::BlocklistUpdated {
+                    blocklist: vec![jid],
+                    add,
+                })?;
+            }
+        }
         Ok(())
     }
     /// Upstream v7.4.0's `processGroupNotification` (#3395): the pairs of

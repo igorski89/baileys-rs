@@ -98,6 +98,7 @@ fn usernames_from_message_keys_and_group_metadata_match_upstream() {
                 lid: text(&p["lid"]).map(str::to_owned),
                 username: text(&p["username"]).map(str::to_owned),
                 admin: None,
+                ..Default::default()
             })
             .collect();
         let got: Vec<Value> = username::group_metadata_usernames(&metadata)

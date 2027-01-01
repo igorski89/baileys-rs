@@ -112,7 +112,10 @@ pub enum Step {
     /// A stub message, upserted as `append`.
     Message(Box<GroupMessage>),
     /// An action that could not be read: logged, its siblings still run.
-    Failed { tag: String, error: String },
+    Failed {
+        tag: String,
+        error: String,
+    },
 }
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Notification {
@@ -229,9 +232,8 @@ fn same_address(a: Option<&str>, b: Option<&str>) -> bool {
     let (Some(a), Some(b)) = (a.filter(|s| !s.is_empty()), b.filter(|s| !s.is_empty())) else {
         return false;
     };
-    let lid = |jid: &str| {
-        jid::Jid::parse(jid).is_some_and(|j| j.is_lid_user() || j.is_hosted_lid_user())
-    };
+    let lid =
+        |jid: &str| jid::Jid::parse(jid).is_some_and(|j| j.is_lid_user() || j.is_hosted_lid_user());
     lid(a) == lid(b) && jid::are_same_user(a, b)
 }
 fn lid_jid(value: Option<&str>) -> bool {
@@ -257,7 +259,8 @@ fn participant_usernames<'a>(
     nodes
         .into_iter()
         .filter_map(|node| {
-            let username = truthy(node, "participant_username").or_else(|| truthy(node, "username"))?;
+            let username =
+                truthy(node, "participant_username").or_else(|| truthy(node, "username"))?;
             let lid = attr(node, "lid").filter(|lid| lid_jid(Some(lid)));
             Some(crate::username::Update::new(
                 lid.or_else(|| attr(node, "jid")).as_deref(),
@@ -360,7 +363,11 @@ fn group_stub(
         participant: key_participant,
     };
     // Only a key with a username teaches one (upstream v7.4.0).
-    let key_usernames = if metadata.participant_username.as_deref().is_some_and(|u| !u.is_empty()) {
+    let key_usernames = if metadata
+        .participant_username
+        .as_deref()
+        .is_some_and(|u| !u.is_empty())
+    {
         crate::username::message_key_usernames(&key, &metadata).to_vec()
     } else {
         vec![]
@@ -402,7 +409,7 @@ fn group_action(
     let id = attr(full, "from")
         .map(|from| jid::normalized_user(&from))
         .unwrap_or_default();
-    let timestamp = full.attrs.get("t").map_or(None, |t| number(t));
+    let timestamp = full.attrs.get("t").and_then(|t| number(t));
     let author = Author {
         jid: acting_lid.clone(),
         pn: acting_pn.clone(),
@@ -418,7 +425,9 @@ fn group_action(
             change,
         }))));
     };
-    let fields = |steps: &mut Vec<Step>, fields: GroupUpdate| update(steps, Change::Fields(Box::new(fields)));
+    let fields = |steps: &mut Vec<Step>, fields: GroupUpdate| {
+        update(steps, Change::Fields(Box::new(fields)))
+    };
     let usernames = |steps: &mut Vec<Step>, updates: Vec<crate::username::Update>| {
         if !updates.is_empty() {
             steps.push(Step::Usernames(updates));
@@ -450,7 +459,9 @@ fn group_action(
         ),
         "revoke" => {
             for p in child.children("participant") {
-                if let (Some(participant), Some(expiration)) = (truthy(p, "jid"), truthy(p, "expiration")) {
+                if let (Some(participant), Some(expiration)) =
+                    (truthy(p, "jid"), truthy(p, "expiration"))
+                {
                     event(
                         steps,
                         GroupEvent::InviteRevoked {
@@ -466,9 +477,9 @@ fn group_action(
         "link" | "unlink" => {
             let link = child.tag == "link";
             let direction = attr(child, if link { "link_type" } else { "unlink_type" });
-            let Some(direction) = direction.filter(|d| {
-                matches!(d.as_str(), "parent_group" | "sub_group" | "sibling_group")
-            }) else {
+            let Some(direction) = direction
+                .filter(|d| matches!(d.as_str(), "parent_group" | "sub_group" | "sibling_group"))
+            else {
                 return Ok(());
             };
             let groups: Vec<LinkedGroupChange> = child
@@ -525,7 +536,9 @@ fn group_action(
             },
         ),
         "growth_locked" => {
-            if let (Some(kind), Some(expiration)) = (truthy(child, "type"), truthy(child, "expiration")) {
+            if let (Some(kind), Some(expiration)) =
+                (truthy(child, "type"), truthy(child, "expiration"))
+            {
                 fields(
                     steps,
                     GroupUpdate {
@@ -582,8 +595,13 @@ fn group_action(
         "create" => {
             let metadata = groups::extract_metadata(child)?;
             usernames(steps, crate::username::group_metadata_usernames(&metadata));
-            steps.push(Step::Pairs(crate::socket::lid_learning_group_pairs(&metadata)));
-            stub = Stub::of(StubType::GroupCreate, vec![string(metadata.subject.clone())]);
+            steps.push(Step::Pairs(crate::socket::lid_learning_group_pairs(
+                &metadata,
+            )));
+            stub = Stub::of(
+                StubType::GroupCreate,
+                vec![string(metadata.subject.clone())],
+            );
             stub.key_participant = Some(metadata.owner.clone());
             stub.key_participant_alt = Some(metadata.owner_pn.clone());
             steps.push(Step::Effect(Effect::GroupCreated(Box::new(GroupUpsert {
@@ -614,8 +632,14 @@ fn group_action(
                 ..Default::default()
             });
         }
-        "modify" | "linked_group_promote" | "linked_group_demote" | "promote" | "demote"
-        | "remove" | "add" | "leave" => {
+        "modify"
+        | "linked_group_promote"
+        | "linked_group_demote"
+        | "promote"
+        | "demote"
+        | "remove"
+        | "add"
+        | "leave" => {
             let nodes: Vec<_> = child.children("participant").collect();
             let reason = child.attrs.get("reason");
             let participants: Vec<(&BinaryNode, serde_json::Value)> = nodes
@@ -652,18 +676,27 @@ fn group_action(
                 && let [(_, only)] = participants.as_slice()
             {
                 let field = |name: &str| only.get(name).and_then(serde_json::Value::as_str);
-                if is_actor(field("id")) || is_actor(field("phoneNumber")) || is_actor(field("lid")) {
+                if is_actor(field("id")) || is_actor(field("phoneNumber")) || is_actor(field("lid"))
+                {
                     kind = StubType::GroupParticipantLeave;
                 }
             }
             stub = Stub::of(
                 kind,
-                participants.into_iter().map(|(_, v)| v.to_string()).collect(),
+                participants
+                    .into_iter()
+                    .map(|(_, v)| v.to_string())
+                    .collect(),
             );
         }
         "subject" => {
-            if let (Some(owner), Some(username)) = (truthy(child, "s_o"), truthy(child, "s_o_username")) {
-                usernames(steps, vec![crate::username::Update::new(Some(&owner), Some(&username))]);
+            if let (Some(owner), Some(username)) =
+                (truthy(child, "s_o"), truthy(child, "s_o_username"))
+            {
+                usernames(
+                    steps,
+                    vec![crate::username::Update::new(Some(&owner), Some(&username))],
+                );
             }
             let owner = truthy(child, "s_o");
             let time = truthy(child, "s_t");
@@ -683,7 +716,10 @@ fn group_action(
                     },
                 );
             }
-            stub = Stub::of(StubType::GroupChangeSubject, vec![string(attr(child, "subject"))]);
+            stub = Stub::of(
+                StubType::GroupChangeSubject,
+                vec![string(attr(child, "subject"))],
+            );
         }
         "description" => {
             let description = if child.child("delete").is_some() {
@@ -710,7 +746,14 @@ fn group_action(
         "announcement" | "not_announcement" => {
             stub = Stub::of(
                 StubType::GroupChangeAnnounce,
-                vec![if child.tag == "announcement" { "on" } else { "off" }.into()],
+                vec![
+                    if child.tag == "announcement" {
+                        "on"
+                    } else {
+                        "off"
+                    }
+                    .into(),
+                ],
             )
         }
         "locked" | "unlocked" => {
@@ -732,7 +775,12 @@ fn group_action(
             Change::AllowAdminReports(child.tag == "allow_admin_reports"),
         ),
         "suspended" | "unsuspended" => update(steps, Change::Suspended(child.tag == "suspended")),
-        "invite" => stub = Stub::of(StubType::GroupChangeInviteLink, vec![string(attr(child, "code"))]),
+        "invite" => {
+            stub = Stub::of(
+                StubType::GroupChangeInviteLink,
+                vec![string(attr(child, "code"))],
+            )
+        }
         "member_add_mode" => {
             // An empty Buffer is truthy in the source; an empty string is not.
             let mode = match &child.content {
@@ -798,7 +846,9 @@ fn group_action(
             }
             usernames(steps, participant_usernames(&entries));
             for entry in &entries {
-                let Some(lid) = truthy(entry, "jid") else { continue };
+                let Some(lid) = truthy(entry, "jid") else {
+                    continue;
+                };
                 let actor = is_actor(Some(&lid))
                     || is_actor(entry.attrs.get("phone_number").map(String::as_str))
                     || is_actor(entry.attrs.get("lid").map(String::as_str));
@@ -832,7 +882,10 @@ fn group_action(
                 }
                 append(
                     steps,
-                    Stub::of(StubType::GroupMembershipJoinApprovalRequestNonAdminAdd, parameters),
+                    Stub::of(
+                        StubType::GroupMembershipJoinApprovalRequestNonAdminAdd,
+                        parameters,
+                    ),
                 );
             }
         }
@@ -852,8 +905,16 @@ fn group_notification(node: &BinaryNode, me_id: &str, me_lid: Option<&str>) -> V
     fn get<'a>(n: &'a BinaryNode, name: &str) -> Option<&'a str> {
         n.attrs.get(name).map(String::as_str)
     }
-    pair(&mut pairs, get(node, "participant"), get(node, "participant_pn"));
-    pair(&mut pairs, get(node, "participant"), get(node, "participant_lid"));
+    pair(
+        &mut pairs,
+        get(node, "participant"),
+        get(node, "participant_pn"),
+    );
+    pair(
+        &mut pairs,
+        get(node, "participant"),
+        get(node, "participant_lid"),
+    );
     for child in node.all_children() {
         for p in child.all_children() {
             if p.tag != "participant" && p.tag != "requested_user" {

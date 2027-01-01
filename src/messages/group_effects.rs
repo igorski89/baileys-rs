@@ -57,10 +57,7 @@ pub struct GroupUpdate {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub allow_non_admin_sub_group_creation: Option<bool>,
     /// `Some(None)` is `null`: the lock ended.
-    #[serde(
-        skip_serializing_if = "Option::is_none",
-        deserialize_with = "present"
-    )]
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "present")]
     pub growth_lock: Option<Option<crate::groups::GrowthLock>>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub auto_add_disabled: Option<bool>,
@@ -119,7 +116,10 @@ pub struct GroupUpdate {
     #[serde(skip_serializing_if = "Option::is_none")]
     pub member_share_group_history_mode: Option<String>,
     /// Seconds, from a MEX property notification's `update_time`.
-    #[serde(skip_serializing_if = "Option::is_none", serialize_with = "js_optional")]
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "js_optional"
+    )]
     pub property_update_time: Option<f64>,
 }
 /// Numbers as JavaScript writes them: `7`, not `7.0`; NaN is `null`.
@@ -159,6 +159,9 @@ pub struct Author {
     pub pn: Option<String>,
     pub username: Option<String>,
 }
+// A join request carries the applicant's raw JSON fields; events are
+// short-lived, so the size difference is not worth a box.
+#[allow(clippy::large_enum_variant)]
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum GroupEvent {
     Participants {
@@ -295,7 +298,9 @@ fn includes_me(values: &[Value], me: &str, me_lid: Option<&str>) -> Result<bool,
         if v.is_null() {
             return Err(Error::Envelope("null group participant"));
         }
-        if v.get("joinRequestPending").is_some_and(|p| crate::newsletters::truthy(p)) {
+        if v.get("joinRequestPending")
+            .is_some_and(crate::newsletters::truthy)
+        {
             continue;
         }
         let id = text(v, "id").unwrap_or_default();

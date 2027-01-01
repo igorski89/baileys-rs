@@ -429,9 +429,7 @@ pub fn extract_group(group: &BinaryNode) -> Result<Metadata, Error> {
         linked_parent_subject: group
             .child("linked_parent")
             .and_then(|n| attr(n, "subject")),
-        join_request_pending: group
-            .child("membership_approval_request")
-            .map(|_| true),
+        join_request_pending: group.child("membership_approval_request").map(|_| true),
         restrict: group.child("locked").is_some(),
         announce: group.child("announcement").is_some(),
         allow_admin_reports: Some(group.child("allow_admin_reports").is_some()),

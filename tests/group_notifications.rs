@@ -97,7 +97,10 @@ fn log(steps: &[Step]) -> (Vec<Value>, Vec<proto::WebMessageInfo>) {
                 }
                 let mut key = json!({});
                 let k = stub.message.key.as_ref().unwrap();
-                for (name, v) in [("remoteJid", &k.remote_jid), ("participant", &k.participant)] {
+                for (name, v) in [
+                    ("remoteJid", &k.remote_jid),
+                    ("participant", &k.participant),
+                ] {
                     if let Some(v) = v {
                         key[name] = json!(v);
                     }
@@ -110,7 +113,9 @@ fn log(steps: &[Step]) -> (Vec<Value>, Vec<proto::WebMessageInfo>) {
                 messages.push(stub.message.clone());
                 log.push(json!({"kind": "upsert", "data": {"kind": "append", "key": key}}));
             }
-            Step::Failed { .. } => log.push(json!({"kind": "warn", "data": "failed to process group action"})),
+            Step::Failed { .. } => {
+                log.push(json!({"kind": "warn", "data": "failed to process group action"}))
+            }
         }
     }
     (log, messages)
@@ -126,13 +131,9 @@ fn group_notifications_match_upstream_v7_4_0() {
     for case in cases {
         assert!(!case["error"].as_bool().unwrap(), "{case}");
         let input = node(&case["node"]);
-        let steps = notifications::process(
-            &input,
-            me["id"].as_str().unwrap(),
-            me["lid"].as_str(),
-        )
-        .unwrap()
-        .steps;
+        let steps = notifications::process(&input, me["id"].as_str().unwrap(), me["lid"].as_str())
+            .unwrap()
+            .steps;
         // Key rotation is the socket's (tests/socket_group_key_rotation.rs);
         // learning no usernames is no call.
         let expected: Vec<Value> = case["log"]
@@ -155,7 +156,12 @@ fn group_notifications_match_upstream_v7_4_0() {
                 .unwrap();
                 assert_eq!(messages.next().unwrap(), wire, "{case}");
                 assert_eq!(ours["data"]["key"], expected["data"]["key"], "{case}");
-                if wire.key.as_ref().and_then(|k| k.id.as_deref()).is_some_and(|id| id.contains('-')) {
+                if wire
+                    .key
+                    .as_ref()
+                    .and_then(|k| k.id.as_deref())
+                    .is_some_and(|id| id.contains('-'))
+                {
                     later_ids += 1;
                 }
                 continue;
@@ -228,7 +234,9 @@ fn group_stubs_match_upstream_v7_4_0() {
         assert_eq!(result.is_err(), !case["error"].is_null(), "{case}");
         if let Some(read) = chat.read_only {
             read_only += 1;
-            events.push(json!({"name": "chats.update", "data": [{"id": "group@g.us", "readOnly": read}]}));
+            events.push(
+                json!({"name": "chats.update", "data": [{"id": "group@g.us", "readOnly": read}]}),
+            );
         }
         if case.to_string().contains("joinRequestPending") {
             pending += 1;
