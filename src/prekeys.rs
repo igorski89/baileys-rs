@@ -297,3 +297,55 @@ pub fn now_seconds() -> u64 {
         .duration_since(std::time::UNIX_EPOCH)
         .map_or(0, |d| d.as_secs())
 }
+
+/// Upstream master #3595 (f837f9aa): devices paired in this process, whose
+/// first login uploads the pre-keys without asking the server how many it
+/// has (it has none). Upstream keeps a `WeakSet` of `creds.account` objects;
+/// here an entry is the store the pairing was saved in and the account. A
+/// `Weak` keeps a dropped store's address from being reused, and a restart
+/// starts empty, as upstream's set does.
+type PairedDevice = (
+    std::sync::Weak<std::sync::Mutex<rusqlite::Connection>>,
+    Vec<u8>,
+);
+static NEWLY_PAIRED: std::sync::Mutex<Vec<PairedDevice>> = std::sync::Mutex::new(Vec::new());
+
+fn account_bytes(account: &crate::proto::AdvSignedDeviceIdentity) -> Vec<u8> {
+    prost::Message::encode_to_vec(account)
+}
+/// Mark a device as paired in this process.
+pub(crate) fn mark_newly_paired(
+    store: &crate::auth::SqliteAuthStore,
+    account: &crate::proto::AdvSignedDeviceIdentity,
+) {
+    let mut paired = NEWLY_PAIRED.lock().unwrap_or_else(|e| e.into_inner());
+    paired.retain(|(weak, _)| weak.strong_count() > 0);
+    paired.push((store.downgrade(), account_bytes(account)));
+}
+/// Upstream's `newlyPairedDevices.delete(creds.account)`: whether the device
+/// was paired in this process; the mark is used up either way.
+pub(crate) fn take_newly_paired(
+    store: &crate::auth::SqliteAuthStore,
+    account: &crate::proto::AdvSignedDeviceIdentity,
+) -> bool {
+    let bytes = account_bytes(account);
+    let mut paired = NEWLY_PAIRED.lock().unwrap_or_else(|e| e.into_inner());
+    paired.retain(|(weak, _)| weak.strong_count() > 0);
+    let before = paired.len();
+    paired.retain(|(weak, account)| !(store.same_store(weak) && *account == bytes));
+    paired.len() != before
+}
+/// Upstream's `firstUpload`: a device paired in this process, with no keys
+/// made or sent yet, uploads at once.
+pub(crate) fn is_first_upload(
+    store: &crate::auth::SqliteAuthStore,
+    credentials: &Credentials,
+) -> bool {
+    credentials
+        .account
+        .as_ref()
+        .is_some_and(|account| take_newly_paired(store, account))
+        && credentials.next_pre_key_id == 1
+        && credentials.first_unuploaded_pre_key_id == 1
+        && credentials.pending_pre_key_upload.is_none()
+}

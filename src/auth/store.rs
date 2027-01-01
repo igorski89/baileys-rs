@@ -450,6 +450,14 @@ impl SqliteAuthStore {
     pub fn path(&self) -> Option<&Path> {
         self.path.as_deref()
     }
+    /// Whether two handles are clones of one opened store, for state kept
+    /// per store in memory (upstream keys such state on the creds object).
+    pub(crate) fn same_store(&self, other: &std::sync::Weak<Mutex<Connection>>) -> bool {
+        std::sync::Weak::ptr_eq(&Arc::downgrade(&self.connection), other)
+    }
+    pub(crate) fn downgrade(&self) -> std::sync::Weak<Mutex<Connection>> {
+        Arc::downgrade(&self.connection)
+    }
     pub fn load_credentials(&self) -> Result<Credentials, Error> {
         let connection = self.connection.lock().map_err(|_| Error::Poisoned)?;
         read_credentials(&connection, self.cipher.as_deref())

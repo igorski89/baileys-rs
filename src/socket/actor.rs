@@ -1392,6 +1392,9 @@ impl Actor<'_> {
                 );
                 let old_name = self.credentials.me.as_ref().and_then(|m| m.name.clone());
                 pairing.apply(&mut self.credentials);
+                if let Some(account) = &self.credentials.account {
+                    crate::prekeys::mark_newly_paired(&self.store, account);
+                }
                 self.persist().await?;
                 self.qr_refs.clear();
                 self.qr_shown = None;
@@ -1773,6 +1776,12 @@ impl Actor<'_> {
         let now = crate::prekeys::now_seconds();
         if crate::prekeys::upload_wait(self.credentials.pending_pre_key_upload.as_ref(), now) > 0 {
             self.schedule_pre_key_check();
+        }
+        // Upstream master #3595 (f837f9aa): WhatsApp Web uploads at once
+        // when a new device has no keys on the server.
+        if crate::prekeys::is_first_upload(&self.store, &self.credentials) {
+            let after = if later { After::Later } else { After::Active };
+            return self.check_pre_key_count(0, after).await;
         }
         self.internal_query(
             crate::signal::wire::encrypt_get("count"),
