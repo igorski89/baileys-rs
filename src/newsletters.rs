@@ -456,6 +456,13 @@ pub enum Effect {
         author: Option<String>,
         author_pn: Option<String>,
     },
+    /// A community's new owner (upstream v7.4.0 `NotificationCommunityOwnerUpdate`,
+    /// #3394): `groups.update` with the owner, then `community.owner.update`.
+    /// `id` is the community, for the ignore rule.
+    CommunityOwner {
+        id: String,
+        events: Vec<crate::messages::group_effects::GroupEvent>,
+    },
     /// lid-mapping.update
     LidMapping { lid: String, pn: String },
     /// One storeLIDPNMappings call, made even without mappings.
@@ -739,6 +746,74 @@ pub fn mex_notification(node: &BinaryNode, now_ms: f64) -> Result<Vec<Effect>, E
                 author_pn: by("pn"),
             }]
         }
+        // WAWebMexCommunityOwnerUpdateNotificationHandler, as upstream v7.4.0
+        // (#3394, Utils/community.ts `communityOwnerUpdate`) reads it.
+        "NotificationCommunityOwnerUpdate" => {
+            use crate::messages::group_effects::{Author, Change, GroupEvent};
+            let payload = get(data, "xwa2_notify_group_on_participants_roles_change");
+            let field = |name: &str| payload.and_then(|p| get(p, name));
+            let Some(id) = field("id")
+                .and_then(Value::as_str)
+                .filter(|id| is_community_group_jid(id))
+            else {
+                return Ok(vec![]);
+            };
+            // `Number(update_time)`, milliseconds: a positive safe integer.
+            let time = field("update_time").map_or(f64::NAN, js_to_number);
+            if !(time.fract() == 0.0 && time > 0.0 && time <= 9_007_199_254_740_991.0) {
+                return Ok(vec![]);
+            }
+            let role = field("role_updates")
+                .and_then(Value::as_array)
+                .and_then(|roles| roles.first());
+            if role
+                .and_then(|r| get(r, "new_role"))
+                .and_then(Value::as_str)
+                != Some("SUPERADMIN_MEMBER")
+            {
+                return Ok(vec![]);
+            }
+            // `role.user?.jid || role.user_jid`: the older field only when the
+            // newer one is falsy.
+            let jid = role
+                .and_then(|r| get(r, "user"))
+                .and_then(|u| get(u, "jid"))
+                .filter(|jid| truthy(jid))
+                .or_else(|| role.and_then(|r| get(r, "user_jid")));
+            let Some(owner) = jid
+                .and_then(Value::as_str)
+                .and_then(crate::jid::normalize_user_jid)
+            else {
+                return Ok(vec![]);
+            };
+            let by = |name: &str| {
+                field("updated_by")
+                    .and_then(|u| get(u, name))
+                    .and_then(Value::as_str)
+                    .and_then(crate::jid::normalize_user_jid)
+            };
+            let (author, author_pn) = (by("id"), by("pn"));
+            vec![Effect::CommunityOwner {
+                id: id.into(),
+                events: vec![
+                    GroupEvent::Changed {
+                        id: id.into(),
+                        author: Author {
+                            jid: author.clone(),
+                            pn: author_pn,
+                            username: None,
+                        },
+                        change: Change::CommunityOwner(owner.clone()),
+                    },
+                    GroupEvent::CommunityOwner {
+                        id: id.into(),
+                        old_owner: author,
+                        new_owner: owner,
+                        timestamp: (time / 1000.0).floor(),
+                    },
+                ],
+            }]
+        }
         "MessageCappingInfoNotification" => {
             let Some(payload) = get(data, "xwa2_notify_new_chat_messages_capping_info_update")
                 .filter(|payload| truthy(payload))
@@ -976,4 +1051,17 @@ fn legacy_notification(node: &BinaryNode) -> Result<Vec<Effect>, Error> {
         }
     }
     Ok(effects)
+}
+
+/// Upstream v7.4.0 `isCommunityGroupJid` (Utils/community.ts, #3394): digits,
+/// optionally a dash and more digits, then `@g.us`.
+pub fn is_community_group_jid(id: &str) -> bool {
+    let Some(user) = id.strip_suffix("@g.us") else {
+        return false;
+    };
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    match user.split_once('-') {
+        Some((a, b)) => digits(a) && digits(b),
+        None => digits(user),
+    }
 }

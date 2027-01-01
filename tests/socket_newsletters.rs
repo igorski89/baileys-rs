@@ -128,7 +128,8 @@ fn newsletter_and_mex_notifications_match_original_handlers() {
                 | Effect::ScheduledPost { .. }
                 | Effect::Usernames(_)
                 | Effect::OwnUsername { .. }
-                | Effect::GroupProperty { .. } => {
+                | Effect::GroupProperty { .. }
+                | Effect::CommunityOwner { .. } => {
                     panic!("non-newsletter effect in a newsletter fixture: {case}")
                 }
                 Effect::Settings { id, update } => (

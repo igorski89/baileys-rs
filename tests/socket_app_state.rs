@@ -590,3 +590,90 @@ async fn a_dropped_resync_still_publishes_the_actions_of_saved_pages() {
     .await
     .unwrap();
 }
+
+/// Upstream v7.4.0 #3394: a synced status mute names the poster's other
+/// address from the LID store (`statusMuteAliases`), both ways, read once
+/// for the batch; unknown posters and groups have none.
+#[tokio::test]
+async fn status_mutes_carry_the_stored_alias() {
+    timeout(Duration::from_secs(10), async {
+        let store = SqliteAuthStore::in_memory().unwrap();
+        let (listener, config) = setup().await;
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.closed().await;
+        });
+        let (socket, mut events) = Socket::connect(config, store).await.unwrap();
+        let mutation = |index: serde_json::Value, value: proto::SyncActionValue| ChatMutation {
+            index,
+            sync_action: proto::SyncActionData {
+                value: Some(value),
+                ..Default::default()
+            },
+            operation: 0,
+        };
+        // Two pairs, one muted by number and one by LID, so each lookup
+        // direction is needed.
+        for (lid, pn) in [
+            ("201@lid", "15550000001@s.whatsapp.net"),
+            ("202@lid", "15550000002@s.whatsapp.net"),
+        ] {
+            let mut pair = MutationMap::new();
+            pair.insert(
+                "pair".into(),
+                mutation(
+                    serde_json::json!(["pnForLidChat", lid]),
+                    proto::SyncActionValue {
+                        pn_for_lid_chat_action: Some(proto::sync_action_value::PnForLidChatAction {
+                            pn_jid: Some(pn.into()),
+                        }),
+                        ..Default::default()
+                    },
+                ),
+            );
+            socket.apply_app_state_mutations(&pair, false).await.unwrap();
+        }
+        let mute = |jid: &str, muted: bool| {
+            mutation(
+                serde_json::json!(["userStatusMute", jid]),
+                proto::SyncActionValue {
+                    user_status_mute_action: Some(
+                        proto::sync_action_value::UserStatusMuteAction { muted: Some(muted) },
+                    ),
+                    ..Default::default()
+                },
+            )
+        };
+        let mut batch = MutationMap::new();
+        for (key, jid, muted) in [
+            ("a", "15550000001:2@s.whatsapp.net", true),
+            ("b", "202@lid", false),
+            ("c", "209@lid", true),
+            ("d", "120363000000000001@g.us", true),
+            ("e", "015550000001@s.whatsapp.net", true),
+        ] {
+            batch.insert(key.into(), mute(jid, muted));
+        }
+        while events.try_recv().is_ok() {}
+        socket.apply_app_state_mutations(&batch, false).await.unwrap();
+        let mut got = vec![];
+        while let Ok(event) = events.try_recv() {
+            if let Event::StatusMuteUpdated { .. } = event {
+                got.extend(event.upstream().unwrap().into_iter().map(|(n, d)| serde_json::json!([n, d])));
+            }
+        }
+        assert_eq!(
+            serde_json::json!(got),
+            serde_json::json!([
+                ["status-mute.update", {"id": "15550000001@s.whatsapp.net", "idAlt": "201@lid", "muted": true}],
+                ["status-mute.update", {"id": "202@lid", "idAlt": "15550000002@s.whatsapp.net", "muted": false}],
+                ["status-mute.update", {"id": "209@lid", "muted": true}],
+                ["status-mute.update", {"id": "120363000000000001@g.us", "muted": true}],
+            ])
+        );
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}

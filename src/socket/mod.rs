@@ -557,6 +557,15 @@ pub enum Event {
     /// The whole list of favorite chats, in order (upstream master #3291's
     /// `favorites.update`).
     FavoritesUpdated(Vec<String>),
+    /// A poster's statuses, a person's or a group's, were muted or unmuted on
+    /// this account (upstream v7.4.0 `status-mute.update`, #3394). `id_alt`
+    /// is the person's other address (LID or phone number) when the LID store
+    /// knows it.
+    StatusMuteUpdated {
+        id: String,
+        id_alt: Option<String>,
+        muted: bool,
+    },
     /// A chat joined or left a sublist of a predefined business label
     /// (upstream master #3399's `labels.sublist`).
     LabelSublistUpdated(crate::app_state::LabelSublistUpdate),
@@ -699,6 +708,12 @@ impl std::fmt::Debug for Event {
                 f.debug_tuple("ChatLockSettingsUpdated").field(v).finish()
             }
             Self::FavoritesUpdated(v) => f.debug_tuple("FavoritesUpdated").field(&v.len()).finish(),
+            Self::StatusMuteUpdated { id, id_alt, muted } => f
+                .debug_struct("StatusMuteUpdated")
+                .field("id", id)
+                .field("id_alt", id_alt)
+                .field("muted", muted)
+                .finish(),
             Self::LabelSublistUpdated(v) => f.debug_tuple("LabelSublistUpdated").field(v).finish(),
             Self::ChatNotesUpdated(v) => f
                 .debug_tuple("ChatNotesUpdated")

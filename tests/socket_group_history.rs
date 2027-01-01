@@ -772,3 +772,49 @@ fn group_metadata_says_who_may_share_history() {
     assert!(group(None).get("memberShareGroupHistoryMode").is_none());
     assert!(group(Some("")).get("memberShareGroupHistoryMode").is_none());
 }
+
+/// Upstream v7.4.0 #3394: a community owner change, processed in the node's
+/// buffer as upstream's `processNodeWithBuffer`: `community.owner.update`
+/// isn't buffered, so it comes out before the buffered `groups.update`.
+#[tokio::test]
+async fn a_community_owner_change_is_reported_after_its_unbuffered_event() {
+    let rig = connect(false, vec![]).await;
+    let node = BinaryNode::new("notification")
+        .attr("from", "s.whatsapp.net")
+        .attr("type", "mex")
+        .attr("id", "n-owner")
+        .attr("t", "1700000000")
+        .with_content(NodeContent::Children(vec![
+            BinaryNode::new("update")
+                .attr("op_name", "NotificationCommunityOwnerUpdate")
+                .with_content(NodeContent::Bytes(
+                    json!({"data": {"xwa2_notify_group_on_participants_roles_change": {
+                        "id": GROUP, "update_time": "1700000000123",
+                        "updated_by": {"id": "55555@lid", "pn": OTHER},
+                        "role_updates": [{"new_role": "SUPERADMIN_MEMBER", "user": {"jid": "201@lid"}}],
+                    }}})
+                    .to_string()
+                    .into_bytes(),
+                )),
+        ]));
+    let mut rig = rig;
+    rig.socket
+        .with_node_events(rig.socket.handle_notification(&node))
+        .await
+        .unwrap();
+    let mut got = vec![];
+    while let Ok(event) = rig.events.try_recv() {
+        if let Event::GroupEffects(_) = &event {
+            for (name, value) in event.upstream().unwrap() {
+                got.push(json!([name, value]));
+            }
+        }
+    }
+    assert_eq!(
+        json!(got),
+        json!([
+            ["community.owner.update", {"id": GROUP, "oldOwner": "55555@lid", "newOwner": "201@lid", "timestamp": 1700000000}],
+            ["groups.update", [{"id": GROUP, "owner": "201@lid", "author": "55555@lid", "authorPn": OTHER}]],
+        ])
+    );
+}

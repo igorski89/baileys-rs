@@ -311,6 +311,12 @@ impl Socket {
                         change: Change::Fields(update),
                     }])
                 }
+                Effect::CommunityOwner { id, events } => {
+                    if self.inner.should_ignore_jid.test(&id) {
+                        continue;
+                    }
+                    Event::GroupEffects(events)
+                }
                 Effect::LidMapping { lid, pn } => Event::LidMappingUpdated { lid: Some(lid), pn },
                 Effect::Message(message) => {
                     let author = message

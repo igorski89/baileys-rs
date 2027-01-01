@@ -97,6 +97,9 @@ pub enum ChatModification {
     /// adding members (upstream 7.3.1's `groupHistoryToggle`, d61f02f1;
     /// WAWebGroupHistoryToggleSync).
     GroupHistoryToggle(bool),
+    /// Mute or unmute a person's statuses, or a group's, on all devices
+    /// (upstream v7.4.0 `statusMute`, #3394; WAWebUserStatusMuteSync).
+    StatusMute(bool),
 }
 fn range(last: Option<LastMessages>) -> Result<Option<SyncActionMessageRange>, Error> {
     let list = match last {
@@ -298,6 +301,13 @@ pub fn chat_modification_patch(
                 "regular_low",
                 1,
             )
+        }
+        M::StatusMute(muted) => {
+            let id = crate::jid::normalize_status_poster(&jid)
+                .ok_or(Error::Modification("Invalid status mute setting"))?;
+            value.user_status_mute_action =
+                Some(action::UserStatusMuteAction { muted: Some(muted) });
+            (vec!["userStatusMute".into(), id], "regular_high", 7)
         }
         M::ChatAssignment { agent_id } => {
             // WAWebChatAssignmentSync clears with SET and an explicitly

@@ -435,6 +435,12 @@ impl Socket {
         self.app_patch(app_state::chat_modification_patch(modification, jid, now)?)
             .await
     }
+    /// Mute or unmute a person's statuses, or a group's, on all devices
+    /// (upstream v7.4.0 `updateStatusMute`, #3394): an app-state patch.
+    pub async fn update_status_mute(&self, jid: &str, muted: bool) -> Result<(), Error> {
+        self.chat_modify(app_state::ChatModification::StatusMute(muted), jid)
+            .await
+    }
     /// Enable or disable link previews in the account's privacy settings.
     pub async fn update_disable_link_previews_privacy(&self, disabled: bool) -> Result<(), Error> {
         self.chat_modify(
@@ -640,7 +646,13 @@ impl Socket {
         use app_state::ActionEvent;
         let credentials = super::load_credentials(self.inner.store.clone()).await?;
         let mut initial_settings = credentials.account_settings.clone();
+        // Upstream v7.4.0 #3394 (`emitAppStateMutations`): read once, at the
+        // batch's first status mute, for all of them.
+        let mut status_aliases = None;
         for mutation in mutations.values() {
+            if status_aliases.is_none() && app_state::is_status_mute(mutation) {
+                status_aliases = Some(self.status_mute_aliases(mutations).await);
+            }
             // Upstream 7.3.1: WhatsApp Web drops the secrets of messages these
             // actions delete; done before the action, as upstream's onMutation.
             self.apply_secret_sync_actions(&[mutation]).await;
@@ -685,6 +697,11 @@ impl Socket {
                     ActionEvent::ClearChat(clear) => Event::ChatsCleared(clear),
                     ActionEvent::LockSettings(settings) => Event::ChatLockSettingsUpdated(settings),
                     ActionEvent::Favorites(ids) => Event::FavoritesUpdated(ids),
+                    ActionEvent::StatusMute { id, muted } => Event::StatusMuteUpdated {
+                        id_alt: status_aliases.as_ref().and_then(|a| a.get(&id)).cloned(),
+                        id,
+                        muted,
+                    },
                     ActionEvent::LabelSublist(update) => Event::LabelSublistUpdated(update),
                     ActionEvent::ChatNote(update) => Event::ChatNotesUpdated(update),
                     ActionEvent::LabelsReordered(ids) => Event::LabelsReordered(ids),
@@ -747,6 +764,58 @@ impl Socket {
             }
         }
         Ok(())
+    }
+    /// Upstream v7.4.0 `statusMuteAliases` (#3394): the other address of
+    /// each person whose statuses a batch mutes, from the LID store only
+    /// (never USync), both ways. A failed read is logged and gives none: a
+    /// missing alias must not hold back a synced preference.
+    async fn status_mute_aliases(
+        &self,
+        mutations: &app_state::MutationMap,
+    ) -> std::collections::HashMap<String, String> {
+        let (pns, lids) = app_state::status_mute_alias_queries(mutations.values());
+        let mut aliases = std::collections::HashMap::new();
+        if pns.is_empty() && lids.is_empty() {
+            return aliases;
+        }
+        let mapping = self.inner.decryptor.direct.lid_mapping().clone();
+        let pairs = tokio::task::spawn_blocking(move || {
+            let users: Vec<String> = pns
+                .iter()
+                .filter_map(|pn| crate::jid::Jid::parse(pn).map(|j| j.user))
+                .collect();
+            let forward = if users.is_empty() {
+                Default::default()
+            } else {
+                mapping.stored_lid_users(&users)?
+            };
+            let reverse = if lids.is_empty() {
+                vec![]
+            } else {
+                mapping.get_pns_for_lids(&lids)?
+            };
+            let mut pairs: Vec<(String, String)> = forward
+                .into_iter()
+                .map(|(pn, lid)| (format!("{pn}@s.whatsapp.net"), format!("{lid}@lid")))
+                .collect();
+            pairs.extend(reverse.into_iter().map(|m| (m.pn, m.lid)));
+            Ok::<_, crate::signal::Error>(pairs)
+        })
+        .await;
+        match pairs {
+            Ok(Ok(pairs)) => {
+                for (pn, lid) in pairs {
+                    let (pn, lid) = (
+                        crate::jid::normalized_user(&pn),
+                        crate::jid::normalized_user(&lid),
+                    );
+                    aliases.insert(pn.clone(), lid.clone());
+                    aliases.insert(lid, pn);
+                }
+            }
+            _ => tracing::warn!("could not read local status poster aliases"),
+        }
+        aliases
     }
     /// Upstream master #3289 (WAWebSyncdHandleMissingKeys): ask the phone,
     /// once per connection, for a key a collection is blocked on. The phone

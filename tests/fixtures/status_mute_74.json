@@ -1,0 +1,3372 @@
+{
+ "cases": [
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "idAlt": "201@lid",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "idAlt": "201@lid",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001:3@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "idAlt": "201@lid",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001:3@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "idAlt": "201@lid",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@c.us"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "idAlt": "201@lid",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@c.us"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "idAlt": "201@lid",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000003@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000003@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000003@s.whatsapp.net",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000003@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000003@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000003@s.whatsapp.net",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "201@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "201@lid"
+     ]
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "201@lid",
+      "idAlt": "15550000001@s.whatsapp.net",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "201@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "201@lid"
+     ]
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "201@lid",
+      "idAlt": "15550000001@s.whatsapp.net",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "201:2@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "201@lid"
+     ]
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "201@lid",
+      "idAlt": "15550000001@s.whatsapp.net",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "201:2@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "201@lid"
+     ]
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "201@lid",
+      "idAlt": "15550000001@s.whatsapp.net",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "209@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "209@lid"
+     ]
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "209@lid",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "209@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "209@lid"
+     ]
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "209@lid",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "120363000000000001@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "120363000000000001@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "123-456@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "123-456@g.us",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "123-456@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "123-456@g.us",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "x@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "x@g.us",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "x@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "x@g.us",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "015550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "015550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "0@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "0@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "abc@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "abc@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@hosted"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@hosted"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@hosted.lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@hosted.lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "status@broadcast"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "status@broadcast"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@broadcast"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@broadcast"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@newsletter"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@newsletter"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net "
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net "
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001:x@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001:x@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001:@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001:@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      ""
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      ""
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea0100"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": ""
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 1,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "220408011005ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "idAlt": "201@lid",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "mute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "mute",
+      "15550000002@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "220408011007"
+    },
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    },
+    {
+     "index": [
+      "userStatusMute",
+      "202@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    },
+    {
+     "index": [
+      "userStatusMute",
+      "15550000002:1@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    },
+    {
+     "index": [
+      "userStatusMute",
+      "120363000000000001@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    },
+    {
+     "index": [
+      "userStatusMute",
+      "209@lid"
+     ],
+     "operation": 0,
+     "action": "ea0100"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net",
+      "15550000002@s.whatsapp.net"
+     ],
+     "useUSync": false
+    },
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "202@lid"
+     ]
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "chats.update",
+     "data": [
+      {
+       "id": "15550000002@s.whatsapp.net",
+       "muteEndTime": 7
+      }
+     ]
+    },
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "idAlt": "201@lid",
+      "muted": true
+     }
+    },
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "202@lid",
+      "idAlt": "15550000002@s.whatsapp.net",
+      "muted": false
+     }
+    },
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000002@s.whatsapp.net",
+      "idAlt": "202@lid",
+      "muted": true
+     }
+    },
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": false,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "201@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    },
+    {
+     "index": [
+      "userStatusMute",
+      "201@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "201@lid",
+      "201@lid"
+     ]
+    }
+   ],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "201@lid",
+      "idAlt": "15550000001@s.whatsapp.net",
+      "muted": true
+     }
+    },
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "201@lid",
+      "idAlt": "15550000001@s.whatsapp.net",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001:3@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001:3@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@c.us"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@c.us"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000003@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000003@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000003@s.whatsapp.net",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000003@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000003@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000003@s.whatsapp.net",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "201@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "201@lid"
+     ]
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "201@lid",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "201@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "201@lid"
+     ]
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "201@lid",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "201:2@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "201@lid"
+     ]
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "201@lid",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "201:2@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "201@lid"
+     ]
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "201@lid",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "209@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "209@lid"
+     ]
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "209@lid",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "209@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "209@lid"
+     ]
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "209@lid",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "120363000000000001@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "120363000000000001@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "123-456@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "123-456@g.us",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "123-456@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "123-456@g.us",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "x@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "x@g.us",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "x@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "x@g.us",
+      "muted": false
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "015550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "015550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "0@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "0@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "abc@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "abc@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@hosted"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@hosted"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@hosted.lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@hosted.lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "status@broadcast"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "status@broadcast"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@broadcast"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@broadcast"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@newsletter"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "1@newsletter"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net "
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net "
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001:x@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001:x@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001:@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001:@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      ""
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      ""
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea0100"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": ""
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 1,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "220408011005ea01020801"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net"
+     ],
+     "useUSync": false
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "mute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    }
+   ],
+   "calls": [],
+   "warnings": [],
+   "events": []
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "mute",
+      "15550000002@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "220408011007"
+    },
+    {
+     "index": [
+      "userStatusMute",
+      "15550000001@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    },
+    {
+     "index": [
+      "userStatusMute",
+      "202@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    },
+    {
+     "index": [
+      "userStatusMute",
+      "15550000002:1@s.whatsapp.net"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    },
+    {
+     "index": [
+      "userStatusMute",
+      "120363000000000001@g.us"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    },
+    {
+     "index": [
+      "userStatusMute",
+      "209@lid"
+     ],
+     "operation": 0,
+     "action": "ea0100"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getLIDsForPNs",
+     "jids": [
+      "15550000001@s.whatsapp.net",
+      "15550000002@s.whatsapp.net"
+     ],
+     "useUSync": false
+    },
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "202@lid"
+     ]
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "chats.update",
+     "data": [
+      {
+       "id": "15550000002@s.whatsapp.net",
+       "muteEndTime": 7
+      }
+     ]
+    },
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000001@s.whatsapp.net",
+      "muted": true
+     }
+    },
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "202@lid",
+      "muted": false
+     }
+    },
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "15550000002@s.whatsapp.net",
+      "muted": true
+     }
+    },
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "120363000000000001@g.us",
+      "muted": true
+     }
+    }
+   ]
+  },
+  {
+   "fail": true,
+   "mutations": [
+    {
+     "index": [
+      "userStatusMute",
+      "201@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020801"
+    },
+    {
+     "index": [
+      "userStatusMute",
+      "201@lid"
+     ],
+     "operation": 0,
+     "action": "ea01020800"
+    }
+   ],
+   "calls": [
+    {
+     "fn": "getPNsForLIDs",
+     "jids": [
+      "201@lid",
+      "201@lid"
+     ]
+    }
+   ],
+   "warnings": [
+    "could not read local status poster aliases"
+   ],
+   "events": [
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "201@lid",
+      "muted": true
+     }
+    },
+    {
+     "event": "status-mute.update",
+     "data": {
+      "id": "201@lid",
+      "muted": false
+     }
+    }
+   ]
+  }
+ ],
+ "patches": [
+  {
+   "jid": "15550000001@s.whatsapp.net",
+   "statusMute": true,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "15550000001@s.whatsapp.net"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020801"
+   }
+  },
+  {
+   "jid": "15550000001@s.whatsapp.net",
+   "statusMute": false,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "15550000001@s.whatsapp.net"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020800"
+   }
+  },
+  {
+   "jid": "15550000001@s.whatsapp.net",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001@s.whatsapp.net",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001:3@s.whatsapp.net",
+   "statusMute": true,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "15550000001@s.whatsapp.net"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020801"
+   }
+  },
+  {
+   "jid": "15550000001:3@s.whatsapp.net",
+   "statusMute": false,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "15550000001@s.whatsapp.net"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020800"
+   }
+  },
+  {
+   "jid": "15550000001:3@s.whatsapp.net",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001:3@s.whatsapp.net",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001@c.us",
+   "statusMute": true,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "15550000001@s.whatsapp.net"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020801"
+   }
+  },
+  {
+   "jid": "15550000001@c.us",
+   "statusMute": false,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "15550000001@s.whatsapp.net"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020800"
+   }
+  },
+  {
+   "jid": "15550000001@c.us",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001@c.us",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000003@s.whatsapp.net",
+   "statusMute": true,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "15550000003@s.whatsapp.net"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020801"
+   }
+  },
+  {
+   "jid": "15550000003@s.whatsapp.net",
+   "statusMute": false,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "15550000003@s.whatsapp.net"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020800"
+   }
+  },
+  {
+   "jid": "15550000003@s.whatsapp.net",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000003@s.whatsapp.net",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "201@lid",
+   "statusMute": true,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "201@lid"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020801"
+   }
+  },
+  {
+   "jid": "201@lid",
+   "statusMute": false,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "201@lid"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020800"
+   }
+  },
+  {
+   "jid": "201@lid",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "201@lid",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "201:2@lid",
+   "statusMute": true,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "201@lid"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020801"
+   }
+  },
+  {
+   "jid": "201:2@lid",
+   "statusMute": false,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "201@lid"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020800"
+   }
+  },
+  {
+   "jid": "201:2@lid",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "201:2@lid",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "209@lid",
+   "statusMute": true,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "209@lid"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020801"
+   }
+  },
+  {
+   "jid": "209@lid",
+   "statusMute": false,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "209@lid"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020800"
+   }
+  },
+  {
+   "jid": "209@lid",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "209@lid",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "120363000000000001@g.us",
+   "statusMute": true,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "120363000000000001@g.us"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020801"
+   }
+  },
+  {
+   "jid": "120363000000000001@g.us",
+   "statusMute": false,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "120363000000000001@g.us"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020800"
+   }
+  },
+  {
+   "jid": "120363000000000001@g.us",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "120363000000000001@g.us",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "123-456@g.us",
+   "statusMute": true,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "123-456@g.us"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020801"
+   }
+  },
+  {
+   "jid": "123-456@g.us",
+   "statusMute": false,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "123-456@g.us"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020800"
+   }
+  },
+  {
+   "jid": "123-456@g.us",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "123-456@g.us",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "x@g.us",
+   "statusMute": true,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "x@g.us"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020801"
+   }
+  },
+  {
+   "jid": "x@g.us",
+   "statusMute": false,
+   "patch": {
+    "type": "regular_high",
+    "index": [
+     "userStatusMute",
+     "x@g.us"
+    ],
+    "apiVersion": 7,
+    "operation": 0,
+    "action": "08fbd095ffbc31ea01020800"
+   }
+  },
+  {
+   "jid": "x@g.us",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "x@g.us",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "015550000001@s.whatsapp.net",
+   "statusMute": true,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "015550000001@s.whatsapp.net",
+   "statusMute": false,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "015550000001@s.whatsapp.net",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "015550000001@s.whatsapp.net",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "0@lid",
+   "statusMute": true,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "0@lid",
+   "statusMute": false,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "0@lid",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "0@lid",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "abc@s.whatsapp.net",
+   "statusMute": true,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "abc@s.whatsapp.net",
+   "statusMute": false,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "abc@s.whatsapp.net",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "abc@s.whatsapp.net",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@hosted",
+   "statusMute": true,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@hosted",
+   "statusMute": false,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@hosted",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@hosted",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@hosted.lid",
+   "statusMute": true,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@hosted.lid",
+   "statusMute": false,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@hosted.lid",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@hosted.lid",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "status@broadcast",
+   "statusMute": true,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "status@broadcast",
+   "statusMute": false,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "status@broadcast",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "status@broadcast",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@broadcast",
+   "statusMute": true,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@broadcast",
+   "statusMute": false,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@broadcast",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@broadcast",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@newsletter",
+   "statusMute": true,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@newsletter",
+   "statusMute": false,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@newsletter",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "1@newsletter",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001@s.whatsapp.net ",
+   "statusMute": true,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001@s.whatsapp.net ",
+   "statusMute": false,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001@s.whatsapp.net ",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001@s.whatsapp.net ",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001:x@s.whatsapp.net",
+   "statusMute": true,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001:x@s.whatsapp.net",
+   "statusMute": false,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001:x@s.whatsapp.net",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001:x@s.whatsapp.net",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001:@lid",
+   "statusMute": true,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001:@lid",
+   "statusMute": false,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001:@lid",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "15550000001:@lid",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "",
+   "statusMute": true,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "",
+   "statusMute": false,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "",
+   "statusMute": "yes",
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  },
+  {
+   "jid": "",
+   "statusMute": null,
+   "error": {
+    "message": "Invalid status mute setting",
+    "status": 400
+   }
+  }
+ ]
+}
