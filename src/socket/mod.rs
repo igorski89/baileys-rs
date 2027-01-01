@@ -2143,7 +2143,10 @@ impl Socket {
                     }
                 }
             }
-            self.inner.devices.update_except(extracted, &changed).await?
+            self.inner
+                .devices
+                .update_except(extracted, &changed)
+                .await?
         };
         drop(lookup);
         // Session migration looks device lists up by phone number only, so a

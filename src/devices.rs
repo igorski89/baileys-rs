@@ -481,16 +481,27 @@ impl Cache {
     /// an external store.
     pub async fn invalidate_hash(&self, hash: &str) -> Result<(), Error> {
         let has_hash = |key: &str| contact_hash(key.split('@').next().unwrap_or_default()) == hash;
-        let pending: Vec<_> = self.lookups.keys().into_iter().filter(|k| has_hash(k)).collect();
+        let pending: Vec<_> = self
+            .lookups
+            .keys()
+            .into_iter()
+            .filter(|k| has_hash(k))
+            .collect();
         self.invalidate_users(&pending).await?;
         if self.store.is_none() {
             let dropped: Vec<_> = {
                 let mut state = self.state()?;
-                let dropped = state.entries.keys().filter(|k| has_hash(k)).cloned().collect();
+                let dropped = state
+                    .entries
+                    .keys()
+                    .filter(|k| has_hash(k))
+                    .cloned()
+                    .collect();
                 state.entries.retain(|key, _| !has_hash(key));
                 dropped
             };
-            self.lookups.mark_changed(dropped.iter().map(String::as_str));
+            self.lookups
+                .mark_changed(dropped.iter().map(String::as_str));
         }
         Ok(())
     }

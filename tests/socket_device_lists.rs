@@ -117,11 +117,11 @@ fn usync_reply(
                         .attr("key-index", "1")
                 })
                 .collect();
-            let mut content = vec![BinaryNode::new("devices").with_content(
-                NodeContent::Children(vec![
+            let mut content = vec![
+                BinaryNode::new("devices").with_content(NodeContent::Children(vec![
                     BinaryNode::new("device-list").with_content(NodeContent::Children(devices)),
-                ]),
-            )];
+                ])),
+            ];
             if include_mapping {
                 let lid = lids.get(&jid).map(String::as_str).unwrap_or(CONTACT_LID);
                 content.push(BinaryNode::new("lid").attr("val", lid));
@@ -340,7 +340,8 @@ async fn leaves_out_a_saved_pair_that_was_replaced() {
         ("222222222222222_reverse", "5511777777777"),
         ("5511777777777", "222222222222222"),
     ];
-    let cases: [(&[(&str, &str)], &str, &[&str]); 6] = [
+    type Case<'a> = (&'a [(&'a str, &'a str)], &'a str, &'a [&'a str]);
+    let cases: [Case; 6] = [
         (&new_lid, CONTACT_LID, &[CONTACT_LID]),
         (&new_lid, CONTACT_PN, &[CONTACT_PN, OTHER_LID]),
         (&new_lid, OTHER_LID, &[CONTACT_PN, OTHER_LID]),
@@ -512,7 +513,11 @@ impl baileys_rs::devices::Store for SharedCache {
     }
     fn set<'a>(&'a self, user: &'a str, devices: Vec<Device>) -> BoxFuture<'a, ()> {
         Box::pin(async move {
-            self.0.lists.lock().unwrap().insert(user.to_owned(), devices);
+            self.0
+                .lists
+                .lock()
+                .unwrap()
+                .insert(user.to_owned(), devices);
         })
     }
     fn del<'a>(&'a self, user: &'a str) -> BoxFuture<'a, ()> {
