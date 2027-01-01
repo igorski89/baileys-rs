@@ -938,9 +938,12 @@ async fn a_group_resend_carries_the_key_before_the_device_forgets_it() {
             rig.retry(GROUP, "S1", ALICE_DEVICE, None).await,
             (vec![ALICE_DEVICE.to_owned()], 0)
         );
-        // forgotten after the resend
-        assert_eq!(rig.sender_key_memory().unwrap().get(ALICE_DEVICE), None);
-        // now not listed: a second request gets no key
+        // forgotten after the resend, and still listed (upstream v7.4.0, f041281633)
+        assert_eq!(
+            rig.sender_key_memory().unwrap().get(ALICE_DEVICE),
+            Some(&false)
+        );
+        // no longer a holder: a second request gets no key
         assert_eq!(
             rig.retry(GROUP, "S1", ALICE_DEVICE, None).await,
             (vec![ALICE_DEVICE.to_owned()], 0)
@@ -1076,6 +1079,196 @@ async fn a_group_retry_from_a_non_members_hosted_device_is_refused() {
         // A member's own device still gets it.
         let (resent, _) = rig.retry(GROUP, "H1", ALICE_DEVICE, None).await;
         assert_eq!(resent, vec![ALICE_DEVICE.to_owned()]);
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Our own sender key for `GROUP`, as (id, bytes).
+fn own_group_keys(rig: &Rig) -> Vec<(String, Vec<u8>)> {
+    let ids = rig
+        .store
+        .transaction(|tx| tx.key_ids(KeyCategory::SenderKey))
+        .unwrap();
+    let mut keys: Vec<_> = rig
+        .store
+        .get(KeyCategory::SenderKey, &ids)
+        .unwrap()
+        .into_iter()
+        .filter(|(id, _)| id.starts_with(GROUP))
+        .map(|(id, value)| match value {
+            KeyValue::SenderKey(bytes) => (id, bytes),
+            _ => panic!(),
+        })
+        .collect();
+    keys.sort();
+    keys
+}
+
+/// The key id and signing key of each stored key: the chain moves on with
+/// every message, the key stays the same.
+fn own_group_key_ids(rig: &Rig) -> Vec<(String, serde_json::Value)> {
+    own_group_keys(rig)
+        .into_iter()
+        .map(|(id, bytes)| {
+            let states: serde_json::Value = serde_json::from_slice(&bytes).unwrap();
+            let state = states.as_array().unwrap().last().unwrap().clone();
+            (
+                id,
+                serde_json::json!([state["senderKeyId"], state["senderSigningKey"]["public"]]),
+            )
+        })
+        .collect()
+}
+
+/// Sends `id` to the group and returns the devices given the key with it.
+async fn send_and_read(rig: &Rig, id: &str, members: &[(&str, Option<&str>)]) -> Vec<String> {
+    rig.socket
+        .relay_message(
+            GROUP,
+            text(id),
+            RelayOptions {
+                message_id: Some(id.into()),
+                ..with_metadata(members)
+            },
+        )
+        .await
+        .unwrap();
+    let sent = loop {
+        let sent = rig.read_sent().await;
+        if sent.tag == "message" {
+            break sent;
+        }
+    };
+    let mut keyed: Vec<_> = sent
+        .child("participants")
+        .map(|p| p.children("to").map(|to| to.attrs["jid"].clone()).collect())
+        .unwrap_or_default();
+    keyed.sort();
+    keyed
+}
+
+/// Upstream v7.4.0 (f041281633, group-sender-key-rotation.test.ts:1070-1089
+/// "makes a new key when the member leaves", retry-budget.test.ts:290-295):
+/// a device that asked for a message again stays listed with `false`, so
+/// when it then leaves, the key is replaced. Before, it was dropped from the
+/// memory and kept reading later messages with the old key.
+#[tokio::test]
+async fn a_device_that_asked_again_and_then_leaves_replaces_the_key() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start_full(&temp, false, None).await;
+        let members = [(ALICE, None), (BOB, None)];
+        send_and_read(&rig, "AG1", &members).await;
+        let first = own_group_key_ids(&rig);
+        assert_eq!(first.len(), 1);
+        rig.retry(GROUP, "AG1", ALICE_DEVICE, None).await;
+        let memory = rig.sender_key_memory().unwrap();
+        assert_eq!(memory.get(ALICE_DEVICE), Some(&false), "{memory:?}");
+        assert_eq!(memory.get(BOB_DEVICE), Some(&true), "{memory:?}");
+        // asking again changes nothing (upstream's "saves only what changes")
+        rig.retry(GROUP, "AG1", ALICE_DEVICE, None).await;
+        assert_eq!(rig.sender_key_memory().unwrap(), memory);
+        rig.socket
+            .handle_notification(
+                &BinaryNode::new("notification")
+                    .attr("id", "AGN")
+                    .attr("type", "w:gp2")
+                    .attr("from", GROUP)
+                    .attr("t", "1700000000")
+                    .attr("participant", ALICE)
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("leave").with_content(NodeContent::Children(vec![
+                            BinaryNode::new("participant").attr("jid", ALICE),
+                        ])),
+                    ])),
+            )
+            .await
+            .unwrap();
+        assert!(own_group_keys(&rig).is_empty());
+        assert_eq!(rig.sender_key_memory(), None);
+        let keyed = send_and_read(&rig, "AG2", &[(BOB, None)]).await;
+        assert_eq!(keyed, [BOB_DEVICE]);
+        let second = own_group_key_ids(&rig);
+        assert_eq!(second.len(), 1);
+        assert_ne!(second[0].1, first[0].1);
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream v7.4.0 (group-sender-key-rotation.test.ts:1091-1104 "keeps the
+/// key while nobody leaves"): the next message gives the device the same
+/// key again, and it counts as a holder again.
+#[tokio::test]
+async fn a_device_that_asked_again_gets_the_same_key_with_the_next_message() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start_full(&temp, false, None).await;
+        let members = [(ALICE, None), (BOB, None)];
+        send_and_read(&rig, "KP1", &members).await;
+        let first = own_group_key_ids(&rig);
+        rig.retry(GROUP, "KP1", ALICE_DEVICE, None).await;
+        assert_eq!(send_and_read(&rig, "KP2", &members).await, [ALICE_DEVICE]);
+        assert_eq!(own_group_key_ids(&rig), first);
+        let memory = rig.sender_key_memory().unwrap();
+        assert!(memory.values().all(|has| *has), "{memory:?}");
+        assert_eq!(memory.get(ALICE_DEVICE), Some(&true));
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream v7.4.0 (retry-budget.test.ts:316-321 "is forgotten for everyone
+/// when the device cannot be matched"): everyone stays listed with `false`,
+/// where before the memory was deleted, so a later departure still replaces
+/// the key (group-sender-key-rotation.test.ts:1143-1157).
+#[tokio::test]
+async fn an_unmatched_device_lists_everyone_as_getting_the_key_again() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start_full(&temp, false, None).await;
+        let members = [(ALICE, Some(ALICE_PN)), (CAROL, Some(CAROL_PN))];
+        send_and_read(&rig, "EV1", &members).await;
+        let before = rig.sender_key_memory().unwrap();
+        assert!(
+            !before.is_empty() && before.values().all(|has| *has),
+            "{before:?}"
+        );
+        rig.retry(GROUP, "EV1", CAROL_PN_DEVICE, None).await;
+        let after = rig.sender_key_memory().unwrap();
+        assert_eq!(
+            after.keys().collect::<Vec<_>>(),
+            before.keys().collect::<Vec<_>>()
+        );
+        assert!(after.values().all(|has| !*has), "{after:?}");
+        rig.stop().await;
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream v7.4.0 (retry-budget.test.ts:312-314 "stays as it is when the
+/// device was not in it"): a device we can match but that isn't listed
+/// changes nothing; it gets the key with the next message anyway.
+#[tokio::test]
+async fn a_matched_device_that_is_not_listed_changes_nothing() {
+    timeout(Duration::from_secs(15), async {
+        let temp = tempfile::tempdir().unwrap();
+        let rig = Rig::start_full(&temp, false, None).await;
+        send_and_read(&rig, "NL1", &[(ALICE, None), (BOB, None)]).await;
+        let only_bob: BTreeMap<String, bool> = [(BOB_DEVICE.to_owned(), true)].into();
+        rig.store
+            .set(&[KeyMutation::put(
+                GROUP,
+                KeyValue::SenderKeyMemory(only_bob.clone()),
+            )])
+            .unwrap();
+        rig.retry(GROUP, "NL1", ALICE_DEVICE, None).await;
+        assert_eq!(rig.sender_key_memory(), Some(only_bob));
         rig.stop().await;
     })
     .await

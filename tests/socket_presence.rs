@@ -255,6 +255,15 @@ async fn incoming_presence_bypasses_buffers_and_subscription_uses_normalized_tok
                 lid: "900@lid".into(),
             }])
             .unwrap();
+        // Upstream v7.4.0 (e639c90a54): a row the other direction doesn't
+        // confirm is no pair, so WhatsApp is asked once; an answer without a
+        // LID isn't asked for again.
+        store
+            .set(&[baileys_rs::auth::KeyMutation::put(
+                "300",
+                baileys_rs::auth::KeyValue::LidMapping("930".into()),
+            )])
+            .unwrap();
         let now = SystemTime::now()
             .duration_since(UNIX_EPOCH)
             .unwrap()
@@ -312,6 +321,7 @@ async fn incoming_presence_bypasses_buffers_and_subscription_uses_normalized_tok
             assert_eq!(presence.attrs["type"], "available");
             assert!(!presence.attrs.contains_key("name"), "{presence:?}");
             let mut ids = std::collections::BTreeSet::new();
+            let mut asked_conflict = false;
             // Upstream master #3645: a PN user is subscribed through its LID
             // (the stored one, or else one looked up over USync), and user JIDs
             // go normalised.
@@ -322,9 +332,13 @@ async fn incoming_presence_bypasses_buffers_and_subscription_uses_normalized_tok
                 ("group@g.us", false),
                 ("200@hosted.lid", false),
                 ("channel@newsletter", false),
+                ("300@s.whatsapp.net", false),
+                ("300@s.whatsapp.net", false),
             ] {
                 let mut n = peer.read().await;
-                if to == "expired@s.whatsapp.net" {
+                if to == "expired@s.whatsapp.net"
+                    || (to == "300@s.whatsapp.net" && !std::mem::replace(&mut asked_conflict, true))
+                {
                     // No stored LID: the USync lookup, answered with none.
                     assert_eq!(n.tag, "iq", "{n:?}");
                     assert_eq!(n.attrs["xmlns"], "usync", "{n:?}");
@@ -382,6 +396,8 @@ async fn incoming_presence_bypasses_buffers_and_subscription_uses_normalized_tok
             "group@g.us",
             "200@hosted.lid",
             "channel@newsletter",
+            "300@s.whatsapp.net",
+            "300@s.whatsapp.net",
         ] {
             socket.presence_subscribe(to).await.unwrap();
         }

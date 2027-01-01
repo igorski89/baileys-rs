@@ -213,7 +213,9 @@ async fn a_member_who_leaves_takes_our_key_with_them() {
             ))
             .await;
             assert!(!t.kept("5@g.us"));
-            // a device listed as not holding the key doesn't count
+            // a device listed with `false` counts: it asked for a message
+            // again and may have the key all the same (upstream v7.4.0,
+            // f041281633; before, it didn't count)
             t.auth
                 .set(&[KeyMutation::put(
                     "6@g.us",
@@ -222,7 +224,7 @@ async fn a_member_who_leaves_takes_our_key_with_them() {
                 .unwrap();
             t.notify(gp2("6@g.us", participants("remove", &[("jid", "803@lid")])))
                 .await;
-            assert_eq!(t.memory("6@g.us"), ["803:1@lid"]);
+            assert!(t.memory("6@g.us").is_empty(), "{:?}", t.memory("6@g.us"));
             t.end().await;
         }
     })
@@ -656,6 +658,90 @@ async fn a_notification_that_fails_to_parse_still_replaces_the_key() {
             assert!(baileys_rs::notifications::process(&node, ME_PN).is_err());
             let _ = t.socket.handle_notification(&node).await;
             assert!(!t.kept("1@g.us"));
+            t.end().await;
+        }
+    })
+    .await
+    .unwrap();
+}
+
+/// Upstream v7.4.0 (e639c90a54, `rotateForParticipants`' `isUnsure`): a
+/// member who leaves, named by a number whose saved rows disagree, may hold
+/// the key under an address we don't know, so it is replaced. A confirmed
+/// pair that doesn't hold the key still keeps it.
+#[tokio::test]
+async fn a_departure_with_conflicting_rows_replaces_the_key() {
+    timeout(Duration::from_secs(10), async {
+        let t = Harness::new(None).await;
+        t.group("7@g.us", &["810:1@lid"]);
+        t.group("8@g.us", &["810:1@lid"]);
+        t.auth
+            .set(&[
+                KeyMutation::put("15557", KeyValue::LidMapping("811".into())),
+                KeyMutation::put("811_reverse", KeyValue::LidMapping("15558".into())),
+            ])
+            .unwrap();
+        pair(&t.auth, "812@lid", "15559@s.whatsapp.net");
+        t.notify(gp2(
+            "7@g.us",
+            participants("remove", &[("phone_number", "15557@s.whatsapp.net")]),
+        ))
+        .await;
+        assert!(!t.kept("7@g.us"));
+        t.notify(gp2(
+            "8@g.us",
+            participants("remove", &[("phone_number", "15559@s.whatsapp.net")]),
+        ))
+        .await;
+        assert!(t.kept("8@g.us"));
+        t.end().await;
+    })
+    .await
+    .unwrap();
+}
+
+fn device_removed(from: &str, device: &str) -> BinaryNode {
+    BinaryNode::new("notification")
+        .attr("id", "D9")
+        .attr("type", "devices")
+        .attr("from", from)
+        .attr("t", "1700000000")
+        .with_content(NodeContent::Children(vec![
+            BinaryNode::new("remove").with_content(NodeContent::Children(vec![
+                BinaryNode::new("device").attr("jid", device),
+            ])),
+        ]))
+}
+
+/// Upstream v7.4.0 (557878e85b, `rotateForUser`'s `lastDroppedChange`): a
+/// device change of a member whose saved rows disagree may concern a group
+/// that lists them under an address we don't know, so each group's next
+/// send replaces the key. Without the conflict, an unknown member's change
+/// keeps it.
+#[tokio::test]
+async fn a_change_of_a_member_with_conflicting_rows_replaces_every_key() {
+    timeout(Duration::from_secs(10), async {
+        {
+            let t = Harness::new(None).await;
+            t.group("9@g.us", &["830:1@lid"]);
+            t.auth
+                .set(&[
+                    KeyMutation::put("820_reverse", KeyValue::LidMapping("15560".into())),
+                    KeyMutation::put("15560", KeyValue::LidMapping("821".into())),
+                ])
+                .unwrap();
+            t.notify(device_removed("820@lid", "820:1@lid")).await;
+            assert!(t.kept("9@g.us"));
+            try_send(&t, "9@g.us", &["830@lid"]).await;
+            assert!(!t.kept("9@g.us"), "{:?}", t.memory("9@g.us"));
+            t.end().await;
+        }
+        {
+            let t = Harness::new(None).await;
+            t.group("9@g.us", &["830:1@lid"]);
+            t.notify(device_removed("822@lid", "822:1@lid")).await;
+            try_send(&t, "9@g.us", &["830@lid"]).await;
+            assert!(t.kept("9@g.us"), "{:?}", t.memory("9@g.us"));
             t.end().await;
         }
     })

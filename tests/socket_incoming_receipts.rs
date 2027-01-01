@@ -807,9 +807,15 @@ async fn a_group_retry_forgets_the_sender_key_for_the_requesting_device_only() {
                 .unwrap()
                 .remove("group@g.us")
             {
-                Some(KeyValue::SenderKeyMemory(memory)) => {
-                    Some(memory.into_keys().collect::<Vec<_>>())
-                }
+                // the devices that hold the key: since upstream v7.4.0
+                // (f041281633) one that asked stays listed with `false`
+                Some(KeyValue::SenderKeyMemory(memory)) => Some(
+                    memory
+                        .into_iter()
+                        .filter(|(_, has)| *has)
+                        .map(|(jid, _)| jid)
+                        .collect::<Vec<_>>(),
+                ),
                 None => None,
                 _ => panic!(),
             }
@@ -857,8 +863,9 @@ async fn a_group_retry_forgets_the_sender_key_for_the_requesting_device_only() {
             Some(&["800:1@s.whatsapp.net", "800:2@lid", "800@lid", "900:1@lid"]),
             // By phone number: found under its LID (800:2), same device.
             Some(&["800:1@s.whatsapp.net", "800@lid", "900:1@lid"]),
-            // No mapping and not listed: everyone gets the key again.
-            None,
+            // No mapping and not listed: everyone gets the key again, and
+            // stays listed with `false`.
+            Some(&[]),
             // Mapped (after reseeding) but not listed: nothing changes.
             Some(&[
                 "800:1@lid",

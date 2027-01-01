@@ -120,6 +120,11 @@ impl Socket {
     /// counts too, with the same address type and device. Without a mapping
     /// the device may be listed under an address we can't match, so the
     /// whole group gets the key again (as before 7.3.0).
+    ///
+    /// Upstream v7.4.0 (f041281633, WAWebApiParticipantStore's
+    /// `markForgetSenderKey`): the devices stay listed with `false`, so one
+    /// that asked and then leaves still replaces the key. More requests
+    /// before the next message save nothing.
     async fn forget_group_sender_key(&self, group: &str, device: &str) -> Result<(), Error> {
         let is_lid = |jid: &crate::jid::Jid| jid.is_lid_user() || jid.is_hosted_lid_user();
         let target = crate::jid::Jid::parse(device).ok_or(relay::Error::Recipient)?;
@@ -170,17 +175,24 @@ impl Socket {
                 if memory.is_empty() {
                     return Ok(());
                 }
-                let total = memory.len();
-                let kept = memory
-                    .into_iter()
-                    .filter(|(jid, _)| !is_device(jid))
-                    .collect::<std::collections::BTreeMap<_, _>>();
-                if kept.len() < total {
-                    tx.save_sender_key_memory(&group, kept)?;
-                } else if reset_all {
-                    tx.delete_sender_key_memory(&group)?;
+                let found = memory.keys().any(|jid| is_device(jid));
+                if !found && !reset_all {
+                    return Ok(());
                 }
-                Ok(())
+                // a device can ask many times before the next message
+                if !memory
+                    .iter()
+                    .any(|(jid, has)| *has && (!found || is_device(jid)))
+                {
+                    return Ok(());
+                }
+                // They stay listed, so the key is still replaced when one of
+                // them leaves (upstream v7.4.0, f041281633)
+                let next = memory
+                    .iter()
+                    .map(|(jid, has)| (jid.clone(), *has && found && !is_device(jid)))
+                    .collect();
+                tx.save_sender_key_memory(&group, next)
             })
         })
         .await

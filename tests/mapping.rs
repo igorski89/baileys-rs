@@ -150,7 +150,12 @@ fn bounded_disabled_expired_and_cleared_caches_reload_storage() {
             Some("900:7@lid")
         );
         database
-            .set(&[KeyMutation::put("100", KeyValue::LidMapping("901".into()))])
+            .set(&[
+                // both rows: since upstream v7.4.0 (e639c90a54) a row the
+                // other direction doesn't confirm is no pair
+                KeyMutation::put("100", KeyValue::LidMapping("901".into())),
+                KeyMutation::put("901_reverse", KeyValue::LidMapping("100".into())),
+            ])
             .unwrap();
         if config.ttl == Duration::from_millis(2) {
             std::thread::sleep(Duration::from_millis(5));
@@ -169,7 +174,12 @@ fn bounded_disabled_expired_and_cleared_caches_reload_storage() {
         .store_mappings(&[pair("100@s.whatsapp.net", "900@lid")])
         .unwrap();
     database
-        .set(&[KeyMutation::put("100", KeyValue::LidMapping("901".into()))])
+        .set(&[
+            // both rows: since upstream v7.4.0 (e639c90a54) a row the
+            // other direction doesn't confirm is no pair
+            KeyMutation::put("100", KeyValue::LidMapping("901".into())),
+            KeyMutation::put("901_reverse", KeyValue::LidMapping("100".into())),
+        ])
         .unwrap();
     assert_eq!(
         store

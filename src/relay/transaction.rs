@@ -80,6 +80,14 @@ impl Encryptor for Transaction<'_, '_> {
                     .borrow_mut()
                     .get(KeyCategory::LidMapping, std::slice::from_ref(&decoded.user))?
                     .remove(&decoded.user)
+                // upstream v7.4.0 (e639c90a54): only if the other row names it back
+                && matches!(
+                    self.tx
+                        .borrow_mut()
+                        .get(KeyCategory::LidMapping, &[format!("{lid}_reverse")])?
+                        .remove(&format!("{lid}_reverse")),
+                    Some(KeyValue::LidMapping(pn)) if pn == decoded.user
+                )
             {
                 address = signal::Address::from_jid(&jid::encode(
                     &lid,
