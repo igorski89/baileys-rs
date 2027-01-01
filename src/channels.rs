@@ -128,7 +128,7 @@ pub fn post_media_type(message: &proto::Message) -> &'static str {
         relay::media_type(message)
     }
 }
-fn js_trim(text: &str) -> &str {
+pub(crate) fn js_trim(text: &str) -> &str {
     // JavaScript's whitespace and line terminators (no U+0085, as `trim`).
     text.trim_matches(|c: char| {
         matches!(c, '\u{0009}'..='\u{000d}' | ' ' | '\u{00a0}' | '\u{1680}' | '\u{2000}'..='\u{200a}' | '\u{2028}' | '\u{2029}' | '\u{202f}' | '\u{205f}' | '\u{3000}' | '\u{feff}')
@@ -218,7 +218,8 @@ pub fn post_stanza(post: Post<'_>) -> BinaryNode {
             meta = meta.attr("message_association_type", association);
         }
     }
-    if post.subscriber_only && (kind == "text" || is_media || poll.is_some() || poll_result) {
+    if post.subscriber_only && (kind == "text" || kind == "media" || poll.is_some() || poll_result)
+    {
         meta = meta.attr("is_wamo_sub", "true");
     }
     let mut content = vec![];

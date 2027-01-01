@@ -1,5 +1,7 @@
 use baileys_rs::{
-    binary, crypto, proto,
+    binary, crypto,
+    messages::addon_send,
+    proto,
     relay::{self, Encryptor, Error, Fanout, Patch, PatchedMessage},
     signal::direct,
 };
@@ -135,20 +137,33 @@ fn normalization_types_hashes_identity_and_newsletters_match_upstream() {
     let fixture = fixtures();
     for case in fixture["classifications"].as_array().unwrap() {
         let content = case["wire"].as_str().map(|_| message(&case["wire"]));
-        // Upstream 7.3.1 (34ec72ed) types an event answer as an event; these
-        // fixtures come from 7.0.2, which typed it as text.
-        let answer = relay::normalize(content.as_ref())
-            .is_some_and(|m| m.enc_event_response_message.is_some());
-        if answer {
-            assert_eq!(case["messageType"], "text");
-            assert_eq!(relay::message_type(content.as_ref()), "event");
-        } else {
-            assert_eq!(relay::message_type(content.as_ref()), case["messageType"]);
-        }
+        // Recomputed from upstream master b3c2d0c5 (scripts/generate-relay-classifications.mjs):
+        // since #3313 the stanza type follows `getEncMediaType`, the `mediaType` column.
         assert_eq!(
-            content.as_ref().map(relay::media_type).unwrap_or_default(),
-            case["mediaType"]
+            relay::message_type(content.as_ref()),
+            case["messageType"],
+            "{case}"
         );
+        assert_eq!(
+            content
+                .as_ref()
+                .map(relay::enc_media_type)
+                .unwrap_or_default(),
+            case["mediaType"],
+            "{case}"
+        );
+        let meta = addon_send::poll_add_option_meta_attrs(content.as_ref())
+            .map(|attrs| attrs.into_iter().map(|(k, v)| (k, v.to_owned())).collect())
+            .or_else(|| addon_send::addon_meta_attrs(content.as_ref()))
+            .map(|attrs| {
+                Value::Object(
+                    attrs
+                        .into_iter()
+                        .map(|(k, v)| (k.to_owned(), Value::from(v)))
+                        .collect(),
+                )
+            });
+        assert_eq!(meta.unwrap_or(Value::Null), case["meta"], "{case}");
         assert_eq!(
             content
                 .as_ref()

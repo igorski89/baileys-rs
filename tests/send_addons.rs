@@ -153,16 +153,16 @@ fn addon_meta_markers_match_upstream() {
     let f = fixture();
     for case in f["builders"]["meta"].as_array().unwrap() {
         let m = message(&case["message"]);
-        let attrs = |found: Option<Vec<(&str, &str)>>| {
+        fn attrs<V: AsRef<str>>(found: Option<Vec<(&str, V)>>) -> Option<Value> {
             found.map(|attrs| {
                 Value::Object(
                     attrs
                         .into_iter()
-                        .map(|(k, v)| (k.to_owned(), Value::from(v)))
+                        .map(|(k, v)| (k.to_owned(), Value::from(v.as_ref())))
                         .collect(),
                 )
             })
-        };
+        }
         assert_eq!(
             attrs(addon_send::addon_meta_attrs(Some(&m))).unwrap_or(Value::Null),
             case["addon"],

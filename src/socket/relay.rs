@@ -1000,10 +1000,20 @@ impl Socket {
                         // Upstream 7.3.1 marks these on the stanza, read from the
                         // message, so a resend is marked as the first send was.
                         if let Some(NodeContent::Children(children)) = &mut assembled.node.content {
-                            if let Some(attrs) =
+                            // A retry of a poll is marked as its first send was
+                            // (upstream master, `isRetryResend && getPollCreationMessage`).
+                            let attrs = if retry && is_poll_creation(&message) {
+                                Some(vec![("polltype", "creation".to_owned())])
+                            } else {
                                 addon_send::poll_add_option_meta_attrs(Some(&message))
-                                    .or_else(|| event_response_meta(&message))
-                            {
+                                    .map(|attrs| {
+                                        attrs.into_iter().map(|(k, v)| (k, v.to_owned())).collect()
+                                    })
+                                    .or_else(|| addon_send::addon_meta_attrs(Some(&message)))
+                            };
+                            if let Some(attrs) = attrs {
+                                let attrs: Vec<(&str, &str)> =
+                                    attrs.iter().map(|(k, v)| (*k, v.as_str())).collect();
                                 addon_send::merge_meta(children, &attrs);
                             }
                             if group_status_send {
@@ -1247,13 +1257,15 @@ fn is_legacy_bot(jid: &str) -> bool {
             .strip_prefix("131655500")
             .is_some_and(|rest| digits(rest, 2))
 }
-/// The `<meta>` of an event answer; a vote's is added before the send, as
-/// before (see `relay_message`).
-fn event_response_meta(message: &proto::Message) -> Option<Vec<(&'static str, &'static str)>> {
-    relay::normalize(Some(message))?
-        .enc_event_response_message
-        .is_some()
-        .then(|| vec![("event_type", "response")])
+/// Upstream's `getPollCreationMessage`: any poll creation version.
+fn is_poll_creation(message: &proto::Message) -> bool {
+    relay::normalize(Some(message)).is_some_and(|m| {
+        m.poll_creation_message.is_some()
+            || m.poll_creation_message_v2.is_some()
+            || m.poll_creation_message_v3.is_some()
+            || m.poll_creation_message_v5.is_some()
+            || m.poll_creation_message_v6.is_some()
+    })
 }
 
 /// Logs each recipient the message couldn't be encrypted for, then, as

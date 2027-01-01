@@ -222,8 +222,14 @@ fn hides_decrypt_failure(message: &proto::Message) -> bool {
             .is_some_and(|protocol| protocol.r#type == welcome)
         || m.enc_event_response_message.is_some()
         || m.secret_encrypted_message.as_ref().is_some_and(|secret| {
-            [SecretEncType::EventEdit, SecretEncType::MessageEdit]
-                .iter()
+            [
+                SecretEncType::EventEdit,
+                SecretEncType::MessageEdit,
+                // Upstream master #3313 (b864dc54).
+                SecretEncType::PollAddOption,
+                SecretEncType::PollEdit,
+            ]
+            .iter()
                 .any(|kind| secret.secret_enc_type == Some(*kind as i32))
         })
         || m.message_history_notice.is_some()
@@ -238,6 +244,11 @@ fn hides_decrypt_failure(message: &proto::Message) -> bool {
                     Protocol::GroupMemberLabelChange,
                     // Upstream master #3275.
                     Protocol::MessageUnschedule,
+                    // Upstream master #3313 (b864dc54).
+                    Protocol::AiMetadataOperation,
+                    Protocol::GroupRootKeyRequest,
+                    Protocol::MembershipFormKeyFingerprintVerification,
+                    Protocol::GroupRootKeyShare,
                 ]
                 .iter()
                 .any(|kind| protocol.r#type == Some(*kind as i32))
