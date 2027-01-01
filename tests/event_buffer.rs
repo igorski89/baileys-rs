@@ -39,6 +39,14 @@ fn complete_event_streams_and_timers_match_original_buffer() {
 fn buffered_edits_stay_separate_updates_as_upstream() {
     run_cases(&serde_json::from_str(include_str!("fixtures/event_buffer_edits.json")).unwrap());
 }
+/// Upstream master #3640 and #3464: held history whose sync chunks all came
+/// without `isLatest` goes out without it, and history of another request
+/// first sends what is held. Streams run through upstream's own
+/// event-buffer.ts at b3c2d0c5 (scripts/generate-buffered-history-fixtures.mjs).
+#[test]
+fn held_history_keeps_each_request_apart_as_upstream() {
+    run_cases(&serde_json::from_str(include_str!("fixtures/event_buffer_history.json")).unwrap());
+}
 fn run_cases(fixture: &Value) {
     for (case_index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
         let mut buffer = Buffer::new();
