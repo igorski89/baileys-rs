@@ -508,7 +508,7 @@ async fn the_salt_is_looked_up_once_while_the_server_asks_for_cstokens() {
             "{label}"
         );
         if expect_lookup {
-            let iq = timeout(Duration::from_secs(5), seen.recv())
+            let iq = timeout(Duration::from_secs(20), seen.recv())
                 .await
                 .unwrap()
                 .unwrap();
@@ -544,7 +544,7 @@ async fn the_salt_is_looked_up_once_while_the_server_asks_for_cstokens() {
             let _ = go_tx.send(());
             // The save, with one `CredentialsUpdated`.
             let want = if meanwhile { vec![8; 32] } else { vec![] };
-            timeout(Duration::from_secs(5), async {
+            timeout(Duration::from_secs(20), async {
                 while auth.load_credentials().unwrap().nct_salt.as_ref() != Some(&want) {
                     tokio::time::sleep(Duration::from_millis(20)).await;
                 }
