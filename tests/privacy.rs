@@ -243,6 +243,7 @@ fn cstoken_is_the_salted_hmac_of_a_regular_lid_other_than_ours() {
     assert_eq!(ok("13135550002@s.whatsapp.net", "922@lid"), None);
     assert_eq!(ok("867051314767696@bot", "922@lid"), None);
     assert_eq!(ok("0@s.whatsapp.net", "922@lid"), None);
+    assert_eq!(ok("922@lid", "165332417282214@lid"), None);
     // Ourselves, by number or by LID.
     assert_eq!(ok("100@s.whatsapp.net", "922@lid"), None);
     assert_eq!(ok("922@lid", "900@lid"), None);

@@ -144,8 +144,11 @@ impl Socket {
                 self.assert_history_active(chunk.as_ref())?;
                 // Upstream master #2438: a chunk's salt is saved as it is read.
                 let mut data = data;
-                if let Some(salt) = data.nct_salt.take() {
-                    self.save_nct_salt(Some(salt)).await?;
+                // A failed save is logged: upstream's emit can't fail the chunk.
+                if let Some(salt) = data.nct_salt.take()
+                    && let Err(error) = self.save_nct_salt(Some(salt)).await
+                {
+                    tracing::warn!(?error, "failed to save the history NCT salt");
                 }
                 let repository = self.inner.decryptor.direct.clone();
                 let mappings = data.lid_pn_mappings.clone();

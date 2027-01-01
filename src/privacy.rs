@@ -167,6 +167,8 @@ pub fn is_regular_user(value: &str) -> bool {
     user != "0"
         && !bot
         && !jid.is_meta_ai()
+        // WAWebWid.isAiHub (upstream `AI_HUB_LID_USER`, tc-token-utils.ts:42)
+        && !(jid.user == "165332417282214" && jid.server == "lid")
         && (jid.is_pn_user()
             || jid.is_lid_user()
             || jid.is_hosted_pn_user()
