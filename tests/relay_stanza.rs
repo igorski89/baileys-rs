@@ -498,14 +498,16 @@ fn the_encrypted_media_type_looks_inside_wrappers() {
             "round video",
             of(&|x| x.ptv_message = Some(Default::default())),
             "ptv",
-            "text",
+            "media",
         ),
-        ("location", location(None), "location", "text"),
+        // Since upstream master #3313 (dbc03174) the stanza type follows the
+        // `<enc>` media type, so these are `media` too.
+        ("location", location(None), "location", "media"),
         (
             "live location",
             location(Some(true)),
             "livelocation",
-            "text",
+            "media",
         ),
         // Upstream master 799ed30304 (ported early): group status posts are unwrapped too.
         (
@@ -534,7 +536,10 @@ fn the_encrypted_media_type_looks_inside_wrappers() {
             "",
             "text",
         ),
-        ("too deep", deep, "", "text"),
+        // Upstream too (relay.json's classifications, b3c2d0c5): `<enc>` gives
+        // up past ten wrappers, but the stanza type reads the normalized
+        // message, five wrappers in, whose media type is found.
+        ("too deep", deep, "", "media"),
     ] {
         assert_eq!(relay::enc_media_type(&message), media, "{label}");
         assert_eq!(
@@ -544,7 +549,7 @@ fn the_encrypted_media_type_looks_inside_wrappers() {
             Some(media).filter(|m| !m.is_empty()),
             "{label}"
         );
-        // The stanza's own type is decided separately, as before.
+        // The stanza's own type reads the media type of the normalized message.
         assert_eq!(relay::message_type(Some(&message)), stanza, "{label}");
     }
 }

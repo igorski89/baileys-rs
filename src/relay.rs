@@ -307,7 +307,9 @@ pub fn is_own_device(device: &Jid, me: &str, me_lid: Option<&str>) -> Result<boo
     };
     Ok(own.is_some_and(|own| own.user == device.user))
 }
-/// Raw payload classification: wrapping is intentionally the caller's choice.
+/// Upstream 7.3.1's `getMediaType`, which before #3313 decided the stanza's
+/// `type`; only a channel post's `mediatype` still reads it here
+/// ([`crate::channels::post_media_type`]).
 /// An album's parent is media too (upstream 7.2.2, #3119): groups reject it as a
 /// text stanza once its `<enc>` says `collection`.
 pub fn media_type(message: &proto::Message) -> &'static str {
@@ -360,8 +362,8 @@ pub fn media_type(message: &proto::Message) -> &'static str {
 }
 /// The `mediatype` of `<enc>`: WhatsApp Web unwraps the message before picking it
 /// (upstream 7.2.1's `getEncMediaType`, #3090), and some recipients never
-/// acknowledge wrapped media sent without it. `media_type` stays the one that
-/// decides the stanza's `type`.
+/// acknowledge wrapped media sent without it. Since upstream master #3313
+/// (dbc03174) it also decides the stanza's `type` ([`message_type`]).
 pub fn enc_media_type(message: &proto::Message) -> &'static str {
     fn pick(message: Option<&proto::Message>, depth: u8) -> &'static str {
         // Guards against a maliciously deep message.
@@ -452,6 +454,21 @@ pub fn enc_media_type(message: &proto::Message) -> &'static str {
             "music"
         } else if m.album_message.is_some() {
             "collection"
+        } else if m
+            .extended_text_message
+            .as_ref()
+            .and_then(|text| text.matched_text.as_deref())
+            .is_some_and(|text| !crate::channels::js_trim(text).is_empty())
+        {
+            // A text with a link preview (upstream master #3396f, 2655567):
+            // `matchedText` is the link the preview belongs to.
+            "url"
+        } else if m.protocol_message.as_ref().is_some_and(|p| {
+            p.r#type == Some(proto::message::protocol_message::Type::ChatThemeSetting as i32)
+        }) {
+            // Upstream master #3340 (only this line of it): Android drops a
+            // chat theme whose stanza is not `type="media"` `mediatype="chat_theme"`.
+            "chat_theme"
         } else {
             let container = m
                 .question_message
@@ -463,7 +480,17 @@ pub fn enc_media_type(message: &proto::Message) -> &'static str {
     }
     pick(Some(message), 0)
 }
+fn secret_type(
+    message: &proto::Message,
+    kind: proto::message::secret_encrypted_message::SecretEncType,
+) -> bool {
+    message
+        .secret_encrypted_message
+        .as_ref()
+        .is_some_and(|secret| secret.secret_enc_type == Some(kind as i32))
+}
 pub fn message_type(message: Option<&proto::Message>) -> &'static str {
+    use proto::message::secret_encrypted_message::SecretEncType;
     let Some(message) = normalize(message) else {
         return "text";
     };
@@ -476,14 +503,22 @@ pub fn message_type(message: Option<&proto::Message>) -> &'static str {
         || message.poll_creation_message_v6.is_some()
         || message.poll_update_message.is_some()
         // Upstream 7.3.1 (28914faf): a poll option addition is a poll; a
-        // receiver that doesn't know it takes it as text.
-        || crate::messages::addon_send::is_add_option(Some(message))
+        // receiver that doesn't know it takes it as text. A poll edit too.
+        || secret_type(message, SecretEncType::PollAddOption)
+        || secret_type(message, SecretEncType::PollEdit)
     {
         "poll"
-    } else if message.event_message.is_some() || message.enc_event_response_message.is_some() {
-        // Upstream 7.3.1 (34ec72ed): an event answer is an event.
+    } else if message.event_message.is_some()
+        || message.enc_event_response_message.is_some()
+        || secret_type(message, SecretEncType::EventEdit)
+    {
+        // Upstream 7.3.1 (34ec72ed): an event answer is an event, and an
+        // event edit.
         "event"
-    } else if !media_type(message).is_empty() {
+    } else if !enc_media_type(message).is_empty() {
+        // Upstream master #3313 (dbc03174): the type follows `<enc mediatype>`,
+        // so locations, video notes, instant media, lottie and audio stickers,
+        // music, event invites and wrapped media are `media`.
         "media"
     } else {
         "text"

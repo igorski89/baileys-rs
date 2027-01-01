@@ -272,25 +272,61 @@ fn is_poll_add_option(message: Option<&proto::Message>) -> bool {
         .is_some_and(|s| s.secret_enc_type == Some(POLL_ADD_OPTION_SECRET_ENC_TYPE))
 }
 
-/// The `<meta>` attributes a vote or an event answer carries (upstream's
-/// `getAddonMetaAttrs`), read from the message, so a resend is marked as
-/// the first send was.
-pub fn addon_meta_attrs(
-    message: Option<&proto::Message>,
-) -> Option<Vec<(&'static str, &'static str)>> {
+/// The `<meta>` attributes upstream's `getAddonMetaAttrs` derives from the
+/// message (a vote, an event and its answer or edit, a comment, a poll edit,
+/// an event invite; upstream master #3313, b864dc54), read from the message, so
+/// a resend is marked as the first send was.
+pub fn addon_meta_attrs(message: Option<&proto::Message>) -> Option<Vec<(&'static str, String)>> {
+    use proto::message::secret_encrypted_message::SecretEncType;
     let content = relay::normalize(message)?;
+    let pair = |name: &'static str, value: &str| Some(vec![(name, value.to_owned())]);
     if content
         .poll_update_message
         .as_ref()
         .is_some_and(|u| u.vote.is_some())
     {
         // WA Web only sends content_type for statuses, phones for every vote.
-        return Some(vec![("polltype", "vote"), ("content_type", "add_on")]);
+        return Some(vec![
+            ("polltype", "vote".into()),
+            ("content_type", "add_on".into()),
+        ]);
     }
-    content
-        .enc_event_response_message
-        .is_some()
-        .then(|| vec![("event_type", "response")])
+    if content.event_message.is_some() {
+        return pair("event_type", "creation");
+    }
+    if content.enc_event_response_message.is_some() {
+        return pair("event_type", "response");
+    }
+    if let Some(target) = content
+        .enc_comment_message
+        .as_ref()
+        .and_then(|c| c.target_message_key.as_ref())
+        && let Some(id) = target.id.as_deref().filter(|id| !id.is_empty())
+        && let Some(author) = target
+            .participant
+            .as_deref()
+            .filter(|p| crate::jid::Jid::parse(p).is_some_and(|j| j.is_lid_user()))
+    {
+        // The thread is only named together with the LID of its author.
+        return Some(vec![
+            ("thread_msg_id", id.to_owned()),
+            ("thread_msg_sender_jid", author.to_owned()),
+        ]);
+    }
+    let secret = content
+        .secret_encrypted_message
+        .as_ref()
+        .and_then(|s| s.secret_enc_type);
+    if secret == Some(SecretEncType::EventEdit as i32) {
+        return pair("event_type", "edit");
+    }
+    if secret == Some(SecretEncType::PollEdit as i32) {
+        return pair("polltype", "edit");
+    }
+    if content.event_invite_message.is_some() {
+        return pair("context_source", "event_invitation");
+    }
+    None
 }
 
 /// The `<meta>` attributes of a poll option addition (upstream's
@@ -304,11 +340,6 @@ pub fn poll_add_option_meta_attrs(
             ("polltype", "add_option"),
         ]
     })
-}
-
-/// Whether the message is a poll option addition.
-pub(crate) fn is_add_option(message: Option<&proto::Message>) -> bool {
-    is_poll_add_option(message)
 }
 
 /// Set `attrs` on the stanza's first `<meta>`, or add a `<meta>` with them,

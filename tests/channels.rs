@@ -287,12 +287,23 @@ async fn replay(case: &Value) {
     };
     for (index, step) in case["steps"].as_array().unwrap().iter().enumerate() {
         let what = format!("{name} step {index}");
-        let expected: Vec<BinaryNode> = step["stanzas"]
+        let mut expected: Vec<BinaryNode> = step["stanzas"]
             .as_array()
             .unwrap()
             .iter()
             .map(|s| node(s.as_str().unwrap()))
             .collect();
+        // This fixture is from 7.3.1. Since upstream master #3313 (dbc03174) a
+        // location, which is not one of the post media types, falls through to
+        // `getMessageType`, which now says `media` (b3c2d0c5,
+        // Socket/messages-send.ts:1848-1854); the subscriber mark is kept for
+        // `media` as for `text` (:1873). The channel generator needs the 7.3
+        // layout, so only this attribute is changed here.
+        if what.starts_with("location") {
+            for stanza in &mut expected {
+                stanza.attrs.insert("type".into(), "media".into());
+            }
+        }
         let seen = Arc::new(Mutex::new(vec![]));
         let op = step["op"].as_str().unwrap();
         if op == "ack" {

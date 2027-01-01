@@ -1109,7 +1109,9 @@ async fn a_bundle_relayed_by_hand_is_sent_as_before() {
             .await
             .unwrap();
         let node = s.next(Duration::from_secs(3)).await.unwrap();
-        assert_eq!(node.attrs["type"], "text");
+        // Since upstream master #3313 (dbc03174) the type follows `<enc
+        // mediatype="group_history">`, as the bundle's own send has it.
+        assert_eq!(node.attrs["type"], "media");
         let skmsg = match &node.content {
             Some(NodeContent::Children(c)) => c
                 .iter()
@@ -1332,8 +1334,8 @@ async fn only_a_bundles_receivers_get_it_again() {
             .unwrap();
         let resent = s.next(Duration::from_secs(3)).await.expect("a resend");
         assert_eq!(resent.attrs["participant"], "92222:2@lid");
-        // Relayed by hand, so its resend keeps the type it went with.
-        assert_eq!(resent.attrs["type"], "text");
+        // Relayed by hand, its resend is `media` too (#3313).
+        assert_eq!(resent.attrs["type"], "media");
         s.close().await;
     })
     .await

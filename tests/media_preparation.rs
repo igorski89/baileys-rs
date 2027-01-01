@@ -959,6 +959,47 @@ fn streaming_sidecars_match_upstream_7_3_1() {
     }
 }
 
+/// Upstream master #3637 (768bb81062): a video or audio file whose `mdat` box
+/// comes before `moov` gets no streaming sidecar, against upstream's own
+/// `createStreamableCheck` fed in several chunk sizes
+/// (`scripts/generate-streamable-fixtures.mjs`, at b3c2d0c5).
+#[test]
+fn streaming_sidecar_only_for_files_that_play_while_downloading() {
+    let fixture: Value = serde_json::from_str(include_str!("fixtures/streamable.json")).unwrap();
+    let cases = fixture["cases"].as_array().unwrap();
+    assert_eq!(cases.len(), 90);
+    for case in cases {
+        let data = hex(&case["data"]);
+        let chunk = case["chunk"].as_u64().unwrap() as usize;
+        let mut check = baileys_rs::media::StreamableCheck::new();
+        for part in data.chunks(chunk) {
+            check.update(part);
+        }
+        assert_eq!(
+            check.is_streamable(),
+            case["streamable"].as_bool().unwrap(),
+            "{case}"
+        );
+        if chunk != 1 {
+            continue;
+        }
+        for kind in [MediaType::Video, MediaType::Audio] {
+            let file = EncryptedFile::encrypt_with_sidecar(
+                std::io::Cursor::new(data.clone()),
+                kind,
+                [5; 32],
+                false,
+            )
+            .unwrap();
+            assert_eq!(
+                file.metadata.streaming_sidecar.is_some(),
+                case["streamable"].as_bool().unwrap(),
+                "{case}"
+            );
+        }
+    }
+}
+
 /// Upstream 7.3.0 drops a sidecar the caller set (and its clear) and puts the
 /// computed one on video and audio; a cached upload keeps the sidecar it was
 /// stored with. Off (the default), the caller's sidecar goes out unchanged

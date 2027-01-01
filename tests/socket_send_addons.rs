@@ -609,6 +609,26 @@ fn early_group_status_mediatype(name: &str, stanza: &mut Value) {
     }
 }
 
+/// This fixture is from 7.3.1. Since upstream master #3313 (b864dc54,
+/// `HIDDEN_SECRET_ENC_TYPES` at b3c2d0c5) a poll option addition is hidden
+/// when a recipient can't decrypt it, so its `<enc>` says `decrypt-fail="hide"`;
+/// the fixture's generator needs the 7.3 layout, so only that is added here.
+fn hidden_poll_add_option(name: &str, stanza: &mut Value) {
+    if !name.starts_with("add_option") {
+        return;
+    }
+    // The sender key copies carry it too outside statuses (:2368).
+    for child in stanza["content"].as_array_mut().unwrap() {
+        if child["tag"] == "enc" {
+            child["attrs"]["decrypt-fail"] = json!("hide");
+        } else if child["tag"] == "participants" {
+            for to in child["to"].as_array_mut().unwrap() {
+                to["attrs"]["decrypt-fail"] = json!("hide");
+            }
+        }
+    }
+}
+
 async fn check(names: &[&str]) {
     let f = fixture();
     let cases: Vec<_> = f["sends"]["cases"]
@@ -653,6 +673,7 @@ async fn check(names: &[&str]) {
             let mut got = record(&world, got);
             let mut want = upstream(want);
             early_group_status_mediatype(name, &mut want);
+            hidden_poll_add_option(name, &mut want);
             // Mention notices get new random IDs, here and upstream.
             if !want["attrs"]["id"].as_str().unwrap().starts_with("SEND_") {
                 got["attrs"]["id"] = Value::Null;
