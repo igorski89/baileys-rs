@@ -937,6 +937,7 @@ port 22 · interacts 2 (#3609, #3647) · already-have 4 (#3654, #3618, #3436, #3
    - #3581: the self-primary identity check stays in one namespace (S).
    - #3626: an icon removal's key keeps its participant (S).
    - #3640 with #3464: event buffer `isLatest` unset for on-demand history, and a separate batch per history request (S-M; touches R16 #3604). Regenerate the event_buffer oracle.
+   - R29 (2027-01-01): ported `ensureNctSalt` (#2438's carry) and #3640 with #3464. Carried again at the turn budget: #3634 (optional, upstream's switch, default unchanged), #3334 (its new sources wait for #3395/#3394), #3617 (waits for #3395's `rememberMemberLabel`), #3363's receive half, #3260, #3340.
    - #3334: username learning (M). Its sources from #3395/#3394 wait for those rounds.
    - #3634: `persist_all_message_secrets` option, default `true` (S, optional).
    - #3617: member-tag dedup (S). It waits for #3395's `rememberMemberLabel`.
