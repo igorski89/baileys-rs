@@ -596,7 +596,7 @@ impl Socket {
         let Some(list) = crate::devices::parse_notification(node) else {
             return Ok(());
         };
-        let result = self.apply_device_list_change(&list).await;
+        let result = self.apply_device_list_change(&list, node).await;
         // Upstream master #3298: also when the device cache fails, our group
         // key is replaced where a removed device holds it.
         if list.change == crate::devices::Change::Remove {
@@ -623,23 +623,106 @@ impl Socket {
         }
         result
     }
+    /// The key ([`crate::devices::cache_key`]) of the same user's other
+    /// device list, if the pair is known; the notification's own PN `from`
+    /// and `lid` go first (upstream v7.4.0's `getOtherKey`, 7118f99cd5).
+    async fn other_device_list(&self, key: &str, node: &BinaryNode) -> Option<String> {
+        let list_key = |jid: Option<&String>| {
+            jid.and_then(|j| crate::jid::Jid::parse(j))
+                .map(|j| (crate::devices::cache_key(&j.user, &j.server), j))
+        };
+        if let (Some((sender, s)), Some((lid, l))) = (
+            list_key(node.attrs.get("from")),
+            list_key(node.attrs.get("lid")),
+        ) && s.is_pn_user()
+            && l.is_lid_user()
+        {
+            if key == sender {
+                return Some(lid);
+            }
+            if key == lid {
+                return Some(sender);
+            }
+        }
+        self.group_key_users(&[key.to_owned()])
+            .await
+            .into_iter()
+            .filter_map(|user| list_key(Some(&user)).map(|(key, _)| key))
+            .find(|user| user != key)
+    }
     async fn apply_device_list_change(
         &self,
         list: &crate::devices::ListChange,
+        node: &BinaryNode,
     ) -> Result<(), Error> {
         let _serial = self.inner.devices_lock.lock().await;
-        for (user, entries) in &list.users {
-            if list.change == crate::devices::Change::Remove {
-                let repository = self.inner.decryptor.direct.clone();
-                let jids: Vec<_> = entries.iter().map(|(raw, _)| raw.clone()).collect();
-                tokio::task::spawn_blocking(move || repository.delete_sessions(&jids))
-                    .await
-                    .map_err(|_| Error::Task)??;
+        // First, for every device named (upstream v7.4.0).
+        if list.change == crate::devices::Change::Remove {
+            let repository = self.inner.decryptor.direct.clone();
+            let jids: Vec<_> = list
+                .users
+                .values()
+                .flatten()
+                .map(|(raw, _)| raw.clone())
+                .collect();
+            tokio::task::spawn_blocking(move || repository.delete_sessions(&jids))
+                .await
+                .map_err(|_| Error::Task)??;
+        }
+        // Upstream v7.4.0 (7118f99cd5, WAWebHandleDeviceNotification): a
+        // user's devices are cached under their phone number and their LID,
+        // but a notification can name only one; both lists change, each
+        // device once, and a hosted device stays hosted.
+        let mut by_user = indexmap::IndexMap::<String, Vec<crate::jid::Jid>>::new();
+        let include = |by_user: &mut indexmap::IndexMap<String, Vec<crate::jid::Jid>>,
+                       key: &str,
+                       device: crate::jid::Jid| {
+            let entries = by_user.entry(key.to_owned()).or_default();
+            if !entries.iter().any(|d| d.device == device.device) {
+                entries.push(device);
             }
-            let devices: Vec<_> = entries.iter().map(|(_, jid)| jid.clone()).collect();
+        };
+        for (key, entries) in &list.users {
+            for (_, jid) in entries {
+                include(&mut by_user, key, jid.clone());
+            }
+        }
+        for (key, entries) in by_user.clone() {
+            let Some(other) = self.other_device_list(&key, node).await else {
+                continue;
+            };
+            let Some(other_jid) = crate::jid::Jid::parse(&other) else {
+                continue;
+            };
+            let hosted = if other_jid.server == "lid" {
+                "hosted.lid"
+            } else {
+                "hosted"
+            };
+            for entry in entries {
+                let server = if entry.server == "hosted" || entry.server == "hosted.lid" {
+                    hosted
+                } else {
+                    other_jid.server.as_str()
+                };
+                if let Some(device) = crate::jid::Jid::parse(&crate::jid::encode(
+                    &other_jid.user,
+                    server,
+                    entry.device,
+                    None,
+                )) {
+                    include(&mut by_user, &other, device);
+                }
+            }
+        }
+        self.inner
+            .devices
+            .lookups()
+            .mark_changed(by_user.keys().map(String::as_str));
+        for (user, devices) in &by_user {
             self.inner
                 .devices
-                .apply_change(user, list.change, &devices)
+                .apply_change(user, list.change, devices)
                 .await?;
         }
         Ok(())
