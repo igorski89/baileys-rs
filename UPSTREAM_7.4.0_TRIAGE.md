@@ -997,3 +997,4 @@ The rows of bucket C and Appendix F that said "needs a flag" go in at upstream's
 R24's carries, in order. This section is the round's record.
 
 - Item 0: the poll-retry `polltype=creation` branch now has a test (`a_poll_resend_is_marked_as_a_creation`); both planted bugs (`false &&` and a dropped `retry &&`) fail it.
+- Item 1: the add-option refusals of 199b5915 are in `addon::valid`. 199b5915 itself was not in this triage by hash; its other parts (the `pollAddOption` update, the consent check against the poll under its other key, the unread rule, the buffer order of additions) belong to #3226, which stays parked (row 354). The R12 generator runs on the 7.4 layout with two scratch changes, and 15 cases are appended; proof in the lab dir's `oracle/r25/`.

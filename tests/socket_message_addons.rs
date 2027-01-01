@@ -221,6 +221,17 @@ const DECODE_DEVIATIONS: &[&str] = &[
     "comment, invalid UTF-8",
 ];
 
+/// Valid poll option additions (see tests/message_addon_events.rs): upstream
+/// master also emits their `messages.update` (#3226, parked here).
+const ADD_OPTION_EVENTS_PARKED: &[&str] = &[
+    "pollAddOption: option with the poll key",
+    "pollAddOption: option name of 2500 units",
+    "pollAddOption: option name of 1250 emoji",
+    "pollAddOption: poll key in another 1:1 chat",
+    "pollAddOption: group, poll key in the group",
+    "pollAddOption: group, poll key without a chat",
+];
+
 #[tokio::test]
 async fn corpus_through_the_socket_matches_upstream_buffered_events() {
     timeout(Duration::from_secs(60), async {
@@ -319,6 +330,14 @@ async fn corpus_through_the_socket_matches_upstream_buffered_events() {
                 .map(|e| json!({"name": e["name"], "data": numbers::canonical(&e["data"])}))
                 .collect();
             let actual = message_events(&mut events);
+            if ADD_OPTION_EVENTS_PARKED.contains(&name) {
+                // The envelope's own upsert only, and no failure.
+                assert_eq!(expected[1]["name"], "messages.update", "{name}");
+                assert_eq!(actual, expected[..1], "{name}: events");
+                assert!(logs.take("could not decrypt message addon").is_empty(), "{name}");
+                compared += 1;
+                continue;
+            }
             assert_eq!(actual, expected, "{name}: events");
             assert_eq!(
                 json!(app.lock().unwrap().asked),

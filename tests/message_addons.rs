@@ -260,7 +260,7 @@ fn add_ons_decrypt_as_upstream_with_the_master_hunks() {
 /// The cases the master hunks change, so a regenerated fixture that moves them
 /// shows here.
 #[test]
-fn master_hunks_change_only_bot_replies() {
+fn master_hunks_change_only_bot_replies_and_added_options() {
     let f = fixture();
     let differs: Vec<&str> = f["masterDiffers"]
         .as_array()
@@ -271,6 +271,10 @@ fn master_hunks_change_only_bot_replies() {
     assert_eq!(
         differs,
         [
+            // 199b5915: an added option needs a name and the poll's own key.
+            "pollAddOption: by the author",
+            "pollAddOption: by someone else",
+            "pollAddOption: edited key id mismatch is not checked",
             // b3b881e5: the author must be a bot JID.
             "author 13135550002:3@c.us",
             "author 1313555000@s.whatsapp.net",

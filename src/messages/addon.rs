@@ -682,6 +682,34 @@ fn valid(kind: Kind, content: &Content, target: &proto::MessageKey) -> bool {
                 .and_then(|k| present(k.id.as_deref()));
             edited.is_none_or(|id| Some(id) == target.id.as_deref())
         }
+        // Upstream master (199b5915, WAWebPollAddOptionDecryptedMsgDataConversion):
+        // a non-empty option name of at most 2 500 UTF-16 units, the poll's
+        // own key, and, when either side is a group, the same chat.
+        Content::Message(message) if kind == Kind::PollAddOption => {
+            let add = message.poll_add_option_message.as_deref();
+            let name = add
+                .and_then(|a| a.add_option.as_ref())
+                .and_then(|o| present(o.option_name.as_deref()));
+            let Some(name) = name else {
+                return false;
+            };
+            if name.encode_utf16().count() > 2500 {
+                return false;
+            }
+            let Some(poll_key) = add.and_then(|a| a.poll_creation_message_key.as_ref()) else {
+                return false;
+            };
+            if present(poll_key.id.as_deref()).is_none_or(|id| Some(id) != target.id.as_deref()) {
+                return false;
+            }
+            let target_chat = target.remote_jid.as_deref().unwrap_or_default();
+            match present(poll_key.remote_jid.as_deref()) {
+                Some(chat) if is_group(target_chat) || is_group(chat) => {
+                    normalized_user(chat) == normalized_user(target_chat)
+                }
+                _ => true,
+            }
+        }
         _ => true,
     }
 }
