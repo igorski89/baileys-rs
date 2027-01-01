@@ -4210,7 +4210,6 @@
               "presences": {
                 "200@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 16,
                   "groupOnlineCount": 3.5
                 }
               }
@@ -4240,7 +4239,6 @@
               "presences": {
                 "200@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": null,
                   "groupOnlineCount": null
                 }
               }
@@ -4270,8 +4268,255 @@
               "presences": {
                 "200@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 0,
                   "groupOnlineCount": -3
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "type": "unavailable"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "last": "1700000000"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "available",
+                  "lastSeen": 1700000000
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "last": "none"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "last": "error"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "last": "12a"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "last": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
                 }
               }
             }
@@ -4390,7 +4635,6 @@
               "presences": {
                 "200@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 16,
                   "groupOnlineCount": 3.5
                 }
               }
@@ -4421,7 +4665,6 @@
               "presences": {
                 "200@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": null,
                   "groupOnlineCount": null
                 }
               }
@@ -4452,8 +4695,264 @@
               "presences": {
                 "200@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 0,
                   "groupOnlineCount": -3
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "type": "unavailable"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "last": "1700000000"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "available",
+                  "lastSeen": 1700000000
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "last": "none"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "last": "error"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "last": "12a"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "last": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "200@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
                 }
               }
             }
@@ -4572,7 +5071,6 @@
               "presences": {
                 "300@lid": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 16,
                   "groupOnlineCount": 3.5
                 }
               }
@@ -4603,7 +5101,6 @@
               "presences": {
                 "300@lid": {
                   "lastKnownPresence": "available",
-                  "lastSeen": null,
                   "groupOnlineCount": null
                 }
               }
@@ -4634,8 +5131,264 @@
               "presences": {
                 "300@lid": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 0,
                   "groupOnlineCount": -3
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "unavailable"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "1700000000"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available",
+                  "lastSeen": 1700000000
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "none"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "error"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "12a"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "200@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
                 }
               }
             }
@@ -4745,6 +5498,144 @@
         "tag": "presence",
         "attrs": {
           "from": "200@s.whatsapp.net",
+          "type": "unavailable"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "last": "1700000000"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "last": "none"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "last": "error"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "last": "12a"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "last": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
           "participant": ""
         }
       },
@@ -4847,6 +5738,153 @@
         "tag": "presence",
         "attrs": {
           "from": "200@s.whatsapp.net",
+          "participant": "",
+          "type": "unavailable"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "last": "1700000000"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "last": "none"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "last": "error"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "last": "12a"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "last": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
           "participant": "300@lid"
         }
       },
@@ -4935,6 +5973,153 @@
           "participant": "300@lid",
           "last": " ",
           "count": "-3"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "unavailable"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "1700000000"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "none"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "error"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "12a"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "200@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "available",
+          "count": ""
         }
       },
       "ignored": true,
@@ -4990,7 +6175,8 @@
               "id": "group@g.us",
               "presences": {
                 "group@g.us": {
-                  "lastKnownPresence": "unavailable"
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 0
                 }
               }
             }
@@ -5050,7 +6236,6 @@
               "presences": {
                 "group@g.us": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 16,
                   "groupOnlineCount": 3.5
                 }
               }
@@ -5080,7 +6265,6 @@
               "presences": {
                 "group@g.us": {
                   "lastKnownPresence": "available",
-                  "lastSeen": null,
                   "groupOnlineCount": null
                 }
               }
@@ -5110,8 +6294,257 @@
               "presences": {
                 "group@g.us": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 0,
                   "groupOnlineCount": -3
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "type": "unavailable"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "last": "1700000000"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "available",
+                  "lastSeen": 1700000000
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "last": "none"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "last": "error"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "last": "12a"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "last": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "available"
                 }
               }
             }
@@ -5168,7 +6601,8 @@
               "id": "group@g.us",
               "presences": {
                 "group@g.us": {
-                  "lastKnownPresence": "unavailable"
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 0
                 }
               }
             }
@@ -5230,7 +6664,6 @@
               "presences": {
                 "group@g.us": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 16,
                   "groupOnlineCount": 3.5
                 }
               }
@@ -5261,7 +6694,6 @@
               "presences": {
                 "group@g.us": {
                   "lastKnownPresence": "available",
-                  "lastSeen": null,
                   "groupOnlineCount": null
                 }
               }
@@ -5292,8 +6724,266 @@
               "presences": {
                 "group@g.us": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 0,
                   "groupOnlineCount": -3
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "type": "unavailable"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "last": "1700000000"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "available",
+                  "lastSeen": 1700000000
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "last": "none"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "last": "error"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "last": "12a"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "last": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "group@g.us": {
+                  "lastKnownPresence": "available"
                 }
               }
             }
@@ -5350,7 +7040,8 @@
               "id": "group@g.us",
               "presences": {
                 "300@lid": {
-                  "lastKnownPresence": "unavailable"
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 0
                 }
               }
             }
@@ -5412,7 +7103,6 @@
               "presences": {
                 "300@lid": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 16,
                   "groupOnlineCount": 3.5
                 }
               }
@@ -5443,7 +7133,6 @@
               "presences": {
                 "300@lid": {
                   "lastKnownPresence": "available",
-                  "lastSeen": null,
                   "groupOnlineCount": null
                 }
               }
@@ -5474,8 +7163,266 @@
               "presences": {
                 "300@lid": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 0,
                   "groupOnlineCount": -3
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "type": "unavailable"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 0
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "last": "1700000000"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available",
+                  "lastSeen": 1700000000
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "last": "none"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "last": "error"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "last": "12a"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "last": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "group@g.us",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
                 }
               }
             }
@@ -5585,6 +7532,144 @@
         "tag": "presence",
         "attrs": {
           "from": "group@g.us",
+          "type": "unavailable"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "last": "1700000000"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "last": "none"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "last": "error"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "last": "12a"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "last": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
           "participant": ""
         }
       },
@@ -5687,6 +7772,153 @@
         "tag": "presence",
         "attrs": {
           "from": "group@g.us",
+          "participant": "",
+          "type": "unavailable"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "last": "1700000000"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "last": "none"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "last": "error"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "last": "12a"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "last": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
           "participant": "300@lid"
         }
       },
@@ -5775,6 +8007,153 @@
           "participant": "300@lid",
           "last": " ",
           "count": "-3"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "type": "unavailable"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "last": "1700000000"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "last": "none"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "last": "error"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "last": "12a"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "last": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": []
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "group@g.us",
+          "participant": "300@lid",
+          "type": "available",
+          "count": ""
         }
       },
       "ignored": true,
@@ -5890,7 +8269,6 @@
               "presences": {
                 "@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 16,
                   "groupOnlineCount": 3.5
                 }
               }
@@ -5920,7 +8298,6 @@
               "presences": {
                 "@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": null,
                   "groupOnlineCount": null
                 }
               }
@@ -5950,8 +8327,255 @@
               "presences": {
                 "@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 0,
                   "groupOnlineCount": -3
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "type": "unavailable"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "last": "1700000000"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available",
+                  "lastSeen": 1700000000
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "last": "none"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "last": "error"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "last": "12a"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "last": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
                 }
               }
             }
@@ -6070,7 +8694,6 @@
               "presences": {
                 "@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 16,
                   "groupOnlineCount": 3.5
                 }
               }
@@ -6101,7 +8724,6 @@
               "presences": {
                 "@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": null,
                   "groupOnlineCount": null
                 }
               }
@@ -6132,8 +8754,264 @@
               "presences": {
                 "@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 0,
                   "groupOnlineCount": -3
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "type": "unavailable"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "last": "1700000000"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available",
+                  "lastSeen": 1700000000
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "last": "none"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "last": "error"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "last": "12a"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "last": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
                 }
               }
             }
@@ -6252,7 +9130,6 @@
               "presences": {
                 "300@lid": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 16,
                   "groupOnlineCount": 3.5
                 }
               }
@@ -6283,7 +9160,6 @@
               "presences": {
                 "300@lid": {
                   "lastKnownPresence": "available",
-                  "lastSeen": null,
                   "groupOnlineCount": null
                 }
               }
@@ -6314,8 +9190,264 @@
               "presences": {
                 "300@lid": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 0,
                   "groupOnlineCount": -3
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "unavailable"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "1700000000"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available",
+                  "lastSeen": 1700000000
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "none"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "error"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "12a"
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": false,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
                 }
               }
             }
@@ -6430,7 +9562,6 @@
               "presences": {
                 "@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 16,
                   "groupOnlineCount": 3.5
                 }
               }
@@ -6460,7 +9591,6 @@
               "presences": {
                 "@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": null,
                   "groupOnlineCount": null
                 }
               }
@@ -6490,8 +9620,255 @@
               "presences": {
                 "@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 0,
                   "groupOnlineCount": -3
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "type": "unavailable"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "last": "1700000000"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available",
+                  "lastSeen": 1700000000
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "last": "none"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "last": "error"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "last": "12a"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "last": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
                 }
               }
             }
@@ -6610,7 +9987,6 @@
               "presences": {
                 "@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 16,
                   "groupOnlineCount": 3.5
                 }
               }
@@ -6641,7 +10017,6 @@
               "presences": {
                 "@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": null,
                   "groupOnlineCount": null
                 }
               }
@@ -6672,8 +10047,264 @@
               "presences": {
                 "@s.whatsapp.net": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 0,
                   "groupOnlineCount": -3
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "type": "unavailable"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "last": "1700000000"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available",
+                  "lastSeen": 1700000000
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "last": "none"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "last": "error"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "last": "12a"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "last": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "@s.whatsapp.net": {
+                  "lastKnownPresence": "available"
                 }
               }
             }
@@ -6792,7 +10423,6 @@
               "presences": {
                 "300@lid": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 16,
                   "groupOnlineCount": 3.5
                 }
               }
@@ -6823,7 +10453,6 @@
               "presences": {
                 "300@lid": {
                   "lastKnownPresence": "available",
-                  "lastSeen": null,
                   "groupOnlineCount": null
                 }
               }
@@ -6854,8 +10483,264 @@
               "presences": {
                 "300@lid": {
                   "lastKnownPresence": "available",
-                  "lastSeen": 0,
                   "groupOnlineCount": -3
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "unavailable"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "unavailable",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "unavailable"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "unavailable",
+          "count": "2"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "unavailable",
+                  "groupOnlineCount": 2
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "1700000000"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available",
+                  "lastSeen": 1700000000
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "none"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "error"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": "12a"
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "last": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "kind": "receive",
+      "input": {
+        "tag": "presence",
+        "attrs": {
+          "from": "@s.whatsapp.net",
+          "participant": "300@lid",
+          "type": "available",
+          "count": ""
+        }
+      },
+      "ignored": true,
+      "expected": {
+        "nodes": [],
+        "events": [
+          {
+            "name": "presence.update",
+            "data": {
+              "id": "@s.whatsapp.net",
+              "presences": {
+                "300@lid": {
+                  "lastKnownPresence": "available"
                 }
               }
             }
@@ -9520,13 +13405,88 @@
           {
             "tag": "presence",
             "attrs": {
-              "to": "200:3@c.us",
+              "to": "200@s.whatsapp.net",
               "id": "test-id",
               "type": "subscribe"
             }
           }
         ],
         "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
+        ]
+      }
+    },
+    {
+      "input": {
+        "to": "200:3@c.us",
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "900@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
+        ]
+      }
+    },
+    {
+      "input": {
+        "to": "200:3@c.us",
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "901@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
+        ]
+      }
+    },
+    {
+      "input": {
+        "to": "200:3@c.us",
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@s.whatsapp.net",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
           "200@s.whatsapp.net"
         ]
       }
@@ -9548,7 +13508,7 @@
           {
             "tag": "presence",
             "attrs": {
-              "to": "200:3@c.us",
+              "to": "200@s.whatsapp.net",
               "id": "test-id",
               "type": "subscribe"
             },
@@ -9564,6 +13524,129 @@
         ],
         "lookups": [
           "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
+        ]
+      }
+    },
+    {
+      "input": {
+        "to": "200:3@c.us",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "900@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            },
+            "content": [
+              {
+                "tag": "tctoken",
+                "attrs": {
+                  "t": "123"
+                }
+              }
+            ]
+          }
+        ],
+        "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
+        ]
+      }
+    },
+    {
+      "input": {
+        "to": "200:3@c.us",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "901@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            },
+            "content": [
+              {
+                "tag": "tctoken",
+                "attrs": {
+                  "t": "123"
+                }
+              }
+            ]
+          }
+        ],
+        "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
+        ]
+      }
+    },
+    {
+      "input": {
+        "to": "200:3@c.us",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@s.whatsapp.net",
+              "id": "test-id",
+              "type": "subscribe"
+            },
+            "content": [
+              {
+                "tag": "tctoken",
+                "attrs": {
+                  "t": "123"
+                }
+              }
+            ]
+          }
+        ],
+        "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
         ]
       }
     },
@@ -9576,13 +13659,88 @@
           {
             "tag": "presence",
             "attrs": {
-              "to": "200:3@s.whatsapp.net",
+              "to": "200@s.whatsapp.net",
               "id": "test-id",
               "type": "subscribe"
             }
           }
         ],
         "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
+        ]
+      }
+    },
+    {
+      "input": {
+        "to": "200:3@s.whatsapp.net",
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "900@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
+        ]
+      }
+    },
+    {
+      "input": {
+        "to": "200:3@s.whatsapp.net",
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "901@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
+        ]
+      }
+    },
+    {
+      "input": {
+        "to": "200:3@s.whatsapp.net",
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@s.whatsapp.net",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
           "200@s.whatsapp.net"
         ]
       }
@@ -9604,7 +13762,7 @@
           {
             "tag": "presence",
             "attrs": {
-              "to": "200:3@s.whatsapp.net",
+              "to": "200@s.whatsapp.net",
               "id": "test-id",
               "type": "subscribe"
             },
@@ -9620,6 +13778,129 @@
         ],
         "lookups": [
           "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
+        ]
+      }
+    },
+    {
+      "input": {
+        "to": "200:3@s.whatsapp.net",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "900@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            },
+            "content": [
+              {
+                "tag": "tctoken",
+                "attrs": {
+                  "t": "123"
+                }
+              }
+            ]
+          }
+        ],
+        "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
+        ]
+      }
+    },
+    {
+      "input": {
+        "to": "200:3@s.whatsapp.net",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "901@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            },
+            "content": [
+              {
+                "tag": "tctoken",
+                "attrs": {
+                  "t": "123"
+                }
+              }
+            ]
+          }
+        ],
+        "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
+        ]
+      }
+    },
+    {
+      "input": {
+        "to": "200:3@s.whatsapp.net",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@s.whatsapp.net",
+              "id": "test-id",
+              "type": "subscribe"
+            },
+            "content": [
+              {
+                "tag": "tctoken",
+                "attrs": {
+                  "t": "123"
+                }
+              }
+            ]
+          }
+        ],
+        "lookups": [
+          "200@s.whatsapp.net"
+        ],
+        "lidLookups": [
+          "200@s.whatsapp.net"
         ]
       }
     },
@@ -9632,7 +13913,7 @@
           {
             "tag": "presence",
             "attrs": {
-              "to": "900:5@lid",
+              "to": "900@lid",
               "id": "test-id",
               "type": "subscribe"
             }
@@ -9640,7 +13921,74 @@
         ],
         "lookups": [
           "900@lid"
-        ]
+        ],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "900:5@lid",
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "900@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [
+          "900@lid"
+        ],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "900:5@lid",
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "900@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [
+          "900@lid"
+        ],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "900:5@lid",
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "900@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [
+          "900@lid"
+        ],
+        "lidLookups": []
       }
     },
     {
@@ -9660,7 +14008,7 @@
           {
             "tag": "presence",
             "attrs": {
-              "to": "900:5@lid",
+              "to": "900@lid",
               "id": "test-id",
               "type": "subscribe"
             },
@@ -9676,7 +14024,122 @@
         ],
         "lookups": [
           "900@lid"
-        ]
+        ],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "900:5@lid",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "900@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            },
+            "content": [
+              {
+                "tag": "tctoken",
+                "attrs": {
+                  "t": "123"
+                }
+              }
+            ]
+          }
+        ],
+        "lookups": [
+          "900@lid"
+        ],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "900:5@lid",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "900@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            },
+            "content": [
+              {
+                "tag": "tctoken",
+                "attrs": {
+                  "t": "123"
+                }
+              }
+            ]
+          }
+        ],
+        "lookups": [
+          "900@lid"
+        ],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "900:5@lid",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "900@lid",
+              "id": "test-id",
+              "type": "subscribe"
+            },
+            "content": [
+              {
+                "tag": "tctoken",
+                "attrs": {
+                  "t": "123"
+                }
+              }
+            ]
+          }
+        ],
+        "lookups": [
+          "900@lid"
+        ],
+        "lidLookups": []
       }
     },
     {
@@ -9694,7 +14157,68 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@hosted",
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@hosted",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@hosted",
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@hosted",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@hosted",
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@hosted",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     },
     {
@@ -9720,7 +14244,92 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@hosted",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@hosted",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@hosted",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@hosted",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@hosted",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@hosted",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     },
     {
@@ -9738,7 +14347,68 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@hosted.lid",
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@hosted.lid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@hosted.lid",
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@hosted.lid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@hosted.lid",
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@hosted.lid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     },
     {
@@ -9764,7 +14434,92 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@hosted.lid",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@hosted.lid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@hosted.lid",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@hosted.lid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@hosted.lid",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@hosted.lid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     },
     {
@@ -9782,7 +14537,68 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "group@g.us",
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "group@g.us",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "group@g.us",
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "group@g.us",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "group@g.us",
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "group@g.us",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     },
     {
@@ -9808,7 +14624,92 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "group@g.us",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "group@g.us",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "group@g.us",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "group@g.us",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "group@g.us",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "group@g.us",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     },
     {
@@ -9826,7 +14727,68 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "channel@newsletter",
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "channel@newsletter",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "channel@newsletter",
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "channel@newsletter",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "channel@newsletter",
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "channel@newsletter",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     },
     {
@@ -9852,7 +14814,92 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "channel@newsletter",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "channel@newsletter",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "channel@newsletter",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "channel@newsletter",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "channel@newsletter",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "channel@newsletter",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     },
     {
@@ -9870,7 +14917,68 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "status@broadcast",
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "status@broadcast",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "status@broadcast",
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "status@broadcast",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "status@broadcast",
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "status@broadcast",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     },
     {
@@ -9896,7 +15004,92 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "status@broadcast",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "status@broadcast",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "status@broadcast",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "status@broadcast",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "status@broadcast",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "status@broadcast",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     },
     {
@@ -9914,7 +15107,68 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@bot",
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@bot",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@bot",
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@bot",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@bot",
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@bot",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     },
     {
@@ -9940,7 +15194,92 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@bot",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@bot",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@bot",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@bot",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "200@bot",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "200@bot",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     },
     {
@@ -9958,7 +15297,68 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "invalid",
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "invalid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "invalid",
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "invalid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "invalid",
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "invalid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     },
     {
@@ -9984,7 +15384,92 @@
             }
           }
         ],
-        "lookups": []
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "invalid",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "900:2@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "invalid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "invalid",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "901@lid"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "invalid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
+      }
+    },
+    {
+      "input": {
+        "to": "invalid",
+        "content": [
+          {
+            "tag": "tctoken",
+            "attrs": {
+              "t": "123"
+            }
+          }
+        ],
+        "lid": "fail"
+      },
+      "expected": {
+        "nodes": [
+          {
+            "tag": "presence",
+            "attrs": {
+              "to": "invalid",
+              "id": "test-id",
+              "type": "subscribe"
+            }
+          }
+        ],
+        "lookups": [],
+        "lidLookups": []
       }
     }
   ]

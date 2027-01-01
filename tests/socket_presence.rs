@@ -100,6 +100,17 @@ fn subscription_normalization_and_user_gates_match_original() {
             json!(target.iter().collect::<Vec<_>>()),
             case["expected"]["lookups"]
         );
+        // Upstream master #3645: a PN user first looks up its LID; a failed
+        // lookup or none found subscribes to the normalised PN.
+        let needs_lid = presence::subscription_needs_lid(to);
+        assert_eq!(
+            json!(needs_lid.iter().collect::<Vec<_>>()),
+            case["expected"]["lidLookups"],
+            "{case}"
+        );
+        let lid = needs_lid
+            .and(case["input"]["lid"].as_str())
+            .filter(|l| *l != "fail");
         let content = if target.is_some() {
             case["input"]["content"]
                 .as_array()
@@ -109,8 +120,13 @@ fn subscription_normalization_and_user_gates_match_original() {
             vec![]
         };
         assert_eq!(
-            json!([value(&presence::subscription_node(to, "test-id", content))]),
-            case["expected"]["nodes"]
+            json!([value(&presence::subscription_node(
+                &presence::subscription_to(to, lid),
+                "test-id",
+                content
+            ))]),
+            case["expected"]["nodes"],
+            "{case}"
         );
     }
 }
@@ -312,19 +328,26 @@ async fn incoming_presence_bypasses_buffers_and_subscription_uses_normalized_tok
             assert_eq!(presence.attrs["type"], "available");
             assert!(!presence.attrs.contains_key("name"), "{presence:?}");
             let mut ids = std::collections::BTreeSet::new();
+            // Upstream master #3645: a PN user is subscribed through its LID
+            // (the stored one, or else one looked up over USync), and user JIDs
+            // go normalised.
             for (to, token) in [
-                ("200:3@c.us", true),
-                ("900:5@lid", true),
+                ("900@lid", true),
+                ("900@lid", true),
                 ("expired@s.whatsapp.net", false),
                 ("group@g.us", false),
                 ("200@hosted.lid", false),
                 ("channel@newsletter", false),
             ] {
-                let n = peer.read().await;
+                let mut n = peer.read().await;
+                if to == "expired@s.whatsapp.net" {
+                    // No stored LID: the USync lookup, answered with none.
+                    assert_eq!(n.tag, "iq", "{n:?}");
+                    assert_eq!(n.attrs["xmlns"], "usync", "{n:?}");
+                    peer.result(&n).await;
+                    n = peer.read().await;
+                }
                 assert_eq!(n.tag, "presence");
-                // Since upstream 7.3.0 (506380dd) a `c.us` JID with a device is not
-                // written as a JID (it would come back as `s.whatsapp.net`), so it
-                // arrives as given.
                 assert_eq!(n.attrs["to"], to);
                 assert_eq!(n.attrs["type"], "subscribe");
                 assert!(ids.insert(n.attrs["id"].clone()));
@@ -346,6 +369,22 @@ async fn incoming_presence_bypasses_buffers_and_subscription_uses_normalized_tok
             peer.closed().await;
         });
         let (socket, mut events) = Socket::connect(config, store.clone()).await.unwrap();
+        // Drained as they come: the fixture's receive cases outnumber the
+        // broadcast channel's capacity.
+        let collected = tokio::spawn(async move {
+            let mut presences = vec![];
+            loop {
+                match events.recv().await {
+                    Ok(Event::PresenceUpdated(v)) => presences.push(json!(v)),
+                    Ok(_) => (),
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(n)) => {
+                        panic!("lagged {n}")
+                    }
+                    Err(_) => break,
+                }
+            }
+            presences
+        });
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
         socket.buffer_events();
         socket
@@ -371,16 +410,6 @@ async fn incoming_presence_bypasses_buffers_and_subscription_uses_normalized_tok
             )
             .await
             .unwrap();
-        let actual = std::iter::from_fn(|| events.try_recv().ok())
-            .filter_map(|e| {
-                if let Event::PresenceUpdated(v) = e {
-                    Some(json!(v))
-                } else {
-                    None
-                }
-            })
-            .collect::<Vec<_>>();
-        assert_eq!(actual, expected);
         let expired = store
             .get(
                 baileys_rs::auth::KeyCategory::Tctoken,
@@ -394,6 +423,8 @@ async fn incoming_presence_bypasses_buffers_and_subscription_uses_normalized_tok
         assert_eq!(entry.sender_timestamp, Some(9));
         socket.close().await.unwrap();
         server.await.unwrap();
+        drop(socket);
+        assert_eq!(collected.await.unwrap(), expected);
     };
     timeout(Duration::from_secs(12), future).await.unwrap();
 }
