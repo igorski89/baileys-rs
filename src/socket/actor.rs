@@ -859,7 +859,7 @@ impl Actor<'_> {
                 to,
                 reply,
             } => {
-                let result = self.presence(presence, to.as_deref()).await;
+                let result = self.presence(presence, to.as_deref(), false).await;
                 let _ = reply.send(result);
             }
             Command::ServerProps { props, reply } => {
@@ -2200,6 +2200,10 @@ impl Actor<'_> {
         self.opened = true;
         self.opened_at = Some(std::time::Instant::now());
         self.shared.set_status(super::lifecycle::SocketStatus::Open);
+        // Upstream master #3595 (cd707f94): the session is shared once at
+        // open, before `connection: open`, and the presence on connect
+        // doesn't share it again.
+        self.unified_session().await?;
         self.state.send_replace(ConnectionState::Open);
         self.emit(Event::Connection(ConnectionState::Open));
         self.shared.opened();
@@ -2209,11 +2213,10 @@ impl Actor<'_> {
             super::presence::Presence::Unavailable
         };
         if self.config.announce_presence_on_connect
-            && let Err(error) = self.presence(presence, None).await
+            && let Err(error) = self.presence(presence, None, true).await
         {
             tracing::error!(?error, "unexpected error in 'presence update requests'");
         }
-        self.unified_session().await?;
         // Upstream master a980b747: the connection is open already, so
         // nothing waits for the check of the keys.
         if self.config.initialize_session {
@@ -2225,6 +2228,7 @@ impl Actor<'_> {
         &mut self,
         presence: super::presence::Presence,
         to: Option<&str>,
+        on_connect: bool,
     ) -> Result<(), Error> {
         let me = self.credentials.me.as_ref().ok_or(Error::Config)?;
         let node = super::presence::update_node(me, presence, to)?;
@@ -2262,6 +2266,7 @@ impl Actor<'_> {
                 });
             }
             if presence == super::presence::Presence::Available
+                && !on_connect
                 && let Err(error) = self.unified_session().await
             {
                 tracing::warn!(?error, "presence unified-session marker failed");

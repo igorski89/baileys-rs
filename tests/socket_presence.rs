@@ -166,10 +166,10 @@ async fn startup_and_explicit_presence_use_saved_identity_and_online_events() {
                 let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
                 peer.send(BinaryNode::new("success").attr("lid", "100@lid"))
                     .await;
+                // Upstream master #3595 (cd707f94): one unified session at
+                // open, before the presence, which doesn't send another.
+                assert_eq!(peer.read().await.tag, "ib");
                 if announce {
-                    if online {
-                        assert_eq!(peer.read().await.tag, "ib");
-                    }
                     let n = peer.read().await;
                     assert_eq!(n.tag, "presence");
                     assert_eq!(n.attrs["name"], "AB");
@@ -178,7 +178,6 @@ async fn startup_and_explicit_presence_use_saved_identity_and_online_events() {
                         if online { "available" } else { "unavailable" }
                     );
                 }
-                assert_eq!(peer.read().await.tag, "ib");
                 let n = peer.read().await;
                 assert_eq!(n.attrs["type"], "unavailable");
                 assert_eq!(peer.read().await.tag, "ib");
@@ -317,11 +316,11 @@ async fn incoming_presence_bypasses_buffers_and_subscription_uses_normalized_tok
                 .await;
             // Upstream 7.3.0 (4e6b2ba4): without a push name the presence still goes out,
             // only without `name`.
+            assert_eq!(peer.read().await.tag, "ib");
             let presence = peer.read().await;
             assert_eq!(presence.tag, "presence");
             assert_eq!(presence.attrs["type"], "unavailable");
             assert!(!presence.attrs.contains_key("name"), "{presence:?}");
-            assert_eq!(peer.read().await.tag, "ib");
             // The explicit update below goes out too, with its unified-session marker.
             assert_eq!(peer.read().await.tag, "ib");
             let presence = peer.read().await;
