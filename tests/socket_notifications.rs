@@ -976,7 +976,7 @@ async fn every_action_of_a_group_notification_is_handled_in_order() {
         });
         let (socket, mut events) = Socket::connect(config, store).await.unwrap();
         socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
-        let mut seen = vec![];
+        let mut seen: Vec<String> = vec![];
         while seen.len() < 3 {
             match events.recv().await.unwrap() {
                 Event::MessagesUpserted(upsert) => {
@@ -1007,13 +1007,14 @@ async fn every_action_of_a_group_notification_is_handled_in_order() {
             }
         }
         use baileys_rs::proto::web_message_info::StubType;
-        // Stubs go through the upsert path, so an event of a later action
-        // can come out before them (timing); the stubs keep their order.
-        assert!(seen.contains(&"report".to_owned()));
-        seen.retain(|s| s != "report");
+        // As upstream: an online notification runs inside the event buffer
+        // (`processNodeWithBuffer`), which holds `messages.upsert` until the
+        // node is done while `group.admin-report` isn't buffered, so the
+        // report comes first and the stubs follow in order.
         assert_eq!(
             seen,
             [
+                "report".to_owned(),
                 format!("MULTI:{}", StubType::GroupParticipantAdd as i32),
                 format!("MULTI-1:{}", StubType::GroupChangeSubject as i32),
             ]
