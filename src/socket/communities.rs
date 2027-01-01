@@ -58,13 +58,17 @@ impl Socket {
         parent_community_jid: &str,
     ) -> Result<Option<groups::Metadata>, Error> {
         let key = crate::messages::generate_id_v2(None)?;
+        let tokens = self.tc_tokens_if(|p| p.privacy_token_on_group_create, participants);
         let result = self
             .query(
-                communities::request::create_group(
-                    subject,
-                    participants,
-                    parent_community_jid,
-                    &key,
+                super::groups::with_participant_tokens(
+                    communities::request::create_group(
+                        subject,
+                        participants,
+                        parent_community_jid,
+                        &key,
+                    ),
+                    &tokens,
                 ),
                 None,
             )
@@ -141,9 +145,16 @@ impl Socket {
         participants: &[String],
         action: ParticipantAction,
     ) -> Result<Vec<ParticipantResult>, Error> {
+        let tokens = self.tc_tokens_if(
+            |p| matches!(action, ParticipantAction::Add) && p.privacy_token_on_group_add,
+            participants,
+        );
         let result = self
             .query(
-                groups::request::participants_update(jid, participants, action, true),
+                super::groups::with_participant_tokens(
+                    groups::request::participants_update(jid, participants, action, true),
+                    &tokens,
+                ),
                 None,
             )
             .await?;

@@ -529,3 +529,177 @@ async fn on_whatsapp_with_lid_answers_numbers_and_lids() {
     .await
     .unwrap();
 }
+
+fn error_reply() -> Reply {
+    Box::new(|r| {
+        BinaryNode::new("iq")
+            .attr("id", &r.attrs["id"])
+            .attr("type", "error")
+            .with_content(NodeContent::Children(vec![
+                BinaryNode::new("error").attr("code", "500"),
+            ]))
+    })
+}
+/// The token bytes under each `<participant>` (as `<privacy>`) or each USync
+/// `<user>` (as its first child, `<tctoken>`), by the node's jid or phone.
+fn tokens_in(request: &BinaryNode) -> Vec<(String, Option<Vec<u8>>)> {
+    fn walk(node: &BinaryNode, out: &mut Vec<(String, Option<Vec<u8>>)>) {
+        if node.tag == "participant" || node.tag == "user" {
+            let name = node
+                .attrs
+                .get("jid")
+                .cloned()
+                .or_else(|| {
+                    node.child("contact").and_then(|c| match &c.content {
+                        Some(NodeContent::Text(t)) => Some(t.clone()),
+                        Some(NodeContent::Bytes(b)) => {
+                            Some(String::from_utf8_lossy(b).into_owned())
+                        }
+                        _ => None,
+                    })
+                })
+                .unwrap_or_default();
+            let first = node.all_children().first().cloned();
+            let token = first
+                .filter(|c| {
+                    c.tag
+                        == if node.tag == "user" {
+                            "tctoken"
+                        } else {
+                            "privacy"
+                        }
+                })
+                .and_then(|c| match c.content {
+                    Some(NodeContent::Bytes(b)) => Some(b),
+                    _ => None,
+                });
+            out.push((name, token));
+            return;
+        }
+        for child in node.all_children() {
+            walk(child, out);
+        }
+    }
+    let mut out = vec![];
+    walk(request, &mut out);
+    out
+}
+/// Upstream master #3648 (fb40f327): with AB props 11261, 11262 and 40287,
+/// group create, participant add and `onWhatsApp` carry each person's valid
+/// privacy token, read through stored LIDs only; off (the default), none.
+#[tokio::test]
+async fn privacy_tokens_go_with_group_creates_adds_and_lookups_when_the_server_asks() {
+    timeout(Duration::from_secs(15), async {
+        let replies = (0..14).map(|_| error_reply()).collect();
+        let mut t = Harness::new(replies).await;
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs();
+        Store::new(t.auth.clone())
+            .store_mappings(&[baileys_rs::signal::mapping::Mapping {
+                lid: "922@lid".into(),
+                pn: "15573@s.whatsapp.net".into(),
+            }])
+            .unwrap();
+        for (jid, token, timestamp) in [
+            ("922@lid", vec![9, 2, 2], now),
+            ("924@lid", vec![9, 2, 4], now),
+            // expired: older than four weekly buckets
+            ("925@lid", vec![9, 2, 5], now - 60 * 24 * 3600),
+            ("926@lid", vec![], now),
+        ] {
+            t.auth
+                .set(&[KeyMutation::put(
+                    jid,
+                    KeyValue::Tctoken(TcToken {
+                        token,
+                        timestamp: Some(timestamp.to_string().into()),
+                        sender_timestamp: None,
+                        extra: Default::default(),
+                    }),
+                )])
+                .unwrap();
+        }
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        t.take();
+        let people: Vec<String> = [
+            "15573@s.whatsapp.net",
+            "924@lid",
+            "925@lid",
+            "926@lid",
+            "15570@s.whatsapp.net",
+        ]
+        .map(String::from)
+        .to_vec();
+        let with = vec![
+            ("15573@s.whatsapp.net".to_owned(), Some(vec![9, 2, 2])),
+            ("924@lid".to_owned(), Some(vec![9, 2, 4])),
+            ("925@lid".to_owned(), None),
+            ("926@lid".to_owned(), None),
+            ("15570@s.whatsapp.net".to_owned(), None),
+        ];
+        let without: Vec<_> = with.iter().map(|(j, _)| (j.clone(), None)).collect();
+        for enabled in [false, true] {
+            let value = if enabled { "true" } else { "false" };
+            t.socket
+                .apply_server_props(&indexmap::IndexMap::from(
+                    ["11261", "11262", "40287"].map(|c| (c.to_owned(), value.to_owned())),
+                ))
+                .unwrap();
+            let expected = if enabled { &with } else { &without };
+            let _ = t.socket.group_create("g", &people).await;
+            assert_eq!(&tokens_in(&t.requests.recv().await.unwrap()), expected);
+            let _ = t
+                .socket
+                .group_participants_update("1@g.us", &people, ParticipantAction::Add)
+                .await;
+            assert_eq!(&tokens_in(&t.requests.recv().await.unwrap()), expected);
+            // Only an add carries them.
+            let _ = t
+                .socket
+                .group_participants_update("1@g.us", &people, ParticipantAction::Remove)
+                .await;
+            assert_eq!(tokens_in(&t.requests.recv().await.unwrap()), without);
+            let _ = t
+                .socket
+                .community_participants_update("2@g.us", &people, ParticipantAction::Add)
+                .await;
+            assert_eq!(&tokens_in(&t.requests.recv().await.unwrap()), expected);
+            let _ = t
+                .socket
+                .community_create_group("c", &people, "3@g.us")
+                .await;
+            assert_eq!(&tokens_in(&t.requests.recv().await.unwrap()), expected);
+            // `onWhatsApp`: by the JID asked for; a bare number is a PN.
+            let _ = t
+                .socket
+                .on_whatsapp_with_lid(&["15573".into(), "924@lid".into(), "+15570".into()])
+                .await;
+            let mut users = vec![];
+            for _ in 0..2 {
+                users.extend(tokens_in(&t.requests.recv().await.unwrap()));
+            }
+            users.sort();
+            let token = |t: Vec<u8>| enabled.then_some(t);
+            assert_eq!(
+                users,
+                [
+                    ("+15570".to_owned(), None),
+                    ("+15573".to_owned(), token(vec![9, 2, 2])),
+                    ("924@lid".to_owned(), token(vec![9, 2, 4])),
+                ]
+            );
+        }
+        // Nothing was cleared.
+        let stored = t
+            .auth
+            .get(KeyCategory::Tctoken, &["925@lid".into()])
+            .unwrap();
+        assert!(
+            matches!(stored.get("925@lid"), Some(KeyValue::Tctoken(e)) if e.token == [9, 2, 5])
+        );
+    })
+    .await
+    .unwrap();
+}

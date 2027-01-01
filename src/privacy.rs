@@ -261,6 +261,38 @@ impl Repository {
             }
         })
     }
+    /// The valid tokens of several people, by the JID asked for (upstream
+    /// master #3648's `readTcTokens`): each is read under its LID when one is
+    /// stored (no lookup), and nothing is cleared. Best effort: a failure
+    /// gives no tokens, as what they go with works without them.
+    pub fn read_tokens(
+        &self,
+        jids: &[String],
+        now: u64,
+    ) -> std::collections::HashMap<String, Vec<u8>> {
+        let result = (|| {
+            let storage = jids
+                .iter()
+                .map(|jid| self.storage_jid(&crate::jid::normalized_user(jid)))
+                .collect::<Result<Vec<_>, _>>()?;
+            self.store.transaction_with_error(|tx| {
+                let mut tokens = std::collections::HashMap::new();
+                for (jid, storage) in jids.iter().zip(&storage) {
+                    if let Some(entry) = load(tx, storage)?
+                        && !entry.token.is_empty()
+                        && !is_expired(entry.timestamp.as_ref(), now)
+                    {
+                        tokens.insert(jid.clone(), entry.token);
+                    }
+                }
+                Ok::<_, Error>(tokens)
+            })
+        })();
+        result.unwrap_or_else(|error| {
+            tracing::debug!(?error, "failed to read tctokens");
+            Default::default()
+        })
+    }
     pub fn merged_index_write(&self, added: &[String]) -> Result<KeyMutation, Error> {
         index_write(self.read_index()?.into_iter().chain(added.iter().cloned()))
     }

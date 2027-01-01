@@ -7,7 +7,57 @@ use crate::{
     },
 };
 use indexmap::IndexMap;
+/// Put each participant's privacy token under its `<participant>`, as
+/// `<privacy>` (upstream master #3648's `participantNodesWithTcTokens`).
+pub(crate) fn with_participant_tokens(
+    mut node: BinaryNode,
+    tokens: &std::collections::HashMap<String, Vec<u8>>,
+) -> BinaryNode {
+    if tokens.is_empty() {
+        return node;
+    }
+    if node.tag == "participant"
+        && let Some(token) = node.attrs.get("jid").and_then(|jid| tokens.get(jid))
+    {
+        return node.with_content(crate::binary::NodeContent::Children(vec![
+            BinaryNode::new("privacy")
+                .with_content(crate::binary::NodeContent::Bytes(token.clone())),
+        ]));
+    }
+    match node.content.take() {
+        Some(crate::binary::NodeContent::Children(children)) => {
+            node.content = Some(crate::binary::NodeContent::Children(
+                children
+                    .into_iter()
+                    .map(|child| with_participant_tokens(child, tokens))
+                    .collect(),
+            ));
+        }
+        content => node.content = content,
+    }
+    node
+}
 impl Socket {
+    /// The valid privacy tokens of `jids` when `enabled` (a server setting of
+    /// upstream master #3648), read without a lookup.
+    pub(crate) fn tc_tokens_if(
+        &self,
+        enabled: impl FnOnce(super::ServerProps) -> bool,
+        jids: &[String],
+    ) -> std::collections::HashMap<String, Vec<u8>> {
+        if !self.server_props().is_ok_and(enabled) {
+            return Default::default();
+        }
+        let now = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_secs())
+            .unwrap_or_default();
+        crate::privacy::Repository::with_mappings(
+            self.inner.store.clone(),
+            self.inner.decryptor.direct.lid_mapping().clone(),
+        )
+        .read_tokens(jids, now)
+    }
     pub async fn group_query(
         &self,
         jid: &str,
@@ -64,9 +114,13 @@ impl Socket {
         options: groups::CreateOptions,
     ) -> Result<Metadata, Error> {
         let id = crate::messages::generate_id_v2(None)?;
+        let tokens = self.tc_tokens_if(|p| p.privacy_token_on_group_create, participants);
         let result = self
             .query(
-                groups::request::create_with(subject, participants, &id, &options),
+                with_participant_tokens(
+                    groups::request::create_with(subject, participants, &id, &options),
+                    &tokens,
+                ),
                 None,
             )
             .await?;
@@ -142,9 +196,16 @@ impl Socket {
         participants: &[String],
         action: ParticipantAction,
     ) -> Result<Vec<ParticipantResult>, Error> {
+        let tokens = self.tc_tokens_if(
+            |p| matches!(action, ParticipantAction::Add) && p.privacy_token_on_group_add,
+            participants,
+        );
         let result = self
             .query(
-                groups::request::participants_update(jid, participants, action, false),
+                with_participant_tokens(
+                    groups::request::participants_update(jid, participants, action, false),
+                    &tokens,
+                ),
                 None,
             )
             .await?;

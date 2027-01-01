@@ -43,11 +43,14 @@ pub fn blocklist_set(blocklist: &[Option<String>]) -> Vec<String> {
         .cloned()
         .collect()
 }
-/// The server settings Baileys uses, by name and number (upstream master
-/// #3646's `SERVER_PROP_CODES`). Some servers send the name instead of the
-/// number. Only 10518, 9666 and 14303 are applied here (`ServerProps`);
-/// the others are saved as upstream saves them.
-pub const SERVER_PROP_CODES: [(&str, &str); 9] = [
+/// The server settings Baileys uses, by name and number (upstream master's
+/// `SERVER_PROP_CODES`, `Utils/server-props.ts` at b3c2d0c5: #3646's nine,
+/// #2438's 24941 and #3648's 11261, 11262 and 40287). Some servers send the
+/// name instead of the number. [`ServerProps`](super::ServerProps) applies
+/// the flags; 3639, 4746 and the token lifetimes are saved as upstream saves
+/// them but not used here.
+pub const SERVER_PROP_CODES: [(&str, &str); 13] = [
+    ("wa_nct_token_send_enabled", "24941"),
     ("privacy_token_sending_on_all_1_on_1_messages", "10518"),
     ("profile_scraping_privacy_token_in_photo_iq", "9666"),
     ("lid_trusted_token_issue_to_lid", "14303"),
@@ -57,6 +60,9 @@ pub const SERVER_PROP_CODES: [(&str, &str); 9] = [
     ("tctoken_num_buckets", "909"),
     ("tctoken_duration_sender", "996"),
     ("tctoken_num_buckets_sender", "997"),
+    ("privacy_token_sending_on_group_create", "11261"),
+    ("privacy_token_sending_on_group_participant_add", "11262"),
+    ("web_usync_privacy_hints", "40287"),
 ];
 fn prop_code(key: &str) -> Option<&'static str> {
     SERVER_PROP_CODES
@@ -85,18 +91,30 @@ pub fn pick_server_props(props: &BinaryNode) -> std::collections::BTreeMap<Strin
         })
         .collect()
 }
-/// The saved settings, unless another version saved fewer of them or got
-/// newer ones without saving them (upstream master #3646's
-/// `savedServerProps`): their hash must be `last_prop_hash`, and every
-/// setting of [`SERVER_PROP_CODES`] must be in them, `None` included.
+/// The saved settings, unless another version got newer ones without saving
+/// them (upstream master's `currentServerProps`): their hash must be
+/// `last_prop_hash`. They apply at the start of a socket even when some
+/// settings are missing, as after an update that added some (`makeServerProps`).
+pub fn current_server_props(
+    credentials: &crate::auth::Credentials,
+) -> Option<&crate::auth::SavedServerProps> {
+    credentials
+        .server_props
+        .as_ref()
+        .filter(|saved| credentials.last_prop_hash.as_deref() == Some(saved.hash.as_str()))
+}
+/// The saved settings if none are missing (upstream master's
+/// `savedServerProps`): [`current_server_props`], with every setting of
+/// [`SERVER_PROP_CODES`] in them, `None` included. Only then does the props
+/// query send their hash, so a store saved before a setting was added fetches
+/// them all once.
 pub fn saved_server_props(
     credentials: &crate::auth::Credentials,
 ) -> Option<&crate::auth::SavedServerProps> {
-    credentials.server_props.as_ref().filter(|saved| {
-        credentials.last_prop_hash.as_deref() == Some(saved.hash.as_str())
-            && SERVER_PROP_CODES
-                .iter()
-                .all(|(_, code)| saved.values.contains_key(*code))
+    current_server_props(credentials).filter(|saved| {
+        SERVER_PROP_CODES
+            .iter()
+            .all(|(_, code)| saved.values.contains_key(*code))
     })
 }
 pub fn extract_props(response: &BinaryNode) -> Properties {
