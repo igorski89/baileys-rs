@@ -971,6 +971,8 @@ async fn qr_pairing_persistence_and_reconnect_routing() {
             let presence = peer.read().await;
             assert_eq!(presence.tag, "presence");
             assert_eq!(presence.attrs.get("name").map(String::as_str), Some("Test"));
+            // Upstream 7.4.0 (#3642): with the availability, not a typeless node.
+            assert!(presence.attrs.contains_key("type"), "{presence:?}");
             let reply = peer.read().await;
             assert_eq!(reply.attrs["type"], "result");
             assert!(reply.child("pair-device-sign").is_some());

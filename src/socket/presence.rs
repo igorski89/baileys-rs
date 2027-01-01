@@ -93,13 +93,10 @@ pub fn update_node(
         }
         return Ok(node.attr("type", presence.as_str()));
     }
+    // Upstream 7.4.0 (#3642, 989fa5aca7): only `to`, as WhatsApp Web sends
+    // it; the server knows who is typing.
     let to = to.ok_or(Error::Config)?;
-    let destination = jid::Jid::parse(to).ok_or(Error::Config)?;
-    let from = if destination.server == "lid" {
-        me.lid.as_deref().ok_or(Error::Config)?
-    } else {
-        &me.id
-    };
+    jid::Jid::parse(to).ok_or(Error::Config)?;
     let mut child = BinaryNode::new(if presence == Presence::Recording {
         "composing"
     } else {
@@ -109,7 +106,6 @@ pub fn update_node(
         child = child.attr("media", "audio");
     }
     Ok(BinaryNode::new("chatstate")
-        .attr("from", from)
         .attr("to", to)
         .with_content(NodeContent::Children(vec![child])))
 }

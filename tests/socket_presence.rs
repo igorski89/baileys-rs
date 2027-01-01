@@ -173,18 +173,11 @@ async fn startup_and_explicit_presence_use_saved_identity_and_online_events() {
                 assert_eq!(n.attrs["type"], "unavailable");
                 assert_eq!(peer.read().await.tag, "ib");
                 assert_eq!(peer.read().await.attrs["type"], "available");
-                for (to, kind, from) in [
-                    ("200:3@lid", Presence::Recording, "100@lid"),
-                    (
-                        "200@hosted.lid",
-                        Presence::Composing,
-                        "100:2@s.whatsapp.net",
-                    ),
-                    (
-                        "200@s.whatsapp.net",
-                        Presence::Paused,
-                        "100:2@s.whatsapp.net",
-                    ),
+                // Upstream 7.4.0 (#3642): a chatstate carries only `to`.
+                for (to, kind) in [
+                    ("200:3@lid", Presence::Recording),
+                    ("200@hosted.lid", Presence::Composing),
+                    ("200@s.whatsapp.net", Presence::Paused),
                 ] {
                     let n = peer.read().await;
                     assert_eq!(
@@ -200,7 +193,8 @@ async fn startup_and_explicit_presence_use_saved_identity_and_online_events() {
                         )
                         .unwrap()
                     );
-                    assert_eq!(n.attrs["from"], from);
+                    assert!(!n.attrs.contains_key("from"), "{n:?}");
+                    assert_eq!(n.attrs["to"], to);
                 }
                 peer.closed().await;
             });
@@ -417,4 +411,97 @@ async fn incoming_presence_bypasses_buffers_and_subscription_uses_normalized_tok
         assert_eq!(collected.await.unwrap(), expected);
     };
     timeout(Duration::from_secs(12), future).await.unwrap();
+}
+// Upstream 7.4.0 (#3642, 989fa5aca7): a name change repeats the availability
+// last announced (starting at `markOnlineOnConnect`) instead of a typeless
+// `<presence name>`, which the server treats as available; `@` is stripped.
+#[tokio::test]
+async fn a_name_change_keeps_the_announced_availability() {
+    use baileys_rs::{
+        app_state::{ChatMutation, MutationMap},
+        proto,
+    };
+    let future = async {
+        for online in [false, true] {
+            let (listener, mut config, store) = setup(online, Some("Old")).await;
+            config.announce_presence_on_connect = false;
+            let server = tokio::spawn(async move {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success").attr("lid", "100@lid"))
+                    .await;
+                assert_eq!(peer.read().await.tag, "ib");
+                let expected = |n: &BinaryNode, kind: &str, name: &str| {
+                    assert_eq!(n.tag, "presence", "{n:?}");
+                    assert_eq!(n.attrs.get("type").map(String::as_str), Some(kind), "{n:?}");
+                    assert_eq!(n.attrs.get("name").map(String::as_str), Some(name), "{n:?}");
+                };
+                let n = peer.read().await;
+                expected(&n, if online { "available" } else { "unavailable" }, "New");
+                // An explicit presence changes what the next name change
+                // repeats; coming online shares the session first.
+                let mut n = peer.read().await;
+                if n.tag == "ib" {
+                    n = peer.read().await;
+                }
+                assert_eq!(
+                    n.attrs.get("type").map(String::as_str),
+                    Some(if online { "unavailable" } else { "available" }),
+                    "{n:?}"
+                );
+                let n = peer.read().await;
+                expected(
+                    &n,
+                    if online { "unavailable" } else { "available" },
+                    "Newer",
+                );
+                peer.closed().await;
+            });
+            let (socket, _events) = Socket::connect(config, store).await.unwrap();
+            socket.wait_for_open(Duration::from_secs(2)).await.unwrap();
+            let rename = |name: &str| {
+                let mut mutations = MutationMap::new();
+                mutations.insert(
+                    "name".into(),
+                    ChatMutation {
+                        index: json!(["setting_pushName"]),
+                        sync_action: proto::SyncActionData {
+                            value: Some(proto::SyncActionValue {
+                                push_name_setting: Some(
+                                    proto::sync_action_value::PushNameSetting {
+                                        name: Some(name.into()),
+                                    },
+                                ),
+                                ..Default::default()
+                            }),
+                            ..Default::default()
+                        },
+                        operation: 0,
+                    },
+                );
+                mutations
+            };
+            socket
+                .apply_app_state_mutations(&rename("N@ew@"), false)
+                .await
+                .unwrap();
+            socket
+                .send_presence_update(
+                    if online {
+                        Presence::Unavailable
+                    } else {
+                        Presence::Available
+                    },
+                    None,
+                )
+                .await
+                .unwrap();
+            socket
+                .apply_app_state_mutations(&rename("Newer"), false)
+                .await
+                .unwrap();
+            socket.close().await.unwrap();
+            server.await.unwrap();
+        }
+    };
+    timeout(Duration::from_secs(10), future).await.unwrap();
 }

@@ -117,6 +117,9 @@ struct Actor<'a> {
     upload_waiters: Vec<oneshot::Sender<Result<(), Error>>>,
     upload_deadline: Option<Instant>,
     last_token_prune: Option<Instant>,
+    /// Upstream 7.4.0 (#3642, 989fa5aca7): the availability last announced,
+    /// starting at `mark_online_on_connect`, which a name change repeats.
+    is_online: bool,
     initializing: bool,
     server_time_offset_ms: i128,
     /// Who ended the connection, where the close site knows it.
@@ -168,6 +171,7 @@ pub(super) async fn run(
     let connection = socket_inner
         .upgrade()
         .map_or(0, |inner| inner.connection_epoch.load(Ordering::Acquire));
+    let is_online = config.mark_online_on_connect;
     let mut actor = Actor {
         calls,
         socket_inner: socket_inner.clone(),
@@ -203,6 +207,7 @@ pub(super) async fn run(
         upload_waiters: vec![],
         upload_deadline: None,
         last_token_prune: None,
+        is_online,
         initializing: false,
         server_time_offset_ms: 0,
         initiator: None,
@@ -752,7 +757,7 @@ impl Actor<'_> {
                         // `<presence/>` on credential updates without `me`;
                         // that is not copied.
                         tracing::debug!(name, "updated pushName");
-                        let node = BinaryNode::new("presence").attr("name", &name);
+                        let node = self.name_presence(&name);
                         if let Err(error) = self.send(&node).await {
                             tracing::warn!(
                                 ?error,
@@ -1419,7 +1424,7 @@ impl Actor<'_> {
                     && Some(&name) != old_name.as_ref()
                 {
                     tracing::debug!(name, "updated pushName");
-                    let node = BinaryNode::new("presence").attr("name", &name);
+                    let node = self.name_presence(&name);
                     if let Err(error) = self.send(&node).await {
                         tracing::warn!(?error, "error in sending presence update on name change");
                     }
@@ -2246,6 +2251,21 @@ impl Actor<'_> {
         }
         Ok(())
     }
+    /// Upstream 7.4.0 (#3642, 989fa5aca7): a name change repeats the
+    /// availability last announced, as a typeless `<presence name>` counts as
+    /// available; `@` is stripped from the name.
+    fn name_presence(&self, name: &str) -> BinaryNode {
+        BinaryNode::new("presence")
+            .attr(
+                "type",
+                if self.is_online {
+                    "available"
+                } else {
+                    "unavailable"
+                },
+            )
+            .attr("name", name.replace('@', ""))
+    }
     async fn presence(
         &mut self,
         presence: super::presence::Presence,
@@ -2255,6 +2275,7 @@ impl Actor<'_> {
         let me = self.credentials.me.as_ref().ok_or(Error::Config)?;
         let node = super::presence::update_node(me, presence, to)?;
         if presence.is_global() {
+            self.is_online = presence == super::presence::Presence::Available;
             if let Some(inner) = self.socket_inner.upgrade() {
                 inner.active_receipts.store(
                     presence == super::presence::Presence::Available,
