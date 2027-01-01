@@ -7,7 +7,7 @@ use futures_util::future::BoxFuture;
 use indexmap::IndexMap;
 use serde::{Deserialize, Serialize};
 use std::{
-    collections::HashMap,
+    collections::{HashMap, HashSet},
     sync::{Arc, Mutex},
     time::{Duration, Instant},
 };
@@ -216,15 +216,86 @@ impl State {
         self.entries.remove(user);
     }
 }
+/// Upstream v7.4.0 (7118f99cd5, `makeDeviceLookups`): the device queries not
+/// answered yet, as an answer can be older than a change we hear of. A list
+/// that changes while a query for it runs is not cached from its answer.
+#[derive(Clone, Default)]
+pub struct Lookups(Arc<Mutex<Vec<Arc<Lookup>>>>);
+struct Lookup {
+    keys: Vec<String>,
+    changed: Mutex<HashSet<String>>,
+}
+/// A running device query; it ends when dropped.
+pub struct LookupGuard {
+    lookups: Lookups,
+    lookup: Arc<Lookup>,
+}
+impl Lookups {
+    /// Starts a query for the lists `keys` ([`cache_key`]).
+    pub fn start(&self, keys: Vec<String>) -> LookupGuard {
+        let lookup = Arc::new(Lookup {
+            keys,
+            changed: Mutex::new(HashSet::new()),
+        });
+        if let Ok(mut pending) = self.0.lock() {
+            pending.push(lookup.clone());
+        }
+        LookupGuard {
+            lookups: self.clone(),
+            lookup,
+        }
+    }
+    /// Marks lists as changed for every running query, also when none is
+    /// cached. Called under the devices lock.
+    pub fn mark_changed<'a>(&self, keys: impl IntoIterator<Item = &'a str>) {
+        let Ok(pending) = self.0.lock() else { return };
+        if pending.is_empty() {
+            return;
+        }
+        for key in keys {
+            for lookup in pending.iter() {
+                if let Ok(mut changed) = lookup.changed.lock() {
+                    changed.insert(key.to_owned());
+                }
+            }
+        }
+    }
+    /// The keys of the lists that are being looked up.
+    pub fn keys(&self) -> Vec<String> {
+        self.0
+            .lock()
+            .map(|pending| pending.iter().flat_map(|l| l.keys.clone()).collect())
+            .unwrap_or_default()
+    }
+}
+impl LookupGuard {
+    /// The lists that changed since this query was sent.
+    pub fn changed(&self) -> HashSet<String> {
+        self.lookup
+            .changed
+            .lock()
+            .map(|c| c.clone())
+            .unwrap_or_default()
+    }
+}
+impl Drop for LookupGuard {
+    fn drop(&mut self) {
+        if let Ok(mut pending) = self.lookups.0.lock() {
+            pending.retain(|l| !Arc::ptr_eq(l, &self.lookup));
+        }
+    }
+}
 #[derive(Clone)]
 pub struct Cache {
     state: Arc<Mutex<State>>,
     store: Option<ExternalStore>,
+    lookups: Lookups,
 }
 impl Cache {
     pub fn new(config: Config) -> Self {
         Self {
             store: config.store.clone(),
+            lookups: Lookups::default(),
             state: Arc::new(Mutex::new(State {
                 entries: HashMap::new(),
                 config,
@@ -304,6 +375,20 @@ impl Cache {
     /// Cache only accounts with extracted devices. Empty server results are not negative-cached.
     /// The first fetch's zero/own-device filtering is retained on subsequent cache hits.
     pub async fn update(&self, devices: Vec<Jid>) -> Result<Update, Error> {
+        self.update_except(devices, &HashSet::new()).await
+    }
+    /// The running device queries.
+    pub fn lookups(&self) -> &Lookups {
+        &self.lookups
+    }
+    /// [`Self::update`], but the lists in `changed` are not cached and their
+    /// cached copies are dropped, so the next message asks again (upstream
+    /// v7.4.0, 7118f99cd5). The result still has every device.
+    pub async fn update_except(
+        &self,
+        devices: Vec<Jid>,
+        changed: &HashSet<String>,
+    ) -> Result<Update, Error> {
         let mut groups = IndexMap::<String, Vec<Device>>::new();
         let mut ordered = vec![];
         for device in devices {
@@ -317,18 +402,24 @@ impl Cache {
                 .push(device.clone());
             ordered.push(device);
         }
+        let current: Vec<_> = groups
+            .iter()
+            .filter(|(user, _)| !changed.contains(*user))
+            .map(|(user, devices)| (user.clone(), devices.clone()))
+            .collect();
         match &self.store {
-            Some(store) => {
-                let entries: Vec<_> = groups
-                    .iter()
-                    .map(|(user, devices)| (user.clone(), devices.clone()))
-                    .collect();
-                store.0.set_many(&entries).await;
-            }
+            // Upstream: no save of an empty list of changes.
+            Some(store) if !current.is_empty() => store.0.set_many(&current).await,
+            Some(_) => {}
             None => {
-                for (user, devices) in &groups {
+                for (user, devices) in &current {
                     self.set(user, devices.clone()).await?;
                 }
+            }
+        }
+        if current.len() < groups.len() {
+            for user in changed.iter().filter(|user| groups.contains_key(*user)) {
+                self.del(user).await?;
             }
         }
         Ok(Update {
@@ -342,7 +433,8 @@ impl Cache {
     }
     /// Apply one user's device-list notification delta. Users without a cached
     /// baseline are left for a later full USync refresh. Callers serialize the
-    /// writers, as upstream's devices mutex does.
+    /// writers, as upstream's devices mutex does, and mark the list changed
+    /// for running queries ([`Lookups::mark_changed`]).
     pub async fn apply_change(
         &self,
         user: &str,
@@ -383,15 +475,40 @@ impl Cache {
     /// Upstream master #3483: drops the cached lists of the accounts whose
     /// [`contact_hash`] is `hash`. Only this cache can be searched; an
     /// external store (no key listing here) is left as it is.
+    ///
+    /// Upstream v7.4.0 (7118f99cd5): the lists being looked up with that
+    /// hash are dropped as well, so their answers aren't cached, also with
+    /// an external store.
     pub async fn invalidate_hash(&self, hash: &str) -> Result<(), Error> {
+        let has_hash = |key: &str| contact_hash(key.split('@').next().unwrap_or_default()) == hash;
+        let pending: Vec<_> = self
+            .lookups
+            .keys()
+            .into_iter()
+            .filter(|k| has_hash(k))
+            .collect();
+        self.invalidate_users(&pending).await?;
         if self.store.is_none() {
-            self.state()?
-                .entries
-                .retain(|key, _| contact_hash(key.split('@').next().unwrap_or_default()) != hash);
+            let dropped: Vec<_> = {
+                let mut state = self.state()?;
+                let dropped = state
+                    .entries
+                    .keys()
+                    .filter(|k| has_hash(k))
+                    .cloned()
+                    .collect();
+                state.entries.retain(|key, _| !has_hash(key));
+                dropped
+            };
+            self.lookups
+                .mark_changed(dropped.iter().map(String::as_str));
         }
         Ok(())
     }
+    /// Drops cached lists. Running queries don't cache them from their
+    /// answers (upstream v7.4.0's `dropDeviceLists`).
     pub async fn invalidate_users(&self, users: &[String]) -> Result<(), Error> {
+        self.lookups.mark_changed(users.iter().map(String::as_str));
         for user in users {
             self.del(user).await?;
         }

@@ -1990,6 +1990,15 @@ impl Socket {
         if plan.to_fetch.is_empty() {
             return Ok(plan.devices);
         }
+        // Upstream v7.4.0 (7118f99cd5): a list that changes while this
+        // query runs isn't cached from its answer.
+        let lookup = self.inner.devices.lookups().start(
+            plan.to_fetch
+                .iter()
+                .filter_map(|jid| crate::jid::Jid::parse(jid))
+                .map(|j| crate::devices::cache_key(&j.user, &j.server))
+                .collect(),
+        );
         let mut query = crate::usync::Query::default()
             .with_protocol(crate::usync::Protocol::Devices)
             .with_protocol(crate::usync::Protocol::Lid);
@@ -2012,6 +2021,8 @@ impl Socket {
                 _ => None,
             })
             .collect::<Vec<_>>();
+        // This answer's LID-PN pairs (upstream's `lidPnPairs`).
+        let mut answer_pairs: Vec<crate::signal::mapping::Mapping> = vec![];
         if !lid_results.is_empty() {
             // Upstream 7.2.1 (#3067): a new session is forced only for LIDs this
             // reply maps for the first time or differently; for known ones a
@@ -2044,6 +2055,7 @@ impl Socket {
                 }
             }
             let mut new_lids = vec![];
+            answer_pairs.clone_from(&pairs);
             if !pairs.is_empty() {
                 let mapping = self.inner.decryptor.direct.lid_mapping().clone();
                 let updates = pairs.clone();
@@ -2116,8 +2128,27 @@ impl Socket {
         // Cache writes are serialized with device-list notifications.
         let update = {
             let _serial = self.inner.devices_lock.lock().await;
-            self.inner.devices.update(extracted).await?
+            let mut changed = lookup.changed();
+            if !changed.is_empty() {
+                // The change can have named only one address of a pair that
+                // this answer tells.
+                for pair in &answer_pairs {
+                    let keys: Vec<_> = [&pair.lid, &pair.pn]
+                        .into_iter()
+                        .filter_map(|jid| crate::jid::Jid::parse(jid))
+                        .map(|j| crate::devices::cache_key(&j.user, &j.server))
+                        .collect();
+                    if keys.iter().any(|key| changed.contains(key)) {
+                        changed.extend(keys);
+                    }
+                }
+            }
+            self.inner
+                .devices
+                .update_except(extracted, &changed)
+                .await?
         };
+        drop(lookup);
         // Session migration looks device lists up by phone number only, so a
         // LID list can't replace that inventory (upstream 7.3.0, c6f6e84f).
         let updates = update

@@ -3,9 +3,52 @@ use base64::{Engine, engine::general_purpose::STANDARD};
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error};
 use serde_json::Value;
 
+/// Base64 as upstream v7.4.0's protococktail reads a bytes field
+/// (03a5a0a97c, GHSA-fx4p-8mp6-vxg4; protobufjs' `util.base64.decode`): the
+/// letters up to the first padding after two or more of a group, with or
+/// without padding; anything else after that padding is ignored. Another
+/// character, or a single letter at the end, is refused.
+pub(crate) fn base64_prefix(text: &str) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(text.len() / 4 * 3 + 2);
+    let (mut j, mut t) = (0u8, 0u8);
+    for c in text.encode_utf16() {
+        if c == u16::from(b'=') && j > 1 {
+            break;
+        }
+        let c = match u8::try_from(c).ok()? {
+            c @ b'A'..=b'Z' => c - b'A',
+            c @ b'a'..=b'z' => c - b'a' + 26,
+            c @ b'0'..=b'9' => c - b'0' + 52,
+            b'+' => 62,
+            b'/' => 63,
+            _ => return None,
+        };
+        match j {
+            0 => {
+                t = c;
+                j = 1;
+            }
+            1 => {
+                out.push(t << 2 | (c & 48) >> 4);
+                t = c;
+                j = 2;
+            }
+            2 => {
+                out.push((t & 15) << 4 | (c & 60) >> 2);
+                t = c;
+                j = 3;
+            }
+            _ => {
+                out.push((t & 3) << 6 | c);
+                j = 0;
+            }
+        }
+    }
+    (j != 1).then_some(out)
+}
 pub(crate) fn decode_bytes(value: Value) -> Result<Vec<u8>, &'static str> {
     match value {
-        Value::String(value) => STANDARD.decode(value).map_err(|_| "invalid base64 buffer"),
+        Value::String(value) => base64_prefix(&value).ok_or("invalid base64 buffer"),
         Value::Array(values) => values
             .into_iter()
             .map(|v| {
