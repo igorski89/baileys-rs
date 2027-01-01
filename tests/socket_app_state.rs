@@ -612,20 +612,27 @@ async fn status_mutes_carry_the_stored_alias() {
             },
             operation: 0,
         };
-        let mut pair = MutationMap::new();
-        pair.insert(
-            "pair".into(),
-            mutation(
-                serde_json::json!(["pnForLidChat", "201@lid"]),
-                proto::SyncActionValue {
-                    pn_for_lid_chat_action: Some(proto::sync_action_value::PnForLidChatAction {
-                        pn_jid: Some("15550000001@s.whatsapp.net".into()),
-                    }),
-                    ..Default::default()
-                },
-            ),
-        );
-        socket.apply_app_state_mutations(&pair, false).await.unwrap();
+        // Two pairs, one muted by number and one by LID, so each lookup
+        // direction is needed.
+        for (lid, pn) in [
+            ("201@lid", "15550000001@s.whatsapp.net"),
+            ("202@lid", "15550000002@s.whatsapp.net"),
+        ] {
+            let mut pair = MutationMap::new();
+            pair.insert(
+                "pair".into(),
+                mutation(
+                    serde_json::json!(["pnForLidChat", lid]),
+                    proto::SyncActionValue {
+                        pn_for_lid_chat_action: Some(proto::sync_action_value::PnForLidChatAction {
+                            pn_jid: Some(pn.into()),
+                        }),
+                        ..Default::default()
+                    },
+                ),
+            );
+            socket.apply_app_state_mutations(&pair, false).await.unwrap();
+        }
         let mute = |jid: &str, muted: bool| {
             mutation(
                 serde_json::json!(["userStatusMute", jid]),
@@ -640,7 +647,7 @@ async fn status_mutes_carry_the_stored_alias() {
         let mut batch = MutationMap::new();
         for (key, jid, muted) in [
             ("a", "15550000001:2@s.whatsapp.net", true),
-            ("b", "201@lid", false),
+            ("b", "202@lid", false),
             ("c", "209@lid", true),
             ("d", "120363000000000001@g.us", true),
             ("e", "015550000001@s.whatsapp.net", true),
@@ -659,7 +666,7 @@ async fn status_mutes_carry_the_stored_alias() {
             serde_json::json!(got),
             serde_json::json!([
                 ["status-mute.update", {"id": "15550000001@s.whatsapp.net", "idAlt": "201@lid", "muted": true}],
-                ["status-mute.update", {"id": "201@lid", "idAlt": "15550000001@s.whatsapp.net", "muted": false}],
+                ["status-mute.update", {"id": "202@lid", "idAlt": "15550000002@s.whatsapp.net", "muted": false}],
                 ["status-mute.update", {"id": "209@lid", "muted": true}],
                 ["status-mute.update", {"id": "120363000000000001@g.us", "muted": true}],
             ])
