@@ -215,6 +215,13 @@ fn native(event: &Event) -> Result<Vec<(&'static str, Value)>, Error> {
             json!({"hideLockedChats":settings.hide_locked_chats,"hasSecretCode":settings.has_secret_code}),
         ),
         Event::FavoritesUpdated(ids) => ("favorites.update", json!({ "ids": ids })),
+        Event::StatusMuteUpdated { id, id_alt, muted } => (
+            "status-mute.update",
+            match id_alt {
+                Some(id_alt) => json!({ "id": id, "idAlt": id_alt, "muted": muted }),
+                None => json!({ "id": id, "muted": muted }),
+            },
+        ),
         Event::LabelSublistUpdated(update) => (
             "labels.sublist",
             match update {

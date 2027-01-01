@@ -67,6 +67,9 @@ pub fn normalized(event: &ActionEvent, me: &Contact) -> Value {
             "creds.update",
             json!({"nctSalt": salt.as_ref().map(|s| json!({"type": "Buffer", "data": base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &s.0)}))}),
         ),
+        ActionEvent::StatusMute { id, muted } => {
+            ("status-mute.update", json!({"id": id, "muted": muted}))
+        }
         ActionEvent::UnarchiveChats(value) => (
             "creds.update",
             json!({"accountSettings":{"unarchiveChats":value}}),

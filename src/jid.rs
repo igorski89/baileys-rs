@@ -152,6 +152,35 @@ pub fn normalized_user(value: &str) -> String {
         .unwrap_or_default()
 }
 
+/// Upstream v7.4.0 `normalizeUserJid` (Utils/user-jid.ts, #3394): a user
+/// JID matching `^[1-9]\d*(?::\d+)?@(?:s\.whatsapp\.net|c\.us|lid)$`, without
+/// its device (`c.us` becomes `s.whatsapp.net`). Anything else is `None`: a
+/// malformed address must never turn into a different recipient.
+pub fn normalize_user_jid(jid: &str) -> Option<String> {
+    let (left, server) = jid.split_once('@')?;
+    let server = match server {
+        "s.whatsapp.net" | "c.us" => "s.whatsapp.net",
+        "lid" => "lid",
+        _ => return None,
+    };
+    let (user, device) = match left.split_once(':') {
+        Some((user, device)) => (user, Some(device)),
+        None => (left, None),
+    };
+    let digits = |s: &str| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit());
+    if !digits(user) || user.starts_with('0') || device.is_some_and(|d| !digits(d)) {
+        return None;
+    }
+    Some(format!("{user}@{server}"))
+}
+
+/// Upstream v7.4.0 `normalizeStatusPoster` (c005143b): WhatsApp mutes the
+/// statuses of a person ([`normalize_user_jid`]) or those posted in a group
+/// (any JID ending in `@g.us`, kept as it is).
+pub fn normalize_status_poster(jid: &str) -> Option<String> {
+    normalize_user_jid(jid).or_else(|| jid.ends_with("@g.us").then(|| jid.to_owned()))
+}
+
 pub fn are_same_user(first: &str, second: &str) -> bool {
     Jid::parse(first).map(|j| j.user) == Jid::parse(second).map(|j| j.user)
 }

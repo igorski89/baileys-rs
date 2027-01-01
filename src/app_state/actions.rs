@@ -177,6 +177,13 @@ pub enum ActionEvent {
     /// Upstream master #2438: the `nct_salt_sync` action's salt, `None` when
     /// the action was removed. Saved in the credentials, not emitted.
     NctSalt(Option<crate::auth::NctSalt>),
+    /// Upstream v7.4.0 #3394 (e7499287, c005143b): `status-mute.update`, a
+    /// poster's statuses muted or unmuted. The socket adds the poster's other
+    /// address (`idAlt`) from the LID store ([`status_mute_alias_queries`]).
+    StatusMute {
+        id: String,
+        muted: bool,
+    },
     /// A business agent or chat assignment action handled on its own
     /// (upstream's `processSyncAction` branch for them). A sync reports these
     /// through `CollectionSync::assignment_updates` instead.
@@ -324,6 +331,23 @@ pub fn process_action(
             }
             _ => vec![],
         });
+    }
+    // Upstream v7.4.0 #3394: before the chat mute branch, so a status mute
+    // never mutes a chat.
+    if kind.as_deref() == Some("userStatusMute") {
+        let muted = mutation
+            .sync_action
+            .value
+            .as_ref()
+            .and_then(|a| a.user_status_mute_action.as_ref())
+            .and_then(|a| a.muted);
+        return Ok(id
+            .as_deref()
+            .and_then(crate::jid::normalize_status_poster)
+            .zip(muted)
+            .map(|(id, muted)| ActionEvent::StatusMute { id, muted })
+            .into_iter()
+            .collect());
     }
     let required_id = || id.clone().ok_or(Error::Input("sync action chat id"));
     let key = || proto::MessageKey {
@@ -708,4 +732,51 @@ pub fn process_action(
         )]);
     }
     Ok(vec![])
+}
+
+/// Upstream v7.4.0 `statusMuteAliases` (Socket/chats.ts, #3394): the users a
+/// batch's status mutes are looked up by in the LID store, PN users then LID
+/// users, in batch order. Only mutes with a boolean `muted` and a user poster
+/// (not a group) count; removals do too. Upstream looks them up once, at the
+/// batch's first `userStatusMute` mutation.
+pub fn status_mute_alias_queries<'a>(
+    mutations: impl IntoIterator<Item = &'a ChatMutation>,
+) -> (Vec<String>, Vec<String>) {
+    let (mut pns, mut lids) = (vec![], vec![]);
+    for mutation in mutations {
+        let index = mutation.index.as_array();
+        let at = |i: usize| {
+            index
+                .and_then(|index| index.get(i))
+                .and_then(|v| v.as_str())
+        };
+        let muted = mutation
+            .sync_action
+            .value
+            .as_ref()
+            .and_then(|a| a.user_status_mute_action.as_ref())
+            .and_then(|a| a.muted);
+        if at(0) != Some("userStatusMute") || muted.is_none() {
+            continue;
+        }
+        let Some(jid) = at(1).and_then(crate::jid::normalize_user_jid) else {
+            continue;
+        };
+        if jid.ends_with("@lid") {
+            lids.push(jid);
+        } else {
+            pns.push(jid);
+        }
+    }
+    (pns, lids)
+}
+/// Whether a mutation is a status mute, at whose first one upstream reads the
+/// batch's aliases ([`status_mute_alias_queries`]).
+pub fn is_status_mute(mutation: &ChatMutation) -> bool {
+    mutation
+        .index
+        .as_array()
+        .and_then(|index| index.first())
+        .and_then(|v| v.as_str())
+        == Some("userStatusMute")
 }
