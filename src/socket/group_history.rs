@@ -128,6 +128,7 @@ impl Socket {
                         past_participants: vec![],
                         sync_type: 0,
                         progress: None,
+                        nct_salt: None,
                     },
                     is_latest: None,
                     chunk_order: None,

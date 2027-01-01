@@ -225,6 +225,15 @@ pub struct Credentials {
         with = "crate::serialization::optional_bytes"
     )]
     pub routing_info: Option<Vec<u8>>,
+    /// Upstream master #2438's `nctSalt`: the account's salt for `<cstoken>`,
+    /// learned from the `nct_salt_sync` app-state action and from history
+    /// sync. Key material: never printed (`Debug` leaves it out).
+    #[serde(
+        default,
+        skip_serializing_if = "Option::is_none",
+        with = "crate::serialization::optional_bytes"
+    )]
+    pub nct_salt: Option<Vec<u8>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub additional_data: Option<serde_json::Value>,
     #[serde(flatten)]
@@ -244,6 +253,23 @@ impl Drop for Credentials {
         if let Some(code) = &mut self.pairing_code {
             code.zeroize();
         }
+        if let Some(salt) = &mut self.nct_salt {
+            salt.zeroize();
+        }
+    }
+}
+/// Upstream master #2438's `nctSalt` as it arrives from app state or history
+/// sync. Key material: `Debug` prints no bytes.
+#[derive(Clone, PartialEq, Eq)]
+pub struct NctSalt(pub Vec<u8>);
+impl std::fmt::Debug for NctSalt {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("NctSalt(..)")
+    }
+}
+impl Drop for NctSalt {
+    fn drop(&mut self) {
+        self.0.zeroize();
     }
 }
 /// 32 random bytes, as the pairing QR and code carry them.
@@ -302,6 +328,7 @@ impl Credentials {
             last_prop_hash: None,
             server_props: None,
             routing_info: None,
+            nct_salt: None,
             additional_data: None,
             extra: BTreeMap::new(),
         })

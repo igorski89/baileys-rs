@@ -1033,6 +1033,14 @@ impl Socket {
                                 .map(|b| (reporting_message.as_ref().unwrap(), b)),
                             privacy_token: token.as_deref(),
                             privacy_token_on_1_to_1: props.privacy_token_on_1_to_1,
+                            cstoken: crate::privacy::cstoken(
+                                one_to_one && props.nct_token_send_enabled,
+                                credentials.nct_salt.as_deref(),
+                                &destination_owned,
+                                &storage_owned,
+                                &me,
+                                me_lid.as_deref(),
+                            ),
                         })?;
                         // Upstream 7.3.1 marks these on the stanza, read from the
                         // message, so a resend is marked as the first send was.

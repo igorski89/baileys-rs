@@ -700,6 +700,10 @@ impl Socket {
                         response.await.map_err(|_| Error::Closed(428))??;
                         continue;
                     }
+                    ActionEvent::NctSalt(salt) => {
+                        self.save_nct_salt(salt).await?;
+                        continue;
+                    }
                     ActionEvent::UnarchiveChats(value) => {
                         let (reply, response) = tokio::sync::oneshot::channel();
                         self.inner
@@ -905,6 +909,21 @@ impl Socket {
     }
 }
 
+impl Socket {
+    /// Upstream master #2438: `creds.update` with `nctSalt`.
+    pub(crate) async fn save_nct_salt(
+        &self,
+        salt: Option<crate::auth::NctSalt>,
+    ) -> Result<(), Error> {
+        let (reply, response) = tokio::sync::oneshot::channel();
+        self.inner
+            .commands
+            .send(super::Command::NctSalt { salt, reply })
+            .await
+            .map_err(|_| Error::Closed(428))?;
+        response.await.map_err(|_| Error::Closed(428))?
+    }
+}
 fn assignment_event(update: app_state::AssignmentUpdate) -> super::Event {
     match update {
         app_state::AssignmentUpdate::Agent(update) => super::Event::AgentUpdated(update),

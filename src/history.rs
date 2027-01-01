@@ -93,6 +93,9 @@ pub struct Processed {
     pub past_participants: Vec<proto::PastParticipants>,
     pub sync_type: i32,
     pub progress: Option<u32>,
+    /// Upstream master #2438: the account's `nctSalt` this chunk carried, if
+    /// not empty. Saved in the credentials, not emitted.
+    pub nct_salt: Option<crate::auth::NctSalt>,
 }
 impl Processed {
     /// Protocol JSON with buffered runtime overrides applied.
@@ -281,6 +284,11 @@ pub fn process(item: &mut proto::HistorySync) -> Result<Processed, Error> {
         past_participants: item.past_participants.clone(),
         sync_type: item.sync_type,
         progress: item.progress,
+        nct_salt: item
+            .nct_salt
+            .take()
+            .filter(|s| !s.is_empty())
+            .map(crate::auth::NctSalt),
     };
     for pair in &item.phone_number_to_lid_mappings {
         if let (Some(lid), Some(pn)) = (nonempty(&pair.lid_jid), nonempty(&pair.pn_jid)) {

@@ -997,6 +997,11 @@ enum Command {
         value: bool,
         reply: oneshot::Sender<Result<(), Error>>,
     },
+    /// Upstream master #2438: save `creds.nctSalt` (`None` clears it).
+    NctSalt {
+        salt: Option<crate::auth::NctSalt>,
+        reply: oneshot::Sender<Result<(), Error>>,
+    },
     UploadPreKeys {
         count: u32,
         reply: oneshot::Sender<Result<(), Error>>,

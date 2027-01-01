@@ -381,6 +381,9 @@ pub struct Stanza<'a> {
     /// Already resolved and expiry-checked peer token; issuance is a separate step.
     pub privacy_token: Option<&'a [u8]>,
     pub privacy_token_on_1_to_1: bool,
+    /// Upstream master #2438: the `<cstoken>` to send when no `<tctoken>`
+    /// goes (AB prop 24941), already checked for the recipient.
+    pub cstoken: Option<Vec<u8>>,
 }
 #[derive(Debug)]
 pub struct Assembled {
@@ -485,6 +488,17 @@ pub fn assemble(mut input: Stanza<'_>) -> Result<Assembled, Error> {
         input
             .content
             .push(BinaryNode::new("tctoken").with_content(NodeContent::Bytes(token.to_vec())));
+    } else if let Some(cstoken) = input.cstoken.take()
+        && is_one_to_one(input.destination, input.options)?
+        && !input
+            .options
+            .additional_nodes
+            .iter()
+            .any(|n| n.tag == "tctoken" || n.tag == "cstoken")
+    {
+        input
+            .content
+            .push(BinaryNode::new("cstoken").with_content(NodeContent::Bytes(cstoken)));
     }
     input.content.extend(input.options.additional_nodes.clone());
     node.content = Some(NodeContent::Children(input.content));

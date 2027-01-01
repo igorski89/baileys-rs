@@ -125,6 +125,38 @@ pub fn is_expired(timestamp: Option<&TokenTimestamp>, now: u64) -> bool {
 pub fn should_issue(sender_timestamp: Option<u64>, now: u64) -> bool {
     sender_timestamp.is_none_or(|sender| now / BUCKET_SECONDS > sender / BUCKET_SECONDS)
 }
+/// Upstream master #2438 (`messages-send.ts:2843-2860`): the `<cstoken>` of
+/// a 1:1 send, HMAC-SHA256 of the recipient's normalised LID keyed with the
+/// account's `nctSalt`, when AB prop 24941 is on (`enabled`), we have a LID,
+/// and both the destination and the LID the token is kept under are regular
+/// users other than us.
+pub fn cstoken(
+    enabled: bool,
+    salt: Option<&[u8]>,
+    destination: &str,
+    storage: &str,
+    me: &str,
+    me_lid: Option<&str>,
+) -> Option<Vec<u8>> {
+    let own = |jid: &str| {
+        if jid.ends_with("@lid") || jid.ends_with("@hosted.lid") {
+            me_lid.is_some_and(|lid| crate::jid::are_same_user(jid, lid))
+        } else {
+            crate::jid::are_same_user(jid, me)
+        }
+    };
+    let salt = salt.filter(|s| !s.is_empty())?;
+    (enabled
+        && me_lid.is_some_and(|lid| !lid.is_empty())
+        && is_regular_user(destination)
+        && storage.ends_with("@lid")
+        && is_regular_user(storage)
+        && !own(destination)
+        && !own(storage))
+    .then(|| {
+        crate::crypto::hmac_sha256(crate::jid::normalized_user(storage).as_bytes(), salt).to_vec()
+    })
+}
 pub fn is_regular_user(value: &str) -> bool {
     let Some(jid) = Jid::parse(value) else {
         return false;

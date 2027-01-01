@@ -742,6 +742,7 @@ impl Command {
             | Command::PushName { reply, .. }
             | Command::MeUsername { reply, .. }
             | Command::UnarchiveChats { reply, .. }
+            | Command::NctSalt { reply, .. }
             | Command::UploadPreKeys { reply, .. }
             | Command::DigestKeyBundle { reply }
             | Command::DisappearingMode { reply, .. }

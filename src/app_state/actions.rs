@@ -174,6 +174,9 @@ pub enum ActionEvent {
     LabelsReordered(Vec<i32>),
     /// Upstream master #3399: `quick-replies.update`.
     QuickReply(QuickReplyUpdate),
+    /// Upstream master #2438: the `nct_salt_sync` action's salt, `None` when
+    /// the action was removed. Saved in the credentials, not emitted.
+    NctSalt(Option<crate::auth::NctSalt>),
     /// A business agent or chat assignment action handled on its own
     /// (upstream's `processSyncAction` branch for them). A sync reports these
     /// through `CollectionSync::assignment_updates` instead.
@@ -247,6 +250,24 @@ pub fn process_action(
     let id = at(1);
     let msg_id = at(2);
     let from_me = at(3).as_deref() == Some("1");
+    // Upstream master #2438 (`processSyncAction`, first): a removed salt is
+    // cleared, an empty one is ignored.
+    if kind.as_deref() == Some("nct_salt_sync") {
+        if mutation.operation == proto::syncd_mutation::SyncdOperation::Remove as i32 {
+            return Ok(vec![ActionEvent::NctSalt(None)]);
+        }
+        let salt = mutation
+            .sync_action
+            .value
+            .as_ref()
+            .and_then(|a| a.nct_salt_sync_action.as_ref())
+            .and_then(|a| a.salt.clone())
+            .filter(|s| !s.is_empty());
+        return Ok(salt
+            .map(|s| ActionEvent::NctSalt(Some(crate::auth::NctSalt(s))))
+            .into_iter()
+            .collect());
+    }
     // Upstream master #3399, WAWebLabelSublistSync: membership is removed by
     // index, without a value, so this comes before the REMOVE rule.
     if kind.as_deref() == Some("label_sublist") {

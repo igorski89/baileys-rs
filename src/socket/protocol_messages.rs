@@ -142,6 +142,11 @@ impl Socket {
                     ));
                 }
                 self.assert_history_active(chunk.as_ref())?;
+                // Upstream master #2438: a chunk's salt is saved as it is read.
+                let mut data = data;
+                if let Some(salt) = data.nct_salt.take() {
+                    self.save_nct_salt(Some(salt)).await?;
+                }
                 let repository = self.inner.decryptor.direct.clone();
                 let mappings = data.lid_pn_mappings.clone();
                 let chats = data.chats.clone();
