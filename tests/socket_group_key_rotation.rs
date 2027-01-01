@@ -213,7 +213,9 @@ async fn a_member_who_leaves_takes_our_key_with_them() {
             ))
             .await;
             assert!(!t.kept("5@g.us"));
-            // a device listed as not holding the key doesn't count
+            // a device listed with `false` counts: it asked for a message
+            // again and may have the key all the same (upstream v7.4.0,
+            // f041281633; before, it didn't count)
             t.auth
                 .set(&[KeyMutation::put(
                     "6@g.us",
@@ -222,7 +224,7 @@ async fn a_member_who_leaves_takes_our_key_with_them() {
                 .unwrap();
             t.notify(gp2("6@g.us", participants("remove", &[("jid", "803@lid")])))
                 .await;
-            assert_eq!(t.memory("6@g.us"), ["803:1@lid"]);
+            assert!(t.memory("6@g.us").is_empty(), "{:?}", t.memory("6@g.us"));
             t.end().await;
         }
     })

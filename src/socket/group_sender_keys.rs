@@ -11,6 +11,12 @@
 //! is kept here too, and checked by the next send to a group: changes of
 //! users we know by one address only, members who left while we knew one of
 //! their addresses, and groups whose key could not be replaced.
+//!
+//! Upstream v7.4.0 (f041281633): a device that asked for a message again is
+//! listed with `false` and still counts as sent the key (`was_sent_key`), so
+//! its departure replaces the key; only a resend asks who holds it now
+//! (`has_current_group_key`). Upstream's `onDevicesForgotten` and `track`
+//! feed its LID-layout tracking only, which this store doesn't have.
 
 use super::{Error, Socket};
 use crate::{
@@ -39,15 +45,18 @@ fn device_of(jid: &str) -> u16 {
     Jid::parse(jid).and_then(|j| j.device).unwrap_or(0)
 }
 
-/// Whether one of `users` holds our key, on `device` or on any device.
-pub(crate) fn holds_key(
+/// Whether one of `users` was sent our current key, on `device` or on any
+/// device (upstream v7.4.0's `wasSentKey`, f041281633). A device listed with
+/// `false` is to get the key again with the next message, and may have it
+/// all the same, so it counts as sent (WAWebApiParticipantStore's
+/// `markForgetSenderKey`).
+pub(crate) fn was_sent_key(
     memory: &BTreeMap<String, bool>,
     users: &Users,
     device: Option<u16>,
 ) -> bool {
-    memory.iter().any(|(jid, has)| {
-        *has && users.contains(&jid::normalized_user(jid))
-            && device.is_none_or(|d| device_of(jid) == d)
+    memory.keys().any(|jid| {
+        users.contains(&jid::normalized_user(jid)) && device.is_none_or(|d| device_of(jid) == d)
     })
 }
 
@@ -128,12 +137,12 @@ impl State {
     /// Whether a device holding our key in this memory changed since `since`.
     fn changed_since(&self, memory: &BTreeMap<String, bool>, since: u64) -> bool {
         if self.dropped > since {
-            return memory.values().any(|has| *has);
+            return !memory.is_empty();
         }
         self.changes
             .iter()
             .filter(|c| c.count > since)
-            .any(|c| holds_key(memory, &c.users, c.device))
+            .any(|c| was_sent_key(memory, &c.users, c.device))
     }
 }
 
@@ -285,7 +294,7 @@ impl Socket {
             }
         };
         for (group, memory) in memories {
-            if holds_key(&memory, &users, device)
+            if was_sent_key(&memory, &users, device)
                 && let Err(error) = self.replace_group_key_locked(&group, own.clone()).await
             {
                 tracing::warn!(?error, group, "failed to replace our group sender key");
@@ -301,7 +310,7 @@ impl Socket {
         tokio::task::spawn_blocking(move || {
             relay::Repository::new(store).transaction(&[], |tx| {
                 let memory = tx.sender_key_memory(&group)?;
-                if !holds_key(&memory, &users, None) {
+                if !was_sent_key(&memory, &users, None) {
                     return Ok(());
                 }
                 let kept = memory
@@ -372,7 +381,7 @@ impl Socket {
                 let memory = self.read_memories(Some(group)).await?;
                 let holds = memory
                     .first()
-                    .is_some_and(|(_, memory)| holds_key(memory, &users, None));
+                    .is_some_and(|(_, memory)| was_sent_key(memory, &users, None));
                 if is_me || holds {
                     self.replace_group_key_locked(group, own).await?;
                 }
@@ -417,7 +426,7 @@ impl Socket {
                 let memory = self.read_memories(Some(group)).await?;
                 if memory
                     .first()
-                    .is_some_and(|(_, m)| holds_key(m, &users, None))
+                    .is_some_and(|(_, m)| was_sent_key(m, &users, None))
                 {
                     self.replace_group_key_locked(group, own.clone()).await?;
                 }
@@ -499,9 +508,16 @@ impl Socket {
     ) -> Result<bool, Error> {
         let users = self.group_key_users(&[device.to_owned()]).await;
         let memory = self.read_memories(Some(group)).await?;
-        Ok(memory
-            .first()
-            .is_some_and(|(_, m)| holds_key(m, &users, Some(device_of(device)))))
+        // only the devices that hold it: one listed with `false` gets it
+        // with the next message, not with a resend
+        Ok(memory.first().is_some_and(|(_, m)| {
+            let holders = m
+                .iter()
+                .filter(|(_, has)| **has)
+                .map(|(jid, has)| (jid.clone(), *has))
+                .collect();
+            was_sent_key(&holders, &users, Some(device_of(device)))
+        }))
     }
 }
 
@@ -514,17 +530,23 @@ mod tests {
     }
 
     #[test]
-    fn a_key_is_held_per_user_and_device() {
+    fn a_key_was_sent_per_user_and_device() {
         let memory: BTreeMap<_, _> = [
             ("100:2@lid".to_string(), true),
             ("200@lid".to_string(), false),
         ]
         .into();
-        assert!(holds_key(&memory, &users(&["100@lid"]), None));
-        assert!(holds_key(&memory, &users(&["100@lid"]), Some(2)));
-        assert!(!holds_key(&memory, &users(&["100@lid"]), Some(0)));
-        assert!(!holds_key(&memory, &users(&["200@lid"]), None));
-        assert!(!holds_key(&memory, &users(&["100@s.whatsapp.net"]), None));
+        assert!(was_sent_key(&memory, &users(&["100@lid"]), None));
+        assert!(was_sent_key(&memory, &users(&["100@lid"]), Some(2)));
+        assert!(!was_sent_key(&memory, &users(&["100@lid"]), Some(0)));
+        // listed with `false`: it may have the key all the same (f041281633)
+        assert!(was_sent_key(&memory, &users(&["200@lid"]), None));
+        assert!(!was_sent_key(&memory, &users(&["300@lid"]), None));
+        assert!(!was_sent_key(
+            &memory,
+            &users(&["100@s.whatsapp.net"]),
+            None
+        ));
     }
 
     #[test]
@@ -547,6 +569,9 @@ mod tests {
         let memory: BTreeMap<_, _> = [("999999@lid".to_string(), true)].into();
         assert!(state.changed_since(&memory, 0));
         assert!(!state.changed_since(&BTreeMap::new(), 0));
+        // a device to get the key again may have it all the same (f041281633)
+        let asked: BTreeMap<_, _> = [("999999@lid".to_string(), false)].into();
+        assert!(state.changed_since(&asked, 0));
     }
 
     #[test]
