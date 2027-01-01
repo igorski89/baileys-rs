@@ -236,20 +236,22 @@ impl Store {
                 _ => None,
             })
             .collect();
+        let back = if others.is_empty() {
+            Default::default()
+        } else {
+            let mut wanted: Vec<String> = others.values().cloned().collect();
+            wanted.sort();
+            wanted.dedup();
+            self.inner.store.get(KeyCategory::LidMapping, &wanted)?
+        };
+        let ttl = self.conflict_ttl()?;
+        // the lock only for the updates, not across the store reads
         let mut conflicts = self.conflicts()?;
         for id in ids {
             if !others.contains_key(id) {
                 conflicts.remove(id);
             }
         }
-        if others.is_empty() {
-            return Ok(rows);
-        }
-        let mut wanted: Vec<String> = others.values().cloned().collect();
-        wanted.sort();
-        wanted.dedup();
-        let back = self.inner.store.get(KeyCategory::LidMapping, &wanted)?;
-        let ttl = self.conflict_ttl()?;
         for (id, other) in others {
             let expected = if reverse {
                 id.strip_suffix("_reverse").unwrap_or(&id)

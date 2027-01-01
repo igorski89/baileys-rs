@@ -699,3 +699,52 @@ async fn a_departure_with_conflicting_rows_replaces_the_key() {
     .await
     .unwrap();
 }
+
+fn device_removed(from: &str, device: &str) -> BinaryNode {
+    BinaryNode::new("notification")
+        .attr("id", "D9")
+        .attr("type", "devices")
+        .attr("from", from)
+        .attr("t", "1700000000")
+        .with_content(NodeContent::Children(vec![
+            BinaryNode::new("remove").with_content(NodeContent::Children(vec![
+                BinaryNode::new("device").attr("jid", device),
+            ])),
+        ]))
+}
+
+/// Upstream v7.4.0 (557878e85b, `rotateForUser`'s `lastDroppedChange`): a
+/// device change of a member whose saved rows disagree may concern a group
+/// that lists them under an address we don't know, so each group's next
+/// send replaces the key. Without the conflict, an unknown member's change
+/// keeps it.
+#[tokio::test]
+async fn a_change_of_a_member_with_conflicting_rows_replaces_every_key() {
+    timeout(Duration::from_secs(10), async {
+        {
+            let t = Harness::new(None).await;
+            t.group("9@g.us", &["830:1@lid"]);
+            t.auth
+                .set(&[
+                    KeyMutation::put("820_reverse", KeyValue::LidMapping("15560".into())),
+                    KeyMutation::put("15560", KeyValue::LidMapping("821".into())),
+                ])
+                .unwrap();
+            t.notify(device_removed("820@lid", "820:1@lid")).await;
+            assert!(t.kept("9@g.us"));
+            try_send(&t, "9@g.us", &["830@lid"]).await;
+            assert!(!t.kept("9@g.us"), "{:?}", t.memory("9@g.us"));
+            t.end().await;
+        }
+        {
+            let t = Harness::new(None).await;
+            t.group("9@g.us", &["830:1@lid"]);
+            t.notify(device_removed("822@lid", "822:1@lid")).await;
+            try_send(&t, "9@g.us", &["830@lid"]).await;
+            assert!(t.kept("9@g.us"), "{:?}", t.memory("9@g.us"));
+            t.end().await;
+        }
+    })
+    .await
+    .unwrap();
+}
