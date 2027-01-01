@@ -1016,3 +1016,32 @@ R25's carries, in order. This section is the round's record.
 - Item 3: #3396e is done (`Content::VideoNote { input, fields }`; the JSON reader copies every other field, as for a video; test ported from upstream's messages.test.ts). `PreparedMedia` stays the documented deviation (sent as the caller prepared it).
 - Item 4: channel posts' `mediatype` goes through `relay::enc_media_type` (`channels::post_media_type`), as upstream master's newsletter branch (messages-send.ts:1829-1830). Both sides pick it on the normalized message. Over relay.json's classification inputs, the changes are posts whose `getEncMediaType` is in the channel list where 7.3.1's type wasn't (rows 50, 103, 118 and 124: event invites as `url`, and images under wrappers; row 124's column is empty because it is computed on the raw message, whose twelve `ephemeralMessage` wrappers pass `getEncMediaType`'s depth limit, while the normalized one keeps fewer) and row 51 the other way; rows 25, 87 and 105-110 gain a type outside the channel list, so their stanza doesn't change. The test (`tests/channels.rs`) is written from upstream's lines, not generated.
 
+
+## Appendix G: upstream b3c2d0c5 → v7.4.0 and master bf79391e (11 PRs, triaged 2027-01-01)
+
+Upstream tagged **v7.4.0** at 1a175993fa (#3675, 2026-12-31); it contains b3c2d0c5. After the tag, master (bf79391e) has only docs, CI and tests (#3676, #3677, #3678), none of which touch `packages/baileys/src` or `packages/proto`. Source commits: `git log --no-merges b3c2d0c5..v7.4.0 -- packages/baileys/src` (20 commits) plus `packages/proto` (03a5a0a97c). Nothing else changed outside tests and docs: `packages/libsignal` only its `package.json` (the `libsignal@7.1.0` tag has no source change since b3c2d0c5), and the rest is `packages/voip` (excluded) and benchmarks. Upstream file:line at v7.4.0.
+
+### Counts (one verdict per PR)
+
+port 2 (#3642, done in R30; #3675, whose signal/group fixes go next round and whose 03a5a0a97c interacts) · n/a 8 (#3358, #3674, #3443, #3670, #3672, #3677, #3678, #3676) · n/a-excluded 1 (#3538 voice chats). Total 11.
+
+### Table
+
+| PR (merge) | What it changes | Verdict | Target |
+|---|---|---|---|
+| #3642 8eabc19a presence-name-change (989fa5aca7) | A name change sends `<presence type name>` with the last announced availability (starts at `markOnlineOnConnect`), not a typeless node the server reads as available; `@` stripped; chatstate without `from` (`Socket/socket.ts:2470-2490`, `Socket/chats.ts:1700-1712`) | port (privacy) | **Done R30** |
+| #3675 1a175993 release-7.4.0: f041281633 | A device that asks for a group message again stays in the sender-key memory with `false` (`markForgetSenderKey`), so it is still counted when it leaves and the key is replaced; further requests before the next message don't save again (`Socket/group-sender-keys.ts` `wasSentKey`, `hasCurrentKey` keeps holders only; `Socket/messages-send.ts:3158-3172`). Ours drops the device (`src/socket/incoming_receipts.rs:169-181`) and `holds_key` checks `true` only (`src/socket/group_sender_keys.rs:43`). Privacy: a device that asked again and then leaves can keep reading. Both sites change together | port (privacy) | next round, first |
+| #3675: 7118f99cd5 | A devices notification changes the device lists under both the PN and the LID when it has both or the pair is known (WAWebHandleDeviceNotification); a device query's answer is not cached for a list that changed after it was sent (`Socket/device-cache.ts`, `messages-recv.ts`, `messages-send.ts`) | port (loss: a new device missing under the other address) | next round |
+| #3675: e639c90a54 | A saved LID↔PN pair counts only if both rows name the same user; otherwise USync is asked (`Signal/lid-mapping.ts`, `group-sender-keys.ts`, `socket.ts`). Interacts with R13 (#3444/#3578) and R27's `getLIDForPN` | port | next round, with 557878e85b |
+| #3675: 557878e85b | Group member changes with conflicting rows replace the key (`lastDroppedChange`) and look up the LID; a USync answer without LIDs counts as an answer unless it reports a `lid` error (`socket.ts:903`) | port | next round, with e639c90a54 |
+| #3675: 03a5a0a97c (GHSA-fx4p-8mp6-vxg4) | protococktail reads bytes fields consistently: base64 up to the first padding, no uninitialised memory in sent messages | interacts | Not a leak here (safe Rust). `serialization::decode_bytes` refuses what upstream now decodes as a prefix; align later (SHORTCOMINGS.md R30) |
+| #3675: 5d49752d7b, 99385d8d0c | ws and build-tool updates | n/a | — |
+| #3358 0cda1115 sqlite-locked-file (10 commits) | TS SQLite auth store: reads answered while a new login is saved to a locked file, busy retries, batched writes, closed handles | n/a | TS-only store; ours is `SqliteAuthStore` (R12 #3427 WAL retry, R13 one IMMEDIATE transaction) |
+| #3674 467f773e sqlite-direct-reads | TS store perf | n/a | — |
+| #3443 93ed0fc9 proto-codegen | protobufjs runtime perf; a114509f gives each 64-bit default its own Long | n/a | prost |
+| #3538 0f5f2cc6 voip-voice-chats | Group voice chats (baileys-voip) | n/a-excluded | calls not wanted |
+| #3670, #3672, #3677, #3678, #3676 | tests, benchmarks, CI, docs | n/a | — |
+
+### Next round (proposed)
+
+f041281633 (both sites together, with upstream's group-sender-key-rotation tests as oracle), then e639c90a54 with 557878e85b, then 7118f99cd5. Then the bytes-prefix alignment of 03a5a0a97c.

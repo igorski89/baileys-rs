@@ -405,7 +405,9 @@ async fn manual_dispatch_and_self_pushname_updates_use_persistent_actor_credenti
                 sent[0].attrs.get("name").map(String::as_str),
                 Some("New Name")
             );
-            assert_eq!(sent[0].attrs.len(), 1);
+            // Upstream 7.4.0 (#3642): with the availability last announced.
+            assert!(sent[0].attrs.contains_key("type"), "{:?}", sent[0]);
+            assert_eq!(sent[0].attrs.len(), 2);
             assert_eq!(sent[1].tag, "receipt");
             assert_eq!(sent[1].attrs["type"], "sender");
             // Upstream 7.2.3 (#3140): a PN chat's sender receipt also names the device.
