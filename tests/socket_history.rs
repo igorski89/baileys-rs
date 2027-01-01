@@ -84,7 +84,14 @@ async fn history_protocol_policy_self_guards_records_failures_and_metadata_match
             // timed flush is taken here at once, so the unbuffered pass checks which events come (a failed
             // download records nothing) but not the buffer's isLatest default.
             let strip=|v:Value|->Value{let mut v=v;for e in v.as_array_mut().into_iter().flatten(){if !buffered{e.as_object_mut().unwrap().remove("isLatest");}}v};
-            assert_eq!(strip(json!(observed)),strip(case["expected"][if buffered{"bufferedEvents"}else{"events"}].clone()),"buffered={buffered} {}",case);
+            // Upstream master #3640 (b3c2d0c5): a buffered sync chunk that came
+            // without `isLatest` goes out without it, as unbuffered, not with the
+            // 7.3 buffer's `false` this fixture recorded (the on-demand rows);
+            // upstream's own buffer at b3c2d0c5 does so in
+            // tests/fixtures/event_buffer_history.json's first stream.
+            let mut expected=case["expected"][if buffered{"bufferedEvents"}else{"events"}].clone();
+            if buffered{let plain:Vec<Value>=case["expected"]["events"].as_array().unwrap().clone();for e in expected.as_array_mut().into_iter().flatten(){if e["name"]=="messaging-history.set"&&plain.iter().any(|p|p["name"]=="messaging-history.set"&&p.get("isLatest").is_none()){e.as_object_mut().unwrap().remove("isLatest");}}}
+            assert_eq!(strip(json!(observed)),strip(expected),"buffered={buffered} {}",case);
             let ids:Vec<_>=case["expected"]["keys"].as_object().unwrap().keys().cloned().collect();let tokens=store.get(KeyCategory::Tctoken,&ids).unwrap();let mut observed=json!({});for(id,value)in tokens{let KeyValue::Tctoken(token)=value else{panic!()};let mut value=serde_json::to_value(&token).unwrap();value["token"]=json!(wire(&token.token));observed[id]=value;}assert_eq!(observed,case["expected"]["keys"]);
             if !case["expected"]["maps"].as_array().unwrap().is_empty(){assert_eq!(baileys_rs::signal::mapping::Store::new(store.clone()).get_lid_for_pn("200@s.whatsapp.net").unwrap().as_deref(),Some("201@lid"));}
             socket.close().await.unwrap();server.await.unwrap();
