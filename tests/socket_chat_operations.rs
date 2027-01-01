@@ -138,6 +138,15 @@ async fn dirty_bits_and_profile_block_and_lookup_operations_use_original_stanzas
             assert_eq!(item.attrs["jid"], "2000@lid");
             assert!(!item.attrs.contains_key("pn_jid"));
             peer.result(&request).await;
+            // Upstream v7.4.0 (#3397): a LID without a known number or
+            // username is blocked with `unknown_identifier`.
+            let request = peer.read().await;
+            let item = request.child("item").unwrap();
+            assert_eq!(item.attrs["action"], "block");
+            assert_eq!(item.attrs["jid"], "301@lid");
+            assert_eq!(item.attrs["unknown_identifier"], "true");
+            assert!(!item.attrs.contains_key("pn_jid"));
+            peer.result(&request).await;
             let request = peer.read().await;
             with_id(
                 chats::profile_picture_url_query(
@@ -254,13 +263,13 @@ async fn dirty_bits_and_profile_block_and_lookup_operations_use_original_stanzas
             .await
             .unwrap();
         socket.update_block_status("2000@lid", false).await.unwrap();
+        socket.update_block_status("301@lid", true).await.unwrap();
         // Failures are decided locally, before any stanza is sent.
         for (jid, message) in [
             (
                 "300@s.whatsapp.net",
                 "Unable to resolve LID for PN JID: 300@s.whatsapp.net",
             ),
-            ("301@lid", "Unable to resolve PN JID for LID: 301@lid"),
             ("group@g.us", "Invalid jid: group@g.us"),
         ] {
             let error = socket.update_block_status(jid, true).await.unwrap_err();
