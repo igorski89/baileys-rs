@@ -852,11 +852,8 @@ async fn a_poll_resend_is_marked_as_a_creation() {
             })),
             ..Default::default()
         };
-        let polltype = |node: &BinaryNode| {
-            meta(node)
-                .iter()
-                .find_map(|m| m.get("polltype").cloned())
-        };
+        let polltype =
+            |node: &BinaryNode| meta(node).iter().find_map(|m| m.get("polltype").cloned());
         let (result, nodes, _) = run(
             &f,
             &case("keep_group"),

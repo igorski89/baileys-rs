@@ -334,7 +334,10 @@ async fn corpus_through_the_socket_matches_upstream_buffered_events() {
                 // The envelope's own upsert only, and no failure.
                 assert_eq!(expected[1]["name"], "messages.update", "{name}");
                 assert_eq!(actual, expected[..1], "{name}: events");
-                assert!(logs.take("could not decrypt message addon").is_empty(), "{name}");
+                assert!(
+                    logs.take("could not decrypt message addon").is_empty(),
+                    "{name}"
+                );
                 compared += 1;
                 continue;
             }

@@ -202,7 +202,11 @@ fn emitted_add_on_events_match_process_message_addon() {
         // Upstream's consent check also asks the app for the poll (parked).
         let asked = fake.asked.take();
         if !ADD_OPTION_EVENTS_PARKED.contains(&name) {
-            assert_eq!(json!(asked), case["unbuffered"]["app"], "{name}: app lookups");
+            assert_eq!(
+                json!(asked),
+                case["unbuffered"]["app"],
+                "{name}: app lookups"
+            );
         }
         let envelope = messages::Envelope {
             message: message.clone(),
