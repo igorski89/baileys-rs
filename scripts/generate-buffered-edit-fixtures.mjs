@@ -49,6 +49,16 @@ try {
   [emit('messages.update',[{key:key('M',true),update:{message:{editedMessage:{message:{conversation:'mine'}}},messageTimestamp:20,editTimestampMs:0}}])],
   // not buffering: an edit goes out at once
   [{op:'flush'},upd(edit())],
+  // appended: a notify upsert, an edit, then an append upsert (the held upserts go out early)
+  [up(msg()),upd(edit()),emit('messages.upsert',{messages:[msg('N')],type:'append'})],
+  // an edit, then the upsert of its message
+  [upd(edit()),up(msg())],
+  // a recovered message (requestId) for a key with a held edit
+  [up(msg()),upd(edit()),emit('messages.upsert',{messages:[msg('M','recovered')],type:'notify',requestId:'R1'})],
+  // a delete of all messages in the chat, then an edit
+  [emit('messages.delete',{jid:'200@s.whatsapp.net',all:true}),upd(edit())],
+  // a held chats.clear, then one batch with a star and an edit
+  [emit('chats.clear',{id:'200@s.whatsapp.net',keepStarred:true}),emit('messages.update',[{key:key('N'),update:{starred:true}},edit()])],
  ]
  const originalSet=globalThis.setTimeout,originalClear=globalThis.clearTimeout,cases=[];
  for(const stream of streams){let now=0,next=1;const timers=new Map();globalThis.setTimeout=(fn,delay)=>{const id=next++;timers.set(id,{fn,at:now+delay});return id};globalThis.clearTimeout=id=>timers.delete(id);const b=makeEventBuffer({debug(){},trace(){},warn(){},info(){},error(){},child(){return this}}),out=[],functions=new Map();b.process(map=>out.push(JSON.parse(JSON.stringify(map))));const operations=[{op:'buffer'},...stream,{op:'flush'}],steps=[];

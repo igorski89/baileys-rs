@@ -1043,3 +1043,105 @@ async fn a_buffered_edit_of_a_buffered_message_stays_apart_through_the_socket() 
     .await
     .unwrap();
 }
+
+/// Upstream master 3398k, on the path phones use: with add-on decryption on,
+/// an encrypted edit of a message held in the same buffer goes out as its own
+/// `messages.update`, with its `editTimestampMs`, and the held upsert keeps
+/// the original content.
+#[tokio::test]
+async fn a_buffered_encrypted_edit_of_a_buffered_message_stays_apart() {
+    timeout(Duration::from_secs(20), async {
+        let (socket, mut events, _app, server) = connected(account(), true).await;
+        message_events(&mut events);
+        let original = proto::Message {
+            conversation: Some("first".into()),
+            message_context_info: Some(proto::MessageContextInfo {
+                message_secret: Some(SECRET.to_vec()),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        let plain = proto::Message {
+            protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                edited_message: Some(Box::new(proto::Message {
+                    conversation: Some("second".into()),
+                    ..Default::default()
+                })),
+                timestamp_ms: Some(1_700_000_001_000),
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        let payload = secret_crypto::encrypt_addon(
+            &plain.encode_to_vec(),
+            &SECRET,
+            &IV,
+            "ORIG",
+            AddonPair {
+                original_sender: CHAT,
+                addon_sender: CHAT,
+            },
+            UseCase::MessageEdit,
+        )
+        .unwrap();
+        let edit = proto::Message {
+            secret_encrypted_message: Some(proto::message::SecretEncryptedMessage {
+                target_message_key: Some(proto::MessageKey {
+                    remote_jid: Some("100@s.whatsapp.net".into()),
+                    from_me: Some(true),
+                    id: Some("ORIG".into()),
+                    participant: None,
+                }),
+                enc_payload: Some(payload),
+                enc_iv: Some(IV.to_vec()),
+                secret_enc_type: Some(
+                    proto::message::secret_encrypted_message::SecretEncType::MessageEdit as i32,
+                ),
+                ..Default::default()
+            }),
+            ..Default::default()
+        };
+        socket.buffer_events();
+        socket
+            .handle_message(&stanza("ORIG", CHAT, &original))
+            .await
+            .unwrap();
+        socket
+            .handle_message(&stanza("EDIT", CHAT, &edit))
+            .await
+            .unwrap();
+        socket.flush_events().unwrap();
+        let out = message_events(&mut events);
+        let original = out
+            .iter()
+            .filter(|e| e["name"] == "messages.upsert")
+            .flat_map(|e| e["data"]["messages"].as_array().unwrap().clone())
+            .find(|m| m["key"]["id"] == "ORIG")
+            .unwrap_or_else(|| panic!("{out:?}"));
+        assert_eq!(original["message"]["conversation"], "first", "{original}");
+        let edits: Vec<_> = out
+            .iter()
+            .filter(|e| e["name"] == "messages.update")
+            .flat_map(|e| e["data"].as_array().unwrap().clone())
+            .filter(|u| u["key"]["id"] == "ORIG")
+            .collect();
+        assert_eq!(edits.len(), 1, "{out:?}");
+        assert_eq!(
+            edits[0]["update"]["message"]["editedMessage"]["message"]["conversation"],
+            "second",
+            "{}",
+            edits[0]
+        );
+        // (`message_events` compares numbers as floats.)
+        assert_eq!(
+            edits[0]["update"]["editTimestampMs"].as_f64(),
+            Some(1_700_000_001_000.0),
+            "{}",
+            edits[0]
+        );
+        socket.close().await.unwrap();
+        server.abort();
+    })
+    .await
+    .unwrap();
+}

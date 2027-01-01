@@ -1766,6 +1766,608 @@
           "emitted": []
         }
       ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "first"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "message": {
+                  "editedMessage": {
+                    "message": {
+                      "conversation": "second"
+                    }
+                  }
+                },
+                "messageTimestamp": 20,
+                "editTimestampMs": 20000
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "N",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "first"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "type": "append"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "first"
+                    },
+                    "messageTimestamp": 10
+                  }
+                ],
+                "type": "notify"
+              }
+            }
+          ]
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "N",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "first"
+                    },
+                    "messageTimestamp": 10
+                  }
+                ],
+                "type": "append"
+              },
+              "messages.update": [
+                {
+                  "key": {
+                    "id": "M",
+                    "remoteJid": "200@s.whatsapp.net",
+                    "fromMe": false
+                  },
+                  "update": {
+                    "message": {
+                      "editedMessage": {
+                        "message": {
+                          "conversation": "second"
+                        }
+                      }
+                    },
+                    "messageTimestamp": 20,
+                    "editTimestampMs": 20000
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "message": {
+                  "editedMessage": {
+                    "message": {
+                      "conversation": "second"
+                    }
+                  }
+                },
+                "messageTimestamp": 20,
+                "editTimestampMs": 20000
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "first"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "first"
+                    },
+                    "messageTimestamp": 10
+                  }
+                ],
+                "type": "notify"
+              },
+              "messages.update": [
+                {
+                  "key": {
+                    "id": "M",
+                    "remoteJid": "200@s.whatsapp.net",
+                    "fromMe": false
+                  },
+                  "update": {
+                    "message": {
+                      "editedMessage": {
+                        "message": {
+                          "conversation": "second"
+                        }
+                      }
+                    },
+                    "messageTimestamp": 20,
+                    "editTimestampMs": 20000
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "first"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "type": "notify"
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "message": {
+                  "editedMessage": {
+                    "message": {
+                      "conversation": "second"
+                    }
+                  }
+                },
+                "messageTimestamp": 20,
+                "editTimestampMs": 20000
+              }
+            }
+          ]
+        },
+        {
+          "op": "emit",
+          "event": "messages.upsert",
+          "data": {
+            "messages": [
+              {
+                "key": {
+                  "id": "M",
+                  "remoteJid": "200@s.whatsapp.net",
+                  "fromMe": false
+                },
+                "message": {
+                  "conversation": "recovered"
+                },
+                "messageTimestamp": 10
+              }
+            ],
+            "type": "notify",
+            "requestId": "R1"
+          }
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": [
+            {
+              "messages.upsert": {
+                "messages": [
+                  {
+                    "key": {
+                      "id": "M",
+                      "remoteJid": "200@s.whatsapp.net",
+                      "fromMe": false
+                    },
+                    "message": {
+                      "conversation": "recovered"
+                    },
+                    "messageTimestamp": 10
+                  }
+                ],
+                "type": "notify",
+                "requestId": "R1"
+              }
+            }
+          ]
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messages.update": [
+                {
+                  "key": {
+                    "id": "M",
+                    "remoteJid": "200@s.whatsapp.net",
+                    "fromMe": false
+                  },
+                  "update": {
+                    "message": {
+                      "editedMessage": {
+                        "message": {
+                          "conversation": "second"
+                        }
+                      }
+                    },
+                    "messageTimestamp": 20,
+                    "editTimestampMs": 20000
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "messages.delete",
+          "data": {
+            "jid": "200@s.whatsapp.net",
+            "all": true
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "message": {
+                  "editedMessage": {
+                    "message": {
+                      "conversation": "second"
+                    }
+                  }
+                },
+                "messageTimestamp": 20,
+                "editTimestampMs": 20000
+              }
+            }
+          ]
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "messages.update": [
+                {
+                  "key": {
+                    "id": "M",
+                    "remoteJid": "200@s.whatsapp.net",
+                    "fromMe": false
+                  },
+                  "update": {
+                    "message": {
+                      "editedMessage": {
+                        "message": {
+                          "conversation": "second"
+                        }
+                      }
+                    },
+                    "messageTimestamp": 20,
+                    "editTimestampMs": 20000
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "operations": [
+        {
+          "op": "buffer"
+        },
+        {
+          "op": "emit",
+          "event": "chats.clear",
+          "data": {
+            "id": "200@s.whatsapp.net",
+            "keepStarred": true
+          }
+        },
+        {
+          "op": "emit",
+          "event": "messages.update",
+          "data": [
+            {
+              "key": {
+                "id": "N",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "starred": true
+              }
+            },
+            {
+              "key": {
+                "id": "M",
+                "remoteJid": "200@s.whatsapp.net",
+                "fromMe": false
+              },
+              "update": {
+                "message": {
+                  "editedMessage": {
+                    "message": {
+                      "conversation": "second"
+                    }
+                  }
+                },
+                "messageTimestamp": 20,
+                "editTimestampMs": 20000
+              }
+            }
+          ]
+        },
+        {
+          "op": "flush"
+        }
+      ],
+      "steps": [
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": true,
+          "emitted": []
+        },
+        {
+          "buffering": false,
+          "result": true,
+          "emitted": [
+            {
+              "chats.clear": {
+                "id": "200@s.whatsapp.net",
+                "keepStarred": true
+              }
+            },
+            {
+              "messages.update": [
+                {
+                  "key": {
+                    "id": "N",
+                    "remoteJid": "200@s.whatsapp.net",
+                    "fromMe": false
+                  },
+                  "update": {
+                    "starred": true
+                  }
+                },
+                {
+                  "key": {
+                    "id": "M",
+                    "remoteJid": "200@s.whatsapp.net",
+                    "fromMe": false
+                  },
+                  "update": {
+                    "message": {
+                      "editedMessage": {
+                        "message": {
+                          "conversation": "second"
+                        }
+                      }
+                    },
+                    "messageTimestamp": 20,
+                    "editTimestampMs": 20000
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
