@@ -1003,3 +1003,9 @@ R24's carries, in order. This section is the round's record.
   - 3398k, with what was read at b3c2d0c5 (event-buffer.ts:218-225, 361-362, 553-600, 677, 795-798, 1374-1375): while buffering and unless the batch is one plain update (`isOnePlainUpdate`), split each entry whose `update.message.editedMessage` is set (and `pollAddOption`, which waits for #3226) out before `append` into `separateUpdates`, dropping one whose key is already in `messageDeletes`; a later `messages.delete` filters the list; a flush counts it as holding (`isHolding`), empties it, and puts it first in the consolidated `messages.update`; `destroy` clears it. Our `Buffer::emit`/`flush`/`consolidate` (src/event_buffer.rs:233-346, 1481) take it at the same places. Needs upstream event-buffer rows (the event-buffer generator on the 7.4 layout) and a lab check with the connector stopped while the phone edits.
   - Item 3 (does revealing a scheduled message send its own unread update), item 4 (R19's video-note duration/caption and `PreparedMedia` gaps, #3396e) and item 5 (channel posts' `mediatype` through `getEncMediaType`): not read, at the turn budget.
 
+## Round R26 (the sending round, part 3, 2027-01-01)
+
+R25's carries, in order. This section is the round's record.
+
+- Item 0: R25's 7.4-layout add-on generator is in the repo as `scripts/generate-message-addon-fixtures-74.mjs` (tsx), with upstream's own `event-buffer.ts` loaded by `scripts/lib/event-buffer-tsx.mjs`; the 7.3-layout `generate-message-addon-fixtures.mjs` stays for the oracle tree. Run at b3c2d0c5 it writes `message_addon_events.json` byte-identical to the committed file. It writes `message_addons.json` only to an optional second path, since the committed file keeps R12's 7.3.1 baseline column and `index`: its 186 master columns, without `index`, are identical (proof: the lab dir's `oracle/r26/item0-generator-proof.txt`).
+
