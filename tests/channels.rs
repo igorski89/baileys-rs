@@ -1015,3 +1015,48 @@ fn removed_server_ids_free_their_place() {
     ids.set(CHANNEL, "new", "x");
     assert_eq!(ids.get(CHANNEL, "p0").as_deref(), Some("x"));
 }
+
+/// Upstream master (b3c2d0c5): a post's `mediatype` comes from
+/// `getEncMediaType`, as `<enc>`'s does, so an event invite is published as
+/// `url` media and a location, not in the channel media list, as `media`
+/// without a `mediatype`.
+#[test]
+fn a_post_takes_its_media_type_from_the_enc_media_type() {
+    use baileys_rs::channels::{Post, post_stanza};
+    let attrs = indexmap::IndexMap::new();
+    let stanza = |patched: &proto::Message| {
+        post_stanza(Post {
+            destination: "120363000000000000@newsletter",
+            id: "ID",
+            patched,
+            mutation: None,
+            subscriber_only: false,
+            upload: None,
+            additional_attributes: &attrs,
+        })
+    };
+    let invite = proto::Message {
+        event_invite_message: Some(Default::default()),
+        ..Default::default()
+    };
+    let node = stanza(&invite);
+    assert_eq!(node.attrs["type"], "media");
+    assert_eq!(
+        node.child("plaintext")
+            .unwrap()
+            .attrs
+            .get("mediatype")
+            .map(String::as_str),
+        Some("url")
+    );
+    let location = proto::Message {
+        location_message: Some(Default::default()),
+        ..Default::default()
+    };
+    let node = stanza(&location);
+    assert_eq!(node.attrs["type"], "media");
+    assert_eq!(
+        node.child("plaintext").unwrap().attrs.get("mediatype"),
+        None
+    );
+}

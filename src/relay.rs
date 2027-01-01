@@ -308,8 +308,9 @@ pub fn is_own_device(device: &Jid, me: &str, me_lid: Option<&str>) -> Result<boo
     Ok(own.is_some_and(|own| own.user == device.user))
 }
 /// Upstream 7.3.1's `getMediaType`, which before #3313 decided the stanza's
-/// `type`; only a channel post's `mediatype` still reads it here
-/// ([`crate::channels::post_media_type`]).
+/// `type`. Nothing in the library reads it since R26, when a channel post's
+/// `mediatype` moved to [`enc_media_type`] as upstream master's did; kept for
+/// callers.
 /// An album's parent is media too (upstream 7.2.2, #3119): groups reject it as a
 /// text stanza once its `<enc>` says `collection`.
 pub fn media_type(message: &proto::Message) -> &'static str {

@@ -112,21 +112,11 @@ const MEDIA_TYPES: [&str; 11] = [
     "video",
 ];
 
-/// The `mediatype` of a post: `url` for text with a link preview, `ptv` for
-/// a video note, otherwise the stanza media type.
+/// The `mediatype` of a post. Upstream master (b3c2d0c5) takes it from
+/// `getEncMediaType`, as for `<enc>` ([`relay::enc_media_type`]); `""` when
+/// there is none.
 pub fn post_media_type(message: &proto::Message) -> &'static str {
-    if message
-        .extended_text_message
-        .as_ref()
-        .and_then(|m| m.matched_text.as_deref())
-        .is_some_and(|text| !js_trim(text).is_empty())
-    {
-        "url"
-    } else if message.ptv_message.is_some() {
-        "ptv"
-    } else {
-        relay::media_type(message)
-    }
+    relay::enc_media_type(message)
 }
 pub(crate) fn js_trim(text: &str) -> &str {
     // JavaScript's whitespace and line terminators (no U+0085, as `trim`).

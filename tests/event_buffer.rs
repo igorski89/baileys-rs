@@ -30,7 +30,17 @@ fn condition(spec: &Value, id: String) -> Condition {
 }
 #[test]
 fn complete_event_streams_and_timers_match_original_buffer() {
-    for (case_index, case) in fixture()["cases"].as_array().unwrap().iter().enumerate() {
+    run_cases(&fixture());
+}
+/// Upstream master 3398k (eb9f471f): held edits stay their own
+/// `messages.update` entries. Streams run through upstream's own
+/// event-buffer.ts at b3c2d0c5 (scripts/generate-buffered-edit-fixtures.mjs).
+#[test]
+fn buffered_edits_stay_separate_updates_as_upstream() {
+    run_cases(&serde_json::from_str(include_str!("fixtures/event_buffer_edits.json")).unwrap());
+}
+fn run_cases(fixture: &Value) {
+    for (case_index, case) in fixture["cases"].as_array().unwrap().iter().enumerate() {
         let mut buffer = Buffer::new();
         let mut now = Duration::ZERO;
         for (step, (op, expected)) in case["operations"]
@@ -510,12 +520,11 @@ fn a_history_contact_seen_before_goes_out_again_with_a_username_lid_or_number() 
     );
 }
 
-/// 3398k is not ported (UPSTREAM_7.4.0_TRIAGE.md, Round R25): while
-/// buffering, an edit of a buffered message is still merged into it, as in
-/// 7.3.1, so its `editTimestampMs` (3398j) rides along on the upsert.
-/// Upstream master would keep the edit as its own `messages.update`.
+/// Upstream master 3398k: while buffering, an edit of a buffered message
+/// stays its own `messages.update`, with its `editTimestampMs` (3398j), and
+/// the buffered upsert keeps the original content.
 #[test]
-fn a_buffered_edit_still_merges_into_its_buffered_message() {
+fn a_buffered_edit_stays_apart_from_its_buffered_message() {
     let mut buffer = Buffer::new();
     let key = json!({"remoteJid":"200@s.whatsapp.net","fromMe":false,"id":"M1"});
     buffer.buffer(Duration::ZERO);
@@ -534,8 +543,11 @@ fn a_buffered_edit_still_merges_into_its_buffered_message() {
     let (_, flushed) = buffer.flush();
     assert_eq!(flushed.len(), 1);
     let events = &flushed[0].events;
-    assert!(events.get("messages.update").is_none(), "{events:?}");
     let message = &events["messages.upsert"]["messages"][0];
-    assert_eq!(message["editTimestampMs"], 2000);
-    assert_eq!(message["messageTimestamp"], 2);
+    assert_eq!(message["message"]["conversation"], "first");
+    assert_eq!(message["messageTimestamp"], 1);
+    assert!(message.get("editTimestampMs").is_none(), "{message:?}");
+    let update = &events["messages.update"][0];
+    assert_eq!(update["key"], key);
+    assert_eq!(update["update"]["editTimestampMs"], 2000);
 }

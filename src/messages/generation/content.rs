@@ -334,13 +334,27 @@ pub enum Content {
     SoundSticker(Box<SoundSticker>),
     /// A sticker pack (upstream 7.3.1, #3180); see [`crate::media::StickerPack`].
     StickerPack(Box<crate::media::StickerPack>),
-    VideoNote(crate::media::Input),
+    /// A video note (`{video, ptv: true}`). Upstream master #3396e (331c439):
+    /// it goes the ordinary video path, so the caller's fields (caption,
+    /// seconds, thumbnail, size, `contextInfo`, ...) are sent as for a video,
+    /// and the message becomes `ptvMessage`.
+    VideoNote {
+        input: crate::media::Input,
+        fields: Box<proto::message::VideoMessage>,
+    },
     Product {
         image: crate::media::Input,
         template: Box<proto::message::ProductMessage>,
     },
 }
 impl Content {
+    /// A video note with no fields of the caller's.
+    pub fn video_note(input: crate::media::Input) -> Self {
+        Self::VideoNote {
+            input,
+            fields: Box::default(),
+        }
+    }
     pub fn text(text: impl Into<String>) -> Self {
         Self::Text(Box::new(Text {
             text: text.into(),
@@ -848,13 +862,14 @@ pub async fn content(
             }));
             Field::LimitSharingMessage
         }
-        Content::VideoNote(input) => {
+        Content::VideoNote { input, fields } => {
             // Upstream 7.1.1: a channel video note is uploaded as one (to its
-            // own channel path); elsewhere it is uploaded as a video.
+            // own channel path); elsewhere it is uploaded as a video. Upstream
+            // master #3396e: with the caller's fields, as an ordinary video.
             let channel = options.media.upload.newsletter;
             let request = crate::media::Request {
                 input: input.clone(),
-                payload: crate::media::Payload::Video(Box::default()),
+                payload: crate::media::Payload::Video(fields.clone()),
                 video_note: channel,
             };
             let mut media_options = options.media.clone();
@@ -953,7 +968,7 @@ pub async fn content(
             | Content::PreparedMedia(_)
             | Content::Media(_)
             | Content::SoundSticker(_)
-            | Content::VideoNote(_)
+            | Content::VideoNote { .. }
             | Content::Product { .. }
     ) || first.context(&m).is_some();
     if modifiers.view_once {

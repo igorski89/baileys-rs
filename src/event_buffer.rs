@@ -89,6 +89,11 @@ pub struct Data {
     pub contact_updates: IndexMap<String, Value>,
     pub message_upserts: IndexMap<String, Value>,
     pub message_updates: IndexMap<String, Value>,
+    /// Upstream master 3398k (eb9f471f, `separateUpdates`): edits held while
+    /// buffering, each as it came, in order. An edit names its own author and
+    /// time, and merging it would replace the original content, so it goes
+    /// out as its own `messages.update` entry, before the merged updates.
+    pub separate_updates: Vec<Value>,
     pub message_deletes: IndexMap<String, Value>,
     pub message_reactions: IndexMap<String, Value>,
     pub message_receipts: IndexMap<String, Value>,
@@ -932,6 +937,14 @@ impl Buffer {
                 for update in array(&payload)? {
                     let key = &update["key"];
                     let id = message_key(key)?;
+                    // Upstream master 3398k: an edit is kept apart, unless its
+                    // message was deleted in this window already.
+                    if truth(&update["update"]["message"]["editedMessage"]) {
+                        if !self.data.message_deletes.contains_key(&id) {
+                            self.data.separate_updates.push(update.clone());
+                        }
+                        continue;
+                    }
                     let existing = self.data.history_messages.get_mut(&id).or_else(|| {
                         self.data
                             .message_upserts
@@ -973,6 +986,10 @@ impl Buffer {
                 if let Some(keys) = payload.get("keys") {
                     for key in array(keys)? {
                         let id = message_key(key)?;
+                        // Upstream master 3398k: a delete drops held edits of the key.
+                        self.data
+                            .separate_updates
+                            .retain(|u| message_key(&u["key"]).is_ok_and(|k| k != id));
                         self.data
                             .message_deletes
                             .entry(id.clone())
@@ -1510,11 +1527,11 @@ fn consolidate(data: &Data) -> EventMap {
         let list = values(&data.message_upserts);
         events.insert("messages.upsert".into(),json!({"messages":list.iter().map(|v|&v["message"]).collect::<Vec<_>>(),"type":list[0]["type"]}));
     }
-    if !data.message_updates.is_empty() {
-        events.insert(
-            "messages.update".into(),
-            Value::Array(values(&data.message_updates)),
-        );
+    if !data.separate_updates.is_empty() || !data.message_updates.is_empty() {
+        // Upstream master 3398k: held edits first, then the merged updates.
+        let mut list = data.separate_updates.clone();
+        list.extend(values(&data.message_updates));
+        events.insert("messages.update".into(), Value::Array(list));
     }
     if !data.message_deletes.is_empty() {
         events.insert(

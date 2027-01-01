@@ -376,7 +376,14 @@ fn content(object: &Map<String, Value>) -> Result<Content, Error> {
     }
     if object.get("ptv").is_some_and(|v| v.as_bool() == Some(true)) {
         let video = object.get("video").unwrap_or(&Value::Null);
-        return Ok(Content::VideoNote(media_input(video, "video")?));
+        // Upstream master #3396e: every other content field is copied into
+        // the video, as for an ordinary one.
+        let mut template = without(object, "video");
+        template.as_object_mut().unwrap().remove("ptv");
+        return Ok(Content::VideoNote {
+            input: media_input(video, "video")?,
+            fields: Box::new(parse(&template, "video")?),
+        });
     }
     if let Some(value) = present(object, "product") {
         let product = self::object(value, "product")?;

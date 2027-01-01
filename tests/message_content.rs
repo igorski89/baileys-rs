@@ -456,7 +456,10 @@ fn upstream_media_objects_become_media_requests_and_options_parse() {
         content_from_json(&json!({"ptv":true,"video":{"url":"v.mp4"}}))
             .unwrap()
             .0,
-        Content::VideoNote(Input::Url(_))
+        Content::VideoNote {
+            input: Input::Url(_),
+            ..
+        }
     ));
     let error = content_from_json(&json!({"unknown":1})).unwrap_err();
     assert_eq!(error.to_string(), "Invalid media type");
