@@ -979,3 +979,12 @@ None needs a new `Config` switch beyond #3634's, which upstream has (R10 rule). 
 - **Not checked:**
   - Whether our retry resend's `relay_message(remote, …)` targets the exact device after #3651's normalization.
   - #3579's per-send override rules beyond its tests and hunk headers.
+
+## R24, the sending round (2027-01-01, from upstream master b3c2d0c5, no switches)
+
+The rows of bucket C and Appendix F that said "needs a flag" go in at upstream's defaults under the 2026-12-30 rule, or are carried. This section is the round's plan and its record; each row's outcome is added as it lands.
+
+- Generators: `scripts/generate-relay-fixtures.mjs` and `generate-relay-stanza-fixtures.mjs` slice `Socket/messages-send.ts` by markers and run under `stripTypeScriptTypes`. On the 7.4 layout this fails (a second `export enum`, protococktail), and the fan-out they slice (`isOwnDevice` to `relayMessage`) is now 1 800 lines that use most of the socket. They stay 7.3-layout generators. `scripts/generate-relay-classifications.mjs` (new, tsx) recomputes relay.json's `classifications` outputs from upstream's own functions on the 7.4 layout. Run at 003ebd41 it gives the committed rows except the two known event-answer rows (30, 56), and at b3c2d0c5 it gives 20 changed rows (proof: the lab dir's `oracle/r24/relay-classifications-proof.txt`). The fan-out, reporting and stanza-assembly parts are still open for the 7.4 layout.
+- In scope: #3313 (dbc03174, with b864dc54) stanza types and hidden types, #3396f (link-preview texts as `url` media, inside the same `getEncMediaType`), the chat-theme media type; #3637 (no streaming sidecar when `mdat` comes before `moov`); 3398j with 3398k (`editTimestampMs`, buffered edits kept apart); poll add-option invalid payload; 3398n (`edit="1"` on retries of edits); 3398a (no reporting token on revokes and notes to self); 3398f (captioned documents and view-once voice notes in their wire wrappers); item 5, the scheduled-reveal unread question.
+- If room: #3534 (a, b), #3396e, 3398e with 3398q.
+- Carried to later rounds: #3628 (audio sticker packs), #3579 (raw proto sends, its own round), 3398g, 3398i, 3398m, 3398h, 3398c, 3398l, #3376 (proto refresh, which 3398b needs), the rest of bucket C part B (#3468, #3329, #3322a, #3314a, #3311a/d, #3303b, #3278, #3325b-d) and part C (#3396a-c).
