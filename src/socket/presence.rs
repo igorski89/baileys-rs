@@ -56,10 +56,22 @@ impl std::fmt::Debug for IgnoreJid {
 #[serde(rename_all = "camelCase")]
 pub struct Data {
     pub last_known_presence: String,
-    #[serde(skip_serializing_if = "Option::is_none", default)]
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "js_number",
+        default
+    )]
     pub last_seen: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none", default)]
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "js_number",
+        default
+    )]
     pub group_online_count: Option<f64>,
+}
+/// Numbers as upstream's JSON prints them: `0`, not `0.0`.
+fn js_number<S: serde::Serializer>(value: &Option<f64>, serializer: S) -> Result<S::Ok, S::Error> {
+    serde::Serialize::serialize(&value.map(crate::proto_json::js_number), serializer)
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Update {
@@ -225,20 +237,8 @@ impl Socket {
         received.await.map_err(|_| self.closed_error())?
     }
     pub async fn presence_subscribe(&self, to: &str) -> Result<(), Error> {
-        let content = if let Some(normalized) = subscription_target(to) {
-            let store = self.inner.store.clone();
-            tokio::task::spawn_blocking(move || {
-                let now = std::time::SystemTime::now()
-                    .duration_since(std::time::UNIX_EPOCH)
-                    .map(|t| t.as_secs())
-                    .unwrap_or(0);
-                crate::privacy::Repository::new(store).build_content(&normalized, vec![], now)
-            })
-            .await
-            .map_err(|_| Error::Task)?
-        } else {
-            vec![]
-        };
+        // Upstream reads the token through the LID it looks up first (over
+        // USync when not stored), so a just-learned mapping finds it.
         let lid = match subscription_needs_lid(to) {
             Some(pn) => match self.resolve_lid_mappings(std::slice::from_ref(&pn)).await {
                 Ok(mappings) => mappings
@@ -254,6 +254,20 @@ impl Socket {
                 }
             },
             None => None,
+        };
+        let content = if let Some(normalized) = subscription_target(to) {
+            let store = self.inner.store.clone();
+            tokio::task::spawn_blocking(move || {
+                let now = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|t| t.as_secs())
+                    .unwrap_or(0);
+                crate::privacy::Repository::new(store).build_content(&normalized, vec![], now)
+            })
+            .await
+            .map_err(|_| Error::Task)?
+        } else {
+            vec![]
         };
         let sequence = self
             .inner

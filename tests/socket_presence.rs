@@ -15,18 +15,9 @@ use serde_json::{Value, json};
 use socket_peer::{Peer, ROOT_PRIVATE};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::{net::TcpListener, time::timeout};
+// Numbers are compared as printed: upstream's `0` is not `0.0`.
 fn fixture() -> Value {
-    fn numbers(value: &mut Value) {
-        match value {
-            Value::Number(number) => *value = json!(number.as_f64().unwrap()),
-            Value::Array(values) => values.iter_mut().for_each(numbers),
-            Value::Object(values) => values.values_mut().for_each(numbers),
-            _ => (),
-        }
-    }
-    let mut value = serde_json::from_str(include_str!("fixtures/presence.json")).unwrap();
-    numbers(&mut value);
-    value
+    serde_json::from_str(include_str!("fixtures/presence.json")).unwrap()
 }
 fn node(v: &Value) -> BinaryNode {
     let mut n = BinaryNode::new(v["tag"].as_str().unwrap());
