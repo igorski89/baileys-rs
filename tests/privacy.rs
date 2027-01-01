@@ -200,3 +200,133 @@ fn relay_suppresses_expired_token_when_cleanup_write_fails() {
         json!({"token":{"type":"Buffer","data":""},"senderTimestamp":1700000000})
     );
 }
+/// Upstream master #2438 (`messages-send.ts:2843-2860`): the `<cstoken>` is
+/// HMAC-SHA256 of the normalised LID, keyed with `nctSalt` (upstream's
+/// `hmacSign`, Node's `createHmac('sha256', salt).update(lid)`).
+#[test]
+fn cstoken_is_the_salted_hmac_of_a_regular_lid_other_than_ours() {
+    use baileys_rs::privacy::cstoken;
+    let salt = [1u8, 2, 3, 4];
+    let me = "100:1@s.whatsapp.net";
+    let lid = Some("900:1@lid");
+    let hex = "59784046cb3ed39c3297210fbdf3dbc70ddee0b055719d837d63faba4619411b";
+    let expected: Vec<u8> = (0..hex.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+        .collect();
+    let ok = |dest: &str, storage: &str| cstoken(true, Some(&salt), dest, storage, me, lid);
+    assert_eq!(ok("922@lid", "922@lid"), Some(expected.clone()));
+    // The token names the normalised LID, the destination may be the number.
+    assert_eq!(ok("15573@s.whatsapp.net", "922:3@lid"), Some(expected));
+    // Off, no salt, an empty salt or no LID of ours: none.
+    assert_eq!(
+        cstoken(false, Some(&salt), "922@lid", "922@lid", me, lid),
+        None
+    );
+    assert_eq!(cstoken(true, None, "922@lid", "922@lid", me, lid), None);
+    assert_eq!(
+        cstoken(true, Some(&[]), "922@lid", "922@lid", me, lid),
+        None
+    );
+    assert_eq!(
+        cstoken(true, Some(&salt), "922@lid", "922@lid", me, None),
+        None
+    );
+    assert_eq!(
+        cstoken(true, Some(&salt), "922@lid", "922@lid", me, Some("")),
+        None
+    );
+    // Kept under a number (no LID known), or a hosted LID: none.
+    assert_eq!(ok("15573@s.whatsapp.net", "15573@s.whatsapp.net"), None);
+    assert_eq!(ok("922@hosted.lid", "922@hosted.lid"), None);
+    // Not regular users: a bot number, Meta AI, the PSA account.
+    assert_eq!(ok("13135550002@s.whatsapp.net", "922@lid"), None);
+    assert_eq!(ok("867051314767696@bot", "922@lid"), None);
+    assert_eq!(ok("0@s.whatsapp.net", "922@lid"), None);
+    assert_eq!(ok("922@lid", "165332417282214@lid"), None);
+    // Ourselves, by number or by LID.
+    assert_eq!(ok("100@s.whatsapp.net", "922@lid"), None);
+    assert_eq!(ok("922@lid", "900@lid"), None);
+    assert_eq!(ok("900:2@lid", "922@lid"), None);
+}
+/// Upstream master #2438: the salt of the `nct_salt_sync` action is saved, a
+/// removed one cleared, an empty one ignored (`chat-utils.ts:1134-1142`); a
+/// history chunk's salt is kept when not empty (`process-message.ts:933`).
+#[test]
+fn nct_salt_comes_from_app_state_and_history() {
+    use baileys_rs::{
+        app_state::{ActionContext, ActionEvent, ChatMutation, process_action},
+        auth::NctSalt,
+        proto,
+    };
+    let mutation =
+        |operation: proto::syncd_mutation::SyncdOperation, salt: Option<Vec<u8>>| ChatMutation {
+            sync_action: proto::SyncActionData {
+                value: Some(proto::SyncActionValue {
+                    nct_salt_sync_action: Some(Box::new(
+                        proto::sync_action_value::NctSaltSyncAction { salt },
+                    )),
+                    ..Default::default()
+                }),
+                ..Default::default()
+            },
+            index: json!(["nct_salt_sync"]),
+            operation: operation as i32,
+        };
+    let run = |m: &ChatMutation| {
+        process_action(
+            m,
+            &mut ActionContext {
+                me: None,
+                initial_sync: false,
+                account_settings: None,
+            },
+        )
+        .unwrap()
+    };
+    use proto::syncd_mutation::SyncdOperation::{Remove, Set};
+    assert_eq!(
+        run(&mutation(Set, Some(vec![7, 7]))),
+        [ActionEvent::NctSalt(Some(NctSalt(vec![7, 7])))]
+    );
+    assert_eq!(run(&mutation(Set, Some(vec![]))), []);
+    assert_eq!(run(&mutation(Set, None)), []);
+    assert_eq!(
+        run(&mutation(Remove, Some(vec![7]))),
+        [ActionEvent::NctSalt(None)]
+    );
+    // Key material: no bytes in Debug.
+    assert_eq!(format!("{:?}", NctSalt(vec![7, 7])), "NctSalt(..)");
+    for (salt, expected) in [
+        (Some(vec![5, 6]), Some(NctSalt(vec![5, 6]))),
+        (Some(vec![]), None),
+        (None, None),
+    ] {
+        let mut history = proto::HistorySync {
+            sync_type: 1,
+            nct_salt: salt,
+            ..Default::default()
+        };
+        assert_eq!(
+            baileys_rs::history::process(&mut history).unwrap().nct_salt,
+            expected
+        );
+    }
+}
+/// `nctSalt` is kept in the credentials as upstream's BufferJSON, and an older
+/// store without it loads.
+#[test]
+fn nct_salt_round_trips_in_the_credentials() {
+    let store = SqliteAuthStore::in_memory().unwrap();
+    let mut creds = store.load_credentials().unwrap();
+    assert_eq!(creds.nct_salt, None);
+    creds.nct_salt = Some(vec![1, 2, 3]);
+    let value = serde_json::to_value(&creds).unwrap();
+    assert_eq!(value["nctSalt"], json!({"type": "Buffer", "data": "AQID"}));
+    store.save_credentials(&creds).unwrap();
+    assert_eq!(
+        store.load_credentials().unwrap().nct_salt,
+        Some(vec![1, 2, 3])
+    );
+    assert!(!format!("{creds:?}").contains("nct"));
+}

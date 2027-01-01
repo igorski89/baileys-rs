@@ -120,6 +120,7 @@ fn assemblies_match_original_routing_identity_reporting_privacy_and_node_order()
                 .then_some((&message, report_bytes.as_slice())),
             privacy_token: token.as_deref(),
             privacy_token_on_1_to_1: config["privacyEnabled"].as_bool().unwrap_or(false),
+            cstoken: None,
         })
         .unwrap();
         assert!(result.reporting_error.is_none());
@@ -399,7 +400,8 @@ fn retry_prefers_lid_sender_key_and_retains_corrupt_record_on_warning() {
             account: None,
             reporting: None,
             privacy_token: None,
-            privacy_token_on_1_to_1: false
+            privacy_token_on_1_to_1: false,
+            cstoken: None,
         }),
         Err(relay::Error::Identity)
     ));
@@ -638,10 +640,59 @@ fn view_once_media_is_marked_on_the_stanza() {
             reporting: None,
             privacy_token: None,
             privacy_token_on_1_to_1: false,
+            cstoken: None,
         })
         .unwrap()
         .node;
         let expected = marked.then(|| BinaryNode::new("meta").attr("view_once", "true"));
         assert_eq!(node.child("meta"), expected.as_ref(), "{label}");
+    }
+}
+/// Upstream master #2438: a `<cstoken>` goes only when no `<tctoken>` does,
+/// in a 1:1 send, and not when the caller adds either node itself.
+#[test]
+fn a_cstoken_goes_only_without_a_tctoken() {
+    let message = proto::Message {
+        conversation: Some("hi".into()),
+        ..Default::default()
+    };
+    let tags =
+        |destination: &str, options: &relay::StanzaOptions, token: Option<&[u8]>, on: bool| {
+            let node = relay::assemble(relay::Stanza {
+                destination,
+                id: "id",
+                message: &message,
+                me: "100@s.whatsapp.net",
+                me_lid: Some("900@lid"),
+                options,
+                content: vec![],
+                participants: vec![],
+                include_device_identity: false,
+                account: None,
+                reporting: None,
+                privacy_token: token,
+                privacy_token_on_1_to_1: on,
+                cstoken: Some(vec![9]),
+            })
+            .unwrap()
+            .node;
+            node.all_children()
+                .iter()
+                .map(|n| n.tag.clone())
+                .collect::<Vec<_>>()
+        };
+    let plain = relay::StanzaOptions::default();
+    assert_eq!(tags("922@lid", &plain, None, true), ["cstoken"]);
+    assert_eq!(tags("922@lid", &plain, Some(&[]), true), ["cstoken"]);
+    assert_eq!(tags("922@lid", &plain, Some(&[1]), true), ["tctoken"]);
+    // A token that doesn't go (AB prop 10518 off) leaves room for the cstoken.
+    assert_eq!(tags("922@lid", &plain, Some(&[1]), false), ["cstoken"]);
+    assert!(tags("1@g.us", &plain, None, true).is_empty());
+    for tag in ["tctoken", "cstoken"] {
+        let options = relay::StanzaOptions {
+            additional_nodes: vec![BinaryNode::new(tag)],
+            ..Default::default()
+        };
+        assert_eq!(tags("922@lid", &options, None, true), [tag]);
     }
 }

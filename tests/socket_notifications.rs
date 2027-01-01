@@ -508,6 +508,16 @@ async fn identity_changes_follow_original_skip_rules_and_refresh_open_sessions()
                 encrypt("I5", "900@lid", identity()),
                 IdentityChange::SkippedSelfPrimary,
             ),
+            // Upstream master #3581: a contact LID with our number's digits and
+            // a number with our LID's digits are not our own primary.
+            (
+                encrypt("I5a", "100@lid", identity()),
+                IdentityChange::SkippedNoSession,
+            ),
+            (
+                encrypt("I5b", "900@s.whatsapp.net", identity()),
+                IdentityChange::SkippedNoSession,
+            ),
             (
                 encrypt("I6", "300@s.whatsapp.net", identity()),
                 IdentityChange::SkippedNoSession,

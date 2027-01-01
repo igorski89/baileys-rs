@@ -38,7 +38,17 @@ fn props_value(props: &startup::Properties) -> Value {
     )
 }
 fn flags(props: ServerProps) -> Value {
-    json!({"privacyTokenOn1to1":props.privacy_token_on_1_to_1,"profilePicPrivacyToken":props.profile_pic_privacy_token,"lidTrustedTokenIssueToLid":props.lid_trusted_token_issue_to_lid})
+    json!({"privacyTokenOn1to1":props.privacy_token_on_1_to_1,"profilePicPrivacyToken":props.profile_pic_privacy_token,"lidTrustedTokenIssueToLid":props.lid_trusted_token_issue_to_lid,"nctTokenSendEnabled":props.nct_token_send_enabled,"privacyTokenOnGroupCreate":props.privacy_token_on_group_create,"privacyTokenOnGroupAdd":props.privacy_token_on_group_add,"privacyTokenOnLookup":props.privacy_token_on_lookup})
+}
+/// The flags of a fixture's props that [`ServerProps`] has: upstream's
+/// `usernameContactDisplay` (4746) gates username display, which isn't here.
+fn expected_flags(value: &Value) -> Value {
+    let mut value = value.clone();
+    value
+        .as_object_mut()
+        .unwrap()
+        .remove("usernameContactDisplay");
+    value
 }
 #[test]
 fn startup_iqs_dictionaries_and_flag_precedence_match_original_helpers() {
@@ -58,7 +68,13 @@ fn startup_iqs_dictionaries_and_flag_precedence_match_original_helpers() {
                     .filter_map(|(k, v)| v.as_ref().map(|v| (k.clone(), v.clone())))
                     .collect(),
             );
-            assert_eq!(flags(state), case["expected"]["serverProps"]);
+            // This 7.x fixture knows three flags; the others stay at their defaults.
+            let mut actual = flags(state);
+            actual
+                .as_object_mut()
+                .unwrap()
+                .retain(|k, _| case["expected"]["serverProps"].get(k).is_some());
+            assert_eq!(actual, case["expected"]["serverProps"]);
         } else {
             assert_eq!(
                 value(&startup::blocklist_query()),
@@ -117,11 +133,11 @@ fn with_saved(creds: &mut baileys_rs::auth::Credentials, case: &Value) {
     creds.last_prop_hash = case["creds"]["lastPropHash"].as_str().map(str::to_owned);
     creds.server_props = saved(&case["creds"]["serverProps"]);
 }
-/// Upstream master #3646 (`fetch-props.test.ts`): the saved settings apply
-/// before any fetch, only while their hash is `lastPropHash` and every
-/// setting is in them.
+/// Upstream master's `makeServerProps` (b3c2d0c5): the saved settings apply
+/// before any fetch while their hash is `lastPropHash`, even with some
+/// settings missing, as a store saved with R21's nine.
 #[test]
-fn saved_settings_apply_at_start_only_while_complete_and_current() {
+fn saved_settings_apply_at_start_while_current() {
     for case in props_fixture()["cases"].as_array().unwrap() {
         let mut creds = SqliteAuthStore::in_memory()
             .unwrap()
@@ -129,12 +145,12 @@ fn saved_settings_apply_at_start_only_while_complete_and_current() {
             .unwrap();
         with_saved(&mut creds, case);
         let mut props = ServerProps::default();
-        if let Some(saved) = startup::saved_server_props(&creds) {
+        if let Some(saved) = startup::current_server_props(&creds) {
             props.apply_saved(&saved.values);
         }
         assert_eq!(
             flags(props),
-            case["expected"]["startProps"],
+            expected_flags(&case["expected"]["startProps"]),
             "{}",
             case["label"]
         );
@@ -189,6 +205,10 @@ async fn fetched_settings_are_merged_saved_and_sent_again_only_when_usable() {
                         ("10518", "privacyTokenOn1to1"),
                         ("9666", "profilePicPrivacyToken"),
                         ("14303", "lidTrustedTokenIssueToLid"),
+                        ("24941", "nctTokenSendEnabled"),
+                        ("11261", "privacyTokenOnGroupCreate"),
+                        ("11262", "privacyTokenOnGroupAdd"),
+                        ("40287", "privacyTokenOnLookup"),
                     ]
                     .map(|(code, name)| (code.to_owned(), start[name].to_string())),
                 ))
@@ -197,7 +217,7 @@ async fn fetched_settings_are_merged_saved_and_sent_again_only_when_usable() {
             socket.fetch_props().await.unwrap();
             assert_eq!(
                 flags(socket.server_props().unwrap()),
-                case["expected"]["serverProps"],
+                expected_flags(&case["expected"]["serverProps"]),
                 "{label}"
             );
             let creds = auth.load_credentials().unwrap();
@@ -261,9 +281,28 @@ async fn a_new_socket_starts_from_the_saved_settings() {
     auth.save_credentials(&creds).unwrap();
     let (_listener, config) = setup(false).await;
     let (socket, _events) = Socket::new(config, auth.clone()).unwrap();
+    let expected = ServerProps {
+        privacy_token_on_1_to_1: false,
+        lid_trusted_token_issue_to_lid: true,
+        ..ServerProps::default()
+    };
+    assert_eq!(socket.server_props().unwrap(), expected);
+    // Upstream master's `makeServerProps`: settings saved before some were
+    // added (R21's nine) still apply at the start.
+    let saved = creds.server_props.as_mut().unwrap();
+    for code in ["24941", "11261", "11262", "40287"] {
+        saved.values.remove(code);
+    }
+    saved.values.insert("24941".into(), Some("true".into()));
+    auth.save_credentials(&creds).unwrap();
+    let (_listener, config) = setup(false).await;
+    let (socket, _events) = Socket::new(config, auth.clone()).unwrap();
     assert_eq!(
-        flags(socket.server_props().unwrap()),
-        json!({"privacyTokenOn1to1": false, "profilePicPrivacyToken": true, "lidTrustedTokenIssueToLid": true})
+        socket.server_props().unwrap(),
+        ServerProps {
+            nct_token_send_enabled: true,
+            ..expected
+        }
     );
     // Another hash than lastPropHash: the defaults.
     creds.last_prop_hash = Some("newer".into());

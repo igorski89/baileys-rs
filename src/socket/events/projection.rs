@@ -427,6 +427,7 @@ pub(super) fn decode(batch: event_buffer::Batch) -> Result<Vec<Event>, Error> {
                             .unwrap_or_default(),
                         sync_type: value["syncType"].as_i64().unwrap_or(0) as i32,
                         progress: value["progress"].as_u64().map(|v| v as u32),
+                        nct_salt: None,
                     },
                     is_latest: value["isLatest"].as_bool(),
                     chunk_order: value["chunkOrder"].as_u64().map(|v| v as u32),

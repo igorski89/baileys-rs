@@ -997,6 +997,11 @@ enum Command {
         value: bool,
         reply: oneshot::Sender<Result<(), Error>>,
     },
+    /// Upstream master #2438: save `creds.nctSalt` (`None` clears it).
+    NctSalt {
+        salt: Option<crate::auth::NctSalt>,
+        reply: oneshot::Sender<Result<(), Error>>,
+    },
     UploadPreKeys {
         count: u32,
         reply: oneshot::Sender<Result<(), Error>>,
@@ -1191,7 +1196,7 @@ impl Socket {
                 .load_credentials()
                 .ok()
                 .as_ref()
-                .and_then(startup::saved_server_props)
+                .and_then(startup::current_server_props)
             {
                 props.apply_saved(&saved.values);
             }
@@ -1567,14 +1572,32 @@ impl Socket {
         };
         let mut phone_query = Query::default();
         let mut lid_query = Query::default();
+        // Upstream master #3648: with AB prop 40287, each user's valid privacy
+        // token goes with it, by the JID asked for.
+        let user_jid = |jid: &str| {
+            if jid.contains('@') {
+                jid.to_owned()
+            } else {
+                format!(
+                    "{}@s.whatsapp.net",
+                    jid.chars().filter(char::is_ascii_digit).collect::<String>()
+                )
+            }
+        };
+        let tokens = self.tc_tokens_if(
+            |p| p.privacy_token_on_lookup,
+            &inputs.iter().map(|i| user_jid(i)).collect::<Vec<_>>(),
+        );
         for input in inputs {
+            let tc_token = tokens.get(&user_jid(input)).cloned();
             if is_lid(input) {
                 if lid_query.users.is_empty() {
                     lid_query = lid_query.with_protocol(Protocol::Lid);
                 }
-                lid_query
-                    .users
-                    .push(User::with_id(crate::jid::normalized_user(input)));
+                lid_query.users.push(User {
+                    tc_token,
+                    ..User::with_id(crate::jid::normalized_user(input))
+                });
             } else {
                 if phone_query.users.is_empty() {
                     phone_query = phone_query
@@ -1589,7 +1612,10 @@ impl Socket {
                     .split(':')
                     .next()
                     .unwrap_or("");
-                phone_query.users.push(User::with_phone(format!("+{user}")));
+                phone_query.users.push(User {
+                    tc_token,
+                    ..User::with_phone(format!("+{user}"))
+                });
             }
         }
         let (phones, lids) = (!phone_query.users.is_empty(), !lid_query.users.is_empty());

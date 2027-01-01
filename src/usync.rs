@@ -35,6 +35,10 @@ pub struct User {
     #[serde(rename = "type")]
     pub kind: Option<String>,
     pub persona_id: Option<String>,
+    /// A privacy token sent with this user, before the protocols (upstream
+    /// master #3648, as WAWebUsync). Not part of a result.
+    #[serde(skip)]
+    pub tc_token: Option<Vec<u8>>,
 }
 impl User {
     pub fn with_id(id: impl Into<String>) -> Self {
@@ -391,9 +395,13 @@ impl Query {
                 }
                 children(
                     node,
-                    entries
+                    user.tc_token
                         .iter()
-                        .filter_map(|p| p.user_element(user))
+                        .map(|token| {
+                            BinaryNode::new("tctoken")
+                                .with_content(NodeContent::Bytes(token.clone()))
+                        })
+                        .chain(entries.iter().filter_map(|p| p.user_element(user)))
                         .collect(),
                 )
             })

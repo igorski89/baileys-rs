@@ -63,6 +63,10 @@ pub fn normalized(event: &ActionEvent, me: &Contact) -> Value {
             me.name = Some(name.clone());
             ("creds.update", json!({"me":me}))
         }
+        ActionEvent::NctSalt(salt) => (
+            "creds.update",
+            json!({"nctSalt": salt.as_ref().map(|s| json!({"type": "Buffer", "data": base64::Engine::encode(&base64::engine::general_purpose::STANDARD, &s.0)}))}),
+        ),
         ActionEvent::UnarchiveChats(value) => (
             "creds.update",
             json!({"accountSettings":{"unarchiveChats":value}}),

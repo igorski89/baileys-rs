@@ -22,6 +22,15 @@ pub struct ServerProps {
     pub privacy_token_on_1_to_1: bool,
     pub profile_pic_privacy_token: bool,
     pub lid_trusted_token_issue_to_lid: bool,
+    /// AB prop 24941 (upstream master #2438): a 1:1 send to a LID user with
+    /// no valid privacy token carries a `<cstoken>`. WA Web default: off.
+    pub nct_token_send_enabled: bool,
+    /// AB prop 11261 (upstream master #3648): privacy tokens on group create.
+    pub privacy_token_on_group_create: bool,
+    /// AB prop 11262 (#3648): privacy tokens on adding group participants.
+    pub privacy_token_on_group_add: bool,
+    /// AB prop 40287 (#3648): privacy tokens on `on_whatsapp` lookups.
+    pub privacy_token_on_lookup: bool,
 }
 impl Default for ServerProps {
     fn default() -> Self {
@@ -29,6 +38,10 @@ impl Default for ServerProps {
             privacy_token_on_1_to_1: true,
             profile_pic_privacy_token: true,
             lid_trusted_token_issue_to_lid: false,
+            nct_token_send_enabled: false,
+            privacy_token_on_group_create: false,
+            privacy_token_on_group_add: false,
+            privacy_token_on_lookup: false,
         }
     }
 }
@@ -51,6 +64,26 @@ impl ServerProps {
                 "lid_trusted_token_issue_to_lid",
                 &mut self.lid_trusted_token_issue_to_lid,
             ),
+            (
+                "24941",
+                "wa_nct_token_send_enabled",
+                &mut self.nct_token_send_enabled,
+            ),
+            (
+                "11261",
+                "privacy_token_sending_on_group_create",
+                &mut self.privacy_token_on_group_create,
+            ),
+            (
+                "11262",
+                "privacy_token_sending_on_group_participant_add",
+                &mut self.privacy_token_on_group_add,
+            ),
+            (
+                "40287",
+                "web_usync_privacy_hints",
+                &mut self.privacy_token_on_lookup,
+            ),
         ] {
             if let Some(value) = props.get(id).or_else(|| props.get(name)) {
                 *target = value == "true" || value == "1";
@@ -67,6 +100,10 @@ impl ServerProps {
             ("10518", &mut self.privacy_token_on_1_to_1),
             ("9666", &mut self.profile_pic_privacy_token),
             ("14303", &mut self.lid_trusted_token_issue_to_lid),
+            ("24941", &mut self.nct_token_send_enabled),
+            ("11261", &mut self.privacy_token_on_group_create),
+            ("11262", &mut self.privacy_token_on_group_add),
+            ("40287", &mut self.privacy_token_on_lookup),
         ] {
             if let Some(Some(value)) = values.get(code) {
                 *target = value == "true" || value == "1";
@@ -996,6 +1033,14 @@ impl Socket {
                                 .map(|b| (reporting_message.as_ref().unwrap(), b)),
                             privacy_token: token.as_deref(),
                             privacy_token_on_1_to_1: props.privacy_token_on_1_to_1,
+                            cstoken: crate::privacy::cstoken(
+                                one_to_one && props.nct_token_send_enabled,
+                                credentials.nct_salt.as_deref(),
+                                &destination_owned,
+                                &storage_owned,
+                                &me,
+                                me_lid.as_deref(),
+                            ),
                         })?;
                         // Upstream 7.3.1 marks these on the stanza, read from the
                         // message, so a resend is marked as the first send was.

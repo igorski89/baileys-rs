@@ -125,6 +125,38 @@ pub fn is_expired(timestamp: Option<&TokenTimestamp>, now: u64) -> bool {
 pub fn should_issue(sender_timestamp: Option<u64>, now: u64) -> bool {
     sender_timestamp.is_none_or(|sender| now / BUCKET_SECONDS > sender / BUCKET_SECONDS)
 }
+/// Upstream master #2438 (`messages-send.ts:2843-2860`): the `<cstoken>` of
+/// a 1:1 send, HMAC-SHA256 of the recipient's normalised LID keyed with the
+/// account's `nctSalt`, when AB prop 24941 is on (`enabled`), we have a LID,
+/// and both the destination and the LID the token is kept under are regular
+/// users other than us.
+pub fn cstoken(
+    enabled: bool,
+    salt: Option<&[u8]>,
+    destination: &str,
+    storage: &str,
+    me: &str,
+    me_lid: Option<&str>,
+) -> Option<Vec<u8>> {
+    let own = |jid: &str| {
+        if jid.ends_with("@lid") || jid.ends_with("@hosted.lid") {
+            me_lid.is_some_and(|lid| crate::jid::are_same_user(jid, lid))
+        } else {
+            crate::jid::are_same_user(jid, me)
+        }
+    };
+    let salt = salt.filter(|s| !s.is_empty())?;
+    (enabled
+        && me_lid.is_some_and(|lid| !lid.is_empty())
+        && is_regular_user(destination)
+        && storage.ends_with("@lid")
+        && is_regular_user(storage)
+        && !own(destination)
+        && !own(storage))
+    .then(|| {
+        crate::crypto::hmac_sha256(crate::jid::normalized_user(storage).as_bytes(), salt).to_vec()
+    })
+}
 pub fn is_regular_user(value: &str) -> bool {
     let Some(jid) = Jid::parse(value) else {
         return false;
@@ -135,6 +167,8 @@ pub fn is_regular_user(value: &str) -> bool {
     user != "0"
         && !bot
         && !jid.is_meta_ai()
+        // WAWebWid.isAiHub (upstream `AI_HUB_LID_USER`, tc-token-utils.ts:42)
+        && !(jid.user == "165332417282214" && jid.server == "lid")
         && (jid.is_pn_user()
             || jid.is_lid_user()
             || jid.is_hosted_pn_user()
@@ -259,6 +293,38 @@ impl Repository {
             } else {
                 Ok(Some(entry.token))
             }
+        })
+    }
+    /// The valid tokens of several people, by the JID asked for (upstream
+    /// master #3648's `readTcTokens`): each is read under its LID when one is
+    /// stored (no lookup), and nothing is cleared. Best effort: a failure
+    /// gives no tokens, as what they go with works without them.
+    pub fn read_tokens(
+        &self,
+        jids: &[String],
+        now: u64,
+    ) -> std::collections::HashMap<String, Vec<u8>> {
+        let result = (|| {
+            let storage = jids
+                .iter()
+                .map(|jid| self.storage_jid(&crate::jid::normalized_user(jid)))
+                .collect::<Result<Vec<_>, _>>()?;
+            self.store.transaction_with_error(|tx| {
+                let mut tokens = std::collections::HashMap::new();
+                for (jid, storage) in jids.iter().zip(&storage) {
+                    if let Some(entry) = load(tx, storage)?
+                        && !entry.token.is_empty()
+                        && !is_expired(entry.timestamp.as_ref(), now)
+                    {
+                        tokens.insert(jid.clone(), entry.token);
+                    }
+                }
+                Ok::<_, Error>(tokens)
+            })
+        })();
+        result.unwrap_or_else(|error| {
+            tracing::debug!(?error, "failed to read tctokens");
+            Default::default()
         })
     }
     pub fn merged_index_write(&self, added: &[String]) -> Result<KeyMutation, Error> {
