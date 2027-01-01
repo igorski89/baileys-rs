@@ -1018,6 +1018,113 @@ async fn qr_pairing_persistence_and_reconnect_routing() {
     .unwrap();
 }
 
+/// Upstream master #3595 (f837f9aa): the first login after pairing in this
+/// process uploads the pre-keys without asking how many the server has. A
+/// store opened again, as after a restart, asks.
+#[tokio::test]
+async fn the_first_login_after_pairing_uploads_without_counting() {
+    timeout(Duration::from_secs(10), async {
+        let temp = tempfile::tempdir().unwrap();
+        let store = store(&temp, false);
+        let (listener, mut config) = listener().await;
+        config.initialize_session = true;
+        // The rest of the login, after the keys: `active`, media hosts, the
+        // unified session and the digest.
+        async fn finish_login(peer: &mut Peer) {
+            let active = peer.read().await;
+            assert!(active.child("active").is_some(), "{active:?}");
+            peer.result(&active).await;
+            let media = peer.read().await;
+            assert_media_conn(&media);
+            peer.result(&media).await;
+            assert!(peer.read().await.child("unified_session").is_some());
+            let digest = peer.read().await;
+            assert!(digest.child("digest").is_some(), "{digest:?}");
+            peer.send(error_reply(&digest)).await;
+        }
+        let server = tokio::spawn(async move {
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(
+                BinaryNode::new("iq")
+                    .attr("id", "qr")
+                    .attr("type", "set")
+                    .with_content(NodeContent::Children(vec![
+                        BinaryNode::new("pair-device").with_content(NodeContent::Children(vec![
+                            BinaryNode::new("ref")
+                                .with_content(NodeContent::Bytes(b"ref".to_vec())),
+                        ])),
+                    ])),
+            )
+            .await;
+            assert_eq!(peer.read().await.attrs["type"], "result");
+            let fixture: serde_json::Value =
+                serde_json::from_str(include_str!("fixtures/connection.json")).unwrap();
+            peer.send(
+                binary::decode(&hex(fixture["pair"][0]["stanza"].as_str().unwrap())).unwrap(),
+            )
+            .await;
+            assert_eq!(peer.read().await.tag, "presence");
+            assert!(peer.read().await.child("pair-device-sign").is_some());
+            assert!(peer.read().await.child("unified_session").is_some());
+            peer.send(BinaryNode::new("stream:error").attr("code", "515"))
+                .await;
+            peer.closed().await;
+            // The first login: the keys go up at once.
+            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+            peer.send(BinaryNode::new("success")).await;
+            let upload = peer.read().await;
+            assert!(upload.child("count").is_none(), "{upload:?}");
+            assert_eq!(upload.child("list").unwrap().all_children().len(), 812);
+            peer.result(&upload).await;
+            finish_login(&mut peer).await;
+            peer.closed().await;
+            // The mark is used up: the next login asks, and so does a store
+            // opened again.
+            for _ in 0..2 {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success")).await;
+                let count = peer.read().await;
+                assert!(count.child("count").is_some(), "{count:?}");
+                peer.send(count_reply(&count, "812")).await;
+                finish_login(&mut peer).await;
+                peer.closed().await;
+            }
+        });
+        let (_socket, mut events) = Socket::connect(config.clone(), store.clone())
+            .await
+            .unwrap();
+        event(&mut events, |e| matches!(e, Event::PairingComplete)).await;
+        event(&mut events, |e| {
+            matches!(
+                e,
+                Event::Connection(ConnectionState::Closed { code: 515, .. })
+            )
+        })
+        .await;
+        let (socket, _) = Socket::connect(config.clone(), store.clone())
+            .await
+            .unwrap();
+        socket.wait_for_open(Duration::from_secs(3)).await.unwrap();
+        let creds = store.load_credentials().unwrap();
+        assert_eq!(creds.first_unuploaded_pre_key_id, 813);
+        socket.close().await.unwrap();
+        let (socket, _) = Socket::connect(config.clone(), store.clone())
+            .await
+            .unwrap();
+        socket.wait_for_open(Duration::from_secs(3)).await.unwrap();
+        socket.close().await.unwrap();
+        // A store opened again holds no mark, even for the same account.
+        drop(store);
+        let reopened = SqliteAuthStore::open(temp.path()).unwrap();
+        let (socket, _) = Socket::connect(config, reopened).await.unwrap();
+        socket.wait_for_open(Duration::from_secs(3)).await.unwrap();
+        socket.close().await.unwrap();
+        server.await.unwrap();
+    })
+    .await
+    .unwrap();
+}
+
 #[tokio::test]
 async fn qr_rotation_and_expiry_are_terminal() {
     timeout(Duration::from_secs(5), async {

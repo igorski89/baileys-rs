@@ -56,10 +56,22 @@ impl std::fmt::Debug for IgnoreJid {
 #[serde(rename_all = "camelCase")]
 pub struct Data {
     pub last_known_presence: String,
-    #[serde(skip_serializing_if = "Option::is_none", default)]
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "js_number",
+        default
+    )]
     pub last_seen: Option<f64>,
-    #[serde(skip_serializing_if = "Option::is_none", default)]
+    #[serde(
+        skip_serializing_if = "Option::is_none",
+        serialize_with = "js_number",
+        default
+    )]
     pub group_online_count: Option<f64>,
+}
+/// Numbers as upstream's JSON prints them: `0`, not `0.0`.
+fn js_number<S: serde::Serializer>(value: &Option<f64>, serializer: S) -> Result<S::Ok, S::Error> {
+    serde::Serialize::serialize(&value.map(crate::proto_json::js_number), serializer)
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Update {
@@ -117,16 +129,23 @@ pub fn decode(node: &BinaryNode, ignore: &IgnoreJid) -> Result<Option<Update>, E
                 "available"
             }
             .into(),
+            // Upstream master #3645: besides a time, `last` can be `deny`,
+            // `none` or `error`, so only digits give a time.
             last_seen: node
                 .attrs
                 .get("last")
-                .filter(|s| !s.is_empty() && s.as_str() != "deny")
+                .filter(|s| !s.is_empty() && s.bytes().all(|b| b.is_ascii_digit()))
                 .map(|s| crate::privacy::number(s)),
-            group_online_count: node
-                .attrs
-                .get("count")
-                .filter(|s| !s.is_empty())
-                .map(|s| crate::privacy::number(s)),
+            // A group with nobody online comes as `unavailable` without a count.
+            group_online_count: match node.attrs.get("count").filter(|s| !s.is_empty()) {
+                Some(count) => Some(crate::privacy::number(count)),
+                None if id.as_deref().is_some_and(|j| j.ends_with("@g.us"))
+                    && node.attrs.get("type").is_some_and(|t| t == "unavailable") =>
+                {
+                    Some(0.0)
+                }
+                None => None,
+            },
         },
         "chatstate" => {
             // 7.0.2 (`34494bf`): a chatstate without children is invalid, not an error.
@@ -172,6 +191,23 @@ pub fn subscription_target(to: &str) -> Option<String> {
         .filter(|j| j.is_pn_user() || j.is_lid_user())
         .map(|_| normalized)
 }
+/// Upstream master #3645: the `to` of a subscription. The server doesn't
+/// answer a subscription to a phone number, so one to a PN user goes to its
+/// LID when that is known; other user JIDs go normalised, the rest as given.
+pub fn subscription_to(to: &str, lid: Option<&str>) -> String {
+    if let Some(lid) = lid.filter(|l| !l.is_empty()) {
+        return jid::normalized_user(lid);
+    }
+    subscription_target(to).unwrap_or_else(|| to.to_owned())
+}
+/// Whether a subscription to `to` first looks up a LID (upstream's `isPnUser`
+/// on the normalised JID).
+pub fn subscription_needs_lid(to: &str) -> Option<String> {
+    let normalized = jid::normalized_user(to);
+    normalized
+        .ends_with("@s.whatsapp.net")
+        .then_some(normalized)
+}
 pub fn subscription_node(to: &str, id: &str, content: Vec<BinaryNode>) -> BinaryNode {
     let mut node = BinaryNode::new("presence")
         .attr("to", to)
@@ -201,6 +237,24 @@ impl Socket {
         received.await.map_err(|_| self.closed_error())?
     }
     pub async fn presence_subscribe(&self, to: &str) -> Result<(), Error> {
+        // Upstream reads the token through the LID it looks up first (over
+        // USync when not stored), so a just-learned mapping finds it.
+        let lid = match subscription_needs_lid(to) {
+            Some(pn) => match self.resolve_lid_mappings(std::slice::from_ref(&pn)).await {
+                Ok(mappings) => mappings
+                    .into_iter()
+                    .find(|m| jid::are_same_user(&m.pn, &pn))
+                    .map(|m| m.lid),
+                Err(error) => {
+                    tracing::warn!(
+                        %error,
+                        "failed to look up the LID for a presence subscription"
+                    );
+                    None
+                }
+            },
+            None => None,
+        };
         let content = if let Some(normalized) = subscription_target(to) {
             let store = self.inner.store.clone();
             tokio::task::spawn_blocking(move || {
@@ -221,7 +275,7 @@ impl Socket {
             .try_update(Ordering::Relaxed, Ordering::Relaxed, |n| n.checked_add(1))
             .map_err(|_| Error::TagExhausted)?;
         self.send_node(subscription_node(
-            to,
+            &subscription_to(to, lid.as_deref()),
             &format!("{}{sequence}", self.inner.prefix),
             content,
         ))

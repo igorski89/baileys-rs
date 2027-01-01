@@ -7,6 +7,7 @@ mod tokens {
     include!(concat!(env!("OUT_DIR"), "/tokens.rs"));
 }
 const DICTIONARY_0: u8 = 236;
+const NESTED_JID: &str = "nested jid";
 const INTEROP_JID: u8 = 245;
 const FB_JID: u8 = 246;
 const AD_JID: u8 = 247;
@@ -230,9 +231,15 @@ pub fn decode_with_limits(frame: &[u8], limits: DecodeLimits) -> Result<BinaryNo
         nodes: 0,
         limits,
     };
+    // Upstream's decoder reads one node and ignores what follows it
+    // (`decodeBinaryNode`, still so at b3c2d0c5), so bytes after the node
+    // don't end the connection.
     let node = reader.node(0)?;
     if reader.pos != bytes.len() {
-        return Err(Error::Invalid("trailing bytes"));
+        tracing::debug!(
+            trailing = bytes.len() - reader.pos,
+            "ignored bytes after a binary node"
+        );
     }
     Ok(node)
 }
@@ -272,13 +279,19 @@ impl<'a> Reader<'a> {
         };
         self.bytes(n)
     }
-    fn next_string(&mut self, depth: usize) -> Result<String, Error> {
+    fn next_string(&mut self) -> Result<String, Error> {
         let tag = self.byte()?;
-        self.string(tag, depth)
+        self.string(tag, true)
     }
-    fn string(&mut self, tag: u8, depth: usize) -> Result<String, Error> {
-        if depth > self.limits.max_depth {
-            return Err(Error::Limit("string depth"));
+    /// A part of a JID: upstream master #3299 (903c16b4) refuses a JID there,
+    /// so a nested JID can't make a malformed JID string.
+    fn jid_part(&mut self) -> Result<String, Error> {
+        let tag = self.byte()?;
+        self.string(tag, false)
+    }
+    fn string(&mut self, tag: u8, allow_jid: bool) -> Result<String, Error> {
+        if !allow_jid && matches!(tag, JID_PAIR | AD_JID | FB_JID | INTEROP_JID) {
+            return Err(Error::Invalid(NESTED_JID));
         }
         if tag >= 1 && (tag as usize) < tokens::SINGLE.len() {
             return Ok(tokens::SINGLE[tag as usize].into());
@@ -321,8 +334,8 @@ impl<'a> Reader<'a> {
                 Ok(value)
             }
             JID_PAIR => {
-                let user = self.next_string(depth + 1)?;
-                let server = self.next_string(depth + 1)?;
+                let user = self.jid_part()?;
+                let server = self.jid_part()?;
                 if server.is_empty() {
                     return Err(Error::Invalid("jid server"));
                 }
@@ -331,7 +344,7 @@ impl<'a> Reader<'a> {
             AD_JID => {
                 let domain = self.byte()?;
                 let device = self.byte()? as u16;
-                let user = self.next_string(depth + 1)?;
+                let user = self.jid_part()?;
                 let server = match domain {
                     1 => "lid",
                     128 => "hosted",
@@ -341,20 +354,26 @@ impl<'a> Reader<'a> {
                 Ok(jid::encode(&user, server, Some(device), None))
             }
             FB_JID => {
-                let user = self.next_string(depth + 1)?;
+                let user = self.jid_part()?;
                 let device = self.int(2)?;
-                let server = self.next_string(depth + 1)?;
+                let server = self.jid_part()?;
                 Ok(format!("{user}:{device}@{server}"))
             }
             INTEROP_JID => {
-                let user = self.next_string(depth + 1)?;
+                let user = self.jid_part()?;
                 let device = self.int(2)?;
                 let integrator = self.int(2)?;
                 let before = self.pos;
-                let server = self.next_string(depth + 1).unwrap_or_else(|_| {
-                    self.pos = before;
-                    "interop".into()
-                });
+                // An omitted server is allowed, but a JID in its place is
+                // never a server name.
+                let server = match self.jid_part() {
+                    Ok(server) => server,
+                    Err(Error::Invalid(NESTED_JID)) => return Err(Error::Invalid(NESTED_JID)),
+                    Err(_) => {
+                        self.pos = before;
+                        "interop".into()
+                    }
+                };
                 Ok(format!("{integrator}-{user}:{device}@{server}"))
             }
             _ => Err(Error::Invalid("string tag")),
@@ -373,14 +392,14 @@ impl<'a> Reader<'a> {
         if size == 0 {
             return Err(Error::Invalid("empty node"));
         }
-        let tag = self.next_string(0)?;
+        let tag = self.next_string()?;
         if tag.is_empty() {
             return Err(Error::Invalid("empty tag"));
         }
         let mut node = BinaryNode::new(tag);
         for _ in 0..((size - 1) / 2) {
-            let key = self.next_string(0)?;
-            let value = self.next_string(0)?;
+            let key = self.next_string()?;
+            let value = self.next_string()?;
             node.attrs.insert(key, value);
         }
         if size % 2 == 0 {
@@ -395,7 +414,7 @@ impl<'a> Reader<'a> {
                     NodeContent::Children(nodes)
                 }
                 BINARY_8 | BINARY_20 | BINARY_32 => NodeContent::Bytes(self.raw(tag)?.to_vec()),
-                _ => NodeContent::Text(self.string(tag, 0)?),
+                _ => NodeContent::Text(self.string(tag, true)?),
             });
         }
         Ok(node)

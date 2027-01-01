@@ -859,7 +859,7 @@ impl Actor<'_> {
                 to,
                 reply,
             } => {
-                let result = self.presence(presence, to.as_deref()).await;
+                let result = self.presence(presence, to.as_deref(), false).await;
                 let _ = reply.send(result);
             }
             Command::ServerProps { props, reply } => {
@@ -1392,6 +1392,9 @@ impl Actor<'_> {
                 );
                 let old_name = self.credentials.me.as_ref().and_then(|m| m.name.clone());
                 pairing.apply(&mut self.credentials);
+                if let Some(account) = &self.credentials.account {
+                    crate::prekeys::mark_newly_paired(&self.store, account);
+                }
                 self.persist().await?;
                 self.qr_refs.clear();
                 self.qr_shown = None;
@@ -1773,6 +1776,12 @@ impl Actor<'_> {
         let now = crate::prekeys::now_seconds();
         if crate::prekeys::upload_wait(self.credentials.pending_pre_key_upload.as_ref(), now) > 0 {
             self.schedule_pre_key_check();
+        }
+        // Upstream master #3595 (f837f9aa): WhatsApp Web uploads at once
+        // when a new device has no keys on the server.
+        if crate::prekeys::is_first_upload(&self.store, &self.credentials) {
+            let after = if later { After::Later } else { After::Active };
+            return self.check_pre_key_count(0, after).await;
         }
         self.internal_query(
             crate::signal::wire::encrypt_get("count"),
@@ -2200,6 +2209,10 @@ impl Actor<'_> {
         self.opened = true;
         self.opened_at = Some(std::time::Instant::now());
         self.shared.set_status(super::lifecycle::SocketStatus::Open);
+        // Upstream master #3595 (cd707f94): the session is shared once at
+        // open, before `connection: open`, and the presence on connect
+        // doesn't share it again.
+        self.unified_session().await?;
         self.state.send_replace(ConnectionState::Open);
         self.emit(Event::Connection(ConnectionState::Open));
         self.shared.opened();
@@ -2209,11 +2222,10 @@ impl Actor<'_> {
             super::presence::Presence::Unavailable
         };
         if self.config.announce_presence_on_connect
-            && let Err(error) = self.presence(presence, None).await
+            && let Err(error) = self.presence(presence, None, true).await
         {
             tracing::error!(?error, "unexpected error in 'presence update requests'");
         }
-        self.unified_session().await?;
         // Upstream master a980b747: the connection is open already, so
         // nothing waits for the check of the keys.
         if self.config.initialize_session {
@@ -2225,6 +2237,7 @@ impl Actor<'_> {
         &mut self,
         presence: super::presence::Presence,
         to: Option<&str>,
+        on_connect: bool,
     ) -> Result<(), Error> {
         let me = self.credentials.me.as_ref().ok_or(Error::Config)?;
         let node = super::presence::update_node(me, presence, to)?;
@@ -2262,6 +2275,7 @@ impl Actor<'_> {
                 });
             }
             if presence == super::presence::Presence::Available
+                && !on_connect
                 && let Err(error) = self.unified_session().await
             {
                 tracing::warn!(?error, "presence unified-session marker failed");
