@@ -82,6 +82,10 @@ pub struct Data {
     pub history_messages: IndexMap<String, Value>,
     pub history_metadata: EventMap,
     pub history_present: bool,
+    /// Upstream master #3640 (`historyWithoutIsLatest`): the held history's
+    /// sync chunks all came without `isLatest`, as the answers to a request
+    /// for history do, so it goes out without `isLatest` rather than `false`.
+    pub history_without_is_latest: bool,
     pub chat_upserts: IndexMap<String, Value>,
     pub chat_updates: IndexMap<String, ChatUpdate>,
     pub chat_deletes: IndexSet<String>,
@@ -245,6 +249,11 @@ impl Buffer {
         let pending = self.pending.take();
         self.timers
             .retain(|t| Some(t.id) != auto && Some(t.id) != pending);
+        (true, self.send_held())
+    }
+    /// Upstream master's `sendHeld`: what is held goes out and the buffer is
+    /// emptied; buffering goes on as it was.
+    fn send_held(&mut self) -> Vec<Batch> {
         if self.history_cache.len() > 10000 {
             self.history_cache.clear();
         }
@@ -279,7 +288,7 @@ impl Buffer {
             });
         }
         batches.append(&mut self.assignments);
-        (true, batches)
+        batches
     }
     pub fn destroy(&mut self) {
         self.timers
@@ -337,6 +346,25 @@ impl Buffer {
         {
             self.assignments.push(single(event, payload));
             return Ok(output);
+        }
+        // Upstream master #3464 (`sendOtherHistory`): history of different
+        // requests can't be joined, so what is held goes out first, as with a
+        // flush. Imported history has no syncType and can join any other.
+        if self.active
+            && event == "messaging-history.set"
+            && payload["syncType"].is_number()
+            && self
+                .data
+                .history_metadata
+                .get("syncType")
+                .is_some_and(Value::is_number)
+        {
+            let session = |v: Option<&Value>| v.filter(|v| truth(v)).cloned();
+            if session(self.data.history_metadata.get("peerDataRequestSessionId"))
+                != session(payload.get("peerDataRequestSessionId"))
+            {
+                output.extend(self.send_held());
+            }
         }
         if self.active && EVENTS.contains(&event) {
             if let Err(error) = self.append(event, payload) {
@@ -743,6 +771,21 @@ impl Buffer {
                 // Upstream 7.2.0 (#3033): a set without a syncType (an
                 // imported group history bundle) leaves the sync state alone.
                 let sync_chunk = payload.get("syncType").is_some_and(|v| !v.is_null());
+                // Upstream master #3640: held history whose first sync chunk
+                // came without `isLatest` goes out without it, until a chunk
+                // brings one.
+                if sync_chunk {
+                    if payload.get("isLatest").is_some() {
+                        self.data.history_without_is_latest = false;
+                    } else if self
+                        .data
+                        .history_metadata
+                        .get("syncType")
+                        .is_none_or(Value::is_null)
+                    {
+                        self.data.history_without_is_latest = true;
+                    }
+                }
                 for field in [
                     "syncType",
                     "progress",
@@ -1502,6 +1545,7 @@ fn consolidate(data: &Data) -> EventMap {
         object_mut(&mut history).unwrap().extend(
             data.history_metadata
                 .iter()
+                .filter(|(k, _)| !(data.history_without_is_latest && k.as_str() == "isLatest"))
                 .map(|(k, v)| (k.clone(), v.clone())),
         );
         events.insert("messaging-history.set".into(), history);

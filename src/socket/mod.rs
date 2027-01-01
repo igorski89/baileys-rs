@@ -997,9 +997,12 @@ enum Command {
         value: bool,
         reply: oneshot::Sender<Result<(), Error>>,
     },
-    /// Upstream master #2438: save `creds.nctSalt` (`None` clears it).
+    /// Upstream master #2438: save `creds.nctSalt` (`None` clears it). With
+    /// `only_if_absent`, `ensureNctSalt`'s save: only while there is none,
+    /// so a salt learned meanwhile is kept.
     NctSalt {
         salt: Option<crate::auth::NctSalt>,
+        only_if_absent: bool,
         reply: oneshot::Sender<Result<(), Error>>,
     },
     UploadPreKeys {

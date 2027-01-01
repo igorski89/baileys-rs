@@ -776,9 +776,17 @@ impl Actor<'_> {
                 };
                 let _ = reply.send(result);
             }
-            Command::NctSalt { salt, reply } => {
-                self.credentials.nct_salt = salt.map(|s| s.0.clone());
-                let result = self.persist().await;
+            Command::NctSalt {
+                salt,
+                only_if_absent,
+                reply,
+            } => {
+                let result = if only_if_absent && self.credentials.nct_salt.is_some() {
+                    Ok(())
+                } else {
+                    self.credentials.nct_salt = salt.map(|s| s.0.clone());
+                    self.persist().await
+                };
                 let _ = reply.send(result);
             }
             Command::UnarchiveChats { value, reply } => {

@@ -589,6 +589,112 @@ impl Synchronizer {
         .await)
     }
 }
+/// What [`Synchronizer::read_nct_salt`] found.
+#[derive(PartialEq, Eq)]
+pub enum SaltLookup {
+    /// The connection ended on the way; nothing is known.
+    Interrupted,
+    /// The snapshot and its pages were read; the salt they hold, empty when
+    /// there is none (upstream's `Buffer.from(salt ?? [])`).
+    Found(zeroize::Zeroizing<Vec<u8>>),
+}
+impl std::fmt::Debug for SaltLookup {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Interrupted => f.write_str("Interrupted"),
+            Self::Found(salt) => write!(f, "Found(empty: {})", salt.is_empty()),
+        }
+    }
+}
+impl Synchronizer {
+    /// Upstream master #2438's `ensureNctSalt` read (`chats.ts:1929`): the
+    /// `nct_salt_sync` value of a fresh `regular_high` snapshot and the
+    /// patches after it, from a blank state. Nothing is saved or reported
+    /// from it: no state, no actions, no retry and no blocked collection.
+    /// The caller holds the collection's [`Self::lock`]. A missing key is
+    /// [`Error::MissingKey`]; a snapshot that ends below the saved version is
+    /// a 409.
+    pub async fn read_nct_salt(
+        &self,
+        options: &SyncOptions,
+        active: &(dyn Fn() -> bool + Send + Sync),
+    ) -> Result<SaltLookup, Error> {
+        const NAME: &str = "regular_high";
+        let saved = self.read_state(NAME).await?.version;
+        let verify = Verification {
+            snapshot: options.verify_snapshot,
+            patch: options.verify_patch,
+        };
+        let mut state = new_lthash_state();
+        let mut salt: Option<Vec<u8>> = None;
+        let mut more = true;
+        while more {
+            if !active() {
+                return Ok(SaltLookup::Interrupted);
+            }
+            // Version 0 asks for the snapshot (`return_snapshot`), later pages not.
+            let request = CollectionRequest {
+                name: NAME.to_owned(),
+                version: state.version,
+                force_snapshot: false,
+            };
+            let page = (self.transport.0)(vec![request])
+                .await?
+                .shift_remove(NAME)
+                .ok_or_else(|| Error::Transport {
+                    message: "missing app-state collection in query response".into(),
+                    status_code: Some(502),
+                })?;
+            more = page.has_more_patches;
+            let minimum = state.version;
+            let next = apply_page(
+                NAME,
+                page,
+                &state,
+                &self.keys,
+                &self.downloader,
+                verify,
+                minimum,
+            )
+            .await?;
+            if more && next.state.version <= state.version {
+                return Err(Error::Transport {
+                    message: "app-state pagination did not advance".into(),
+                    status_code: Some(502),
+                });
+            }
+            state = next.state;
+            if let Some(change) = next.mutations.values().find(|m| {
+                m.index.get(0).and_then(serde_json::Value::as_str) == Some("nct_salt_sync")
+            }) {
+                salt = if change.operation
+                    == crate::proto::syncd_mutation::SyncdOperation::Remove as i32
+                {
+                    None
+                } else {
+                    change
+                        .sync_action
+                        .value
+                        .as_ref()
+                        .and_then(|a| a.nct_salt_sync_action.as_ref())
+                        .and_then(|a| a.salt.clone())
+                };
+            }
+        }
+        if state.version < saved {
+            return Err(Error::Transport {
+                message: format!("Incomplete {NAME} snapshot"),
+                status_code: Some(409),
+            });
+        }
+        if !active() {
+            return Ok(SaltLookup::Interrupted);
+        }
+        Ok(SaltLookup::Found(zeroize::Zeroizing::new(
+            salt.unwrap_or_default(),
+        )))
+    }
+}
 fn count(name: &str, result: &'static str) {
     crate::metrics::count(
         "baileys_app_state_syncs_total",
