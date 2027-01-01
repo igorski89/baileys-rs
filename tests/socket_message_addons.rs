@@ -970,3 +970,75 @@ async fn an_event_response_key_is_the_same_on_both_paths() {
     .await
     .unwrap();
 }
+
+/// 3398k is not ported (SHORTCOMINGS.md): through the socket, a plain edit of
+/// a message held in the same buffer is merged into it, as 7.3.1 does, and
+/// the flush neither fails nor sends the edit on its own.
+#[tokio::test]
+async fn a_buffered_edit_of_a_buffered_message_merges_through_the_socket() {
+    timeout(Duration::from_secs(20), async {
+        let (socket, mut events, _app, server) = connected(account(), false).await;
+        message_events(&mut events);
+        let original = proto::Message {
+            conversation: Some("first".into()),
+            ..Default::default()
+        };
+        let edit = proto::Message {
+            protocol_message: Some(Box::new(proto::message::ProtocolMessage {
+                key: Some(proto::MessageKey {
+                    remote_jid: Some(CHAT.into()),
+                    from_me: Some(false),
+                    id: Some("ORIG".into()),
+                    participant: None,
+                }),
+                r#type: Some(proto::message::protocol_message::Type::MessageEdit as i32),
+                edited_message: Some(Box::new(proto::Message {
+                    conversation: Some("second".into()),
+                    ..Default::default()
+                })),
+                timestamp_ms: Some(1_700_000_001_000),
+                ..Default::default()
+            })),
+            ..Default::default()
+        };
+        socket.buffer_events();
+        socket
+            .handle_message(&stanza("ORIG", CHAT, &original))
+            .await
+            .unwrap();
+        socket
+            .handle_message(&stanza("EDIT", CHAT, &edit))
+            .await
+            .unwrap();
+        socket.flush_events().unwrap();
+        let out = message_events(&mut events);
+        let upserts: Vec<_> = out
+            .iter()
+            .filter(|e| e["name"] == "messages.upsert")
+            .flat_map(|e| e["data"]["messages"].as_array().unwrap().clone())
+            .collect();
+        let original = upserts
+            .iter()
+            .find(|m| m["key"]["id"] == "ORIG")
+            .unwrap_or_else(|| panic!("{out:?}"));
+        // (`message_events` compares numbers as floats.)
+        assert_eq!(
+            original["editTimestampMs"].as_f64(),
+            Some(1_700_000_001_000.0),
+            "{original}"
+        );
+        assert!(
+            !out.iter().any(|e| e["name"] == "messages.update"
+                && e["data"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|u| u["key"]["id"] == "ORIG")),
+            "{out:?}"
+        );
+        socket.close().await.unwrap();
+        server.abort();
+    })
+    .await
+    .unwrap();
+}
