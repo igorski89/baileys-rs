@@ -1042,7 +1042,11 @@ fn a_post_takes_its_media_type_from_the_enc_media_type() {
     let node = stanza(&invite);
     assert_eq!(node.attrs["type"], "media");
     assert_eq!(
-        node.child("plaintext").unwrap().attrs.get("mediatype").map(String::as_str),
+        node.child("plaintext")
+            .unwrap()
+            .attrs
+            .get("mediatype")
+            .map(String::as_str),
         Some("url")
     );
     let location = proto::Message {
@@ -1051,5 +1055,8 @@ fn a_post_takes_its_media_type_from_the_enc_media_type() {
     };
     let node = stanza(&location);
     assert_eq!(node.attrs["type"], "media");
-    assert_eq!(node.child("plaintext").unwrap().attrs.get("mediatype"), None);
+    assert_eq!(
+        node.child("plaintext").unwrap().attrs.get("mediatype"),
+        None
+    );
 }

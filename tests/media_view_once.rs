@@ -753,3 +753,45 @@ async fn keeps_what_the_caller_set_on_a_video_note() {
     }
     assert_eq!(ptv, ordinary);
 }
+
+/// #3396e makes a caller's thumbnail reach a video note; view once still
+/// sends none (R19), and the inner note still says `viewOnce`. To a channel,
+/// the note keeps the caller's fields too.
+#[tokio::test]
+async fn a_view_once_video_note_drops_the_callers_thumbnail_and_a_channel_one_keeps_its_fields() {
+    let hooks = Generate(Hooks::default(), Uploader::default());
+    let (content, modifiers) = generation::content_from_json(&serde_json::json!({
+        "video": {"type": "Buffer", "data": "bWVkaWEgYnl0ZXM="},
+        "ptv": true,
+        "viewOnce": true,
+        "seconds": 7,
+        "jpegThumbnail": {"type": "Buffer", "data": "dGh1bWI="},
+    }))
+    .unwrap();
+    let m = generation::content(&content, &modifiers, &ContentOptions::default(), &hooks)
+        .await
+        .unwrap();
+    let inner = m.view_once_message.unwrap().message.unwrap();
+    let ptv = inner.ptv_message.unwrap();
+    assert_eq!(ptv.jpeg_thumbnail, None);
+    assert_eq!(ptv.thumbnail_direct_path, None);
+    assert_eq!(ptv.view_once, Some(true));
+    assert_eq!(ptv.seconds, Some(7));
+
+    let (content, modifiers) = generation::content_from_json(&serde_json::json!({
+        "video": {"type": "Buffer", "data": "bWVkaWEgYnl0ZXM="},
+        "ptv": true,
+        "caption": "to the channel",
+        "seconds": 7,
+    }))
+    .unwrap();
+    let mut options = ContentOptions::default();
+    options.media.destination = Some("120363000000000000@newsletter".into());
+    options.media.upload.newsletter = true;
+    let m = generation::content(&content, &modifiers, &options, &hooks)
+        .await
+        .unwrap();
+    let ptv = m.ptv_message.unwrap();
+    assert_eq!(ptv.caption.as_deref(), Some("to the channel"));
+    assert_eq!(ptv.seconds, Some(7));
+}

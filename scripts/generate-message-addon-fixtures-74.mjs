@@ -11,26 +11,8 @@
 // committed file at b3c2d0c5). message_addons.json is written only to the
 // optional second path; only its master columns, without `index`, match.
 // node_modules: upstream's dev dependencies (tsx, protococktail, long, ...).
-// Original MIT 7.3.1 add-on decryption (message-addon.ts, copied into the tree
-// by scripts/oracle-tree.sh as message-addon-731.ts) over a corpus of add-ons
-// and Meta AI replies, run twice:
-//   baseline: 7.3.1 as released;
-//   master:   with the upstream master hunks ported early (2026-12-22, unreleased):
-//             merge b3b881e5 (the bot author must be a bot JID, isBotJid as in
-//             master's Utils/bot-message.ts; the stored form and the normalised
-//             target_sender_jid both become target senders) and 721f439e (the
-//             parent is also tried under the chat's other form, target_chat_lid).
-// The inputs are what 7.3.1's cleanMessage (process-message-731.ts) makes of
-// each received message. Stored parents go through 7.3.1's MessageSecretStore
-// over an in-memory key store; app parents through makeAddonParentLookup.
-// Ciphertexts come from nodeMessageSecretCrypto (baileys-core stubbed out).
-// Every received add-on (not the bot replies) also goes through 7.3.1's
-// processMessageAddon (process-message-731.ts), behind processMessage's branch
-// order (protocol messages and reactions first), with master's 91aa7e8d hunk
-// (2026-12-22: a vote's senderTimestampMs stays unset when the envelope has no
-// time), unbuffered and through the event buffer after the envelope's own
-// upsert; its events and logs go to tests/fixtures/message_addon_events.json.
-//   node scripts/generate-message-addon-fixtures.mjs <oracle tree>
+// The corpus and the two columns (baseline, master) are those of R12's
+// generator; see scripts/generate-message-addon-fixtures.mjs for their meaning.
 import {stripTypeScriptTypes,createRequire} from 'node:module'
 import {readFile,writeFile,mkdtemp,rm} from 'node:fs/promises'
 import {resolve,join} from 'node:path'

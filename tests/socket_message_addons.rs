@@ -1010,6 +1010,15 @@ async fn a_buffered_edit_of_a_buffered_message_stays_apart_through_the_socket() 
             .handle_message(&stanza("EDIT", CHAT, &edit))
             .await
             .unwrap();
+        // A second edit of the same message stays a second entry, after it.
+        let mut second = edit.clone();
+        let protocol = second.protocol_message.as_mut().unwrap();
+        protocol.edited_message.as_mut().unwrap().conversation = Some("third".into());
+        protocol.timestamp_ms = Some(1_700_000_002_000);
+        socket
+            .handle_message(&stanza("EDIT2", CHAT, &second))
+            .await
+            .unwrap();
         socket.flush_events().unwrap();
         let out = message_events(&mut events);
         let upserts: Vec<_> = out
@@ -1029,14 +1038,22 @@ async fn a_buffered_edit_of_a_buffered_message_stays_apart_through_the_socket() 
             .flat_map(|e| e["data"].as_array().unwrap().clone())
             .filter(|u| u["key"]["id"] == "ORIG")
             .collect();
-        assert_eq!(edits.len(), 1, "{out:?}");
+        assert_eq!(edits.len(), 2, "{out:?}");
         // (`message_events` compares numbers as floats.)
-        assert_eq!(
-            edits[0]["update"]["editTimestampMs"].as_f64(),
-            Some(1_700_000_001_000.0),
-            "{}",
-            edits[0]
-        );
+        for (edit, (text, ms)) in edits.iter().zip([
+            ("second", 1_700_000_001_000.0),
+            ("third", 1_700_000_002_000.0),
+        ]) {
+            assert_eq!(
+                edit["update"]["message"]["editedMessage"]["message"]["conversation"], text,
+                "{edit}"
+            );
+            assert_eq!(
+                edit["update"]["editTimestampMs"].as_f64(),
+                Some(ms),
+                "{edit}"
+            );
+        }
         socket.close().await.unwrap();
         server.abort();
     })
@@ -1127,8 +1144,7 @@ async fn a_buffered_encrypted_edit_of_a_buffered_message_stays_apart() {
             .collect();
         assert_eq!(edits.len(), 1, "{out:?}");
         assert_eq!(
-            edits[0]["update"]["message"]["editedMessage"]["message"]["conversation"],
-            "second",
+            edits[0]["update"]["message"]["editedMessage"]["message"]["conversation"], "second",
             "{}",
             edits[0]
         );
