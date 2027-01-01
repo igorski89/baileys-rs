@@ -13,7 +13,8 @@ pub struct Metadata {
     pub file_enc_sha256: [u8; 32],
     pub file_length: u64,
     /// The streaming sidecar, when it was asked for
-    /// ([`encrypt_stream_with_sidecar`]).
+    /// ([`encrypt_stream_with_sidecar`]) and the file plays while it
+    /// downloads ([`StreamableCheck`]).
     pub streaming_sidecar: Option<Vec<u8>>,
 }
 /// Upstream 7.3.0's streaming sidecar (1317da6d), which lets a receiver
@@ -82,6 +83,69 @@ impl Sidecar {
         std::mem::take(&mut self.hashes)
     }
 }
+/// Upstream master #3637 (768bb81062, `createStreamableCheck`): whether a file
+/// plays while it downloads, read from its start. An MP4 whose index (`moov`)
+/// comes after its media (`mdat`) doesn't, and with a streaming sidecar the
+/// recipient's app tries anyway and fails to open it. Anything that isn't an
+/// MP4, a size of 0 (to the end of the file) and broken box sizes count as
+/// playable; 64-bit box sizes are followed.
+#[derive(Debug, Default)]
+pub struct StreamableCheck {
+    header: [u8; 16],
+    header_bytes: usize,
+    skip: u64,
+    not_first: bool,
+    streamable: Option<bool>,
+}
+impl StreamableCheck {
+    pub fn new() -> Self {
+        Self::default()
+    }
+    pub fn update(&mut self, data: &[u8]) {
+        let mut pos = 0;
+        while self.streamable.is_none() && pos < data.len() {
+            if self.skip > 0 {
+                let skipped = self.skip.min((data.len() - pos) as u64);
+                self.skip -= skipped;
+                pos += skipped as usize;
+                continue;
+            }
+            self.header[self.header_bytes] = data[pos];
+            self.header_bytes += 1;
+            pos += 1;
+            if self.header_bytes < 8 {
+                continue;
+            }
+            let kind = &self.header[4..8];
+            if kind == b"moov" || (!self.not_first && kind != b"ftyp") {
+                self.streamable = Some(true);
+            } else if kind == b"mdat" {
+                self.streamable = Some(false);
+            } else {
+                // A size of 1 means that the real one follows as 64 bits.
+                let size = u32::from_be_bytes(self.header[..4].try_into().unwrap());
+                if size == 1 && self.header_bytes < 16 {
+                    continue;
+                }
+                let size = if size == 1 {
+                    u64::from_be_bytes(self.header[8..16].try_into().unwrap())
+                } else {
+                    u64::from(size)
+                };
+                match size.checked_sub(self.header_bytes as u64) {
+                    Some(skip) => self.skip = skip,
+                    // 0 means up to the end of the file, and anything else is broken.
+                    None => self.streamable = Some(true),
+                }
+                self.header_bytes = 0;
+                self.not_first = true;
+            }
+        }
+    }
+    pub fn is_streamable(&self) -> bool {
+        self.streamable.unwrap_or(true)
+    }
+}
 /// Stream to any writer without retaining the full input. Writers may contain partial data on error.
 pub fn encrypt_stream(
     input: impl Read,
@@ -105,6 +169,8 @@ pub fn encrypt_stream_with_sidecar(
     let mut mac = <Hmac<Sha256> as Mac>::new_from_slice(keys.mac_key()).expect("HMAC key");
     mac.update(&keys.iv);
     let mut sidecar = sidecar.then(|| Sidecar::new(keys.mac_key()));
+    let mut streamable = StreamableCheck::new();
+    let check_streamable = sidecar.is_some();
     if let Some(sidecar) = sidecar.as_mut() {
         sidecar.update(&keys.iv);
     }
@@ -134,6 +200,9 @@ pub fn encrypt_stream_with_sidecar(
         }
         count = count.checked_add(n as u64).ok_or(Error::Range)?;
         plain_hash.update(&buffer[..n]);
+        if check_streamable {
+            streamable.update(&buffer[..n]);
+        }
         if let Some(original) = original.as_mut() {
             original.write_all(&buffer[..n])?;
         }
@@ -149,10 +218,12 @@ pub fn encrypt_stream_with_sidecar(
     block[used..].fill((16 - used) as u8);
     write_block(&mut block)?;
     let tag: [u8; 10] = mac.finalize().into_bytes()[..10].try_into().unwrap();
-    let streaming_sidecar = sidecar.map(|mut sidecar| {
-        sidecar.update(&tag);
-        sidecar.finish()
-    });
+    let streaming_sidecar = sidecar
+        .filter(|_| streamable.is_streamable())
+        .map(|mut sidecar| {
+            sidecar.update(&tag);
+            sidecar.finish()
+        });
     enc_hash.update(tag);
     output.write_all(&tag)?;
     output.flush()?;
