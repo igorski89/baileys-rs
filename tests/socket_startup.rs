@@ -566,7 +566,7 @@ async fn the_salt_is_looked_up_once_while_the_server_asks_for_cstokens() {
                 .as_ref()
                 .map(Vec::len),
             if expect_lookup {
-                Some(32).filter(|_| meanwhile).or(Some(0))
+                meanwhile.then_some(32).or(Some(0))
             } else {
                 before.as_ref().map(Vec::len)
             },
