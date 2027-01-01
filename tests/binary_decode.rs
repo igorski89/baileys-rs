@@ -46,7 +46,10 @@ fn decoder_accepts_and_refuses_what_upstream_does() {
         // the JS stack. See SHORTCOMINGS.md.
         if let Some(depth) = expected["depth"].as_u64() {
             if depth > 128 {
-                assert!(matches!(result, Err(Error::Limit("depth"))), "{name}: {result:?}");
+                assert!(
+                    matches!(result, Err(Error::Limit("depth"))),
+                    "{name}: {result:?}"
+                );
             } else {
                 let mut node = &result.unwrap_or_else(|e| panic!("{name}: {e}"));
                 let mut got = 0;

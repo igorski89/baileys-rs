@@ -1078,27 +1078,40 @@ async fn the_first_login_after_pairing_uploads_without_counting() {
             peer.result(&upload).await;
             finish_login(&mut peer).await;
             peer.closed().await;
-            // Opened again: the server is asked first.
-            let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
-            peer.send(BinaryNode::new("success")).await;
-            let count = peer.read().await;
-            assert!(count.child("count").is_some(), "{count:?}");
-            peer.send(count_reply(&count, "812")).await;
-            finish_login(&mut peer).await;
-            peer.closed().await;
+            // The mark is used up: the next login asks, and so does a store
+            // opened again.
+            for _ in 0..2 {
+                let mut peer = Peer::accept(listener.accept().await.unwrap().0).await;
+                peer.send(BinaryNode::new("success")).await;
+                let count = peer.read().await;
+                assert!(count.child("count").is_some(), "{count:?}");
+                peer.send(count_reply(&count, "812")).await;
+                finish_login(&mut peer).await;
+                peer.closed().await;
+            }
         });
         let (_socket, mut events) = Socket::connect(config.clone(), store.clone())
             .await
             .unwrap();
         event(&mut events, |e| matches!(e, Event::PairingComplete)).await;
         event(&mut events, |e| {
-            matches!(e, Event::Connection(ConnectionState::Closed { code: 515, .. }))
+            matches!(
+                e,
+                Event::Connection(ConnectionState::Closed { code: 515, .. })
+            )
         })
         .await;
-        let (socket, _) = Socket::connect(config.clone(), store.clone()).await.unwrap();
+        let (socket, _) = Socket::connect(config.clone(), store.clone())
+            .await
+            .unwrap();
         socket.wait_for_open(Duration::from_secs(3)).await.unwrap();
         let creds = store.load_credentials().unwrap();
         assert_eq!(creds.first_unuploaded_pre_key_id, 813);
+        socket.close().await.unwrap();
+        let (socket, _) = Socket::connect(config.clone(), store.clone())
+            .await
+            .unwrap();
+        socket.wait_for_open(Duration::from_secs(3)).await.unwrap();
         socket.close().await.unwrap();
         // A store opened again holds no mark, even for the same account.
         drop(store);

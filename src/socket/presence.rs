@@ -192,7 +192,9 @@ pub fn subscription_to(to: &str, lid: Option<&str>) -> String {
 /// on the normalised JID).
 pub fn subscription_needs_lid(to: &str) -> Option<String> {
     let normalized = jid::normalized_user(to);
-    normalized.ends_with("@s.whatsapp.net").then_some(normalized)
+    normalized
+        .ends_with("@s.whatsapp.net")
+        .then_some(normalized)
 }
 pub fn subscription_node(to: &str, id: &str, content: Vec<BinaryNode>) -> BinaryNode {
     let mut node = BinaryNode::new("presence")
